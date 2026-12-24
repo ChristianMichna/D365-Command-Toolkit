@@ -90,9 +90,12 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         }
 
         /** The pictures asked for since the table was opened. Opening it again reads them afresh. */
-        const asked = new Set<string>();
+        let asked = new Set<string>();
 
-        /** Reads the pictures of the buttons the user looks at. The entries of Microsoft's menus are not drawn. */
+        /**
+         * Reads the pictures of the buttons the user looks at. An own button whose place only the bar would tell may be one of them; the entries of
+         * Microsoft's menus are not drawn.
+         */
         async function showPictures(): Promise<void> {
             const { own, bar, location } = get();
             const ownHere = own.status === "ready" ? ownButtons(own.value).filter((button) => (button.location ?? location) === location) : [];
@@ -100,12 +103,16 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             const icons = [...ownHere, ...inBar].map((button) => button.icon);
             const names = [...new Set(icons.flatMap((icon) => (icon.kind === "webResource" ? [icon.name] : [])))].filter((name) => !asked.has(name));
             if (!names.length) return;
-            names.forEach((name) => asked.add(name));
+            const opening = asked;
+            names.forEach((name) => opening.add(name));
             try {
                 const pictures = await within(timeLimitMs, loadPictures(client, names));
+                if (opening !== asked) return;
                 set((state) => ({ pictures: { ...state.pictures, ...pictures } }));
             } catch {
-                // An icon is no reason to stop: the window marks the ones it does not have.
+                // An icon is no reason to stop: the window marks the ones it does not have, and the next look tries again.
+                names.forEach((name) => opening.delete(name));
+                if (opening !== asked) return;
                 set((state) => ({ pictures: { ...Object.fromEntries(names.map((name) => [name, null])), ...state.pictures } }));
             }
         }
@@ -148,14 +155,14 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 return fill("tables", () => loadTables(client, solution.id));
             },
             async openTable(table, location) {
-                asked.clear();
+                asked = new Set();
                 set({ table, location, own: LOADING, bar: seenBar(table, location) });
                 await Promise.all([fillOwn(table), fillBar(table, location)]);
             },
             async selectLocation(location) {
                 const { table } = get();
                 set({ location, bar: table ? seenBar(table, location) : IDLE });
-                if (table) await fillBar(table, location);
+                if (table) await Promise.all([showPictures(), fillBar(table, location)]);
             },
         };
     });

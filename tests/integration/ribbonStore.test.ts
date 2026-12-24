@@ -76,22 +76,6 @@ describe("opening a table", () => {
         expect(decodeURIComponent(barRequests()[1]!)).toContain('"MetadataNames":["HomePageGrid"]');
     });
 
-    it("loads only the pictures of the buttons the user looks at, and each once", async () => {
-        const { state, requests, hold } = setup();
-        const pictures = () => requests.filter((url) => url.startsWith("webresourceset")).map((url) => decodeURIComponent(url));
-        await state().openTable(LAB, "view");
-        expect(pictures().join()).not.toContain("star.svg");
-        const release = hold('"MetadataNames":["Form"]');
-        const opened = state().openTable(LAB, "form");
-        await vi.waitFor(() => expect(state().pictures["cmdkit_/star.svg"]).toMatch(/^data:/));
-        release();
-        await opened;
-        expect(pictures().filter((url) => url.includes("star.svg"))).toHaveLength(1);
-        await state().openTable(LAB, "view");
-        await state().selectLocation("form");
-        expect(pictures().filter((url) => url.includes("star.svg"))).toHaveLength(2);
-    });
-
     it("shows a bar it has seen before at once and replaces it with the current one", async () => {
         const { state, world, hold } = setup();
         await state().openTable(LAB, "form");
@@ -317,5 +301,99 @@ describe("own buttons", () => {
             added("a.loop", "a.Loop._children", '<Group Id="a.Loop"><Controls Id="x"><Button Id="a.Button" /></Controls></Group>'),
         );
         expect(buttons).toMatchObject([{ id: "a.Button", location: null }]);
+    });
+});
+
+describe("the pictures of the buttons", () => {
+    const STAR = "cmdkit_/star.svg";
+    const asksFor = (requests: string[], name: string) => requests.filter((url) => url.startsWith("webresourceset") && decodeURIComponent(url).includes(name));
+
+    it("are read only for the open place, and once", async () => {
+        const { state, requests } = setup();
+        await state().openTable(LAB, "view");
+        expect(asksFor(requests, STAR)).toHaveLength(0);
+        await state().selectLocation("form");
+        await state().selectLocation("view");
+        await state().selectLocation("form");
+        expect(asksFor(requests, STAR)).toHaveLength(1);
+        await state().openTable(LAB, "form");
+        expect(asksFor(requests, STAR)).toHaveLength(2);
+    });
+
+    it("do not wait for the bar, neither when a table opens nor when the place changes", async () => {
+        for (const start of ["form", "view"] as const) {
+            const { state, hold } = setup();
+            const release = hold('"MetadataNames":["Form"]');
+            const opened = state().openTable(LAB, start);
+            if (start === "view") await opened;
+            const moved = start === "view" ? state().selectLocation("form") : opened;
+            await vi.waitFor(() => expect(state().pictures[STAR]).toMatch(/^data:/));
+            expect(state().bar.status).toBe("loading");
+            release();
+            await moved;
+        }
+    });
+
+    it("are not read for the entries of Microsoft's menus, which are not drawn", async () => {
+        const { state, requests } = setup((world) => {
+            world.bars.HomePageGrid = JSON.parse(
+                JSON.stringify(world.bars.HomePageGrid, (_, value: unknown) =>
+                    value && typeof value === "object" && "Id" in value && String(value.Id).endsWith(".ExportToExcelOnline")
+                        ? { ...value, ModernImage: "$webresource:cmdkit_/entry.svg" }
+                        : value,
+                ),
+            );
+        });
+        await state().openTable(LAB, "view");
+        expect(JSON.stringify(state().bar)).toContain("cmdkit_/entry.svg");
+        expect(asksFor(requests, "cmdkit_/entry.svg")).toHaveLength(0);
+    });
+
+    it("include own buttons whose place only the bar would tell", async () => {
+        const { state } = setup((world) => {
+            for (const row of world.tables.ribbondiffs!)
+                if (row.diffid === "cmdkit.lab.R3.CustomAction")
+                    row.rdx = String(row.rdx).replace(/Location="[^"]*"/, 'Location="other.solution.Menu.Controls._children"');
+            world.bars.Form = { Ribbons: [{ Layout: { Tabs: { Tab: [] } } }] };
+        });
+        await state().openTable(LAB, "form");
+        expect(state().pictures[STAR]).toMatch(/^data:/);
+    });
+
+    it("are tried again after a failure when the place changes", async () => {
+        const fake = createFakeDataverseClient();
+        let broken = true;
+        const { getState: state } = createRibbonStore({
+            client: { getJson: (url) => (broken && url.startsWith("webresourceset") ? Promise.reject(new Error("503")) : fake.getJson(url)) },
+        });
+        await state().openTable(LAB, "form");
+        expect(state().pictures[STAR]).toBeNull();
+        broken = false;
+        await state().selectLocation("form");
+        expect(state().pictures[STAR]).toMatch(/^data:/);
+    });
+
+    it("stay the newest when an older answer arrives later", async () => {
+        const world = demoWorld();
+        const fake = createFakeDataverseClient(world);
+        const late: Array<() => void> = [];
+        const { getState: state } = createRibbonStore({
+            client: {
+                async getJson(url) {
+                    const answer = await fake.getJson(url);
+                    if (url.startsWith("webresourceset") && !late.length) await new Promise<void>((resolve) => late.push(resolve));
+                    return answer;
+                },
+            },
+        });
+        const first = state().openTable(LAB, "form");
+        await vi.waitFor(() => expect(late).toHaveLength(1));
+        world.tables.webresourceset!.find((row) => row.name === STAR)!.content = btoa("<svg>new</svg>");
+        await state().openTable(LAB, "form");
+        const newest = state().pictures[STAR];
+        late[0]!();
+        await first;
+        expect(newest).toContain(btoa("<svg>new</svg>"));
+        expect(state().pictures[STAR]).toBe(newest);
     });
 });
