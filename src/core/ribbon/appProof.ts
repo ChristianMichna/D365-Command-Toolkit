@@ -19,8 +19,8 @@ export interface AppProof {
     /** Changes its data does not show, such as a rule nobody uses. Nothing can be said about them. */
     unseen: PartName[];
     /**
-     * True when the published ribbon was in the environment before. Then the app agrees with it as far as its data shows,
-     * but nobody knows what had been there, such as a deleted text. So it proves no change.
+     * True when the app may only have shown the published ribbon before, as far as anybody knows. Then the app agrees with it as
+     * far as its data shows, but nobody knows what else had been there, such as a deleted text. So it proves no change.
      */
     isRepeat: boolean;
 }
@@ -45,6 +45,7 @@ async function loadBar(client: DataverseClient, table: string, location: BarLoca
     const { Commands, EnableRules, DisplayRules, HideCustomActions } = data.Ribbons?.[0] ?? {};
     const factsBy = <T extends { SolutionUniqueName?: string }>(entries: Record<string, T> = {}, factsOf: (entry: T) => Facts) =>
         new Map(Object.entries(entries).map(([id, entry]) => [id, { own: isOwn(entry), facts: factsOf(entry) }]));
+    const hides = Object.entries(HideCustomActions?.[table] ?? {});
     return {
         location,
         controls: rawControls(data, location).map(({ control, list }) => ({
@@ -60,7 +61,9 @@ async function loadBar(client: DataverseClient, table: string, location: BarLoca
             EnableRule: factsBy(EnableRules?.[table], factsOfRule),
             DisplayRule: factsBy(DisplayRules?.[table], factsOfRule),
         },
-        hidden: new Map(Object.entries(HideCustomActions?.[table] ?? {}).filter(([, entry]) => isOwn(entry))),
+        hidden: new Map(hides.filter(([, entry]) => isOwn(entry))),
+        /** The places Microsoft or an installed solution hides. */
+        hiddenByOthers: hides.flatMap(([, entry]) => (isOwn(entry) ? [] : [entry.Location])),
         labels: new Map(data.Labels?.map((label) => [label.LabelColumnName, label.Value])),
     };
 }
@@ -95,10 +98,13 @@ const actionsOf = ({ parts }: OwnRibbon) => parts.map(({ xml }) => xml).filter((
 
 const isInside = (action: XmlElement) => placeOf(action) !== action.attributes.Location;
 
-/** Tells what of a ribbon the app has to show, as far as the ribbon and the bars themselves tell. */
-function expectations(ribbon: OwnRibbon, bars: Bar[]) {
+/**
+ * Tells what of a ribbon the app has to show, as far as the ribbon and the bars themselves tell.
+ * @param sharedHides The places the ribbon for all tables hides.
+ */
+function expectations(ribbon: OwnRibbon, bars: Bar[], sharedHides: string[]) {
     const of = (kind: string) => ribbon.parts.map(({ xml }) => xml).filter((xml) => xml.name === kind);
-    const hidden = new Set(of("HideCustomAction").map(placeOf));
+    const hidden = new Set([...of("HideCustomAction").map(placeOf), ...sharedHides, ...bars.flatMap((bar) => bar.hiddenByOthers)]);
     const needsOldClient = (command: XmlElement) =>
         withDescendants(command).some(({ name, attributes }) => name === "DisplayRule" && OLD_CLIENT_RULES.has(attributes.Id ?? ""));
     const old = new Set(
@@ -150,8 +156,8 @@ function expectations(ribbon: OwnRibbon, bars: Bar[]) {
     return { barAt, isOut, hasPlace };
 }
 
-function controlsOf(ribbon: OwnRibbon, bars: Bar[]): OwnControl[] {
-    const { barAt, isOut, hasPlace } = expectations(ribbon, bars);
+function controlsOf(ribbon: OwnRibbon, bars: Bar[], sharedHides: string[]): OwnControl[] {
+    const { barAt, isOut, hasPlace } = expectations(ribbon, bars, sharedHides);
 
     return actionsOf(ribbon).flatMap((action) => {
         const { Id: id = "", Location: location = "" } = action.attributes;
@@ -188,7 +194,7 @@ function differ(before: OwnControl[], after: OwnControl[]): boolean {
 }
 
 /** Looks up the controls of an action. They count by their own ids, because the app does not know the one of the action. */
-function actionLookup(bars: Bar[], before: OwnControl[], after: OwnControl[]) {
+function actionLookup(bars: Bar[], before: OwnControl[], after: OwnControl[], isShared: (id: string) => boolean) {
     const inApp = bars.flatMap(({ location, controls }) => controls.map((control) => ({ ...control, bar: location })));
     type Shown = (typeof inApp)[number];
     const isSame = (control: OwnControl, shown: Shown) => control.id === shown.id && sameBar(control.bar, shown.bar);
@@ -216,7 +222,7 @@ function actionLookup(bars: Bar[], before: OwnControl[], after: OwnControl[]) {
     return (id: string): Evidence => {
         const [old, current] = [before, after].map((controls) => controls.filter(({ action }) => action === id)) as [OwnControl[], OwnControl[]];
         const drawn = inApp.filter((shown) => shown.own && [...old, ...current].some((control) => isSame(control, shown)));
-        const isOutdated = (shown: Shown) => !after.some((control) => isDrawn(control)(shown));
+        const isOutdated = (shown: Shown) => !isShared(shown.id) && !after.some((control) => isDrawn(control)(shown));
         if (drawn.some(isOutdated) || current.some(hasReplaced)) return "missing";
         const absent = current.filter((control) => !inApp.some(isDrawn(control)));
         if (absent.length) return absent.some(({ isExpected }) => isExpected) ? "missing" : "unseen";
@@ -233,8 +239,14 @@ export const loadBars = (client: DataverseClient, table: string): Promise<Bar[]>
  */
 export async function proveInApp(client: DataverseClient, mayShow: OwnRibbon[], after: OwnRibbon, oldBars: Bar[] | null): Promise<AppProof> {
     const { table, parts } = after;
-    const bars = await loadBars(client, table);
-    const controls = controlsOf(after, bars);
+    const [bars, sharedParts] = await Promise.all([loadBars(client, table), loadSharedParts(client, table)]);
+    // What the ribbon for all tables defines is in the app as well, and looks as if it came from this table.
+    const keysOf = (ribbon: RibbonPart[]) =>
+        ribbon.flatMap(({ id, xml }) => definitionsIn(id, xml).map((definition) => referenceKey(definition).replaceAll(TABLE_NAME, table)));
+    const shared = new Set(keysOf(sharedParts));
+    const isSharedPlace = (id: string) => shared.has(referenceKey({ what: "place", id }));
+    const sharedHides = sharedParts.filter(({ xml }) => xml.name === "HideCustomAction").map(({ xml }) => placeOf(xml).replaceAll(TABLE_NAME, table));
+    const controls = controlsOf(after, bars, sharedHides);
 
     // A button in the app brings its command along, and that one its rules.
     const commands = new Set(controls.filter(({ isExpected }) => isExpected).map(({ command }) => command));
@@ -283,9 +295,14 @@ export async function proveInApp(client: DataverseClient, mayShow: OwnRibbon[], 
     }
 
     function evidenceFor({ part, before: old, after: current }: RibbonChange, forAction: (id: string) => Evidence): Evidence {
+        // What the app has of a deleted part may be the one of all tables.
+        const isTakenOver = old !== null && !current && keysOf([{ id: part.id, xml: old }]).some((key) => shared.has(key));
+        if (part.kind === "CustomAction") {
+            const evidence = forAction(part.id);
+            return isTakenOver && evidence === "arrived" ? "unseen" : evidence;
+        }
+        if (isTakenOver) return "unseen";
         switch (part.kind) {
-            case "CustomAction":
-                return forAction(part.id);
             case "HideCustomAction":
                 return forHiding(part.id, current);
             case "LocLabel":
@@ -306,21 +323,18 @@ export async function proveInApp(client: DataverseClient, mayShow: OwnRibbon[], 
     function absentControls(): Proof[] {
         const isIn = (some: Bar[], { id, bar }: OwnControl) =>
             some.some(({ location, controls: shown }) => sameBar(bar, location) && shown.some((control) => control.own && control.id === id));
-        return [...controls, ...(oldBars ? controlsOf(after, oldBars) : [])]
+        return [...controls, ...(oldBars ? controlsOf(after, oldBars, sharedHides) : [])]
             .filter((control) => !isIn(bars, control) && (!oldBars || (control.isExpected && isIn(oldBars, control))))
             .map(({ action, isExpected }) => ({ part: { kind: "CustomAction", id: action }, evidence: isExpected ? "missing" : "unseen" }));
     }
 
     /** Own things the app still has although no own ribbon does. The one for all tables shows up in every table. */
-    async function leftovers(): Promise<Proof[]> {
-        const keysOf = (ribbon: RibbonPart[]) =>
-            ribbon.flatMap(({ id, xml }) => definitionsIn(id, xml).map((definition) => referenceKey(definition).replaceAll(TABLE_NAME, table)));
-        const shared = new Set(keysOf(await loadSharedParts(client, table)));
+    function leftovers(): Proof[] {
         const known = new Set([...shared, ...keysOf(parts)]);
         const found = bars.flatMap(({ location, controls: drawn, hidden, definitions }) => {
             // The same button may be in the view and in the subgrid.
             const isLeft = ({ id, own }: (typeof drawn)[number]) =>
-                own && !shared.has(referenceKey({ what: "place", id })) && !controls.some((control) => control.id === id && sameBar(control.bar, location));
+                own && !isSharedPlace(id) && !controls.some((control) => control.id === id && sameBar(control.bar, location));
             const own = (kind: keyof typeof definitions, what: "command" | "enableRule" | "displayRule") =>
                 [...definitions[kind]].filter(([id, entry]) => entry.own && !known.has(referenceKey({ what, id }))).map(([id]) => ({ kind, id }));
             return [
@@ -335,7 +349,7 @@ export async function proveInApp(client: DataverseClient, mayShow: OwnRibbon[], 
     }
 
     function proofsOf(changes: RibbonChange[], before: OwnControl[]): Proof[] {
-        const forAction = actionLookup(bars, before, controls);
+        const forAction = actionLookup(bars, before, controls, isSharedPlace);
         return changes.map((change) => ({ part: change.part, evidence: evidenceFor(change, forAction) }));
     }
 
@@ -343,8 +357,8 @@ export async function proveInApp(client: DataverseClient, mayShow: OwnRibbon[], 
     // Without a change nobody knows what the app has, so everything is looked up.
     const everything = parts.map(({ id, xml }) => ({ part: { kind: xml.name, id }, before: null, after: xml }));
     const proofs = [
-        ...others.flatMap(({ before, changes }) => proofsOf(changes, controlsOf(before, bars))),
-        ...(others.length ? [] : [...proofsOf(everything, []), ...(await leftovers())]),
+        ...others.flatMap(({ before, changes }) => proofsOf(changes, controlsOf(before, bars, sharedHides))),
+        ...(others.length ? [] : [...proofsOf(everything, []), ...leftovers()]),
         ...absentControls(),
     ];
     const having = (evidence: Evidence) => {

@@ -34,11 +34,11 @@ plain words meanwhile.
 "Published" is only said when the ribbon tables hold exactly the draft and the data the app draws from holds every change. When something is not found,
 the parts are named, and it is no success. Some changes cannot show in the data of the app, such as a rule nobody uses, another language, or a button
 with one of Microsoft's rules `Mscrm.HideOnModern` and `Mscrm.HideOnCommandBar` or without a command. They are named too, as "not visible". Something deleted counts as arrived when the app does not have it. Publishing a
-ribbon again that is in the environment already proves nothing new, so it ends as "not visible" at best.
+ribbon again without any change proves nothing new, so it ends as "not visible" at best.
 Own buttons nobody changed, but that are gone from the app afterwards, count as missing too.
 
 Before anything is sent, the current state and the draft go into the history of the table (`src/core/ribbon/history.ts`), which stays on the user's
-computer: the original from before the first change for good, and the newest hundred versions. Any of them can be published again, through the same
+computer: the original from before the first change on this computer for good, and the newest hundred versions. Any of them can be published again, through the same
 checks. The history also remembers what was not found in the app, so a later publish is no success either as long as that is missing.
 
 - Publishing a table also publishes its other open changes, e.g. of forms.

@@ -1,6 +1,6 @@
 /**
  * The states of a ribbon that were published, kept on the user's computer. The state from before the first change stays forever, so
- * there is always a way back. The history also tells what the app may still show: a state nobody found there does not
+ * the user can always return to it. The history also tells what the app may still show: a state nobody found there does not
  * replace the one before it.
  */
 import { ProblemError } from "../errors";
@@ -10,7 +10,7 @@ import { changesBetween } from "./ribbonChanges";
 import { readFile, ribbonFile } from "./solutionFile";
 
 /**
- * "original": the state before the first change with this tool. "found": somebody changed the ribbon elsewhere.
+ * "original": the state before the first change with this tool on this computer. "found": somebody changed the ribbon elsewhere.
  * "open": sent, but nobody knows what became of it. The others say how the publish ended.
  */
 const STATES = ["original", "found", "open", "proven", "notVisible", "missing"] as const;
@@ -48,6 +48,8 @@ const sinceLast = (versions: Version[], isIt: (version: Version) => boolean) => 
 const holds = (version: Version, ribbon: OwnRibbon) => !changesBetween(ribbonOf(version), ribbon).length;
 
 export interface PublishBegun {
+    /** The version of the draft. */
+    number: number;
     /** The states the app may show, the oldest first and the draft last: everything since the last one that was found there. */
     mayShow: OwnRibbon[];
     /** Whether an earlier publish was not found in the app, so nobody knows which state it shows. */
@@ -86,21 +88,24 @@ export function createHistory(store: LocalStore, environment: string) {
             let versions = await load(table);
             if (!versions.length) versions = add(versions, "original", base);
             if (!sinceLast(versions, ({ state }) => state !== "open").some((version) => holds(version, current))) versions = add(versions, "found", current);
-            const newest = versions.at(-1);
-            if (!newest || !holds(newest, draft)) versions = add(versions, "open", draft);
+            if (!versions.slice(-1).some((newest) => holds(newest, draft))) versions = add(versions, "open", draft);
             await save(table, versions);
 
             const inDoubt = sinceLast(versions, ({ state }) => SETTLED.has(state));
             return {
+                number: versions.at(-1)?.number ?? 0,
                 mayShow: inDoubt.map(ribbonOf),
                 isAfterFailure: inDoubt.slice(0, -1).some(({ state }) => state === "open" || state === "missing"),
             };
         },
-        /** Notes how the publish of the newest version ended. The original stays the original. */
-        async finish(table: string, state: "proven" | "notVisible" | "missing"): Promise<void> {
+        /** Notes how the publish of a version ended. The original stays the original. */
+        async finish(table: string, number: number, state: "proven" | "notVisible" | "missing"): Promise<void> {
             const versions = await load(table);
-            const newest = versions.at(-1);
-            if (newest && newest.state !== "original") await save(table, [...versions.slice(0, -1), { ...newest, state }]);
+            const isIt = (version: Version) => version.number === number && version.state !== "original";
+            await save(
+                table,
+                versions.map((version) => (isIt(version) ? { ...version, state } : version)),
+            );
         },
     };
 }

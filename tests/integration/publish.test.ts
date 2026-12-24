@@ -470,6 +470,21 @@ describe("what the app does not know is never taken for published", () => {
         expect(await run(base, without(base, "own."))).toMatchObject({ kind: "written", proof: { environment: [], app: { missing: [] } } });
     });
 
+    it("notices an app that stopped at the step before a text without a language", async () => {
+        const german = '<Title description="Eins" languagecode="1031" />';
+        let imports = 0;
+        const published = await publish((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", german, ""), {
+            earlier: (ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", `${german}</Titles>`),
+            wrapActions: (actions) => ({
+                async execute(name, parameters) {
+                    if (name === "ImportSolution" && ++imports === 3) return {};
+                    return actions.execute(name, parameters);
+                },
+            }),
+        });
+        expect(proofOf(published)).toMatchObject({ verdict: "missing", app: { missing: [action("cmdkit.lab.R1")] } });
+    });
+
     it("notices that the environment holds something else", async () => {
         // Takes the import without a word and does nothing, like Dataverse did with some broken ribbons.
         const forgetful = (actions: DataverseActions): DataverseActions => ({

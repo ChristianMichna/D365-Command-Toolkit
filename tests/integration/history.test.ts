@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
-import type { DataverseActions, LocalStore } from "../../src/core/ports";
+import type { DataverseActions, DataverseClient, LocalStore } from "../../src/core/ports";
 import { ribbonOf } from "../../src/core/ribbon/history";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
@@ -188,5 +188,66 @@ describe("a change that did not reach the app is not forgotten", () => {
         const first = await publish(titled("Uno"));
         expect(proofOf({ result: await first.run(first.draft, first.draft) }).verdict).toBe("notVisible");
         expect(await versionsOf(first)).toEqual(["1 original", "2 proven"]);
+    });
+});
+
+describe("what other ribbons do is not taken for a change that did not arrive", () => {
+    const FORM = "Mscrm.Form.cmdkit_lab";
+    type Entries = Record<string, Record<string, object>>;
+    interface RawForm {
+        Commands: Entries;
+        HideCustomActions: Entries;
+        Layout: { Tabs: { Tab: [{ Groups: { Group: Array<{ Id: string; Controls: { Items: object[] } }> } }] } };
+    }
+    /** The fake only knows the own ribbon of the table, so this adds to the bar of the form what other ribbons do there. */
+    const withOthers =
+        (add: (form: RawForm, groups: RawForm["Layout"]["Tabs"]["Tab"][0]["Groups"]) => void) =>
+        (client: DataverseClient): DataverseClient => ({
+            async getJson(url) {
+                const answer = await client.getJson(url);
+                if (!url.startsWith("GetClientMetadata") || !decodeURIComponent(url).includes('["Form"]')) return answer;
+                const data = JSON.parse((answer as { Metadata: string }).Metadata) as { Ribbons: [RawForm] };
+                add(data.Ribbons[0], data.Ribbons[0].Layout.Tabs.Tab[0].Groups);
+                return { Metadata: JSON.stringify(data) };
+            },
+        });
+    const inShared = (diffid: string, rdx: string) => ({ ismanaged: false, entity: null, diffid, rdx: rdx.replaceAll("cmdkit_lab", "{!EntityLogicalName}") });
+
+    it("when parts of the table move to the ribbon for all tables", async () => {
+        const [shownAction, command, enable, label] = button("own.New", "New") as [string, string, string, string];
+        const hide = `<HideCustomAction HideActionId="own.Hide" Location="${FORM}.Delete" />`;
+        const moved = await publish((ribbon) => without(ribbon, "own."), {
+            earlier: (ribbon) => withParts(ribbon, shownAction, command, enable, label, hide),
+            meddle({ tables }) {
+                tables.ribbondiffs!.push(inShared("own.Hide", hide), inShared("own.New.CustomAction", shownAction));
+                tables.ribboncommands!.push({ ismanaged: false, entity: null, command: "own.New.Command", commanddefinition: command });
+            },
+            // The app marks what all tables have like the own parts of the table.
+            wrapClient: withOthers((form, groups) => {
+                const own = { SolutionUniqueName: "Active" };
+                (form.Commands[LAB.name] ??= {})["own.New.Command"] = { EnableRules: [], DisplayRules: [], Actions: [], ...own };
+                (form.HideCustomActions[LAB.name] ??= {})["own.Hide"] = { Location: `${FORM}.Delete`, ...own };
+                groups.Group[0]!.Controls.Items.push({ Id: "own.New.Button", Command: "own.New.Command", ...own });
+            }),
+        });
+        const unseen = [action("own.New"), { kind: "HideCustomAction", id: "own.Hide" }, { kind: "CommandDefinition", id: "own.New.Command" }];
+        expect(proofOf(moved)).toMatchObject({ verdict: "notVisible", app: { missing: [], unseen: expect.arrayContaining(unseen) as unknown } });
+        expect(await moved.run(moved.draft, titled("Uno")(moved.draft))).toEqual(PROVEN);
+    });
+
+    it.each(["Microsoft", "the ribbon for all tables"])("when %s hides a group with own buttons in it", async (who) => {
+        const Location = `${FORM}.MainTab.Save`;
+        const first = await publish(titled("Uno"), {
+            wrapActions: breakingAt(3),
+            meddle({ tables }) {
+                if (who !== "Microsoft") tables.ribbondiffs!.push(inShared("x", `<HideCustomAction HideActionId="x" Location="${Location}" />`));
+            },
+            wrapClient: withOthers((form, groups) => {
+                groups.Group = groups.Group.filter(({ Id }) => !Id.endsWith(Location));
+                if (who === "Microsoft") (form.HideCustomActions[LAB.name] ??= {}).x = { Location, SolutionUniqueName: "System" };
+            }),
+        });
+        expect(first.result).toMatchObject({ kind: "failed", step: "refresh" });
+        expect(proofOf({ result: await first.run(first.draft, titled("Dos")(first.draft)) }).app?.missing).toEqual([]);
     });
 });

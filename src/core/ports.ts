@@ -21,7 +21,7 @@ export interface DataverseActions {
 
 /**
  * Small data on the user's computer that outlives the window, such as the history of a ribbon. Values are plain JSON, never
- * tokens. A missing value reads as undefined or null; a failed write rejects.
+ * tokens. Only a missing value reads as undefined or null; a read or write that fails rejects.
  */
 export interface LocalStore {
     get(key: string): Promise<unknown>;
