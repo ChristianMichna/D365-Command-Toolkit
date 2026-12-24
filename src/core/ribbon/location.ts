@@ -1,0 +1,13 @@
+/** Where a command bar sits. Dataverse uses two spellings: one in ribbon ids and one in the data of the app. */
+export type BarLocation = "form" | "view" | "subgrid";
+
+/** The context the app asks for. A subgrid also has an "associated" twin for the related tab, drawn from the same ribbon. */
+export const APP_CONTEXT: Record<BarLocation, string> = { form: "Form", view: "HomePageGrid", subgrid: "SubGridStandard" };
+
+const BY_ID_PREFIX: Record<string, BarLocation> = { Form: "form", HomepageGrid: "view", SubGrid: "subgrid" };
+
+/** The bar a ribbon id such as "Mscrm.Form.contact.MainTab.Save" belongs to, or null for other places, e.g. a tab of the old client. */
+export function locationOf(ribbonId: string): BarLocation | null {
+    const area = /^Mscrm\.(\w+)\./.exec(ribbonId)?.[1];
+    return (area && BY_ID_PREFIX[area]) || null;
+}

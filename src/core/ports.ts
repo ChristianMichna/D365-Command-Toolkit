@@ -1,0 +1,12 @@
+/**
+ * Ports: the only doors from the core to the outside world. The core never touches a host API (PPTB, fetch, DOM).
+ */
+
+/**
+ * Read access to the Dataverse Web API. `getJson` takes a URL relative to `/api/data/v9.x/` and rejects with the
+ * error Dataverse returns. Building the URL is the core's job, so the contract suite can send the same URLs to the
+ * fake and to a live environment and prove that they answer alike.
+ */
+export interface DataverseClient {
+    getJson(relativeUrl: string): Promise<unknown>;
+}

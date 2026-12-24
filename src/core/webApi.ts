@@ -1,0 +1,23 @@
+/** Building Web API URLs and reading their answers. */
+import type { DataverseClient } from "./ports";
+
+/** A text value inside an OData filter. */
+export const textLiteral = (value: string): string => `'${value.replaceAll("'", "''")}'`;
+
+/** The URL of a collection. Every query names its columns, so an answer holds only what the tool reads. */
+export function collectionUrl(set: string, query: { select: string[]; filter?: string; orderBy?: string }): string {
+    const parts = [`$select=${query.select.join(",")}`];
+    if (query.filter) parts.push(`$filter=${encodeURIComponent(query.filter)}`);
+    if (query.orderBy) parts.push(`$orderby=${query.orderBy}`);
+    return `${set}?${parts.join("&")}`;
+}
+
+/**
+ * All rows of a collection. Dataverse cuts an answer after 5,000 rows, which no query of this tool comes near.
+ * Working with a part of a ribbon could destroy the rest, so a cut answer is an error.
+ */
+export async function getRows<T>(client: DataverseClient, url: string): Promise<T[]> {
+    const answer = (await client.getJson(url)) as { value: T[]; "@odata.nextLink"?: string };
+    if (answer["@odata.nextLink"]) throw new Error(`The answer of Dataverse is incomplete: ${url}`);
+    return answer.value;
+}

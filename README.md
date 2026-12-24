@@ -1,1 +1,33 @@
-# D365-Command-Toolkit
+# D365 Command Toolkit
+
+A tool for the Power Platform ToolBox (PPTB) to edit, check and publish the classic ribbon buttons of Dynamics 365 / Dataverse. It is meant to replace
+the Ribbon Workbench: easy to understand, fast to load, and it says "published" only when the change has been found in the environment, the solution and
+the app.
+
+The [architecture concept](https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr) (German) holds the plan, the measurements and the decisions.
+
+## State
+
+Step 1 of 6. There is no window yet, only the part that reads:
+
+- solutions and their tables,
+- the own buttons, commands, rules and labels of a table, in a fraction of a second,
+- the command bar of a form, view or subgrid as the app draws it, in the background and from memory while nobody publishes,
+- a time limit of 30 seconds for every query.
+
+Not included yet: modern commands, writing of any kind, the "related" variant of a subgrid.
+
+## Development
+
+Needs Node 22.12 or newer.
+
+| Task                                         | Command                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------ |
+| Everything CI runs                           | `npm run check`                                                          |
+| Tests                                        | `npm test`, `npm run test:watch`                                         |
+| The same contract against a real environment | `DATAVERSE_URL=https://org.crm4.dynamics.com npm run test:contract:live` |
+| Format                                       | `npm run format`                                                         |
+
+The live contract only reads. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
+The environment must hold the lab table `cmdkit_lab` in a solution of the same name, which is the case on the CDX test environment. Behind a proxy set
+`NODE_USE_ENV_PROXY=1`.

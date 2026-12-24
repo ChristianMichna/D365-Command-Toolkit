@@ -1,0 +1,2924 @@
+{
+ "solutions": [
+  {
+   "solutionid": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+   "uniquename": "cmdkit_lab",
+   "friendlyname": "cmdkit_lab"
+  },
+  {
+   "solutionid": "fd140aaf-4df4-11dd-bd17-0019b9312238",
+   "uniquename": "Default",
+   "friendlyname": "Default Solution"
+  }
+ ],
+ "components": [
+  {
+   "solution": "cmdkit_lab",
+   "table": "cmdkit_lab"
+  }
+ ],
+ "definitions": [
+  {
+   "MetadataId": "70816501-edb9-4740-a16c-6a5efbc05d84",
+   "LogicalName": "account",
+   "DisplayName": {
+    "UserLocalizedLabel": {
+     "Label": "Account",
+     "LanguageCode": 1033
+    }
+   }
+  },
+  {
+   "MetadataId": "608861bc-50a4-4c5f-a02c-21fe1943e2cf",
+   "LogicalName": "contact",
+   "DisplayName": {
+    "UserLocalizedLabel": {
+     "Label": "Contact",
+     "LanguageCode": 1033
+    }
+   }
+  },
+  {
+   "MetadataId": "84a117ed-cb61-4ba7-b913-4a4d4c99e3d6",
+   "LogicalName": "cmdkit_lab",
+   "DisplayName": {
+    "UserLocalizedLabel": {
+     "Label": "Command Lab",
+     "LanguageCode": 1033
+    }
+   }
+  },
+  {
+   "MetadataId": "e3bd700e-31e0-f111-84e8-6045bdf971ce",
+   "LogicalName": "adx_invitation_invitecontacts",
+   "DisplayName": {
+    "UserLocalizedLabel": null
+   }
+  }
+ ],
+ "customizations": [
+  {
+   "versionnumber": 3992242,
+   "ribboncustomizationid": "64d07bff-acff-f111-a2cf-002248d54d91",
+   "entity": "cmdkit_lab"
+  }
+ ],
+ "diffs": [
+  {
+   "diffid": "cmdkit.lab.R1.Label",
+   "rdx": "<LocLabel Id=\"cmdkit.lab.R1.Label\"><Titles><Title description=\"Eins &amp; &lt;Zwei&gt;\" languagecode=\"1033\" /></Titles></LocLabel>",
+   "entity": "cmdkit_lab"
+  },
+  {
+   "diffid": "cmdkit.lab.R2.Label",
+   "rdx": "<LocLabel Id=\"cmdkit.lab.R2.Label\"><Titles><Title description=\"Zwei\" languagecode=\"1033\" /></Titles></LocLabel>",
+   "entity": "cmdkit_lab"
+  },
+  {
+   "diffid": "cmdkit.lab.R3.Label",
+   "rdx": "<LocLabel Id=\"cmdkit.lab.R3.Label\"><Titles><Title description=\"Drei\" languagecode=\"1033\" /></Titles></LocLabel>",
+   "entity": "cmdkit_lab"
+  },
+  {
+   "diffid": "cmdkit.lab.HideFlow",
+   "rdx": "<HideCustomAction HideActionId=\"cmdkit.lab.HideFlow\" Location=\"Mscrm.Form.cmdkit_lab.SaveAndClose\" />",
+   "entity": "cmdkit_lab"
+  },
+  {
+   "diffid": "cmdkit.lab.R1.CustomAction",
+   "rdx": "<CustomAction Id=\"cmdkit.lab.R1.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"50\"><CommandUIDefinition><Button Id=\"cmdkit.lab.R1.Button\" Command=\"cmdkit.lab.R1.Command\" LabelText=\"$LocLabels:cmdkit.lab.R1.Label\" ToolTipTitle=\"Eins &amp; &lt;Zwei&gt;\" ToolTipDescription=\"Eins &amp; &lt;Zwei&gt;\" TemplateAlias=\"o1\" Sequence=\"50\" ModernImage=\"Save\" /></CommandUIDefinition></CustomAction>",
+   "entity": "cmdkit_lab"
+  },
+  {
+   "diffid": "cmdkit.lab.R2.CustomAction",
+   "rdx": "<CustomAction Id=\"cmdkit.lab.R2.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"60\"><CommandUIDefinition><Button Id=\"cmdkit.lab.R2.Button\" Command=\"cmdkit.lab.R2.Command\" LabelText=\"$LocLabels:cmdkit.lab.R2.Label\" ToolTipTitle=\"Zwei\" ToolTipDescription=\"Zwei\" TemplateAlias=\"o1\" Sequence=\"60\" ModernImage=\"Save\" /></CommandUIDefinition></CustomAction>",
+   "entity": "cmdkit_lab"
+  },
+  {
+   "diffid": "cmdkit.lab.R3.CustomAction",
+   "rdx": "<CustomAction Id=\"cmdkit.lab.R3.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"70\"><CommandUIDefinition><Button Id=\"cmdkit.lab.R3.Button\" Command=\"cmdkit.lab.R3.Command\" LabelText=\"$LocLabels:cmdkit.lab.R3.Label\" ToolTipTitle=\"Drei\" ToolTipDescription=\"Drei\" TemplateAlias=\"o1\" Sequence=\"70\" ModernImage=\"Save\" /></CommandUIDefinition></CustomAction>",
+   "entity": "cmdkit_lab"
+  }
+ ],
+ "commands": [
+  {
+   "command": "cmdkit.lab.R1.Command",
+   "commanddefinition": "<CommandDefinition Id=\"cmdkit.lab.R1.Command\"><EnableRules><EnableRule Id=\"cmdkit.lab.R1.Enable\" /></EnableRules><DisplayRules><DisplayRule Id=\"cmdkit.lab.NurAdmin\" /></DisplayRules><Actions><JavaScriptFunction Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.hello\"><CrmParameter Value=\"PrimaryControl\" /></JavaScriptFunction></Actions></CommandDefinition>",
+   "entity": "cmdkit_lab"
+  },
+  {
+   "command": "cmdkit.lab.R2.Command",
+   "commanddefinition": "<CommandDefinition Id=\"cmdkit.lab.R2.Command\"><EnableRules><EnableRule Id=\"cmdkit.lab.R2.Enable\" /></EnableRules><DisplayRules /><Actions><JavaScriptFunction Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.hello\"><CrmParameter Value=\"PrimaryControl\" /></JavaScriptFunction></Actions></CommandDefinition>",
+   "entity": "cmdkit_lab"
+  },
+  {
+   "command": "cmdkit.lab.R3.Command",
+   "commanddefinition": "<CommandDefinition Id=\"cmdkit.lab.R3.Command\"><EnableRules><EnableRule Id=\"cmdkit.lab.R3.Enable\" /></EnableRules><DisplayRules /><Actions><JavaScriptFunction Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.hello\"><CrmParameter Value=\"PrimaryControl\" /></JavaScriptFunction></Actions></CommandDefinition>",
+   "entity": "cmdkit_lab"
+  }
+ ],
+ "rules": [
+  {
+   "ruleid": "cmdkit.lab.NurAdmin",
+   "ruledefinition": "<DisplayRule Id=\"cmdkit.lab.NurAdmin\"><EntityPrivilegeRule PrivilegeType=\"Write\" PrivilegeDepth=\"Basic\" EntityName=\"cmdkit_lab\" /></DisplayRule>",
+   "entity": "cmdkit_lab"
+  },
+  {
+   "ruleid": "cmdkit.lab.R1.Enable",
+   "ruledefinition": "<EnableRule Id=\"cmdkit.lab.R1.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\"><CrmParameter Value=\"PrimaryControl\" /></CustomRule></EnableRule>",
+   "entity": "cmdkit_lab"
+  },
+  {
+   "ruleid": "cmdkit.lab.R2.Enable",
+   "ruledefinition": "<EnableRule Id=\"cmdkit.lab.R2.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\"><CrmParameter Value=\"PrimaryControl\" /></CustomRule></EnableRule>",
+   "entity": "cmdkit_lab"
+  },
+  {
+   "ruleid": "cmdkit.lab.R3.Enable",
+   "ruledefinition": "<EnableRule Id=\"cmdkit.lab.R3.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\"><CrmParameter Value=\"PrimaryControl\" /></CustomRule></EnableRule>",
+   "entity": "cmdkit_lab"
+  }
+ ],
+ "bars": {
+  "Form": {
+   "Labels": [
+    {
+     "Id": "64d07bff-acff-f111-a2cf-002248d54d91",
+     "LabelColumnName": "cmdkit.lab.R1.Label",
+     "Value": "Eins & <Zwei>"
+    },
+    {
+     "Id": "64d07bff-acff-f111-a2cf-002248d54d91",
+     "LabelColumnName": "cmdkit.lab.R2.Label",
+     "Value": "Zwei"
+    },
+    {
+     "Id": "64d07bff-acff-f111-a2cf-002248d54d91",
+     "LabelColumnName": "cmdkit.lab.R3.Label",
+     "Value": "Drei"
+    },
+    {
+     "Id": "9ed9097b-25e0-f111-84e8-6045bdf971ce",
+     "LabelColumnName": "AccessChecker.OpenDialog.Button.Label",
+     "Value": "Check Access"
+    },
+    {
+     "Id": "db34f06e-1fe0-f111-84e8-6045bdf971ce",
+     "LabelColumnName": "AppCommon.PDF",
+     "Value": "Export to PDF"
+    },
+    {
+     "Id": "db34f06e-1fe0-f111-84e8-6045bdf971ce",
+     "LabelColumnName": "AppCommon.PDFToolTip",
+     "Value": "Launch Export to PDF Dialog"
+    }
+   ],
+   "ResourceStrings": [
+    [
+     {
+      "Key": "MobileClient.Commands.Refresh",
+      "Value": "Refresh"
+     },
+     {
+      "Key": "Mscrm_Form_EntityLogicalName_MainTab_Actions_AddToQueue_ToolTipDescription",
+      "Value": "Add these {0} to a queue."
+     },
+     {
+      "Key": "Mscrm_Form_EntityLogicalName_MainTab_Actions_Close_ToolTipDescription",
+      "Value": "Closes the {0}."
+     },
+     {
+      "Key": "Mscrm_Form_Other_MainTab_Management_Delete_ToolTipTitle",
+      "Value": "Delete"
+     },
+     {
+      "Key": "Mscrm_Form_Other_MainTab_OpenActiveStage_ToolTipTitle",
+      "Value": "Opens the form for the entity associated with the active stage."
+     },
+     {
+      "Key": "Mscrm_Form_Other_MainTab_Save_Save_ToolTipTitle",
+      "Value": "Save (CTRL+S)"
+     },
+     {
+      "Key": "Mscrm_MainTab_Actions_ViewHierarchy_ToolTipDescription",
+      "Value": "View the hierarchy of this record and its parent and child records."
+     },
+     {
+      "Key": "Mscrm_SubGrid_queueitem_MainTab_Actions_QueueItemDetail_ToolTipDescription",
+      "Value": "View and edit details about this item.<br><br>Some details are read-only in this form."
+     },
+     {
+      "Key": "RefreshCommandBar.Abandon",
+      "Value": "Abandon"
+     },
+     {
+      "Key": "RefreshCommandBar.FinishStage",
+      "Value": "Finish"
+     },
+     {
+      "Key": "RefreshCommandBar.Flows",
+      "Value": "Flow"
+     },
+     {
+      "Key": "RefreshCommandBar.ManageFlows",
+      "Value": "Manage Flow"
+     },
+     {
+      "Key": "RefreshCommandBar.Process",
+      "Value": "Process"
+     },
+     {
+      "Key": "RefreshCommandBar.Reactivate",
+      "Value": "Reactivate"
+     },
+     {
+      "Key": "RefreshCommandBar.RunFlow",
+      "Value": "Run Flow"
+     },
+     {
+      "Key": "RefreshCommandBar.RunWorkflow",
+      "Value": "Run WorkFlow"
+     },
+     {
+      "Key": "RefreshCommandBar.SwitchProcess",
+      "Value": "Switch Process"
+     },
+     {
+      "Key": "Ribbon.Form.MainTab.OpenActiveStage",
+      "Value": "Open Active Stage"
+     },
+     {
+      "Key": "Ribbon.Form.MainTab.Save",
+      "Value": "Save"
+     },
+     {
+      "Key": "Ribbon.Form.MainTab.Save.Save",
+      "Value": "Save"
+     },
+     {
+      "Key": "Ribbon.Form.MainTab.Save.SaveAsComplete",
+      "Value": "Mark Complete"
+     },
+     {
+      "Key": "Ribbon.Form.Tooltip.Delete",
+      "Value": "Delete this {0}. This action cannot be undone."
+     },
+     {
+      "Key": "Ribbon.Form.Tooltip.OpenActiveStage",
+      "Value": "Open active stage entity form of this {0}."
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.account.Record.Status.Activate",
+      "Value": "Activate"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.account.Record.Status.Deactivate",
+      "Value": "Deactivate"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Report.RunReport",
+      "Value": "Run Report"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.WordTemplate.Templates",
+      "Value": "Word Templates"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Workflow",
+      "Value": "Process"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Workflow.Flows",
+      "Value": "Flows"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Workflow.ManageFlows",
+      "Value": "Manage Flow"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Workflow.RunFlow",
+      "Value": "Run Flow"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Workflow.RunWorkflow",
+      "Value": "Run Workflow"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Actions",
+      "Value": "Actions"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Actions.AddToQueue",
+      "Value": "Add to Queue"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Actions.Assign",
+      "Value": "Assign"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Actions.Close",
+      "Value": "Close {0}"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Actions.Grant",
+      "Value": "Share Secured Fields"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Actions.Sharing",
+      "Value": "Share"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Actions.ViewHierarchy",
+      "Value": "View Hierarchy"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Collaborate",
+      "Value": "Collaborate"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.ExportData",
+      "Value": "Data"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Management.Delete",
+      "Value": "Delete"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.New",
+      "Value": "New"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.queueitem.MainTab.Actions.QueueItemDetail",
+      "Value": "Queue Item Details"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Record.Shortcut.Send",
+      "Value": "Email a Link"
+     },
+     {
+      "Key": "Ribbon.Tooltip.Abandon",
+      "Value": "Abandon the process."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Activate",
+      "Value": "Activate these {0}. <br><br>Active records can be edited, assigned, shared, or viewed from the Active {0} view."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Assign",
+      "Value": "Make someone else the owner of these {0}. <br><br>If you want to keep ownership of the {0}, yet let someone else work with them, select Share instead."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Deactivate",
+      "Value": "Deactivate these {0}. <br><br>You can reactivate these {0} from the Inactive {0} View."
+     },
+     {
+      "Key": "Ribbon.Tooltip.FinishStage",
+      "Value": "Move to finish stage."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Flows",
+      "Value": "Flows Menu"
+     },
+     {
+      "Key": "Ribbon.Tooltip.Grant",
+      "Value": "Give other users access to secured fields."
+     },
+     {
+      "Key": "Ribbon.Tooltip.ManageFlows",
+      "Value": "See your flows"
+     },
+     {
+      "Key": "Ribbon.Tooltip.New",
+      "Value": "Create a new {0} record."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Process",
+      "Value": "Process Control Menu."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Reactivate",
+      "Value": "Reactivate the process."
+     },
+     {
+      "Key": "Ribbon.Tooltip.RunFlow",
+      "Value": "Run a flow for this {0}."
+     },
+     {
+      "Key": "Ribbon.Tooltip.RunReport",
+      "Value": "Select a report to run.  <br><br>Run reports on records you select or on all records."
+     },
+     {
+      "Key": "Ribbon.Tooltip.RunWorkflow",
+      "Value": "Run a workflow for this {0}. <br><br>View the status of workflows in the Workflow tab of this record."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Save",
+      "Value": "Save this {0}."
+     },
+     {
+      "Key": "Ribbon.Tooltip.SaveAsComplete",
+      "Value": "Save the {0} and change the status to Completed."
+     },
+     {
+      "Key": "Ribbon.Tooltip.SendShortcut",
+      "Value": "Send links to the selected records in an email message. <br><br>The information in these records may change, or may not be available to the recipients because of a lack of permissions."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Share",
+      "Value": "Share these {0} with selected people or teams, but continue to own the records."
+     },
+     {
+      "Key": "Ribbon.Tooltip.SwitchProcess",
+      "Value": "Switches the process."
+     },
+     {
+      "Key": "Ribbon.Tooltip.WordTemplate",
+      "Value": "Quickly generate Word documents or create a new template."
+     }
+    ]
+   ],
+   "Ribbons": [
+    {
+     "EntityLogicalName": "cmdkit_lab",
+     "Context": "Form",
+     "Layout": {
+      "Tabs": {
+       "Tab": [
+        {
+         "Groups": {
+          "Group": [
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.SavePrimary",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Save",
+               "LabelText": "$Resources:Ribbon.Form.MainTab.Save.Save",
+               "Sequence": "10",
+               "ToolTipTitle": "$Resources:Mscrm_Form_Other_MainTab_Save_Save_ToolTipTitle",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.Save",
+               "ModernImage": "Save",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.SavePrimaryActivityAsComplete",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.SaveAsComplete",
+               "LabelText": "$Resources:Ribbon.Form.MainTab.Save.SaveAsComplete",
+               "Sequence": "20",
+               "ToolTipTitle": "$Resources:Ribbon.Form.MainTab.Save.SaveAsComplete",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.SaveAsComplete",
+               "ModernImage": "SaveAsComplete",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.NewRecordFromForm",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.NewRecord",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.New",
+               "Sequence": "45",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.New",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.New",
+               "ModernImage": "New",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.NewRecordForBPFEntity",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.NewRecordForBPFEntity",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.New",
+               "Sequence": "45",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.New",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.New",
+               "ModernImage": "New",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.Activate",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Activate",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.account.Record.Status.Activate",
+               "Sequence": "50",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.account.Record.Status.Activate",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.Tooltip.Activate",
+               "ModernImage": "Activate",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|cmdkit.lab.R1.Command",
+               "Id": "cmdkit_lab|NoRelationship|Form|cmdkit.lab.R1.Button",
+               "LabelText": "$LocLabels:cmdkit.lab.R1.Label",
+               "Sequence": "50",
+               "ToolTipTitle": "Eins & <Zwei>",
+               "ToolTipDescription": "Eins & <Zwei>",
+               "ModernImage": "Save",
+               "SolutionUniqueName": "Active"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.Deactivate",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Deactivate",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.account.Record.Status.Deactivate",
+               "Sequence": "60",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.account.Record.Status.Deactivate",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.Tooltip.Deactivate",
+               "ModernImage": "DeActivate",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|cmdkit.lab.R2.Command",
+               "Id": "cmdkit_lab|NoRelationship|Form|cmdkit.lab.R2.Button",
+               "LabelText": "$LocLabels:cmdkit.lab.R2.Label",
+               "Sequence": "60",
+               "ToolTipTitle": "Zwei",
+               "ToolTipDescription": "Zwei",
+               "ModernImage": "Save",
+               "SolutionUniqueName": "Active"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.DeletePrimaryRecord",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Delete",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Management.Delete",
+               "Sequence": "70",
+               "ToolTipTitle": "$Resources:Mscrm_Form_Other_MainTab_Management_Delete_ToolTipTitle",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Form.Tooltip.Delete",
+               "ModernImage": "Remove",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|cmdkit.lab.R3.Command",
+               "Id": "cmdkit_lab|NoRelationship|Form|cmdkit.lab.R3.Button",
+               "LabelText": "$LocLabels:cmdkit.lab.R3.Label",
+               "Sequence": "70",
+               "ToolTipTitle": "Drei",
+               "ToolTipDescription": "Drei",
+               "ModernImage": "Save",
+               "SolutionUniqueName": "Active"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.OpenActiveStage",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.OpenActiveStage",
+               "LabelText": "$Resources:Ribbon.Form.MainTab.OpenActiveStage",
+               "Sequence": "80",
+               "ToolTipTitle": "$Resources:Mscrm_Form_Other_MainTab_OpenActiveStage_ToolTipTitle",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Form.Tooltip.OpenActiveStage",
+               "ModernImage": "FormDesign",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.Save.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.Save",
+            "Sequence": "10",
+            "Template": "Mscrm.Templates.Flexible2",
+            "Title": "$Resources:Ribbon.Form.MainTab.Save"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Modern.refreshCommand",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.RefreshModernButton",
+               "LabelText": "$Resources:MobileClient.Commands.Refresh",
+               "Sequence": "17",
+               "ToolTipTitle": "$Resources:MobileClient.Commands.Refresh",
+               "ModernImage": "Refresh",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.PDFCommand",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.PDFButtonId",
+               "LabelText": "$LocLabels:AppCommon.PDF",
+               "ToolTipTitle": "$LocLabels:AppCommon.PDFToolTip",
+               "ToolTipDescription": "$LocLabels:AppCommon.PDFToolTip",
+               "ModernImage": "PdfIconFile",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|AccessChecker.OpenDialogCommand",
+               "Id": "cmdkit_lab|NoRelationship|Form|AccessChecker.OpenDialog.cmdkit_lab.Button",
+               "LabelText": "$LocLabels:AccessChecker.OpenDialog.Button.Label",
+               "Sequence": "17",
+               "ToolTipTitle": "$LocLabels:AccessChecker.OpenDialog.Button.Label",
+               "ModernImage": "$webresource:accessChecker_icon",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.ModernClient.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.ModernClient",
+            "Sequence": "11",
+            "Template": "Mscrm.Templates.Flexible"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.CloseActivity",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Close",
+               "LabelText": "$Resources(EntityDisplayName):Ribbon.HomepageGrid.MainTab.Actions.Close",
+               "Sequence": "9",
+               "ToolTipTitle": "$Resources(EntityDisplayName):Ribbon.HomepageGrid.MainTab.Actions.Close",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Mscrm_Form_EntityLogicalName_MainTab_Actions_Close_ToolTipDescription",
+               "ModernImage": "Close",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "FlyoutAnchor",
+               "Menu": {
+                "MenuSection": [
+                 {
+                  "Item": {
+                   "Items": [
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.SwitchProcess",
+                     "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.SwitchProcess",
+                     "LabelText": "$Resources:RefreshCommandBar.SwitchProcess",
+                     "Sequence": "10",
+                     "ToolTipTitle": "$Resources:RefreshCommandBar.SwitchProcess",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.SwitchProcess",
+                     "ModernImage": "SwitchProcess",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Abandon",
+                     "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Abandon",
+                     "LabelText": "$Resources:RefreshCommandBar.Abandon",
+                     "Sequence": "30",
+                     "ToolTipTitle": "$Resources:RefreshCommandBar.Abandon",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.Abandon",
+                     "ModernImage": "Abandon",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Reactivate",
+                     "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Re-activate",
+                     "LabelText": "$Resources:RefreshCommandBar.Reactivate",
+                     "Sequence": "40",
+                     "ToolTipTitle": "$Resources:RefreshCommandBar.Reactivate",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.Reactivate",
+                     "ModernImage": "Reactivate",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.FinishStage",
+                     "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.FinishStage",
+                     "LabelText": "$Resources:RefreshCommandBar.FinishStage",
+                     "Sequence": "50",
+                     "ToolTipTitle": "$Resources:RefreshCommandBar.FinishStage",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.FinishStage",
+                     "ModernImage": "FinishStage",
+                     "SolutionUniqueName": "System"
+                    }
+                   ],
+                   "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.HomepageGrid.cmdkit_lab.MBPF.Controls"
+                  },
+                  "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.HomepageGrid.cmdkit_lab.MBPF.MenuSection",
+                  "Sequence": "10"
+                 }
+                ],
+                "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.HomepageGrid.cmdkit_lab.MBPF.Menu"
+               },
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.Process",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.HomepageGrid.cmdkit_lab.MBPF.ConvertTo",
+               "LabelText": "$Resources:RefreshCommandBar.Process",
+               "Sequence": "10",
+               "ToolTipTitle": "$Resources:RefreshCommandBar.Process",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.Process",
+               "ModernImage": "Process",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.Actions.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.Actions",
+            "Sequence": "30",
+            "Template": "Mscrm.Templates.Flexible3",
+            "Title": "$Resources:Ribbon.HomepageGrid.MainTab.Actions"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.AddPrimaryToQueue",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.AddToQueue",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.AddToQueue",
+               "Sequence": "31",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.AddToQueue",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Mscrm_Form_EntityLogicalName_MainTab_Actions_AddToQueue_ToolTipDescription",
+               "ModernImage": "AddToQueue",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.QueueItemDetail",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.QueueItemDetail",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.queueitem.MainTab.Actions.QueueItemDetail",
+               "Sequence": "32",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.queueitem.MainTab.Actions.QueueItemDetail",
+               "ToolTipDescription": "$Resources:Mscrm_SubGrid_queueitem_MainTab_Actions_QueueItemDetail_ToolTipDescription",
+               "ModernImage": "QueueItemDetail",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.AssignPrimaryRecord",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Assign",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.Assign",
+               "Sequence": "33",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.Assign",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.Tooltip.Assign",
+               "ModernImage": "Assign",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.ViewHierarchyForPrimaryRecord",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.ViewHierarchy",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.ViewHierarchy",
+               "Sequence": "35",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.ViewHierarchy",
+               "ToolTipDescription": "$Resources:Mscrm_MainTab_Actions_ViewHierarchy_ToolTipDescription",
+               "ModernImage": "ViewHierarchy",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.SharePrimaryRecordRefresh",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Permissions.Sharing",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.Sharing",
+               "Sequence": "40",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.Sharing",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.Tooltip.Share",
+               "ModernImage": "Share",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.ShareSecuredFieldsPrimaryRecordUCI",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Permissions.GrantUCI",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.Grant",
+               "Sequence": "50",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.Grant",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.Grant",
+               "ModernImage": "$webresource:AppCommon/_imgs/ico/16_SSF.svg",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.SendShortcutPrimary",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.SendSelected",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Record.Shortcut.Send",
+               "Sequence": "70",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Record.Shortcut.Send",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.SendShortcut",
+               "ModernImage": "EmailLink",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.Collaborate.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.Collaborate",
+            "Sequence": "40",
+            "Template": "Mscrm.Templates.Flexible2",
+            "Title": "$Resources:Ribbon.HomepageGrid.MainTab.Collaborate"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "FlyoutAnchor",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.Flows.ManageRunFlow",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Flows.RefreshCommandBar",
+               "LabelText": "$Resources:RefreshCommandBar.Flows",
+               "Sequence": "30",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.RunFlow",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.RunFlow",
+               "ModernImage": "Flows",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "FlyoutAnchor",
+               "Menu": {
+                "MenuSection": [
+                 {
+                  "Item": {
+                   "Items": [
+                    {
+                     "ControlType": "FlyoutAnchor",
+                     "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.Flows",
+                     "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Flows.RefreshCommandBar.ManageFlows",
+                     "LabelText": "$Resources:RefreshCommandBar.ManageFlows",
+                     "Sequence": "10",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.ManageFlows",
+                     "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.ManageFlows",
+                     "ModernImage": "Flows",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "FlyoutAnchor",
+                     "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.Flows",
+                     "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Flows.RefreshCommandBar.RunFlow",
+                     "LabelText": "$Resources:RefreshCommandBar.RunFlow",
+                     "Sequence": "20",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.RunFlow",
+                     "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.RunFlow",
+                     "ModernImage": "Flows",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "FlyoutAnchor",
+                     "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.Flows.RunWorkflow",
+                     "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Flows.RefreshCommandBar.RunWorkflow",
+                     "LabelText": "$Resources:RefreshCommandBar.RunWorkflow",
+                     "Sequence": "30",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.RunWorkflow",
+                     "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.RunWorkflow",
+                     "ModernImage": "Flows",
+                     "SolutionUniqueName": "System"
+                    }
+                   ],
+                   "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Flows.RefreshCommandBar.Flows.Controls"
+                  },
+                  "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Flows.RefreshCommandBar.Flows.MenuSection",
+                  "Sequence": "10"
+                 }
+                ],
+                "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Flows.RefreshCommandBar.Flows.Menu"
+               },
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.Flows",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Flows.RefreshCommandBar.Flows",
+               "LabelText": "$Resources:RefreshCommandBar.Flows",
+               "Sequence": "35",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.Flows",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.Flows",
+               "ModernImage": "Flows",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.Workflow.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.Workflow",
+            "Sequence": "45",
+            "Template": "Mscrm.Templates.Flexible",
+            "Title": "$Resources:Ribbon.HomepageGrid.Data.Workflow"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "FlyoutAnchor",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.WordTemplate",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.WordTemplate",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Data.WordTemplate.Templates",
+               "Sequence": "5",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.WordTemplate.Templates",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.WordTemplate",
+               "ModernImage": "WordTemplates",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "FlyoutAnchor",
+               "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.ReportMenu.Form",
+               "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Reports",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Report.RunReport",
+               "Sequence": "10",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Report.RunReport",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.RunReport",
+               "ModernImage": "Report",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.ExportData.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.ExportData",
+            "Sequence": "50",
+            "Template": "Mscrm.Templates.Flexible2",
+            "Title": "$Resources:Ribbon.HomepageGrid.MainTab.ExportData"
+           }
+          ]
+         },
+         "Id": "Mscrm.CommandBar",
+         "Sequence": "1"
+        }
+       ]
+      },
+      "ContextualTabs": {}
+     }
+    }
+   ]
+  },
+  "HomePageGrid": {
+   "Labels": [
+    {
+     "Id": "82d14120-3ee7-f111-84e7-0022486df37b",
+     "LabelColumnName": "Entity.btnAddtoconfiguration.LabelText",
+     "Value": "Add to Configuration"
+    },
+    {
+     "Id": "82d14120-3ee7-f111-84e7-0022486df37b",
+     "LabelColumnName": "Entity.btnAddtoconfiguration.ToolTipDescription",
+     "Value": "Add the selected record(s) from the grid to a configuration entity"
+    },
+    {
+     "Id": "82d14120-3ee7-f111-84e7-0022486df37b",
+     "LabelColumnName": "Entity.btnAddtoconfiguration.ToolTipTitle",
+     "Value": "Add the records to configuration"
+    },
+    {
+     "Id": "b8b0d2aa-25e0-f111-84e8-6045bdf971ce",
+     "LabelColumnName": "Mscrm.OpenRecordInSidePane.Button.Label",
+     "Value": "Open in side pane"
+    },
+    {
+     "Id": "d4112d22-1be0-f111-84e8-6045bdf971ce",
+     "LabelColumnName": "AIBuilder.Flyout.Label",
+     "Value": "AI Builder"
+    },
+    {
+     "Id": "d4112d22-1be0-f111-84e8-6045bdf971ce",
+     "LabelColumnName": "AIBuilder.Flyout.Label.ToolTip",
+     "Value": "AI Builder"
+    },
+    {
+     "Id": "d4112d22-1be0-f111-84e8-6045bdf971ce",
+     "LabelColumnName": "AIBuilder.Flyout.Menu.MenuSection.Controls.CreateModel.Label",
+     "Value": "Create model"
+    },
+    {
+     "Id": "d4112d22-1be0-f111-84e8-6045bdf971ce",
+     "LabelColumnName": "AIBuilder.Flyout.Menu.MenuSection.Controls.CreateModel.Tooltip",
+     "Value": "Create model"
+    },
+    {
+     "Id": "d4112d22-1be0-f111-84e8-6045bdf971ce",
+     "LabelColumnName": "AIBuilder.Flyout.Menu.MenuSection.Controls.SeeModels.Label",
+     "Value": "See your models"
+    },
+    {
+     "Id": "d4112d22-1be0-f111-84e8-6045bdf971ce",
+     "LabelColumnName": "AIBuilder.Flyout.Menu.MenuSection.Controls.SeeModels.Tooltip",
+     "Value": "See your models"
+    },
+    {
+     "Id": "db34f06e-1fe0-f111-84e8-6045bdf971ce",
+     "LabelColumnName": "AppCommon.ImportDataFromXML",
+     "Value": "Import from XML"
+    },
+    {
+     "Id": "db34f06e-1fe0-f111-84e8-6045bdf971ce",
+     "LabelColumnName": "AppCommon.ImportDataFromXMLToolTip",
+     "Value": "Open Import Wizard to import from XML file."
+    }
+   ],
+   "ResourceStrings": [
+    [
+     {
+      "Key": "MobileClient.Commands.ChangeControl",
+      "Value": "Show As"
+     },
+     {
+      "Key": "MobileClient.Commands.ImportFromCSV",
+      "Value": "Import from CSV"
+     },
+     {
+      "Key": "MobileClient.Commands.ImportFromExcel",
+      "Value": "Import from Excel"
+     },
+     {
+      "Key": "MobileClient.Commands.Refresh",
+      "Value": "Refresh"
+     },
+     {
+      "Key": "Mscrm_Form_Other_MainTab_OpenActiveStage_ToolTipTitle",
+      "Value": "Opens the form for the entity associated with the active stage."
+     },
+     {
+      "Key": "Mscrm_HomepageGrid_EntityLogicalName_MainTab_Actions_AddToQueue_ToolTipDescription",
+      "Value": "Add these {0} to a queue."
+     },
+     {
+      "Key": "Mscrm_HomepageGrid_Other_MainTab_ExportData_Send_ToolTipDescription",
+      "Value": "Send links to the selected records in an email message."
+     },
+     {
+      "Key": "Mscrm_HomepageGrid_Other_MainTab_Management_Delete_ToolTipTitle",
+      "Value": "Delete"
+     },
+     {
+      "Key": "Mscrm_HomepageGrid_Other_View_Grid_Refresh_ToolTipDescription",
+      "Value": "Refresh the view."
+     },
+     {
+      "Key": "Mscrm_HomepageGrid_Other_View_Grid_Refresh_ToolTipTitle",
+      "Value": "Refresh"
+     },
+     {
+      "Key": "Mscrm_MainTab_Actions_ViewHierarchy_ToolTipDescription",
+      "Value": "View the hierarchy of this record and its parent and child records."
+     },
+     {
+      "Key": "OpenAllRecordsViewImageButtonText",
+      "Value": "See all records"
+     },
+     {
+      "Key": "OpenAllRecordsViewImageButtonToolTip",
+      "Value": "See all the entity records you have access to"
+     },
+     {
+      "Key": "RefreshCommandBar.Flows",
+      "Value": "Flow"
+     },
+     {
+      "Key": "RefreshCommandBar.ManageFlows",
+      "Value": "Manage Flow"
+     },
+     {
+      "Key": "RefreshCommandBar.RunFlow",
+      "Value": "Run Flow"
+     },
+     {
+      "Key": "RefreshCommandBar.RunWorkflow",
+      "Value": "Run WorkFlow"
+     },
+     {
+      "Key": "Ribbon.Form.MainTab.OpenActiveStage",
+      "Value": "Open Active Stage"
+     },
+     {
+      "Key": "Ribbon.Form.Tooltip.OpenActiveStage",
+      "Value": "Open active stage entity form of this {0}."
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.account.Record.Status.Activate",
+      "Value": "Activate"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.account.Record.Status.Deactivate",
+      "Value": "Deactivate"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.DocumentTemplate.Templates",
+      "Value": "Excel Templates"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Export.DynamicExcelExport",
+      "Value": "Dynamic Worksheet"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Export.DynamicPivotTable",
+      "Value": "Dynamic PivotTable"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Export.ExportSelectedToExcel",
+      "Value": "Export to Excel"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Export.ExportToExcel",
+      "Value": "Export to Excel"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Export.ExportToExcelOnline",
+      "Value": "Open in Excel Online"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Export.StaticExcelExport",
+      "Value": "Static Worksheet (Page only)"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Export.StaticExcelExportAll",
+      "Value": "Static Worksheet"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Report.RunReport",
+      "Value": "Run Report"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Visuals",
+      "Value": "Layout"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Visuals.Charts",
+      "Value": "Chart Pane"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.WordTemplate.Templates",
+      "Value": "Word Templates"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Workflow",
+      "Value": "Process"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Workflow.Flows",
+      "Value": "Flows"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Workflow.ManageFlows",
+      "Value": "Manage Flow"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Workflow.RunFlow",
+      "Value": "Run Flow"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Workflow.RunWorkflow",
+      "Value": "Run Workflow"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Developer.Customize",
+      "Value": "Customize"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Developer.Customize.SaveFiltersToCurrentSystemView",
+      "Value": "Save Filters to Current System View"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Actions.AddToQueue",
+      "Value": "Add to Queue"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Actions.Assign",
+      "Value": "Assign"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Actions.Sharing",
+      "Value": "Share"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Actions.ViewHierarchy",
+      "Value": "View Hierarchy"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Collaborate",
+      "Value": "Collaborate"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.ExportData",
+      "Value": "Data"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Management",
+      "Value": "Records"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Management.Delete",
+      "Value": "Delete"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Management.Edit",
+      "Value": "Edit"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.New",
+      "Value": "New"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.QuickPowerBI.Name",
+      "Value": "Visualize this view"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.QuickPowerBI.ToolTip",
+      "Value": "Visualize this view"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.QuickPowerBI.ToolTipDescription",
+      "Value": "Visualize this view in Power BI"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.ViewGroup",
+      "Value": "View"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Record.Shortcut.Selected",
+      "Value": "Of Selected Items"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Record.Shortcut.Send",
+      "Value": "Email a Link"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Record.Shortcut.View",
+      "Value": "Of Current View"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.SendDirectEmail",
+      "Value": "Send Direct Email"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.SendDirectEmail.ToolTip",
+      "Value": "Send Direct Email"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Tooltip.Delete",
+      "Value": "Delete these {0}. This action cannot be undone."
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.View.Charts",
+      "Value": "Charts"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.View.Grid.Refresh",
+      "Value": "Refresh"
+     },
+     {
+      "Key": "Ribbon.Tooltip.Activate",
+      "Value": "Activate these {0}. <br><br>Active records can be edited, assigned, shared, or viewed from the Active {0} view."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Assign",
+      "Value": "Make someone else the owner of these {0}. <br><br>If you want to keep ownership of the {0}, yet let someone else work with them, select Share instead."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Charts",
+      "Value": "Display a chart together with the view."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Deactivate",
+      "Value": "Deactivate these {0}. <br><br>You can reactivate these {0} from the Inactive {0} View."
+     },
+     {
+      "Key": "Ribbon.Tooltip.DirectEmail",
+      "Value": "Send email to selected records or all records. <br><br>You can also choose to use an email template from the available templates list."
+     },
+     {
+      "Key": "Ribbon.Tooltip.DocumentTemplate",
+      "Value": "Quickly generate Excel documents or create a new template."
+     },
+     {
+      "Key": "Ribbon.Tooltip.DynamicExcelExport",
+      "Value": "Export the data to a dynamic Excel worksheet. You need Dynamics 365 for Outlook installed to refresh the data from Dynamics 365. You can use this worksheet to import the data back into Dynamics 365 later."
+     },
+     {
+      "Key": "Ribbon.Tooltip.DynamicPivotTable",
+      "Value": "Export the data to a dynamic Excel PivotTable. You need Dynamics 365 for Outlook installed to refresh the data from Dynamics 365."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Edit",
+      "Value": "Edit this {0}."
+     },
+     {
+      "Key": "Ribbon.Tooltip.ExportSelectedToExcel",
+      "Value": "Export the selected records to a static Excel worksheet."
+     },
+     {
+      "Key": "Ribbon.Tooltip.ExportToExcel",
+      "Value": "Export the data to a static or dynamic Excel worksheet or to an Excel PivotTable."
+     },
+     {
+      "Key": "Ribbon.Tooltip.ExportToExcelOnline",
+      "Value": "Export grid data to online Excel."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Flows",
+      "Value": "Flows Menu"
+     },
+     {
+      "Key": "Ribbon.Tooltip.ImportFromCSV",
+      "Value": "Open Import Wizard to import from CSV file."
+     },
+     {
+      "Key": "Ribbon.Tooltip.ImportFromExcel",
+      "Value": "Open Import Wizard to import from Excel file."
+     },
+     {
+      "Key": "Ribbon.Tooltip.ManageFlows",
+      "Value": "See your flows"
+     },
+     {
+      "Key": "Ribbon.Tooltip.New",
+      "Value": "Create a new {0} record."
+     },
+     {
+      "Key": "Ribbon.Tooltip.RunFlow",
+      "Value": "Run a flow for this {0}."
+     },
+     {
+      "Key": "Ribbon.Tooltip.RunReport",
+      "Value": "Select a report to run.  <br><br>Run reports on records you select or on all records."
+     },
+     {
+      "Key": "Ribbon.Tooltip.RunWorkflow",
+      "Value": "Run a workflow for this {0}. <br><br>View the status of workflows in the Workflow tab of this record."
+     },
+     {
+      "Key": "Ribbon.Tooltip.SaveFiltersToCurrentSystemView",
+      "Value": "Save the filters for the current system view."
+     },
+     {
+      "Key": "Ribbon.Tooltip.SendShortcut",
+      "Value": "Send links to the selected records in an email message. <br><br>The information in these records may change, or may not be available to the recipients because of a lack of permissions."
+     },
+     {
+      "Key": "Ribbon.Tooltip.SendShortcut_View",
+      "Value": "Send a link to this view in an email message. <br><br>The information in this view may change, or may not be available to the recipients because of a lack of permissions."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Share",
+      "Value": "Share these {0} with selected people or teams, but continue to own the records."
+     },
+     {
+      "Key": "Ribbon.Tooltip.StaticExcelExport",
+      "Value": "Export the data to a static Excel worksheet with records from the current page only. You can use this worksheet to import the data back into Dynamics 365 later."
+     },
+     {
+      "Key": "Ribbon.Tooltip.StaticExcelExportAll",
+      "Value": "Export the data to a static Excel worksheet with records from all pages in the current view. You can use this worksheet to import the data back into Dynamics 365 later."
+     },
+     {
+      "Key": "Ribbon.Tooltip.WordTemplate",
+      "Value": "Quickly generate Word documents or create a new template."
+     },
+     {
+      "Key": "Ribbon.VisualizationTab.Close.Close.Label",
+      "Value": "Close Designer"
+     },
+     {
+      "Key": "Ribbon.VisualizationTab.Close.Close.ToolTipDescription",
+      "Value": "Close the designer and return to the Microsoft Dynamics 365 view."
+     },
+     {
+      "Key": "Ribbon.VisualizationTab.Close.Close.ToolTipTitle",
+      "Value": "Close Designer"
+     },
+     {
+      "Key": "Ribbon.VisualizationTab.Close.Title",
+      "Value": "Close"
+     },
+     {
+      "Key": "Ribbon.VisualizationTab.Management.Delete.Label",
+      "Value": "Delete Chart"
+     },
+     {
+      "Key": "Ribbon.VisualizationTab.Management.Delete.ToolTipDescription",
+      "Value": "Delete this chart. This action cannot be undone."
+     },
+     {
+      "Key": "Ribbon.VisualizationTab.Management.Delete.ToolTipTitle",
+      "Value": "Delete Chart"
+     },
+     {
+      "Key": "Ribbon.VisualizationTab.Management.Edit.Label",
+      "Value": "Edit Chart"
+     },
+     {
+      "Key": "Ribbon.VisualizationTab.Management.Edit.ToolTipDescription",
+      "Value": "Edit this chart."
+     },
+     {
+      "Key": "Ribbon.VisualizationTab.Management.Edit.ToolTipTitle",
+      "Value": "Edit Chart"
+     },
+     {
+      "Key": "Ribbon.VisualizationTab.Save.Save.Label",
+      "Value": "Save"
+     },
+     {
+      "Key": "Ribbon.VisualizationTab.Save.Save.ToolTipDescription",
+      "Value": "Save this chart."
+     },
+     {
+      "Key": "Ribbon.VisualizationTab.Save.Save.ToolTipTitle",
+      "Value": "Save"
+     },
+     {
+      "Key": "Ribbon.VisualizationTab.Save.Title",
+      "Value": "Save"
+     },
+     {
+      "Key": "WebClient.Commands.ChangeControl.Description",
+      "Value": "Switch between list/grid, editable grid and other controls"
+     }
+    ]
+   ],
+   "Ribbons": [
+    {
+     "EntityLogicalName": "cmdkit_lab",
+     "Context": "HomePageGrid",
+     "Layout": {
+      "Tabs": {
+       "Tab": [
+        {
+         "Groups": {
+          "Group": [
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.NewRecordFromGrid",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.NewRecord",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.New",
+               "Sequence": "10",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.New",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.New",
+               "ModernImage": "New",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.NewRecordForBPFEntity",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.NewRecordForBPFEntity",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.New",
+               "Sequence": "10",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.New",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.New",
+               "ModernImage": "New",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.EditSelectedRecord",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Edit",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Management.Edit",
+               "Sequence": "20",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.Management.Edit",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.Edit",
+               "ModernImage": "Edit",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.Activate",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Activate",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.account.Record.Status.Activate",
+               "Sequence": "30",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.account.Record.Status.Activate",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.Tooltip.Activate",
+               "ModernImage": "Activate",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.Deactivate",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Deactivate",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.account.Record.Status.Deactivate",
+               "Sequence": "40",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.account.Record.Status.Deactivate",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.Tooltip.Deactivate",
+               "ModernImage": "DeActivate",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.OpenActiveStage",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.OpenActiveStage",
+               "LabelText": "$Resources:Ribbon.Form.MainTab.OpenActiveStage",
+               "Sequence": "50",
+               "ToolTipTitle": "$Resources:Mscrm_Form_Other_MainTab_OpenActiveStage_ToolTipTitle",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Form.Tooltip.OpenActiveStage",
+               "ModernImage": "FormDesign",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "SplitButton",
+               "Menu": {
+                "MenuSection": [
+                 {
+                  "Item": {
+                   "Items": [
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.DeleteSelectedRecord",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Delete",
+                     "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Management.Delete",
+                     "Sequence": "50",
+                     "ToolTipTitle": "$Resources:Mscrm_HomepageGrid_Other_MainTab_Management_Delete_ToolTipTitle",
+                     "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.HomepageGrid.Tooltip.Delete",
+                     "ModernImage": "Remove",
+                     "SolutionUniqueName": "System"
+                    }
+                   ],
+                   "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.DeleteMenu.Controls"
+                  },
+                  "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.DeleteMenu.MenuSection",
+                  "Sequence": "10"
+                 }
+                ],
+                "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.DeleteMenu.Menu"
+               },
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.DeleteSplitButtonCommand",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.DeleteMenu",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Management.Delete",
+               "Sequence": "50",
+               "ToolTipTitle": "$Resources:Mscrm_HomepageGrid_Other_MainTab_Management_Delete_ToolTipTitle",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.HomepageGrid.Tooltip.Delete",
+               "ModernImage": "Remove",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "FlyoutAnchor",
+               "Menu": {
+                "MenuSection": [
+                 {
+                  "Item": {
+                   "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ChangeDataSetControlButton.Controls"
+                  },
+                  "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ChangeDataSetControlButton.MenuSection",
+                  "Sequence": "10"
+                 }
+                ],
+                "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ChangeDataSetControlButton.Menu"
+               },
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Disabled",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ChangeDataSetControlButton",
+               "LabelText": "$Resources:MobileClient.Commands.ChangeControl",
+               "Sequence": "25",
+               "ToolTipTitle": "$Resources:MobileClient.Commands.ChangeControl",
+               "ToolTipDescription": "$Resources:WebClient.Commands.ChangeControl.Description",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management",
+            "Sequence": "10",
+            "Template": "Mscrm.Templates.FourOverflow",
+            "Title": "$Resources:Ribbon.HomepageGrid.MainTab.Management"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.OpenRecordInSidePane",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.OpenRecordInSidePane",
+               "LabelText": "$LocLabels:Mscrm.OpenRecordInSidePane.Button.Label",
+               "Sequence": "1",
+               "ToolTipTitle": "$LocLabels:Mscrm.OpenRecordInSidePane.Button.Label",
+               "ModernImage": "$webresource:OpenInSidePaneIcon.svg",
+               "SolutionUniqueName": "msft_UnifiedClientCommandingExtension"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Modern.refreshCommand",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.RefreshModernButton",
+               "LabelText": "$Resources:MobileClient.Commands.Refresh",
+               "Sequence": "17",
+               "ToolTipTitle": "$Resources:MobileClient.Commands.Refresh",
+               "ModernImage": "Refresh",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.NavigateToHomepageGrid",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.NavigateToHomepageGrid",
+               "LabelText": "$Resources:OpenAllRecordsViewImageButtonText",
+               "Sequence": "18",
+               "ToolTipTitle": "$Resources:OpenAllRecordsViewImageButtonText",
+               "ToolTipDescription": "$Resources:OpenAllRecordsViewImageButtonToolTip",
+               "ModernImage": "TableGroup",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.MainTab.ModernClient.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.MainTab.ModernClient",
+            "Sequence": "11",
+            "Template": "Mscrm.Templates.3"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.MainTab.QuickPowerBI.Command",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.MainTab.QuickPowerBI.Button",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.QuickPowerBI.Name",
+               "Sequence": "10",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.QuickPowerBI.ToolTip",
+               "ToolTipDescription": "$Resources:Ribbon.HomepageGrid.MainTab.QuickPowerBI.ToolTipDescription",
+               "ModernImage": "$webresource:PowerBI.svg",
+               "SolutionUniqueName": "msft_UnifiedClientCommandingExtension"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.modern.AddEmailToSelectedRecord",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.modern.SendDirectEmail",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.SendDirectEmail",
+               "Sequence": "10",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.SendDirectEmail.ToolTip",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.DirectEmail",
+               "ModernImage": "EmailLink",
+               "SolutionUniqueName": "msdynce_ActivitiesPatch"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.AssignSelectedRecord",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Assign",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.Assign",
+               "Sequence": "40",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.Assign",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.Tooltip.Assign",
+               "ModernImage": "Assign",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.ShareSelectedRecord",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Sharing",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.Sharing",
+               "Sequence": "50",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.Sharing",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.Tooltip.Share",
+               "ModernImage": "Share",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.ViewHierarchyForSelectedRecord",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ViewHierarchy",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.ViewHierarchy",
+               "Sequence": "55",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.ViewHierarchy",
+               "ToolTipDescription": "$Resources:Mscrm_MainTab_Actions_ViewHierarchy_ToolTipDescription",
+               "ModernImage": "ViewHierarchy",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Entity.btnAddtoconfiguration.Command",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Entity.cmdkit_lab.btnAddtoconfiguration",
+               "LabelText": "$LocLabels:Entity.btnAddtoconfiguration.LabelText",
+               "Sequence": "60",
+               "ToolTipTitle": "$LocLabels:Entity.btnAddtoconfiguration.ToolTipTitle",
+               "ToolTipDescription": "$LocLabels:Entity.btnAddtoconfiguration.ToolTipDescription",
+               "SolutionUniqueName": "DynamicsUnifiedServiceDesk"
+              },
+              {
+               "ControlType": "SplitButton",
+               "Menu": {
+                "MenuSection": [
+                 {
+                  "Item": {
+                   "Items": [
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.SendShortcutSelected",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Send.Selected",
+                     "LabelText": "$Resources:Ribbon.HomepageGrid.Record.Shortcut.Selected",
+                     "Sequence": "10",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Record.Shortcut.Selected",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.SendShortcut",
+                     "ModernImage": "EmailLink",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.SendShortcutView",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Send.View",
+                     "LabelText": "$Resources:Ribbon.HomepageGrid.Record.Shortcut.View",
+                     "Sequence": "20",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Record.Shortcut.View",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.SendShortcut_View",
+                     "ModernImage": "EmailLink",
+                     "SolutionUniqueName": "System"
+                    }
+                   ],
+                   "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Send.Controls"
+                  },
+                  "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Send.MenuSection",
+                  "Sequence": "10"
+                 }
+                ],
+                "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Send.Menu"
+               },
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.SendShortcutSelected.AlwaysEnabled",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Send",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Record.Shortcut.Send",
+               "Sequence": "61",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Record.Shortcut.Send",
+               "ToolTipDescription": "$Resources:Mscrm_HomepageGrid_Other_MainTab_ExportData_Send_ToolTipDescription",
+               "ModernImage": "EmailLink",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.AddSelectedToQueue",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.AddToQueue",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.AddToQueue",
+               "Sequence": "80",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.AddToQueue",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Mscrm_HomepageGrid_EntityLogicalName_MainTab_Actions_AddToQueue_ToolTipDescription",
+               "ModernImage": "AddToQueue",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.MainTab.Collaborate.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.MainTab.Collaborate",
+            "Sequence": "30",
+            "Template": "Mscrm.Templates.Flexible4",
+            "Title": "$Resources:Ribbon.HomepageGrid.MainTab.Collaborate"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "FlyoutAnchor",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Form.Flows.ManageRunFlow",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Flows.RefreshCommandBar",
+               "LabelText": "$Resources:RefreshCommandBar.Flows",
+               "Sequence": "60",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.RunFlow",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.RunFlow",
+               "ModernImage": "Flows",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "FlyoutAnchor",
+               "Menu": {
+                "MenuSection": [
+                 {
+                  "Item": {
+                   "Items": [
+                    {
+                     "ControlType": "FlyoutAnchor",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Form.Flows",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Flows.RefreshCommandBar.ManageFlows",
+                     "LabelText": "$Resources:RefreshCommandBar.ManageFlows",
+                     "Sequence": "10",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.ManageFlows",
+                     "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.ManageFlows",
+                     "ModernImage": "Flows",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "FlyoutAnchor",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Form.Flows",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Flows.RefreshCommandBar.RunFlow",
+                     "LabelText": "$Resources:RefreshCommandBar.RunFlow",
+                     "Sequence": "20",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.RunFlow",
+                     "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.RunFlow",
+                     "ModernImage": "Flows",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "FlyoutAnchor",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Form.Flows.RunWorkflow",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Flows.RefreshCommandBar.RunWorkflow",
+                     "LabelText": "$Resources:RefreshCommandBar.RunWorkflow",
+                     "Sequence": "30",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.RunWorkflow",
+                     "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.RunWorkflow",
+                     "ModernImage": "Flows",
+                     "SolutionUniqueName": "System"
+                    }
+                   ],
+                   "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Flows.RefreshCommandBar.Flows.Controls"
+                  },
+                  "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Flows.RefreshCommandBar.Flows.MenuSection",
+                  "Sequence": "10"
+                 }
+                ],
+                "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Flows.RefreshCommandBar.Flows.Menu"
+               },
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Form.Flows",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Flows.RefreshCommandBar.Flows",
+               "LabelText": "$Resources:RefreshCommandBar.Flows",
+               "Sequence": "70",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.Flows",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.Flows",
+               "ModernImage": "Flows",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "FlyoutAnchor",
+               "Menu": {
+                "MenuSection": [
+                 {
+                  "Item": {
+                   "Items": [
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|AIBuilder.Command.CreateModel",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|AIBuilder.cmdkit_lab.Flyout.Menu.MenuSection.Controls.CreateModel.Dummy",
+                     "LabelText": "$LocLabels:AIBuilder.Flyout.Menu.MenuSection.Controls.CreateModel.Label",
+                     "ToolTipTitle": "$LocLabels:AIBuilder.Flyout.Menu.MenuSection.Controls.CreateModel.Tooltip",
+                     "ModernImage": "$webresource:msdyn_AIBuilder.svg",
+                     "SolutionUniqueName": "msdyn_AISolution"
+                    },
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|AIBuilder.Command.SeeModels",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|AIBuilder.cmdkit_lab.Flyout.Menu.MenuSection.Controls.SeeModels.Dummy",
+                     "LabelText": "$LocLabels:AIBuilder.Flyout.Menu.MenuSection.Controls.SeeModels.Label",
+                     "ToolTipTitle": "$LocLabels:AIBuilder.Flyout.Menu.MenuSection.Controls.SeeModels.Tooltip",
+                     "ModernImage": "$webresource:msdyn_AIBuilder.svg",
+                     "SolutionUniqueName": "msdyn_AISolution"
+                    }
+                   ],
+                   "Id": "cmdkit_lab|NoRelationship|HomePageGrid|AIBuilder.cmdkit_lab.Flyout.Menu.MenuSection.Controls.Dummy"
+                  },
+                  "Id": "cmdkit_lab|NoRelationship|HomePageGrid|AIBuilder.cmdkit_lab.Flyout.Menu.MenuSection.Dummy"
+                 }
+                ],
+                "Id": "cmdkit_lab|NoRelationship|HomePageGrid|AIBuilder.cmdkit_lab.Flyout.Menu.Dummy"
+               },
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Disabled",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|AIBuilder.cmdkit_lab.Flyout.Dummy",
+               "LabelText": "AIBuilder Hidden",
+               "SolutionUniqueName": "msdyn_AISolution"
+              },
+              {
+               "ControlType": "FlyoutAnchor",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|AIBuilder.Command.Flyout",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|AIBuilder.cmdkit_lab.Flyout",
+               "LabelText": "$LocLabels:AIBuilder.Flyout.Label",
+               "ToolTipTitle": "$LocLabels:AIBuilder.Flyout.Label.ToolTip",
+               "ModernImage": "$webresource:msdyn_AIBuilder.svg",
+               "SolutionUniqueName": "msdyn_AISolution"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.MainTab.Workflow.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.MainTab.Workflow",
+            "Sequence": "40",
+            "Template": "Mscrm.Templates.Flexible",
+            "Title": "$Resources:Ribbon.HomepageGrid.Data.Workflow"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "FlyoutAnchor",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.ReportMenu.Grid",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.RunReport",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Report.RunReport",
+               "Sequence": "30",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Report.RunReport",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.RunReport",
+               "ModernImage": "Report",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "FlyoutAnchor",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.DocumentTemplate.Templates",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.DocumentTemplate",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Data.DocumentTemplate.Templates",
+               "Sequence": "35",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.DocumentTemplate.Templates",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.DocumentTemplate",
+               "ModernImage": "DocumentTemplates",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "FlyoutAnchor",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.WordTemplate",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.WordTemplate",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Data.WordTemplate.Templates",
+               "Sequence": "36",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.WordTemplate.Templates",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.WordTemplate",
+               "ModernImage": "WordTemplates",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "SplitButton",
+               "Menu": {
+                "MenuSection": [
+                 {
+                  "Item": {
+                   "Items": [
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.ExportToExcel.Online",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ExportToExcelOnline",
+                     "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Export.ExportToExcelOnline",
+                     "Sequence": "40",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Export.ExportToExcelOnline",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.ExportToExcelOnline",
+                     "ModernImage": "ExportToExcel",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.ExportToExcel.AllStaticXlsx",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.StaticWorksheetAll",
+                     "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Export.StaticExcelExportAll",
+                     "Sequence": "41",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Export.StaticExcelExportAll",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.StaticExcelExportAll",
+                     "ModernImage": "ExportToExcel",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.ExportToExcel.StaticXlsx",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.StaticWorksheet",
+                     "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Export.StaticExcelExport",
+                     "Sequence": "42",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Export.StaticExcelExport",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.StaticExcelExport",
+                     "ModernImage": "ExportToExcel",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.ExportToExcel.DynamicXlsx",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.DynamicWorkesheet",
+                     "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Export.DynamicExcelExport",
+                     "Sequence": "43",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Export.DynamicExcelExport",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.DynamicExcelExport",
+                     "ModernImage": "ExportToExcel",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.ExportToExcel.PivotXlsx",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.DynamicPivotTable",
+                     "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Export.DynamicPivotTable",
+                     "Sequence": "44",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Export.DynamicPivotTable",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.DynamicPivotTable",
+                     "ModernImage": "ExportToExcel",
+                     "SolutionUniqueName": "System"
+                    }
+                   ],
+                   "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel.Controls"
+                  },
+                  "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel.MenuSection",
+                  "Sequence": "10"
+                 }
+                ],
+                "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel.Menu"
+               },
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.ExportToExcel",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Export.ExportToExcel",
+               "Sequence": "40",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Export.ExportToExcel",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.ExportToExcel",
+               "ModernImage": "ExportToExcel",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.ExportSelectedToExcel",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ExportSelectedToExcel",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Export.ExportSelectedToExcel",
+               "Sequence": "230",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Export.ExportSelectedToExcel",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.ExportSelectedToExcel",
+               "ModernImage": "ExportToExcel",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "SplitButton",
+               "Menu": {
+                "MenuSection": [
+                 {
+                  "Item": {
+                   "Items": [
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.ImportDataFromCSV",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ImportDataFromCSV",
+                     "LabelText": "$Resources:MobileClient.Commands.ImportFromCSV",
+                     "Sequence": "10",
+                     "ToolTipTitle": "$Resources:MobileClient.Commands.ImportFromCSV",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.ImportFromCSV",
+                     "ModernImage": "ExportToExcel",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.ImportDataFromXML",
+                     "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ImportDataFromXML",
+                     "LabelText": "$LocLabels:AppCommon.ImportDataFromXML",
+                     "ToolTipTitle": "$LocLabels:AppCommon.ImportDataFromXML",
+                     "ToolTipDescription": "$LocLabels:AppCommon.ImportDataFromXMLToolTip",
+                     "ModernImage": "ExportToExcel",
+                     "SolutionUniqueName": "msdynce_AppCommonPatch201904"
+                    }
+                   ],
+                   "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ImportDataFromExcel.Controls"
+                  },
+                  "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ImportDataFromExcel.MenuSection",
+                  "Sequence": "10"
+                 }
+                ],
+                "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ImportDataFromExcel.Menu"
+               },
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.ImportDataFromExcel",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.ImportDataFromExcel",
+               "LabelText": "$Resources:MobileClient.Commands.ImportFromExcel",
+               "Sequence": "21",
+               "ToolTipTitle": "$Resources:MobileClient.Commands.ImportFromExcel",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.ImportFromExcel",
+               "ModernImage": "ExportToExcel",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.MainTab.ExportData.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.MainTab.ExportData",
+            "Sequence": "50",
+            "Template": "Mscrm.Templates.Flexible3",
+            "Title": "$Resources:Ribbon.HomepageGrid.MainTab.ExportData"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.RefreshGrid",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.RefreshButton",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.View.Grid.Refresh",
+               "Sequence": "10",
+               "ToolTipTitle": "$Resources:Mscrm_HomepageGrid_Other_View_Grid_Refresh_ToolTipTitle",
+               "ToolTipDescription": "$Resources:Mscrm_HomepageGrid_Other_View_Grid_Refresh_ToolTipDescription",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.View.Refresh.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.View.Refresh",
+            "Sequence": "30",
+            "Template": "Mscrm.Templates.3",
+            "Title": "$Resources:Ribbon.HomepageGrid.MainTab.ViewGroup"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "FlyoutAnchor",
+               "Menu": {
+                "MenuSection": [
+                 {
+                  "Item": {
+                   "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Charts.Controls0"
+                  },
+                  "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Charts.MenuSection0",
+                  "Sequence": "10"
+                 }
+                ],
+                "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Charts.Menu"
+               },
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Charts.Flyout",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Charts",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Visuals.Charts",
+               "Sequence": "10",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.View.Charts",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.Charts",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Chart.Layout.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Chart.Layout",
+            "Sequence": "10",
+            "Template": "Mscrm.Templates.Flexible2",
+            "Title": "$Resources:Ribbon.HomepageGrid.Data.Visuals"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.VisualizationTab.EditChart",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Chart.Edit",
+               "LabelText": "$Resources:Ribbon.VisualizationTab.Management.Edit.Label",
+               "Sequence": "30",
+               "ToolTipTitle": "$Resources:Ribbon.VisualizationTab.Management.Edit.ToolTipTitle",
+               "ToolTipDescription": "$Resources:Ribbon.VisualizationTab.Management.Edit.ToolTipDescription",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.DeleteChart",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Chart.Delete",
+               "LabelText": "$Resources:Ribbon.VisualizationTab.Management.Delete.Label",
+               "Sequence": "60",
+               "ToolTipTitle": "$Resources:Ribbon.VisualizationTab.Management.Delete.ToolTipTitle",
+               "ToolTipDescription": "$Resources:Ribbon.VisualizationTab.Management.Delete.ToolTipDescription",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Chart.Charts.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Chart.Charts",
+            "Sequence": "20",
+            "Template": "Mscrm.Templates.Flexible3",
+            "Title": "$Resources:Ribbon.HomepageGrid.View.Charts"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.SaveFilterForSystemQuery",
+               "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.SaveFiltersToCurrentSystemView",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Developer.Customize.SaveFiltersToCurrentSystemView",
+               "Sequence": "30",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Developer.Customize.SaveFiltersToCurrentSystemView",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.SaveFiltersToCurrentSystemView",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Developer.Customize.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Developer.Customize",
+            "Sequence": "30",
+            "Template": "Mscrm.Templates.3",
+            "Title": "$Resources:Ribbon.HomepageGrid.Developer.Customize"
+           }
+          ]
+         },
+         "Id": "Mscrm.CommandBar",
+         "Sequence": "1"
+        }
+       ]
+      },
+      "ContextualTabs": {
+       "Tab": [
+        {
+         "Groups": {
+          "Group": [
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "|NoRelationship||Mscrm.VisualizationTab.SaveChart",
+               "Id": "Mscrm.HomepageGrid.AllEntities.VisualizationTab.Save.Save",
+               "LabelText": "$Resources:Ribbon.VisualizationTab.Save.Save.Label",
+               "Sequence": "10",
+               "ToolTipTitle": "$Resources:Ribbon.VisualizationTab.Save.Save.ToolTipTitle",
+               "ToolTipDescription": "$Resources:Ribbon.VisualizationTab.Save.Save.ToolTipDescription",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "Mscrm.HomepageGrid.AllEntities.VisualizationTab.Save.Controls"
+            },
+            "Command": "|NoRelationship||Mscrm.Enabled",
+            "Id": "Mscrm.HomepageGrid.AllEntities.VisualizationTab.Save",
+            "Sequence": "20",
+            "Template": "Mscrm.Templates.OneLargeTwoMedium",
+            "Title": "$Resources:Ribbon.VisualizationTab.Save.Title"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "|NoRelationship||Mscrm.VisualizationTab.CloseDesigner",
+               "Id": "Mscrm.HomepageGrid.AllEntities.VisualizationTab.Close.Close",
+               "LabelText": "$Resources:Ribbon.VisualizationTab.Close.Close.Label",
+               "Sequence": "10",
+               "ToolTipTitle": "$Resources:Ribbon.VisualizationTab.Close.Close.ToolTipTitle",
+               "ToolTipDescription": "$Resources:Ribbon.VisualizationTab.Close.Close.ToolTipDescription",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "Mscrm.HomepageGrid.AllEntities.VisualizationTab.Close.Controls"
+            },
+            "Command": "|NoRelationship||Mscrm.Enabled",
+            "Id": "Mscrm.HomepageGrid.AllEntities.VisualizationTab.Close",
+            "Sequence": "70",
+            "Template": "Mscrm.Templates.Flexible",
+            "Title": "$Resources:Ribbon.VisualizationTab.Close.Title"
+           }
+          ]
+         },
+         "Command": "Mscrm.VisualizationTools.Command",
+         "Id": "Mscrm.ContextualCommandBar",
+         "Sequence": "1"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "SubGridStandard": {
+   "ResourceStrings": [
+    [
+     {
+      "Key": "MenuItem_Label_Remove",
+      "Value": "Remove"
+     },
+     {
+      "Key": "MobileClient.Commands.Refresh",
+      "Value": "Refresh"
+     },
+     {
+      "Key": "Mscrm_SubGrid_EntityLogicalName_MainTab_Actions_AddToQueue_ToolTipDescription",
+      "Value": "Add these {0} to a queue."
+     },
+     {
+      "Key": "Mscrm_SubGrid_EntityLogicalName_MainTab_Management_AddExistingAssoc_ToolTipDescription",
+      "Value": "Add a {0} that already exists to the record you are working with."
+     },
+     {
+      "Key": "Mscrm_SubGrid_EntityLogicalName_MainTab_Management_AddExistingAssoc_ToolTipTitle",
+      "Value": "Add Existing {0}"
+     },
+     {
+      "Key": "Mscrm_SubGrid_EntityLogicalName_MainTab_Management_AddExistingStandard_ToolTipDescription",
+      "Value": "Add a {0} that already exists to the record you are working with."
+     },
+     {
+      "Key": "Mscrm_SubGrid_EntityLogicalName_MainTab_Management_AddExistingStandard_ToolTipTitle",
+      "Value": "Add Existing {0}"
+     },
+     {
+      "Key": "Mscrm_SubGrid_EntityLogicalName_MainTab_Management_AddNewStandard_ToolTipDescription",
+      "Value": "Add a related {0} to this record."
+     },
+     {
+      "Key": "Mscrm_SubGrid_EntityLogicalName_MainTab_Management_AddNewStandard_ToolTipTitle",
+      "Value": "Add New {0}"
+     },
+     {
+      "Key": "Mscrm_SubGrid_EntityLogicalName_MainTab_Management_Delete_ToolTipTitle",
+      "Value": "Delete {0}"
+     },
+     {
+      "Key": "Mscrm_SubGrid_Other_MainTab_Management_Remove_ToolTipDescription",
+      "Value": "Remove the records. <br><br>When you remove a record, it still exists in the system."
+     },
+     {
+      "Key": "Mscrm_SubGrid_Other_MainTab_Management_Remove_ToolTipTitle",
+      "Value": "Remove"
+     },
+     {
+      "Key": "RefreshCommandBar.Flows",
+      "Value": "Flow"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.account.Record.Status.Activate",
+      "Value": "Activate"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.account.Record.Status.Deactivate",
+      "Value": "Deactivate"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.DocumentTemplate.Templates",
+      "Value": "Excel Templates"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Export.DynamicExcelExport",
+      "Value": "Dynamic Worksheet"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Export.DynamicPivotTable",
+      "Value": "Dynamic PivotTable"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Export.ExportSelectedToExcel",
+      "Value": "Export to Excel"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Export.StaticExcelExport",
+      "Value": "Static Worksheet (Page only)"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Export.StaticExcelExportAll",
+      "Value": "Static Worksheet"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Report.RunReport",
+      "Value": "Run Report"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Visuals.ChangeLayout",
+      "Value": "Change Layout"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Visuals.Charts",
+      "Value": "Chart Pane"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Visuals.Charts.LeftRight",
+      "Value": "Right"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.WordTemplate.Templates",
+      "Value": "Word Templates"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Workflow",
+      "Value": "Process"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Data.Workflow.RunFlow",
+      "Value": "Run Flow"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Actions.AddToQueue",
+      "Value": "Add to Queue"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Actions.Sharing",
+      "Value": "Share"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Collaborate",
+      "Value": "Collaborate"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.ExportData",
+      "Value": "Data"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Management",
+      "Value": "Records"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.Management.Edit",
+      "Value": "Edit"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.MainTab.ViewGroup",
+      "Value": "View"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Record.Shortcut.Send",
+      "Value": "Email a Link"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.SendDirectEmail",
+      "Value": "Send Direct Email"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.SendDirectEmail.ToolTip",
+      "Value": "Send Direct Email"
+     },
+     {
+      "Key": "Ribbon.HomepageGrid.Tooltip.Delete",
+      "Value": "Delete these {0}. This action cannot be undone."
+     },
+     {
+      "Key": "Ribbon.SubGrid.AddExisting",
+      "Value": "Add Existing {0}"
+     },
+     {
+      "Key": "Ribbon.SubGrid.AddNew",
+      "Value": "New {0}"
+     },
+     {
+      "Key": "Ribbon.SubGrid.Data.Export.ExportToExcel",
+      "Value": "Export {0}"
+     },
+     {
+      "Key": "Ribbon.SubGrid.Data.Export.ExportToExcelOnline",
+      "Value": "Export {0} in Excel Online"
+     },
+     {
+      "Key": "Ribbon.SubGrid.MainTab.Actions.Assign",
+      "Value": "Assign {0}"
+     },
+     {
+      "Key": "Ribbon.SubGrid.MainTab.Management.Delete",
+      "Value": "Delete {0}"
+     },
+     {
+      "Key": "Ribbon.SubGrid.MainTab.New",
+      "Value": "New {0}"
+     },
+     {
+      "Key": "Ribbon.Tooltip.Activate",
+      "Value": "Activate these {0}. <br><br>Active records can be edited, assigned, shared, or viewed from the Active {0} view."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Assign",
+      "Value": "Make someone else the owner of these {0}. <br><br>If you want to keep ownership of the {0}, yet let someone else work with them, select Share instead."
+     },
+     {
+      "Key": "Ribbon.Tooltip.ChangeLayout",
+      "Value": "Change the layout so that the chart displays either next to or above the view."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Charts",
+      "Value": "Display a chart together with the view."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Deactivate",
+      "Value": "Deactivate these {0}. <br><br>You can reactivate these {0} from the Inactive {0} View."
+     },
+     {
+      "Key": "Ribbon.Tooltip.DirectEmail",
+      "Value": "Send email to selected records or all records. <br><br>You can also choose to use an email template from the available templates list."
+     },
+     {
+      "Key": "Ribbon.Tooltip.DocumentTemplate",
+      "Value": "Quickly generate Excel documents or create a new template."
+     },
+     {
+      "Key": "Ribbon.Tooltip.DynamicExcelExport",
+      "Value": "Export the data to a dynamic Excel worksheet. You need Dynamics 365 for Outlook installed to refresh the data from Dynamics 365. You can use this worksheet to import the data back into Dynamics 365 later."
+     },
+     {
+      "Key": "Ribbon.Tooltip.DynamicPivotTable",
+      "Value": "Export the data to a dynamic Excel PivotTable. You need Dynamics 365 for Outlook installed to refresh the data from Dynamics 365."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Edit",
+      "Value": "Edit this {0}."
+     },
+     {
+      "Key": "Ribbon.Tooltip.ExportSelectedToExcel",
+      "Value": "Export the selected records to a static Excel worksheet."
+     },
+     {
+      "Key": "Ribbon.Tooltip.ExportToExcel",
+      "Value": "Export the data to a static or dynamic Excel worksheet or to an Excel PivotTable."
+     },
+     {
+      "Key": "Ribbon.Tooltip.ExportToExcelOnline",
+      "Value": "Export grid data to online Excel."
+     },
+     {
+      "Key": "Ribbon.Tooltip.New",
+      "Value": "Create a new {0} record."
+     },
+     {
+      "Key": "Ribbon.Tooltip.RunFlow",
+      "Value": "Run a flow for this {0}."
+     },
+     {
+      "Key": "Ribbon.Tooltip.RunReport",
+      "Value": "Select a report to run.  <br><br>Run reports on records you select or on all records."
+     },
+     {
+      "Key": "Ribbon.Tooltip.SendShortcut",
+      "Value": "Send links to the selected records in an email message. <br><br>The information in these records may change, or may not be available to the recipients because of a lack of permissions."
+     },
+     {
+      "Key": "Ribbon.Tooltip.Share",
+      "Value": "Share these {0} with selected people or teams, but continue to own the records."
+     },
+     {
+      "Key": "Ribbon.Tooltip.StaticExcelExport",
+      "Value": "Export the data to a static Excel worksheet with records from the current page only. You can use this worksheet to import the data back into Dynamics 365 later."
+     },
+     {
+      "Key": "Ribbon.Tooltip.StaticExcelExportAll",
+      "Value": "Export the data to a static Excel worksheet with records from all pages in the current view. You can use this worksheet to import the data back into Dynamics 365 later."
+     },
+     {
+      "Key": "Ribbon.Tooltip.WordTemplate",
+      "Value": "Quickly generate Word documents or create a new template."
+     }
+    ]
+   ],
+   "Ribbons": [
+    {
+     "EntityLogicalName": "cmdkit_lab",
+     "Context": "SubGridStandard",
+     "Layout": {
+      "Tabs": {},
+      "ContextualTabs": {
+       "Tab": [
+        {
+         "Groups": {
+          "Group": [
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.NewRecordFromGrid",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.NewRecord",
+               "LabelText": "$Resources(EntityDisplayName):Ribbon.SubGrid.MainTab.New",
+               "Sequence": "10",
+               "ToolTipTitle": "$Resources(EntityDisplayName):Ribbon.SubGrid.MainTab.New",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.New",
+               "ModernImage": "New",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.AddNewRecordFromSubGridStandard",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.AddNewStandard",
+               "LabelText": "$Resources(EntityDisplayName):Ribbon.SubGrid.AddNew",
+               "Sequence": "20",
+               "ToolTipTitle": "$Resources(EntityDisplayName):Mscrm_SubGrid_EntityLogicalName_MainTab_Management_AddNewStandard_ToolTipTitle",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Mscrm_SubGrid_EntityLogicalName_MainTab_Management_AddNewStandard_ToolTipDescription",
+               "ModernImage": "New",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.AddExistingRecordFromSubGridStandard",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.AddExistingStandard",
+               "LabelText": "$Resources(EntityDisplayName):Ribbon.SubGrid.AddExisting",
+               "Sequence": "30",
+               "ToolTipTitle": "$Resources(EntityDisplayName):Mscrm_SubGrid_EntityLogicalName_MainTab_Management_AddExistingStandard_ToolTipTitle",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Mscrm_SubGrid_EntityLogicalName_MainTab_Management_AddExistingStandard_ToolTipDescription",
+               "ModernImage": "AddExisting",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.AddExistingRecordFromSubGridAssociated",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.AddExistingAssoc",
+               "LabelText": "$Resources(EntityDisplayName):Ribbon.SubGrid.AddExisting",
+               "Sequence": "40",
+               "ToolTipTitle": "$Resources(EntityDisplayName):Mscrm_SubGrid_EntityLogicalName_MainTab_Management_AddExistingAssoc_ToolTipTitle",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Mscrm_SubGrid_EntityLogicalName_MainTab_Management_AddExistingAssoc_ToolTipDescription",
+               "ModernImage": "AddExisting",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.EditSelectedRecord",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.Edit",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Management.Edit",
+               "Sequence": "50",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.Management.Edit",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.Edit",
+               "ModernImage": "Edit",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.HomepageGrid.Activate",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.Activate",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.account.Record.Status.Activate",
+               "Sequence": "60",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.account.Record.Status.Activate",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.Tooltip.Activate",
+               "ModernImage": "Activate",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.HomepageGrid.Deactivate",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.Deactivate",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.account.Record.Status.Deactivate",
+               "Sequence": "70",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.account.Record.Status.Deactivate",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.Tooltip.Deactivate",
+               "ModernImage": "DeActivate",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.DeleteSelectedRecord",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.Delete",
+               "LabelText": "$Resources(EntityDisplayName):Ribbon.SubGrid.MainTab.Management.Delete",
+               "Sequence": "80",
+               "ToolTipTitle": "$Resources(EntityDisplayName):Mscrm_SubGrid_EntityLogicalName_MainTab_Management_Delete_ToolTipTitle",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.HomepageGrid.Tooltip.Delete",
+               "ModernImage": "Remove",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.RemoveSelectedRecord",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.Remove",
+               "LabelText": "$Resources:MenuItem_Label_Remove",
+               "Sequence": "90",
+               "ToolTipTitle": "$Resources:Mscrm_SubGrid_Other_MainTab_Management_Remove_ToolTipTitle",
+               "ToolTipDescription": "$Resources:Mscrm_SubGrid_Other_MainTab_Management_Remove_ToolTipDescription",
+               "ModernImage": "Remove",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.MainTab.Management.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.MainTab.Management",
+            "Sequence": "10",
+            "Template": "Mscrm.Templates.Flexible2",
+            "Title": "$Resources:Ribbon.HomepageGrid.MainTab.Management"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.Modern.refreshCommand",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.RefreshButton",
+               "LabelText": "$Resources:MobileClient.Commands.Refresh",
+               "Sequence": "17",
+               "ModernImage": "Refresh",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.MainTab.ModernClient.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.MainTab.ModernClient",
+            "Sequence": "11",
+            "Template": "Mscrm.Templates.Flexible"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.modern.AddEmailToSelectedRecord",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.modern.AddEmail",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.SendDirectEmail",
+               "Sequence": "10",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.SendDirectEmail.ToolTip",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.DirectEmail",
+               "ModernImage": "EmailLink",
+               "SolutionUniqueName": "msdynce_ActivitiesPatch"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.AddSelectedToQueue",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.AddToQueue",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.AddToQueue",
+               "Sequence": "40",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.AddToQueue",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Mscrm_SubGrid_EntityLogicalName_MainTab_Actions_AddToQueue_ToolTipDescription",
+               "ModernImage": "AddToQueue",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.AssignSelectedRecord",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.Assign",
+               "LabelText": "$Resources(EntityPluralDisplayName):Ribbon.SubGrid.MainTab.Actions.Assign",
+               "Sequence": "50",
+               "ToolTipTitle": "$Resources(EntityPluralDisplayName):Ribbon.SubGrid.MainTab.Actions.Assign",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.Tooltip.Assign",
+               "ModernImage": "Assign",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.ShareSelectedRecord",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.Sharing",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.Sharing",
+               "Sequence": "60",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.MainTab.Actions.Sharing",
+               "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.Tooltip.Share",
+               "ModernImage": "Share",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SendShortcutSelected",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.SendSelected",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Record.Shortcut.Send",
+               "Sequence": "80",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Record.Shortcut.Send",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.SendShortcut",
+               "ModernImage": "EmailLink",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.MainTab.Collaborate.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.MainTab.Collaborate",
+            "Sequence": "30",
+            "Template": "Mscrm.Templates.Flexible4",
+            "Title": "$Resources:Ribbon.HomepageGrid.MainTab.Collaborate"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "FlyoutAnchor",
+               "Menu": {
+                "MenuSection": [
+                 {
+                  "Item": {
+                   "Items": [
+                    {
+                     "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.Charts",
+                     "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.ChangeLayout.LeftRight",
+                     "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Visuals.Charts.LeftRight",
+                     "Sequence": "10",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Visuals.ChangeLayout",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.ChangeLayout"
+                    }
+                   ],
+                   "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.Charts.Controls0"
+                  },
+                  "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.Charts.MenuSection0",
+                  "Sequence": "10"
+                 }
+                ],
+                "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.Charts.Menu"
+               },
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.Charts.Flyout",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.Charts",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Visuals.Charts",
+               "Sequence": "20",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Visuals.Charts",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.Charts",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.MainTab.Layout.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.MainTab.Layout",
+            "Sequence": "50",
+            "Template": "Mscrm.Templates.Flexible",
+            "Title": "$Resources:Ribbon.HomepageGrid.MainTab.ViewGroup"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "FlyoutAnchor",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.Form.Flows.ManageRunFlow",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.Flows.RefreshCommandBar",
+               "LabelText": "$Resources:RefreshCommandBar.Flows",
+               "Sequence": "60",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.RunFlow",
+               "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.RunFlow",
+               "ModernImage": "Flows",
+               "SolutionUniqueName": "MicrosoftFlowExtensionsCore"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.MainTab.Workflow.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.MainTab.Workflow",
+            "Sequence": "70",
+            "Template": "Mscrm.Templates.Flexible",
+            "Title": "$Resources:Ribbon.HomepageGrid.Data.Workflow"
+           },
+           {
+            "Controls": {
+             "Items": [
+              {
+               "ControlType": "FlyoutAnchor",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.ReportMenu.Grid",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.RunReport",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Report.RunReport",
+               "Sequence": "10",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Report.RunReport",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.RunReport",
+               "ModernImage": "Report",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "FlyoutAnchor",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.DocumentTemplate.Templates",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.DocumentTemplate",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Data.DocumentTemplate.Templates",
+               "Sequence": "15",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.DocumentTemplate.Templates",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.DocumentTemplate",
+               "ModernImage": "DocumentTemplates",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "FlyoutAnchor",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.HomepageGrid.WordTemplate",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.WordTemplate",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Data.WordTemplate.Templates",
+               "Sequence": "16",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.WordTemplate.Templates",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.WordTemplate",
+               "ModernImage": "WordTemplates",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "SplitButton",
+               "Menu": {
+                "MenuSection": [
+                 {
+                  "Item": {
+                   "Items": [
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.ExportToExcel.Online",
+                     "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.ExportToExcelOnline",
+                     "LabelText": "$Resources(EntityPluralDisplayName):Ribbon.SubGrid.Data.Export.ExportToExcelOnline",
+                     "Sequence": "40",
+                     "ToolTipTitle": "$Resources(EntityPluralDisplayName):Ribbon.SubGrid.Data.Export.ExportToExcelOnline",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.ExportToExcelOnline",
+                     "ModernImage": "ExportToExcel",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.ExportToExcel.AllStaticXlsx",
+                     "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.HomepageGrid.cmdkit_lab.StaticWorksheetAll",
+                     "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Export.StaticExcelExportAll",
+                     "Sequence": "41",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Export.StaticExcelExportAll",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.StaticExcelExportAll",
+                     "ModernImage": "ExportToExcel",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.ExportToExcel.StaticXlsx",
+                     "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.HomepageGrid.cmdkit_lab.StaticWorksheet",
+                     "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Export.StaticExcelExport",
+                     "Sequence": "42",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Export.StaticExcelExport",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.StaticExcelExport",
+                     "ModernImage": "ExportToExcel",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.ExportToExcel.DynamicXlsx",
+                     "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.HomepageGrid.cmdkit_lab.DynamicWorkesheet",
+                     "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Export.DynamicExcelExport",
+                     "Sequence": "43",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Export.DynamicExcelExport",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.DynamicExcelExport",
+                     "ModernImage": "ExportToExcel",
+                     "SolutionUniqueName": "System"
+                    },
+                    {
+                     "ControlType": "Button",
+                     "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.ExportToExcel.PivotXlsx",
+                     "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.HomepageGrid.cmdkit_lab.DynamicPivotTable",
+                     "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Export.DynamicPivotTable",
+                     "Sequence": "44",
+                     "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Export.DynamicPivotTable",
+                     "ToolTipDescription": "$Resources:Ribbon.Tooltip.DynamicPivotTable",
+                     "ModernImage": "ExportToExcel",
+                     "SolutionUniqueName": "System"
+                    }
+                   ],
+                   "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.ExportToExcel.Controls"
+                  },
+                  "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.ExportToExcel.MenuSection",
+                  "Sequence": "10"
+                 }
+                ],
+                "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.ExportToExcel.Menu"
+               },
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.ExportToExcel",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.ExportToExcel",
+               "LabelText": "$Resources(EntityPluralDisplayName):Ribbon.SubGrid.Data.Export.ExportToExcel",
+               "Sequence": "20",
+               "ToolTipTitle": "$Resources(EntityPluralDisplayName):Ribbon.SubGrid.Data.Export.ExportToExcel",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.ExportToExcel",
+               "ModernImage": "ExportToExcel",
+               "SolutionUniqueName": "System"
+              },
+              {
+               "ControlType": "Button",
+               "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.ExportSelectedToExcel",
+               "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.ExportSelectedToExcel",
+               "LabelText": "$Resources:Ribbon.HomepageGrid.Data.Export.ExportSelectedToExcel",
+               "Sequence": "230",
+               "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Export.ExportSelectedToExcel",
+               "ToolTipDescription": "$Resources:Ribbon.Tooltip.ExportSelectedToExcel",
+               "ModernImage": "ExportToExcel",
+               "SolutionUniqueName": "System"
+              }
+             ],
+             "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.MainTab.ExportData.Controls"
+            },
+            "Command": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.Enabled",
+            "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.MainTab.ExportData",
+            "Sequence": "80",
+            "Template": "Mscrm.Templates.Flexible3",
+            "Title": "$Resources:Ribbon.HomepageGrid.MainTab.ExportData"
+           }
+          ]
+         },
+         "Command": "Mscrm.SubGrid.cmdkit_lab.ContextualTabs",
+         "Id": "Mscrm.ContextualCommandBar",
+         "Sequence": "1"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  }
+ }
+}
