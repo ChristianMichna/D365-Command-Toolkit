@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
@@ -374,6 +374,15 @@ describe("what is wrong with a ribbon", () => {
         );
         await user.click(await list().findByText(/nicht als Kette gezeigt/));
         expect(await list().findByText("Den Ort oder Button „Mscrm.Form.cmdkit_lab.LongGone“ gibt es nicht.")).toBeVisible();
+    });
+
+    it("says that it is still checking", async () => {
+        const { client, hold } = createGatedClient(createFakeDataverseClient());
+        const release = hold("ribbontabtocommandmaps");
+        await open(/^Formular/, client);
+        expect(await list().findByText("Wird geprüft …")).toBeVisible();
+        release();
+        await waitFor(() => expect(list().queryByText("Wird geprüft …")).toBeNull());
     });
 
     it("says so when the check itself failed", async () => {

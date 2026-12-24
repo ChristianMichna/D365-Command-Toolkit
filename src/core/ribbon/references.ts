@@ -2,11 +2,19 @@
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { webResourceName } from "./conditions";
 
-export type Reference =
-    | { what: "command" | "enableRule" | "displayRule" | "label" | "template" | "place" | "action" | "webResource" | "file"; id: string }
-    | { what: "function"; id: string; library: string };
+export interface Reference {
+    what: "command" | "enableRule" | "displayRule" | "label" | "template" | "place" | "action" | "webResource" | "file" | "function";
+    id: string;
+}
 
-export const referenceKey = (reference: Reference) => [reference.what, "library" in reference ? reference.library : "", reference.id].join("|");
+/**
+ * Tried in the real app: it finds commands and web resources whatever their case. Rules, places and texts must match to
+ * the letter; a rule that does not is ignored without a word.
+ */
+const ANY_CASE = new Set<Reference["what"]>(["command", "webResource"]);
+
+/** Two references with the same key mean the same. */
+export const referenceKey = ({ what, id }: Reference) => `${what}|${ANY_CASE.has(what) ? id.toLowerCase() : id}`;
 
 const COMMAND_ATTRIBUTES = new Set(["Command", "QueryCommand", "PopulateQueryCommand", "TabCommand"]);
 const WEB_RESOURCE = /^\$webresource:/i;
@@ -43,7 +51,7 @@ function fromAttributes({ attributes }: XmlElement): Reference[] {
     }
     const { Library: library = "", FunctionName: id } = attributes;
     if (WEB_RESOURCE.test(library)) {
-        if (id) found.push({ what: "function", id, library: webResourceName(library) });
+        if (id) found.push({ what: "function", id });
     }
     // Microsoft's own scripts are files of the app, named from its root. Nobody can look into them.
     else if (library && !library.startsWith("/")) found.push({ what: "file", id: library });

@@ -38,8 +38,8 @@ export interface RibbonState extends Slots {
     location: BarLocation;
     /** The icons that are web resources. One that is not in here yet is on its way. */
     pictures: Pictures;
-    loadSolutions(): Promise<void>;
-    selectSolution(solution: Solution): Promise<void>;
+    loadSolutions(): Promise<unknown>;
+    selectSolution(solution: Solution): Promise<unknown>;
     /** Opening the open table again reads it afresh. */
     openTable(table: Table, location: BarLocation): Promise<void>;
     selectLocation(location: BarLocation): Promise<void>;
@@ -80,8 +80,8 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
     const latest = new Map<keyof Loaded, symbol>();
 
     return createStore<RibbonState>((set, get) => {
-        /** Loads into a slot; the caller has set what the slot shows until then. */
-        async function fill<Slot extends keyof Loaded>(slot: Slot, load: () => Promise<Loaded[Slot]>): Promise<void> {
+        /** Loads into a slot; the caller has set what the slot shows until then. Tells whether this answer counted. */
+        async function fill<Slot extends keyof Loaded>(slot: Slot, load: () => Promise<Loaded[Slot]>): Promise<boolean> {
             const ticket = Symbol(slot);
             latest.set(slot, ticket);
             let result: Loadable<Loaded[Slot]>;
@@ -90,7 +90,9 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             } catch (error) {
                 result = { status: "failed", reason: error instanceof ProblemError ? error.problem : "error", message: messageOf(error) };
             }
-            if (latest.get(slot) === ticket) set({ [slot]: result } as Pick<Slots, Slot>);
+            if (latest.get(slot) !== ticket) return false;
+            set({ [slot]: result } as Pick<Slots, Slot>);
+            return true;
         }
 
         /** The pictures asked for since the table was opened. Opening it again reads them afresh. */
@@ -122,7 +124,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         }
 
         const fillOwn = async (table: Table) => {
-            await fill("own", () => loadOwnRibbon(client, table.name));
+            if (!(await fill("own", () => loadOwnRibbon(client, table.name)))) return;
             await Promise.all([showPictures(), checkOwn()]);
         };
 

@@ -27,6 +27,19 @@ const edit = (table: "ribbondiffs" | "ribboncommands" | "ribbonrules", id: strin
 const remove = (table: "ribbondiffs" | "ribboncommands" | "ribbonrules", id: string) => (world: FakeWorld) => {
     world.tables[table] = world.tables[table]!.filter((row) => row[NAME[table]!] !== id);
 };
+/** Adds own parts to the lab table. */
+const addParts = (world: FakeWorld, ...parts: string[]) =>
+    world.tables.ribbondiffs!.push(
+        ...parts.map((rdx) => ({ ismanaged: false, entity: "cmdkit_lab", diffid: /(?:Id|TabCommand)="([^"]*)"/.exec(rdx)![1], rdx })),
+    );
+const action = (id: string, location: string, content: string) =>
+    `<CustomAction Id="${id}" Location="${location}" Sequence="5"><CommandUIDefinition>${content}</CommandUIDefinition></CustomAction>`;
+const group = (template: string) =>
+    action(
+        "own.group",
+        "Mscrm.Form.cmdkit_lab.MainTab.Groups._children",
+        `<Group Id="own.Group" Command="Mscrm.Enabled" Title="$LocLabels:Entity.btnAddtoconfiguration.LabelText" Template="${template}"><Controls Id="own.Group.Controls" /></Group>`,
+    );
 const ready = (...value: unknown[]) => ({ status: "ready", value });
 
 const ACTION = "cmdkit.lab.R1.CustomAction";
@@ -114,6 +127,20 @@ describe("checking the ribbon of a table", () => {
         expect(await findingsAfter(change)).toEqual(ready({ part: { kind, id }, blocks: true, problem }));
     });
 
+    it("finds a missing template of an own group", async () => {
+        const findings = await findingsAfter((world) => addParts(world, group("Nobody.Template")));
+        expect(findings).toEqual(
+            ready({ part: { kind: "CustomAction", id: "own.group" }, blocks: true, problem: { kind: "missing", what: "template", id: "Nobody.Template" } }),
+        );
+    });
+
+    it.each([
+        ["Command", edit("ribbondiffs", ACTION, `Command="${COMMAND}"`, 'Command=""'), { kind: "CustomAction", id: ACTION }, "Button"],
+        ["Library", edit("ribboncommands", COMMAND, "$webresource:cmdkit_/lab.js", ""), { kind: "CommandDefinition", id: COMMAND }, "JavaScriptFunction"],
+    ])("finds an empty %s", async (attribute, change, part, element) => {
+        expect(await findingsAfter(change)).toEqual(ready({ part, blocks: true, problem: { kind: "badValue", element, attribute, value: "" } }));
+    });
+
     it("finds a button that exists twice, at both places", async () => {
         const problem = { kind: "duplicate", id: "cmdkit.lab.R2.Button" };
         const findings = await findingsAfter(edit("ribbondiffs", ACTION, 'Button Id="cmdkit.lab.R1.Button"', 'Button Id="cmdkit.lab.R2.Button"'));
@@ -149,6 +176,47 @@ describe("checking the ribbon of a table", () => {
         expect(findings).toEqual(
             ready({ part: { kind: "CommandDefinition", id: COMMAND }, blocks: true, problem: { kind: "missing", what: "displayRule", id: RULE } }),
         );
+    });
+
+    it("accepts an own group with everything Microsoft offers for it: template, text, command of its tab, script files and the page", async () => {
+        const findings = await findingsAfter((world) => {
+            addParts(
+                world,
+                group("Mscrm.Templates.Flexible2"),
+                `<GroupTemplate Id="own.template"><Layout Title="Large"><OverflowSection Type="OneRow" TemplateAlias="o1" DisplayMode="Large" /></Layout></GroupTemplate>`,
+                action(
+                    "own.tab",
+                    "Mscrm.Tabs._children",
+                    '<Tab Id="own.Tab" Command="Mscrm.Form.cmdkit_lab.MainTab" Title="T"><Scaling Id="own.Scaling" /><Groups Id="own.Groups" /></Tab>',
+                ),
+                `<TabDisplayRule TabCommand="Mscrm.Form.cmdkit_lab.MainTab"><EntityRule AppliesTo="PrimaryEntity" Context="Form" /></TabDisplayRule>`,
+            );
+            edit("ribboncommands", COMMAND, "$webresource:cmdkit_/lab.js", "/_static/_common/scripts/RibbonActions.js")(world);
+        });
+        expect(findings).toEqual(ready());
+    });
+
+    it("accepts a function every browser has, which loads a script without doing anything", async () => {
+        expect(await findingsAfter(edit("ribboncommands", COMMAND, "cmdkit.hello", "isNaN"))).toEqual(ready());
+    });
+
+    it("accepts a function from another script of the ribbon, because that one may be loaded already", async () => {
+        const findings = await findingsAfter((world) => {
+            world.tables.webresourceset!.push({ name: "cmdkit_/more.js", webresourcetype: 3, content: btoa("var more = {};") });
+            edit("ribboncommands", COMMAND, "cmdkit_/lab.js", "cmdkit_/more.js")(world);
+        });
+        expect(findings).toEqual(ready());
+    });
+
+    // Tried in the real app: a command and a file are found whatever their case. A rule is not, and then the app ignores it.
+    it("compares names the way the app does", async () => {
+        const commandAndFile = await findingsAfter((world) => {
+            edit("ribbondiffs", ACTION, COMMAND, COMMAND.toUpperCase())(world);
+            edit("ribbondiffs", "cmdkit.lab.R3.CustomAction", "cmdkit_/star.svg", "CMDKIT_/Star.svg")(world);
+        });
+        expect(commandAndFile).toEqual(ready());
+        const rule = await findingsAfter(edit("ribboncommands", COMMAND, RULE, RULE.toUpperCase()));
+        expect(rule).toMatchObject(ready({ problem: { kind: "missing", what: "enableRule" } }));
     });
 
     it("accepts what an installed solution defines, and places in own groups", async () => {

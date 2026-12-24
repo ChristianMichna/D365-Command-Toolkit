@@ -8,7 +8,7 @@ import type { OwnRibbon } from "./ownRibbon";
 import { referenceKey, referencesIn, type Reference } from "./references";
 
 const TABLE_NAME = "{!EntityLogicalName}";
-const RULE_KINDS: Record<number, "enableRule" | "displayRule"> = { 1: "enableRule", 2: "displayRule" };
+const RULE_KINDS: Record<number, Array<Reference["what"]>> = { 1: ["enableRule"], 2: ["displayRule"] };
 /** The two roots of the page, which no table lists. */
 const ROOTS = ["Mscrm.Tabs", "Mscrm.Jewel"];
 
@@ -17,41 +17,37 @@ type Row = Record<string, string | number | null> & { entity: string | null; ism
 /** The keys of everything that is defined around the ribbon. */
 export type Surroundings = ReadonlySet<string>;
 
+/** What every browser offers. Calling one of these is the usual way to load a script without doing anything else. */
+const BUILT_IN = ["isNaN", "isFinite", "parseInt", "parseFloat"];
+
 async function loadWebResources(client: DataverseClient, wanted: Reference[]): Promise<Reference[]> {
     const names = [...new Set(wanted.flatMap((reference) => (reference.what === "webResource" ? [reference.id] : [])))];
     if (!names.length) return [];
     const filter = names.map((name) => `name eq ${textLiteral(name)}`).join(" or ");
     const rows = await getRows<{ name: string; content: string | null }>(client, collectionUrl("webresourceset", { select: ["name", "content"], filter }));
-    return rows.flatMap(({ name, content }): Reference[] => {
-        // A script cannot offer a function whose name it does not contain.
-        const words = new Set(atob(content ?? "").split(/[^\w$]+/));
-        const functions = wanted.filter((each) => each.what === "function" && each.library === name && words.has(each.id.split(".").at(-1) ?? ""));
-        return [{ what: "webResource", id: name }, ...functions];
-    });
+    // A function may come from any script of the ribbon, because the app keeps them all loaded. A script that does not
+    // contain the name cannot offer it.
+    const words = new Set([...BUILT_IN, ...rows.flatMap(({ content }) => atob(content ?? "").split(/[^\w$]+/))]);
+    const functions = wanted.filter((each) => each.what === "function" && words.has(each.id.split(".").at(-1) ?? ""));
+    return [...rows.map(({ name }) => ({ what: "webResource" as const, id: name })), ...functions];
 }
 
 export async function loadSurroundings(client: DataverseClient, { table, parts }: OwnRibbon): Promise<Surroundings> {
-    const read = async (set: string, columns: string[], referencesOf: (row: Row) => Reference[]) => {
+    const read = async (set: string, idColumn: string, kindsOf: (row: Row) => Array<Reference["what"]>, more: string[] = []) => {
         const filter = `entity eq null or entity eq ${textLiteral(table)}`;
-        const rows = await getRows<Row>(client, collectionUrl(set, { select: [...columns, "entity", "ismanaged"], filter }));
+        const rows = await getRows<Row>(client, collectionUrl(set, { select: [idColumn, ...more, "entity", "ismanaged"], filter }));
         // The own parts of the table are what gets checked, so they do not count as known.
-        return rows.filter((row) => row.entity === null || row.ismanaged).flatMap(referencesOf);
+        const others = rows.filter((row) => row.entity === null || row.ismanaged);
+        return others.flatMap((row) => kindsOf(row).map((what) => ({ what, id: String(row[idColumn]).replaceAll(TABLE_NAME, table) })));
     };
+    const wanted = parts.flatMap((part) => referencesIn(part.xml));
     const found = await Promise.all([
-        read("ribboncommands", ["command"], (row) => [{ what: "command", id: String(row.command) }]),
-        read("ribbonrules", ["ruleid", "ruletype"], (row) => {
-            const what = RULE_KINDS[Number(row.ruletype)];
-            return what ? [{ what, id: String(row.ruleid) }] : [];
-        }),
-        read("ribbondiffs", ["diffid"], (row) => [
-            { what: "label", id: String(row.diffid) },
-            { what: "template", id: String(row.diffid) },
-        ]),
-        read("ribbontabtocommandmaps", ["controlid"], (row) => [{ what: "place", id: String(row.controlid).replaceAll(TABLE_NAME, table) }]),
-        loadWebResources(
-            client,
-            parts.flatMap((part) => referencesIn(part.xml)),
-        ),
+        read("ribboncommands", "command", () => ["command"]),
+        read("ribbonrules", "ruleid", (row) => RULE_KINDS[Number(row.ruletype)] ?? [], ["ruletype"]),
+        // The id does not tell whether it is a text or a template.
+        read("ribbondiffs", "diffid", () => ["label", "template"]),
+        read("ribbontabtocommandmaps", "controlid", () => ["place"]),
+        loadWebResources(client, wanted),
     ]);
     return new Set([...found.flat(), ...ROOTS.map((id) => ({ what: "place" as const, id }))].map(referenceKey));
 }

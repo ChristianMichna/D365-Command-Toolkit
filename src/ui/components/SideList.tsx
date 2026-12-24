@@ -14,6 +14,8 @@ interface Props {
     location: BarLocation;
     /** Null until the own ribbon is there: nothing is known about own or other buttons before. */
     own: { buttons: OwnButton[]; chains: ChainState[]; changes: ReturnType<typeof otherChanges>; others: PreviewButton[] } | null;
+    /** The findings are not there yet. */
+    checking: boolean;
     findings: Finding[];
     selection: Selection | null;
     onLocation: (location: BarLocation) => void;
@@ -37,7 +39,7 @@ function Row({
     );
 }
 
-export function SideList({ location, own, findings, selection, onLocation, onSelect }: Props) {
+export function SideList({ location, own, checking, findings, selection, onLocation, onSelect }: Props) {
     const m = useMessages();
     return (
         <nav className="panel side">
@@ -50,7 +52,7 @@ export function SideList({ location, own, findings, selection, onLocation, onSel
                     </button>
                 ))}
             </div>
-            {own && <Lists {...own} findings={findings} selection={selection} onSelect={onSelect} />}
+            {own && <Lists {...own} checking={checking} findings={findings} selection={selection} onSelect={onSelect} />}
         </nav>
     );
 }
@@ -60,10 +62,11 @@ function Lists({
     chains,
     changes,
     others,
+    checking,
     findings,
     selection,
     onSelect,
-}: NonNullable<Props["own"]> & Pick<Props, "findings" | "selection" | "onSelect">) {
+}: NonNullable<Props["own"]> & Pick<Props, "checking" | "findings" | "selection" | "onSelect">) {
     const m = useMessages();
     const elsewhere = buttons.filter((button) => button.location === null);
     const visible = others.filter((button) => button.visibility.visible);
@@ -73,6 +76,7 @@ function Lists({
         <>
             <section aria-label={m.list.own}>
                 <h2 className="list-title">{m.list.own}</h2>
+                {checking && <p className="hint">{m.findings.checking}</p>}
                 {!chains.length && <p className="hint">{m.list.none}</p>}
                 {chains.map(({ chain, status }) => (
                     <Row

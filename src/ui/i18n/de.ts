@@ -103,6 +103,7 @@ export const de: Messages = {
     },
     findings: {
         count: (count) => (count === 1 ? "1 Problem" : `${count} Probleme`),
+        checking: "Wird geprüft …",
         failed: "Ob diese Buttons in Ordnung sind, ließ sich nicht prüfen.",
         missing: {
             command: (id) => `Den Command „${id}“ gibt es nicht.`,

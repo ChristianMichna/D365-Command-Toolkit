@@ -1,5 +1,5 @@
 /** Rules and problems in the words of the user. */
-import type { Problem } from "../core/ribbon/check";
+import type { RibbonProblem } from "../core/ribbon/check";
 import type { Check, Condition } from "../core/ribbon/conditions";
 import type { HiddenReason } from "../core/ribbon/preview";
 import type { Messages } from "./i18n";
@@ -81,7 +81,7 @@ export function reasonText(reason: HiddenReason, m: Messages): string {
     return reason.kind === "condition" ? m.reasons.unmet(conditionText(reason.condition, m).text) : m.reasons.ignoresSelection;
 }
 
-export function problemText(problem: Problem, { findings: m }: Messages): string {
+export function problemText(problem: RibbonProblem, { findings: m }: Messages): string {
     switch (problem.kind) {
         case "missing":
             return m.missing[problem.what](problem.id);

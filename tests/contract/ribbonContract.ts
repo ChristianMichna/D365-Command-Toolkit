@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import { loadOwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import { referenceKey } from "../../src/core/ribbon/references";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownCommands } from "../../src/core/ribbon/ownChains";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
@@ -56,7 +57,9 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
         });
 
         it("returns the pictures of web resources and says which ones do not exist", async () => {
-            const pictures = await loadPictures(client, ["cmdkit_/star.svg", "cmdkit_/gone.svg"]);
+            const pictures = await loadPictures(client, ["cmdkit_/star.svg", "CMDKIT_/Star.svg", "cmdkit_/gone.svg"]);
+            // The app finds a file whatever its case.
+            expect(pictures["CMDKIT_/Star.svg"]).toBe(pictures["cmdkit_/star.svg"]);
             expect(pictures["cmdkit_/gone.svg"]).toBeNull();
             const [type, content = ""] = pictures["cmdkit_/star.svg"]!.split(",");
             expect(type).toBe("data:image/svg+xml;base64");
@@ -88,6 +91,14 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             const own = await loadOwnRibbon(client, lab.name);
             const surroundings = await loadSurroundings(client, own);
             expect(checkRibbon(own, surroundings)).toEqual([]);
+            const microsofts = [
+                { what: "command", id: "Mscrm.SavePrimary" },
+                { what: "command", id: "Mscrm.Form.cmdkit_lab.MainTab" },
+                { what: "displayRule", id: "Mscrm.OutlookRenderTypeWeb" },
+                { what: "template", id: "Mscrm.Templates.Flexible2" },
+                { what: "label", id: "Entity.btnAddtoconfiguration.LabelText" },
+            ] as const;
+            expect(microsofts.filter((reference) => !surroundings.has(referenceKey(reference)))).toEqual([]);
             // Without them, the same ribbon points nowhere. So they are really there and not just not looked for.
             const missing = checkRibbon(own, new Set()).map(({ problem }) => (problem.kind === "missing" ? problem.what : problem.kind));
             expect(new Set(missing)).toEqual(new Set(["place", "enableRule", "webResource"]));

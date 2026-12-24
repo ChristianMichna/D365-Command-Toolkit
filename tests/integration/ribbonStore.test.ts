@@ -229,6 +229,21 @@ describe("when Dataverse is slow or fails", () => {
     });
 });
 
+describe("the check of the own ribbon", () => {
+    it("runs once for the open table, also when the one before answers late", async () => {
+        const { store, state, requests, hold } = setup();
+        const release = hold("entity eq 'account'");
+        const first = state().openTable(ACCOUNT, "form");
+        const seen: string[] = [];
+        store.subscribe(({ findings }) => seen.push(findings.status));
+        await state().openTable(LAB, "form");
+        release();
+        await first;
+        expect(seen.filter((status, index) => status !== seen[index - 1])).toEqual(["idle", "loading", "ready"]);
+        expect(requests.filter((url) => url.startsWith("ribbontabtocommandmaps"))).toHaveLength(1);
+    });
+});
+
 describe("names of tables", () => {
     it("puts the table's name into Microsoft's texts to the letter", async () => {
         const { state } = setup();

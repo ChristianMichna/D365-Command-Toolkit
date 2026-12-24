@@ -343,6 +343,18 @@
     "diffid": "installed.lab",
     "rdx": "<HideCustomAction HideActionId=\"installed.lab\" Location=\"Mscrm.Form.cmdkit_lab.Save\" />",
     "entity": "cmdkit_lab"
+   },
+   {
+    "ismanaged": true,
+    "diffid": "Mscrm.Templates.Flexible2",
+    "rdx": "<GroupTemplate Id=\"Mscrm.Templates.Flexible2\"><Layout Title=\"LargeLarge\"><OverflowSection Type=\"OneRow\" TemplateAlias=\"o1\" DisplayMode=\"Large\" /><OverflowSection Type=\"OneRow\" TemplateAlias=\"o2\" DisplayMode=\"Large\" /><OverflowSection Type=\"OneRow\" TemplateAlias=\"isv\" DisplayMode=\"Large\" /></Layout><Layout Title=\"LargeMedium\"><OverflowSection Type=\"OneRow\" TemplateAlias=\"o1\" DisplayMode=\"Large\" /><OverflowSection Type=\"ThreeRow\" TemplateAlias=\"o2\" DisplayMode=\"Medium\" /><OverflowSection Type=\"ThreeRow\" TemplateAlias=\"isv\" DisplayMode=\"Medium\" /></Layout><Layout Title=\"MediumMedium\"><OverflowSection Type=\"ThreeRow\" TemplateAlias=\"o1\" DisplayMode=\"Medium\" /><OverflowSection Type=\"ThreeRow\" TemplateAlias=\"o2\" DisplayMode=\"Medium\" /><OverflowSection Type=\"ThreeRow\" TemplateAlias=\"isv\" DisplayMode=\"Medium\" /></Layout><Layout Title=\"MediumSmall\"><OverflowSection Type=\"ThreeRow\" TemplateAlias=\"o1\" DisplayMode=\"Medium\" /><OverflowSection Type=\"ThreeRow\" TemplateAlias=\"o2\" DisplayMode=\"Small\" /><OverflowSection Type=\"ThreeRow\" TemplateAlias=\"isv\" DisplayMode=\"Medium\" /></Layout><Layout Title=\"LargeSmall\"><OverflowSection Type=\"OneRow\" TemplateAlias=\"o1\" DisplayMode=\"Large\" /><OverflowSection Type=\"ThreeRow\" TemplateAlias=\"o2\" DisplayMode=\"Small\" /><OverflowSection Type=\"ThreeRow\" TemplateAlias=\"isv\" DisplayMode=\"Small\" /></Layout><Layout Title=\"Popup\" LayoutTitle=\"LargeMedium\" /></GroupTemplate>",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "diffid": "Entity.btnAddtoconfiguration.LabelText",
+    "rdx": "<LocLabel Id=\"Entity.btnAddtoconfiguration.LabelText\"><Titles><Title description=\"Add to Configuration\" languagecode=\"1033\" /></Titles></LocLabel>",
+    "entity": null
    }
   ],
   "ribboncommands": [
@@ -551,6 +563,12 @@
     "ismanaged": true,
     "command": "Mscrm.DeletePrimaryRecord",
     "commanddefinition": "<CommandDefinition Id=\"Mscrm.DeletePrimaryRecord\"><EnableRules><EnableRule Id=\"Mscrm.FormStateNotNew\" /><EnableRule Id=\"Mscrm.CanDeletePrimary\" /><EnableRule Id=\"Mscrm.IsEntityAvailableForUserInMocaOffline\" /></EnableRules><DisplayRules><DisplayRule Id=\"Mscrm.DeletePrimaryEntityPermission\" /></DisplayRules><Actions><JavaScriptFunction FunctionName=\"XrmCore.Commands.Delete.deletePrimaryRecord\" Library=\"$webresource:Main_system_library.js\"><CrmParameter Value=\"FirstPrimaryItemId\" /><CrmParameter Value=\"PrimaryEntityTypeName\" /></JavaScriptFunction></Actions></CommandDefinition>",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "command": "Mscrm.Form.{!EntityLogicalName}.MainTab",
+    "commanddefinition": "<CommandDefinition Id=\"Mscrm.Form.{!EntityLogicalName}.MainTab\"><EnableRules><EnableRule Id=\"Mscrm.Form.{!EntityLogicalName}.MainTab\" /></EnableRules><DisplayRules><DisplayRule Id=\"Mscrm.OutlookRenderTypeWeb\" /></DisplayRules><Actions /></CommandDefinition>",
     "entity": null
    }
   ],
@@ -769,6 +787,13 @@
     "ruledefinition": "<EnableRule Id=\"Mscrm.Enabled\"><CustomRule FunctionName=\"XrmCore.Rules.Enabled.alwaysEnabled\" Library=\"$webresource:Main_system_library.js\" /></EnableRule>",
     "entity": null,
     "ruletype": 1
+   },
+   {
+    "ismanaged": true,
+    "ruleid": "Mscrm.OutlookRenderTypeWeb",
+    "ruledefinition": "<DisplayRule Id=\"Mscrm.OutlookRenderTypeWeb\"><OutlookRenderTypeRule Type=\"Web\" /></DisplayRule>",
+    "entity": null,
+    "ruletype": 2
    }
   ],
   "webresourceset": [

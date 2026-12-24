@@ -98,6 +98,7 @@ export interface Messages {
     reasons: { unmet: (condition: string) => string; ignoresSelection: string; menu: (label: string) => string };
     findings: {
         count: (count: number) => string;
+        checking: string;
         failed: string;
         missing: Record<Reference["what"], (id: string) => string>;
         duplicate: (id: string) => string;
@@ -247,6 +248,7 @@ export const en: Messages = {
     },
     findings: {
         count: (count) => (count === 1 ? "1 problem" : `${count} problems`),
+        checking: "Checking …",
         failed: "The tool could not check whether these buttons are in order.",
         missing: {
             command: (id) => `There is no command “${id}”.`,

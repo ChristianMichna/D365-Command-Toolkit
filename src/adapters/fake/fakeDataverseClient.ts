@@ -28,9 +28,10 @@ function rowFilter(filter: string): (row: Row) => boolean {
     const conditions = filter.split(" and ").map((condition) => {
         const [, column = "", literal = ""] = /^(\w+) eq (true|false|null|\d+|'[^']*'|[0-9a-f-]{36})$/.exec(condition) ?? [];
         if (!column) throw new Error(`The fake does not understand the filter: ${condition}`);
-        return { column, value: literal.replaceAll("'", "") };
+        return { column, value: literal.replaceAll("'", "").toLowerCase() };
     });
-    return (row) => conditions.every(({ column, value }) => String(row[column]) === value);
+    // Dataverse compares texts without their case.
+    return (row) => conditions.every(({ column, value }) => String(row[column]).toLowerCase() === value);
 }
 
 export function createFakeDataverseClient(world: FakeWorld = demoWorld()): DataverseClient {

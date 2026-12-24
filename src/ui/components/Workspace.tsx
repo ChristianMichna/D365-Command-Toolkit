@@ -74,6 +74,7 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
             <SideList
                 location={location}
                 own={buttons && { buttons, chains, changes, others: preview.filter((button) => !ownIds?.has(button.control.id)) }}
+                checking={state.findings.status === "loading"}
                 findings={findings}
                 selection={selection}
                 onLocation={(next) => void state.selectLocation(next)}
