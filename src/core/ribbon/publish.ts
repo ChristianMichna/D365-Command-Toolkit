@@ -8,13 +8,14 @@ import type { DataverseActions, DataverseClient } from "../ports";
 import { loadTables } from "../solutions";
 import { loadBars, proveInApp, type AppProof, type Bar } from "./appProof";
 import { checkRibbon, type Finding } from "./check";
+import type { History } from "./history";
 import { loadOwnRibbon, type OwnRibbon } from "./ownRibbon";
 import { changesBetween, type PartName } from "./ribbonChanges";
 import { emptyFile, readFile, ribbonFile } from "./solutionFile";
 import { loadSurroundings } from "./surroundings";
 import { stepBetween } from "./translations";
 
-export type PublishStep = "check" | "import" | "publish" | "refresh" | "prove";
+export type PublishStep = "check" | "backup" | "import" | "publish" | "refresh" | "prove";
 
 export interface PublishRequest {
     /** The solution the user works in. */
@@ -57,6 +58,7 @@ export type PublishResult =
 interface Tools {
     client: DataverseClient;
     actions: DataverseActions;
+    history: History;
     wait: (milliseconds: number) => Promise<unknown>;
     onStep: (step: PublishStep) => void;
 }
@@ -73,9 +75,9 @@ function fileFor(ribbon: OwnRibbon): string {
     return file;
 }
 
-async function prove(client: DataverseClient, { base, draft }: PublishRequest, oldBars: Bar[] | null): Promise<PublishProof> {
+async function prove(client: DataverseClient, draft: OwnRibbon, mayShow: OwnRibbon[], oldBars: Bar[] | null): Promise<PublishProof> {
     // A look that fails proves nothing. It must not hide what the other one found.
-    const [stored, app] = await Promise.allSettled([loadOwnRibbon(client, draft.table), proveInApp(client, base, draft, oldBars)]);
+    const [stored, app] = await Promise.allSettled([loadOwnRibbon(client, draft.table), proveInApp(client, mayShow, draft, oldBars)]);
     return {
         environment: stored.status === "fulfilled" ? changesBetween(draft, stored.value).map((change) => change.part) : null,
         app: app.status === "fulfilled" ? app.value : null,
@@ -83,7 +85,7 @@ async function prove(client: DataverseClient, { base, draft }: PublishRequest, o
     };
 }
 
-export async function publishRibbon({ client, actions, wait, onStep }: Tools, request: PublishRequest): Promise<PublishResult> {
+export async function publishRibbon({ client, actions, history, wait, onStep }: Tools, request: PublishRequest): Promise<PublishResult> {
     const { solutionId, base, draft } = request;
     const { table } = draft;
     let step: PublishStep = "check";
@@ -119,8 +121,10 @@ export async function publishRibbon({ client, actions, wait, onStep }: Tools, re
         // A publish that broke off may have left the draft there already, or the step before it.
         if (![base, draft, ...(between ? [between] : [])].some((known) => isSame(current, known))) return { kind: "conflict", current };
 
-        // Once the draft was published, nobody knows what the app had before.
-        const oldBars = isSame(current, base) ? bars : null;
+        begin("backup");
+        const { mayShow, isAfterFailure } = await history.begin(table, { base, current: isSame(current, draft) ? draft : base, draft });
+        // The bars from the start only tell what was there before when the draft was never sent and nothing before it got lost.
+        const oldBars = isSame(current, base) && !isSame(base, draft) && !isAfterFailure ? bars : null;
 
         begin("import");
         if (fileBetween && isSame(current, base)) {
@@ -135,12 +139,15 @@ export async function publishRibbon({ client, actions, wait, onStep }: Tools, re
         await importFile(emptyFile(table));
 
         begin("prove");
-        let proof = await prove(client, request, oldBars);
+        let proof = await prove(client, draft, mayShow, oldBars);
         for (const pause of PAUSES) {
             if (verdictOf(proof) !== "missing") break;
             await wait(pause);
-            proof = await prove(client, request, oldBars);
+            proof = await prove(client, draft, mayShow, oldBars);
         }
+        const verdict = verdictOf(proof);
+        // Without a note the version stays open, which is the careful side. The publish itself is done.
+        if (verdict !== "notVisible" || !proof.app?.isRepeat) await history.finish(table, verdict).catch(() => undefined);
         return { kind: "written", proof };
     } catch (error) {
         return { kind: "failed", step, message: messageOf(error) };

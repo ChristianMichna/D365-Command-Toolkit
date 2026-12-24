@@ -11,7 +11,7 @@ import { BAR_LOCATIONS, sameBar, type BarLocation } from "./location";
 import { CONTROLS, locationFinder } from "./ownButtons";
 import { loadSharedParts, type OwnRibbon, type RibbonPart } from "./ownRibbon";
 import { definitionsIn, placeOf, referenceKey, TABLE_NAME } from "./references";
-import { changesBetween, type PartName } from "./ribbonChanges";
+import { changesBetween, type PartName, type RibbonChange } from "./ribbonChanges";
 
 export interface AppProof {
     /** What the app does not know yet, or still draws in its old form. */
@@ -129,13 +129,15 @@ function expectations(ribbon: OwnRibbon, bars: Bar[]) {
         });
     const own = new Map(actions.flatMap((action) => placesIn(action, action, [])).map((place) => [place.id, place]));
     // The app shows one tab of the ribbon. The ids of the groups in it start alike.
-    const tabs = bars.flatMap(({ places }) => [...places.groups].map((group) => group.replace(/[^.]+$/, "")));
+    const tabs = bars.flatMap(({ places }) => places.groups.map((group) => group.replace(/[^.]+$/, "")));
 
     function isShown(place: string, seen: string[]): boolean {
         if (seen.includes(place)) return false;
         const creator = own.get(place);
         if (creator) return !creator.path.some(isOut) && hasPlace(creator.action, [...seen, place]);
-        if (hidden.has(place) || hidden.has(place.replace(/\.Controls$/, ""))) return false;
+        const around = bars.flatMap(({ places }) => places.all.get(place) ?? []);
+        // A group the app no longer has does not tell its list, but lists are named after what they are in.
+        if ([place, place.replace(/\.Controls$/, ""), ...around].some((id) => hidden.has(id))) return false;
         return tabs.some((tab) => place.startsWith(tab)) || bars.some(({ places }) => places.all.has(place));
     }
     /**
@@ -225,14 +227,14 @@ function actionLookup(bars: Bar[], before: OwnControl[], after: OwnControl[]) {
 export const loadBars = (client: DataverseClient, table: string): Promise<Bar[]> =>
     Promise.all(BAR_LOCATIONS.map((location) => loadBar(client, table, location)));
 
-/** @param oldBars What the app had when the environment still held the ribbon from before, or null when nobody knows. */
-export async function proveInApp(client: DataverseClient, before: OwnRibbon, after: OwnRibbon, oldBars: Bar[] | null): Promise<AppProof> {
+/**
+ * @param mayShow The states the app may have shown until now. Nothing of any of them may be left.
+ * @param oldBars What the app had when it still showed the state from before, or null when nobody knows.
+ */
+export async function proveInApp(client: DataverseClient, mayShow: OwnRibbon[], after: OwnRibbon, oldBars: Bar[] | null): Promise<AppProof> {
     const { table, parts } = after;
     const bars = await loadBars(client, table);
     const controls = controlsOf(after, bars);
-    // Nothing changed when a publish that broke off is repeated. Then nobody knows what the app has, so everything is looked up.
-    const changes = changesBetween(before, after);
-    const forAction = actionLookup(bars, changes.length ? controlsOf(before, bars) : [], controls);
 
     // A button in the app brings its command along, and that one its rules.
     const commands = new Set(controls.filter(({ isExpected }) => isExpected).map(({ command }) => command));
@@ -280,7 +282,7 @@ export async function proveInApp(client: DataverseClient, before: OwnRibbon, aft
         return facts === null || facts === oldFacts || inApp.some((entry) => entry.facts === null) ? "unseen" : "arrived";
     }
 
-    function evidenceFor(part: PartName, old: XmlElement | null, current: XmlElement | null): Evidence {
+    function evidenceFor({ part, before: old, after: current }: RibbonChange, forAction: (id: string) => Evidence): Evidence {
         switch (part.kind) {
             case "CustomAction":
                 return forAction(part.id);
@@ -332,11 +334,18 @@ export async function proveInApp(client: DataverseClient, before: OwnRibbon, aft
         return found.map((part) => ({ part, evidence: "missing" }));
     }
 
-    const wanted = changes.length ? changes : parts.map(({ id, xml }) => ({ part: { kind: xml.name, id }, before: null, after: xml }));
+    function proofsOf(changes: RibbonChange[], before: OwnControl[]): Proof[] {
+        const forAction = actionLookup(bars, before, controls);
+        return changes.map((change) => ({ part: change.part, evidence: evidenceFor(change, forAction) }));
+    }
+
+    const others = mayShow.map((before) => ({ before, changes: changesBetween(before, after) })).filter(({ changes }) => changes.length);
+    // Without a change nobody knows what the app has, so everything is looked up.
+    const everything = parts.map(({ id, xml }) => ({ part: { kind: xml.name, id }, before: null, after: xml }));
     const proofs = [
-        ...wanted.map((change): Proof => ({ part: change.part, evidence: evidenceFor(change.part, change.before, change.after) })),
+        ...others.flatMap(({ before, changes }) => proofsOf(changes, controlsOf(before, bars))),
+        ...(others.length ? [] : [...proofsOf(everything, []), ...(await leftovers())]),
         ...absentControls(),
-        ...(changes.length ? [] : await leftovers()),
     ];
     const having = (evidence: Evidence) => {
         const found = proofs.filter((proof) => proof.evidence === evidence);
@@ -344,5 +353,5 @@ export async function proveInApp(client: DataverseClient, before: OwnRibbon, aft
     };
     const missing = having("missing");
     // Parts are only in the data when a button needs them. While a button is missing, their absence says nothing.
-    return { missing, unseen: missing.length ? [] : having("unseen"), isRepeat: !changes.length };
+    return { missing, unseen: missing.length ? [] : having("unseen"), isRepeat: !others.length };
 }

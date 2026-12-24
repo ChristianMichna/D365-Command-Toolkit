@@ -35,7 +35,11 @@ plain words meanwhile.
 the parts are named, and it is no success. Some changes cannot show in the data of the app, such as a rule nobody uses, another language, or a button
 with one of Microsoft's rules `Mscrm.HideOnModern` and `Mscrm.HideOnCommandBar` or without a command. They are named too, as "not visible". Something deleted counts as arrived when the app does not have it. Publishing a
 ribbon again that is in the environment already proves nothing new, so it ends as "not visible" at best.
-A proof covers the changes of its own publish. When an earlier one was not found in the app, publish that one again first.
+Own buttons nobody changed, but that are gone from the app afterwards, count as missing too.
+
+Before anything is sent, the current state and the draft go into the history of the table (`src/core/ribbon/history.ts`), which stays on the user's
+computer: the original from before the first change for good, and the newest hundred versions. Any of them can be published again, through the same
+checks. The history also remembers what was not found in the app, so a later publish is no success either as long as that is missing.
 
 - Publishing a table also publishes its other open changes, e.g. of forms.
 - A publish that breaks off after the import leaves the draft in the environment, unpublished. It goes live with the next publish of the table, by

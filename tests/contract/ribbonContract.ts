@@ -115,7 +115,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
 
         it("shows every own part in the data of the app, so a published change can be proven there", async () => {
             const own = await loadOwnRibbon(client, lab.name);
-            const { missing, unseen } = await proveInApp(client, { table: lab.name, parts: [] }, own, null);
+            const { missing, unseen } = await proveInApp(client, [{ table: lab.name, parts: [] }], own, null);
             expect(missing).toEqual([]);
             expect(unseen).toEqual([]);
         });

@@ -1,0 +1,106 @@
+/**
+ * The states of a ribbon that were published, kept on the user's computer. The state from before the first change stays forever, so
+ * there is always a way back. The history also tells what the app may still show: a state nobody found there does not
+ * replace the one before it.
+ */
+import { ProblemError } from "../errors";
+import type { LocalStore } from "../ports";
+import type { OwnRibbon } from "./ownRibbon";
+import { changesBetween } from "./ribbonChanges";
+import { readFile, ribbonFile } from "./solutionFile";
+
+/**
+ * "original": the state before the first change with this tool. "found": somebody changed the ribbon elsewhere.
+ * "open": sent, but nobody knows what became of it. The others say how the publish ended.
+ */
+const STATES = ["original", "found", "open", "proven", "notVisible", "missing"] as const;
+type VersionState = (typeof STATES)[number];
+
+export interface Version {
+    number: number;
+    /** ISO 8601. */
+    savedAt: string;
+    state: VersionState;
+    /** The import file of the state, in Base64. */
+    file: string;
+}
+
+/** The app is known to show them, or was before the tool changed anything. */
+const SETTLED = new Set<VersionState>(["original", "proven", "notVisible"]);
+
+/** More of them would only slow down every publish. The original counts extra. */
+const KEPT_VERSIONS = 100;
+
+const isVersion = (value: unknown): value is Version => {
+    const { number, savedAt, state, file } = (value ?? {}) as Partial<Version>;
+    return typeof number === "number" && typeof savedAt === "string" && STATES.some((known) => known === state) && typeof file === "string";
+};
+
+export function ribbonOf({ file, number }: Version): OwnRibbon {
+    const { ribbon } = readFile(file);
+    if (!ribbon) throw new ProblemError("unreadable", `Version ${number} of the history holds no ribbon.`);
+    return ribbon;
+}
+
+/** From the last version of that kind to the newest one. All of them when there is none. */
+const sinceLast = (versions: Version[], isIt: (version: Version) => boolean) => versions.slice(Math.max(versions.map(isIt).lastIndexOf(true), 0));
+
+const holds = (version: Version, ribbon: OwnRibbon) => !changesBetween(ribbonOf(version), ribbon).length;
+
+export interface PublishBegun {
+    /** The states the app may show, the oldest first and the draft last: everything since the last one that was found there. */
+    mayShow: OwnRibbon[];
+    /** Whether an earlier publish was not found in the app, so nobody knows which state it shows. */
+    isAfterFailure: boolean;
+}
+
+export type History = ReturnType<typeof createHistory>;
+
+/** @param environment The address of the environment. Each one has its own history. */
+export function createHistory(store: LocalStore, environment: string) {
+    const keyOf = (table: string) => `history|${environment}|${table}`;
+
+    /** The oldest first. Throws when the history cannot be read, because the next publish would overwrite it. */
+    async function load(table: string): Promise<Version[]> {
+        const stored = (await store.get(keyOf(table))) ?? [];
+        if (!Array.isArray(stored) || !stored.every(isVersion)) throw new ProblemError("unreadable", `The history of ${table} cannot be read.`);
+        return stored;
+    }
+    const save = (table: string, versions: Version[]) => {
+        const [original, ...others] = versions;
+        return store.set(keyOf(table), original ? [original, ...others.slice(-KEPT_VERSIONS)] : []);
+    };
+    const add = (versions: Version[], state: VersionState, ribbon: OwnRibbon): Version[] => [
+        ...versions,
+        { number: (versions.at(-1)?.number ?? 0) + 1, savedAt: new Date().toISOString(), state, file: ribbonFile(ribbon) },
+    ];
+
+    return {
+        load,
+        /**
+         * Keeps what the environment holds and the draft, before anything is sent.
+         * @param base The state the draft was made from.
+         * @param current What the environment holds: the base, or the draft when an earlier publish of it broke off.
+         */
+        async begin(table: string, { base, current, draft }: Record<"base" | "current" | "draft", OwnRibbon>): Promise<PublishBegun> {
+            let versions = await load(table);
+            if (!versions.length) versions = add(versions, "original", base);
+            if (!sinceLast(versions, ({ state }) => state !== "open").some((version) => holds(version, current))) versions = add(versions, "found", current);
+            const newest = versions.at(-1);
+            if (!newest || !holds(newest, draft)) versions = add(versions, "open", draft);
+            await save(table, versions);
+
+            const inDoubt = sinceLast(versions, ({ state }) => SETTLED.has(state));
+            return {
+                mayShow: inDoubt.map(ribbonOf),
+                isAfterFailure: inDoubt.slice(0, -1).some(({ state }) => state === "open" || state === "missing"),
+            };
+        },
+        /** Notes how the publish of the newest version ended. The original stays the original. */
+        async finish(table: string, state: "proven" | "notVisible" | "missing"): Promise<void> {
+            const versions = await load(table);
+            const newest = versions.at(-1);
+            if (newest && newest.state !== "original") await save(table, [...versions.slice(0, -1), { ...newest, state }]);
+        },
+    };
+}

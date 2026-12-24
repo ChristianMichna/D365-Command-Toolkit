@@ -19,6 +19,15 @@ export interface DataverseActions {
     execute(name: string, parameters: Record<string, unknown>): Promise<unknown>;
 }
 
+/**
+ * Small data on the user's computer that outlives the window, such as the history of a ribbon. Values are plain JSON, never
+ * tokens. A missing value reads as undefined or null; a failed write rejects.
+ */
+export interface LocalStore {
+    get(key: string): Promise<unknown>;
+    set(key: string, value: unknown): Promise<void>;
+}
+
 /** What the window says about where the user works. */
 export interface Environment {
     name: string;
