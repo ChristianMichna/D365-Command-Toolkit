@@ -320,18 +320,25 @@ describe("the pictures of the buttons", () => {
         expect(asksFor(requests, STAR)).toHaveLength(2);
     });
 
-    it("do not wait for the bar, neither when a table opens nor when the place changes", async () => {
-        for (const start of ["form", "view"] as const) {
-            const { state, hold } = setup();
-            const release = hold('"MetadataNames":["Form"]');
-            const opened = state().openTable(LAB, start);
-            if (start === "view") await opened;
-            const moved = start === "view" ? state().selectLocation("form") : opened;
-            await vi.waitFor(() => expect(state().pictures[STAR]).toMatch(/^data:/));
-            expect(state().bar.status).toBe("loading");
-            release();
-            await moved;
-        }
+    it("do not wait for the bar when a table opens", async () => {
+        const { state, hold } = setup();
+        const release = hold("GetClientMetadata");
+        const opened = state().openTable(LAB, "form");
+        await vi.waitFor(() => expect(state().pictures[STAR]).toMatch(/^data:/));
+        expect(state().bar.status).toBe("loading");
+        release();
+        await opened;
+    });
+
+    it("do not wait for the bar when the place changes", async () => {
+        const { state, hold } = setup();
+        await state().openTable(LAB, "view");
+        const release = hold("GetClientMetadata");
+        const moved = state().selectLocation("form");
+        await vi.waitFor(() => expect(state().pictures[STAR]).toMatch(/^data:/));
+        expect(state().bar.status).toBe("loading");
+        release();
+        await moved;
     });
 
     it("are not read for the entries of Microsoft's menus, which are not drawn", async () => {
@@ -360,7 +367,7 @@ describe("the pictures of the buttons", () => {
         expect(state().pictures[STAR]).toMatch(/^data:/);
     });
 
-    it("are tried again after a failure when the place changes", async () => {
+    it("are tried again after a failure, and stay when reading them again fails", async () => {
         const fake = createFakeDataverseClient();
         let broken = true;
         const { getState: state } = createRibbonStore({
@@ -370,6 +377,9 @@ describe("the pictures of the buttons", () => {
         expect(state().pictures[STAR]).toBeNull();
         broken = false;
         await state().selectLocation("form");
+        expect(state().pictures[STAR]).toMatch(/^data:/);
+        broken = true;
+        await state().openTable(LAB, "form");
         expect(state().pictures[STAR]).toMatch(/^data:/);
     });
 

@@ -93,8 +93,8 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         let asked = new Set<string>();
 
         /**
-         * Reads the pictures of the buttons the user looks at. An own button whose place only the bar would tell may be one of them; the entries of
-         * Microsoft's menus are not drawn.
+         * Reads the pictures of the buttons the user looks at. Own buttons without a known place are included, because the bar may show them here;
+         * the entries of Microsoft's menus are not, because the window does not draw them.
          */
         async function showPictures(): Promise<void> {
             const { own, bar, location } = get();
