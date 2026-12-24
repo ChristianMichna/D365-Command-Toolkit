@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyControl, everyList, loadAppBar, type AppBar } from "../../src/core/ribbon/appBar";
 import { checkRibbon } from "../../src/core/ribbon/check";
+import { addButton } from "../../src/core/ribbon/commandEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setText, textsOf } from "../../src/core/ribbon/editing";
 import { sameBar } from "../../src/core/ribbon/location";
@@ -11,6 +12,7 @@ import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/placing";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
+import { withoutAddedRule } from "../support/bars";
 import { menu, mixedMenu, ownGroup, withParts } from "../support/drafts";
 import { inExportMenu, LAB, publish } from "../support/publishing";
 
@@ -23,6 +25,7 @@ const step = fc.oneof(
     { weight: 3, arbitrary: fc.record({ kind: fc.constant("into" as const), button: pick, list: pick }) },
     { weight: 2, arbitrary: fc.record({ kind: fc.constant("rename" as const), button: pick, text: fc.stringMatching(/^[A-Za-z<&"' ]{0,6}x$/) }) },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant("delete" as const), button: pick }) },
+    { weight: 1, arbitrary: fc.record({ kind: fc.constant("add" as const), button: pick, what: fc.constantFrom("button" as const, "menu" as const) }) },
 );
 
 const inView = (xml: string) =>
@@ -76,7 +79,9 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                         const buttons = ownButtons(draft).filter((button) => sameBar(button.location, location));
                         const button = buttons[each.button % buttons.length];
                         if (!button) break;
-                        if (each.kind === "delete") draft = deleteButton(draft, button, surroundings);
+                        if (each.kind === "add")
+                            draft = addButton(draft, base, { kind: each.what, location, prefix: "cmdkit", label: "New" }, surroundings).ribbon;
+                        else if (each.kind === "delete") draft = deleteButton(draft, button, surroundings);
                         else if (each.kind === "rename") {
                             const { language } = textsOf(draft, button, "LabelText")[0]!;
                             draft = setText(draft, button, { attribute: "LabelText", language }, each.text, surroundings);
@@ -91,7 +96,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                     }
                     const current = await stored();
                     if (changesBetween(current, draft).length) expect((await run(current, draft)).kind).toBe("written");
-                    expect(await loadAppBar(client, LAB, location)).toEqual(shown(draft));
+                    expect(withoutAddedRule(await loadAppBar(client, LAB, location))).toEqual(withoutAddedRule(shown(draft)));
                 }),
                 { numRuns: 60 },
             );

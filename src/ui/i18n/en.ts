@@ -71,6 +71,7 @@ export interface Messages {
         takeInTitle: string;
         takeInHint: string;
         takeIn: string;
+        addTo: string;
         noConditions: string;
         menuWithoutConditions: string;
         onlyWithoutSelection: string;
@@ -271,6 +272,7 @@ export const en: Messages = {
         takeInTitle: "What goes into the menu?",
         takeInHint: "Take in buttons you have. Their conditions and functions come along.",
         takeIn: "Existing button",
+        addTo: "Add to the menu",
         noConditions: "Always visible",
         onlyWithoutSelection: "Only while no row is selected",
         menuWithoutConditions: "With a selected row, only when an entry has a rule about the selection",

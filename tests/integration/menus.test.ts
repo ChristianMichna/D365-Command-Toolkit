@@ -4,7 +4,7 @@ import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverse
 import { everyControl, loadAppBar, type BarControl } from "../../src/core/ribbon/appBar";
 import type { Place } from "../../src/core/ribbon/placing";
 import type { BarLocation } from "../../src/core/ribbon/location";
-import { ownButtons } from "../../src/core/ribbon/ownButtons";
+import { entriesOf, ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { previewBar } from "../../src/core/ribbon/preview";
@@ -34,14 +34,19 @@ async function openMenus(prepare?: (ribbon: OwnRibbon) => OwnRibbon, location: B
         entriesOf,
         move: (id: string, place: Place) => lab.state().moveButton(nameOf(id), place),
         /** Publishes the draft; the app must then have what the preview has shown. */
-        arrives: async () => {
+        arrives: async (verdict: unknown = PROVEN) => {
             expect(lab.state().findings).toEqual(CLEAN);
             const preview = lab.shown();
-            expect(await lab.run(lab.own(), lab.draft())).toEqual(PROVEN);
+            expect(await lab.run(lab.own(), lab.draft())).toEqual(verdict);
             expect(withoutAddedRule(await loadAppBar(createFakeDataverseClient(lab.world), LAB, location))).toEqual(withoutAddedRule(preview));
         },
     };
 }
+const entriesIn = (ribbon: OwnRibbon, list: string) =>
+    entriesOf(
+        ownButtons(ribbon).filter(({ location }) => location !== "subgrid"),
+        list,
+    ).map(({ id }) => id);
 const listOf = (control: BarControl | undefined) => control!.menu![0]!.id;
 
 describe("a new menu", () => {
@@ -94,14 +99,14 @@ describe("the entries of an own menu", () => {
         state().setText(R1, { attribute: "LabelText", language: "1033" }, "Uno");
         expect(entriesOf(flyout.id)).toEqual(MIXED);
         const chains = ownChains(draft(), null).map(({ button }) => button.id);
-        expect(chains.slice(chains.indexOf(flyout.id) + 1, chains.indexOf(flyout.id) + 7)).toEqual(MIXED);
+        expect(chains.slice(chains.indexOf(flyout.id) + 1, chains.indexOf(flyout.id) + 8)).toEqual(MIXED);
     });
 
     it("change their order also when others have put some there", async () => {
         const { move, entriesOf, arrives } = await openMenus(mixed);
         move("own.Flyout.B", { beside: "own.Flyout.F", side: "before" });
         move("own.Flyout.E", { beside: "own.Flyout.A", side: "before" });
-        expect(entriesOf(flyout.id)).toEqual(["B", "F", "D", "E", "A", "C"].map((key) => `own.Flyout.${key}`));
+        expect(entriesOf(flyout.id)).toEqual(["G", "B", "F", "D", "E", "A", "C"].map((key) => `own.Flyout.${key}`));
         await arrives();
     });
 
@@ -134,6 +139,19 @@ describe("the entries of an own menu", () => {
         await arrives();
     });
 
+    it("keep their order in a menu that moves, also those with the same number", async () => {
+        const late = (id: string, sequence: number) => placedIn(FLYOUT_LIST, id, 5).replace('Sequence="95"', `Sequence="${sequence}"`);
+        const { move, entriesOf, arrives } = await openMenus((ribbon) =>
+            withParts(flat(ribbon), late("own.Second", 95), late("own.First", 91), menu("own.Other", "X").replaceAll('"90"', '"96"')),
+        );
+        const before = entriesOf(flyout.id)!;
+        expect(before.indexOf("own.First")).toBeLessThan(before.indexOf("own.Second"));
+        move(flyout.id, { into: "own.Other.Controls" });
+        expect(entriesOf(flyout.id)).toEqual(before);
+        // Nothing in the app tells the number of an action.
+        await arrives(expect.objectContaining({ kind: "written" }));
+    });
+
     it("can go up beside their menu when that is in a menu itself", async () => {
         const { move, entriesOf, arrives } = await openMenus((ribbon) => withParts(flat(ribbon), menu("own.Other", "X").replaceAll('"90"', '"91"')));
         move("own.Other.Menu", { into: FLYOUT_LIST });
@@ -150,6 +168,38 @@ describe("the entries of an own menu", () => {
         state().deleteButton(flyout);
         expect(draft().parts.filter(({ id }) => id.startsWith("own."))).toEqual([]);
         await arrives();
+    });
+});
+
+describe("a menu the bar does not have", () => {
+    it("takes in buttons and new entries all the same", async () => {
+        const kept = menu("own.Flyout", "A").replace('Id="own.Flyout.Menu" Command="cmdkit.lab.R1.Command"', 'Id="own.Flyout.Menu"');
+        const { state, move, find, draft } = await openMenus((ribbon) => withParts(ribbon, kept));
+        expect(find(flyout.id)).toBeUndefined();
+        const entry = state().addButton("Vertrag", { into: FLYOUT_LIST })!;
+        move(R1.id, { into: FLYOUT_LIST });
+        move("own.Flyout.A", { beside: entry, side: "after" });
+        expect(entriesIn(draft(), FLYOUT_LIST)).toEqual([entry, "own.Flyout.A", R1.id]);
+        expect(state().findings).toEqual(CLEAN);
+    });
+
+    it("does so while the bar is loading, and shows it once it is there", async () => {
+        const { state, hold, draft, entriesOf } = await openMenus();
+        const release = hold("GetClientMetadata");
+        const bar = state().selectLocation("view");
+        state().addButton("Dokumente", null, "menu");
+        const entry = state().addButton("Vertrag", { into: `${NEW}.Controls` })!;
+        state().moveButton(V1, { into: `${NEW}.Controls` });
+        expect(entriesIn(draft(), `${NEW}.Controls`)).toEqual([entry, V1.id]);
+        release();
+        await bar;
+        expect(entriesOf(newMenu.id)).toEqual([entry, V1.id]);
+    });
+
+    it("gets no entry that would end up somewhere else", async () => {
+        const { state, changes } = await openMenus();
+        expect(state().addButton("Vertrag", { into: "own.None" })).toBeNull();
+        expect(changes()).toEqual([]);
     });
 });
 

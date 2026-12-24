@@ -130,7 +130,9 @@ export function describePublishContract(name: string, client: DataverseClient, a
             const bars = await Promise.all([loadAppBar(client, lab, "form"), loadAppBar(client, lab, "view")]);
             const [form, view] = bars;
             const surroundings = await loadSurroundings(client, base);
-            let draft = withParts(base, ...mixedMenu("cmdkit.lab.Mixed"), ...mixedMenu("cmdkit.lab.Sorted"));
+            // Dataverse decides about the order of new buttons with the same numbers when it stores them.
+            const numbered = (id: string, number: number) => mixedMenu(id).map((part) => part.replaceAll('"90"', `"${number}"`));
+            let draft = withParts(base, ...numbered("cmdkit.lab.Mixed", 91), ...numbered("cmdkit.lab.Sorted", 92));
             const move = (bar: AppBar, id: string, place: Place) => {
                 const { action } = ownButtons(draft).find((button) => button.id === id)!;
                 draft = moveButton(draft, draftBar(bar, base, draft), { id, action }, place, surroundings);

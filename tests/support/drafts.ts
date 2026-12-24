@@ -43,15 +43,16 @@ export const placedIn = (list: string, id: string, sequence: number): string =>
 
 /**
  * A menu whose entries stand in another order than their numbers say. Measured: what is written into the menu keeps its order whatever
- * its numbers, the rest finds its place by its number.
+ * its numbers, the rest finds its place by its number. Among the same number the sequence of the action decides.
  */
 export const mixedMenu = (id: string): string[] => [
     [30, 10, 20].reduce((xml, number, index) => xml.replace(`Sequence="${index + 1}" />`, `Sequence="${number}" />`), menu(id, "A", "B", "C")),
     placedIn(`${id}.Controls`, `${id}.D`, 15),
     placedIn(`${id}.Controls`, `${id}.E`, 35),
     placedIn(`${id}.Controls`, `${id}.F`, 5),
+    placedIn(`${id}.Controls`, `${id}.G`, 5).replace('Sequence="95"', 'Sequence="91"'),
 ];
-export const mixedOrder = (id: string) => ["F", "D", "A", "B", "C", "E"].map((key) => `${id}.${key}`);
+export const mixedOrder = (id: string) => ["G", "F", "D", "A", "B", "C", "E"].map((key) => `${id}.${key}`);
 
 /** Moves a button of Microsoft on the form into the first group, the way the Ribbon Workbench writes it: hidden, and added again with the same id. */
 export const moved = (id: string): string[] => [

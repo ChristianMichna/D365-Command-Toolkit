@@ -49,6 +49,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
                 sequence,
                 list: lists[location],
                 isInline: false,
+                canBeEntry: true,
                 menu: null,
             });
             expect(buttons.slice(0, 4)).toEqual([

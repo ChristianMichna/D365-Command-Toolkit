@@ -61,6 +61,7 @@ export const de: Messages = {
         takeInTitle: "Was kommt ins Menü?",
         takeInHint: "Vorhandene Buttons hineinnehmen. Bedingungen und Funktion ziehen mit um.",
         takeIn: "Vorhandener Button",
+        addTo: "Ins Menü aufnehmen",
         noConditions: "Immer zu sehen",
         onlyWithoutSelection: "Nur ohne markierte Zeile",
         menuWithoutConditions: "Mit markierter Zeile nur, wenn ein Eintrag eine Regel zur Auswahl hat",

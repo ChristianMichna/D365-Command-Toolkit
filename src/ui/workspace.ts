@@ -1,10 +1,10 @@
 /** What the workspace shows, worked out from the loaded ribbon, the situation and the user's assumptions. */
 import type { Loadable } from "../app/ribbonStore";
-import { everyControl, everyPlace, type AppBar, type BarControl } from "../core/ribbon/appBar";
+import { entriesIn, everyControl, everyPlace, type AppBar, type BarControl } from "../core/ribbon/appBar";
 import type { Finding } from "../core/ribbon/check";
 import { conditionKey, type Condition } from "../core/ribbon/conditions";
 import type { Chain } from "../core/ribbon/ownChains";
-import { answerTo, visibilityOf, type Answer, type Situation, type Visibility } from "../core/ribbon/preview";
+import { answerTo, visibilityOf, type Answer, type Previewed, type Situation, type Visibility } from "../core/ribbon/preview";
 import type { Table } from "../core/solutions";
 
 /** A button, or one condition of it. */
@@ -66,13 +66,14 @@ function statusOf(chain: Chain, visibility: Visibility, bar: { outdated?: true; 
 export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions: Assumptions): ChainState[] {
     const inApp = bar.status === "ready" ? { outdated: bar.outdated, ids: new Set(everyControl(bar.value).map((control) => control.id)) } : null;
     const { table, situation, answeredNo } = assumptions;
+    /** Without the bar, a menu has the entries the ribbon knows of. */
+    const previewed = ({ button, conditions, control }: Chain): Previewed => {
+        const entriesOf = (list: string) => chains.filter((each) => each.button.list === list).map((each) => ({ ...each.button, ...previewed(each) }));
+        const menu = control ? control.menu : (button.menu?.map((id) => ({ id, controls: entriesOf(id) })) ?? null);
+        return { command: button.command, conditions, menu };
+    };
     return chains.map((chain) => {
-        const own = visibilityOf(
-            { command: chain.button.command, conditions: chain.conditions, menu: chain.control?.menu ?? null },
-            table,
-            situation,
-            answeredNo,
-        );
+        const own = visibilityOf(previewed(chain), table, situation, answeredNo);
         const menu = own.visible && closedMenu(chain, assumptions);
         const visibility: Visibility = menu ? { visible: false, reason: { kind: "menu", label: menu.label } } : own;
         return { chain, conditions: conditionStates(chain.conditions, assumptions), visibility, status: statusOf(chain, visibility, inApp) };
@@ -135,9 +136,9 @@ export function placeIn(bar: AppBar, id: string, { table, situation, answeredNo 
     const place = everyPlace(bar).find(({ control }) => control.id === id);
     if (!place) return null;
     const [outermost] = place.menus;
-    const list = place.menus.at(-1)?.menu?.find(({ controls }) => controls.includes(place.control));
-    const all = list?.controls ?? bar.groups.flatMap((group) => group.list.controls);
-    const isSeen = (control: BarControl) => list !== undefined || visibilityOf(control, table, situation, answeredNo).visible;
+    const menu = place.menus.at(-1);
+    const all = menu ? entriesIn(menu) : bar.groups.flatMap((group) => group.list.controls);
+    const isSeen = (control: BarControl) => menu !== undefined || visibilityOf(control, table, situation, answeredNo).visible;
     const index = all.indexOf(place.control);
     const before = all.slice(0, index).filter(isSeen);
     return {
@@ -145,7 +146,7 @@ export function placeIn(bar: AppBar, id: string, { table, situation, answeredNo 
         before: before.at(-1),
         after: all.slice(index + 1).find(isSeen),
         /** For an entry: how many there are, and the button of the bar that opens the menu. */
-        inMenu: list && outermost ? { count: all.length, opener: outermost } : null,
+        inMenu: outermost ? { count: all.length, opener: outermost } : null,
     };
 }
 

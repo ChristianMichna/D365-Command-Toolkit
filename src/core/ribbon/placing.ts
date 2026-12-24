@@ -31,8 +31,16 @@ function inTime(ribbon: OwnRibbon, id: string, seen: string[] = []): OwnRibbon {
     const isEarly = creator !== undefined && sequenceOf(action) <= sequenceOf(creator);
     const sequence = isEarly ? sequenceOf(creator) + 1 : sequenceOf(action);
     const raised = isEarly ? mapParts(ribbon, (part) => (part === action ? withAttributes(part.xml, { Sequence: String(sequence) }) : part.xml)) : ribbon;
-    const late = actions.filter((part) => part !== action && creates(action, placeOf(part.xml)) && sequenceOf(part) <= sequence);
-    return late.reduce((result, part) => inTime(result, part.id, [...seen, id]), raised);
+    const next = actions.filter((part) => part !== action && creates(action, placeOf(part.xml)));
+    // All by the same amount: among buttons with the same number, the sequence of their actions decides.
+    const shift = Math.max(0, sequence + 1 - Math.min(...next.map(sequenceOf)));
+    const ids = new Set(next.map((part) => part.id));
+    const shifted = shift
+        ? mapParts(raised, (part) =>
+              part.xml.name === "CustomAction" && ids.has(part.id) ? withAttributes(part.xml, { Sequence: String(sequenceOf(part) + shift) }) : part.xml,
+          )
+        : raised;
+    return [...ids].reduce((result, each) => inTime(result, each, [...seen, id]), shifted);
 }
 
 /** Takes a button out of its action, and the action with it when nothing else is in there. */
@@ -102,12 +110,16 @@ function settled(ribbon: OwnRibbon, name: ButtonName): OwnRibbon {
 /**
  * Puts a button beside another one of the bar or of a menu, or into a list. Where the numbers of Microsoft's buttons leave no room, it
  * goes on to the next place on that side. Without any, it stays.
+ * @param bar Null while it is not there. Own menus are in the ribbon itself, everything else only the bar knows.
  */
-export function moveButton(ribbon: OwnRibbon, bar: AppBar, name: ButtonName, place: Place, surroundings: Surroundings | null): OwnRibbon {
+export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonName, place: Place, surroundings: Surroundings | null): OwnRibbon {
     const start = settled(ribbon, name);
     const { button, all } = withNeighbours(start, name) ?? { all: [] };
-    const list = everyList(bar).find(({ id, controls }) => ("into" in place ? id === place.into : controls.some((control) => control.id === place.beside)));
-    if (!button || !list || button.list === null || isWithin(list.id, button, all)) return ribbon;
+    const isMeant = (id: string, controls: Array<{ id: string }>) => ("into" in place ? id === place.into : controls.some((each) => each.id === place.beside));
+    const inApp = bar && everyList(bar).find(({ id, controls }) => isMeant(id, controls));
+    const menuList = all.flatMap(({ menu }) => menu ?? []).find((id) => isMeant(id, entriesOf(all, id)));
+    const list = menuList ?? inApp?.id;
+    if (!button || list === undefined || button.list === null || isWithin(list, button, all)) return ribbon;
     if ("beside" in place && place.beside === button.id) return ribbon;
     const isBefore = "side" in place && place.side === "before";
     const indexIn = (others: Array<{ id: string }>) => {
@@ -115,16 +127,17 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar, name: ButtonName, pla
         return index < 0 ? others.length : isBefore ? index : index + 1;
     };
 
-    const writtenIn = all.find((each) => each.menu?.includes(list.id) || (each.isInline && each.list === list.id))?.action;
+    const writtenIn = all.find((each) => each.menu?.includes(list) || (each.isInline && each.list === list))?.action;
     if (writtenIn !== undefined) {
-        const entries = entriesOf(all, list.id).filter((each) => each !== button);
+        const entries = entriesOf(all, list).filter((each) => each !== button);
         const index = indexIn(entries);
-        return writeInto(start, list.id, writtenIn, [...entries.slice(0, index), button, ...entries.slice(index)], index);
+        return writeInto(start, list, writtenIn, [...entries.slice(0, index), button, ...entries.slice(index)], index);
     }
 
-    const others = list.controls.filter(({ id }) => id !== button.id);
+    if (!inApp) return ribbon;
+    const others = inApp.controls.filter(({ id }) => id !== button.id);
     const orders = ordersOf(others.map(({ sequence }) => sequence));
-    const own = others.map(({ id }) => all.find((each) => each.id === id && each.list === list.id));
+    const own = others.map(({ id }) => all.find((each) => each.id === id && each.list === list));
     /** The places of the buttons whose numbers are given. */
     const fixed = own.flatMap((each, index) => (each ? [] : [index]));
     for (let at = indexIn(others); at >= 0 && at <= others.length; at += isBefore ? -1 : 1) {
@@ -139,7 +152,7 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar, name: ButtonName, pla
         );
         if (numbers) {
             const numbered = run.reduce((result, each, index) => withAttribute(result, each, "Sequence", String(numbers[index])), start);
-            return addedTo(numbered, list.id, button, surroundings);
+            return addedTo(numbered, list, button, surroundings);
         }
     }
     return ribbon;

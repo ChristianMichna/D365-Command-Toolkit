@@ -325,6 +325,7 @@ describe("own buttons", () => {
                 sequence: null,
                 list: "a.Group.Controls",
                 isInline: false,
+                canBeEntry: true,
                 menu: null,
                 icon: { kind: "image", file: "Puzzle" },
             },

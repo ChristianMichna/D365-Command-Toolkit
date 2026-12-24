@@ -270,8 +270,8 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             setText: (button, text, value) => edit((draft) => setText(draft, button, text, value, get().surroundings)),
             moveButton(button, place) {
                 const { own, bar, surroundings } = get();
-                if (own.status !== "ready" || bar.status !== "ready") return;
-                edit((draft) => moveButton(draft, draftBar(bar.value, own.value, draft), button, place, surroundings));
+                if (own.status !== "ready") return;
+                edit((draft) => moveButton(draft, bar.status === "ready" ? draftBar(bar.value, own.value, draft) : null, button, place, surroundings));
             },
             deleteButton: (button) => edit((draft) => deleteButton(draft, button, get().surroundings)),
             addButton(label, place, kind = "button") {
@@ -279,8 +279,11 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 const draft = draftOf(get());
                 if (own.status !== "ready" || !draft || !surroundings) return null;
                 const { ribbon, button } = addButton(draft, own.value, { kind, location, prefix: solution?.prefix ?? "", label }, surroundings);
-                const isPlaceable = place !== null && bar.status === "ready";
-                edit(() => (isPlaceable ? moveButton(ribbon, draftBar(bar.value, own.value, ribbon), button, place, surroundings) : ribbon));
+                const shown = bar.status === "ready" ? draftBar(bar.value, own.value, ribbon) : null;
+                const placed = place ? moveButton(ribbon, shown, button, place, surroundings) : ribbon;
+                // A button of the bar may stand anywhere there, but an entry must not end up outside of its menu.
+                if (place && "into" in place && placed === ribbon) return null;
+                edit(() => placed);
                 return button.id;
             },
             setFunction: (button, call) => editKnowing((draft, surroundings) => setFunction(draft, button, call, surroundings)),

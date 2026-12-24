@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
 import { offersFor } from "../../src/core/ribbon/offers";
+import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import { withoutAddedRule } from "../support/bars";
 import { button, edited, overrides, withParts } from "../support/drafts";
@@ -42,6 +43,17 @@ describe("a new button", () => {
         expect(state().addButton("Freigeben", null)).toBe("cmdkit.account.Button1.Button");
         expect(state().edits?.draft.parts[0]!.xml.attributes.Location).toBe(`${list}._children`);
         expect(state().findings).toEqual(CLEAN);
+    });
+
+    it("gets a number no other own one has, because Dataverse decides about the order of equal ones", async () => {
+        const { state, hold, draft } = await openLab();
+        hold("GetClientMetadata");
+        void state().selectLocation("view");
+        const added = [state().addButton("Freigeben", null), state().addButton("Prüfen", null, "menu")];
+        const numbers = ownButtons(draft()).flatMap(({ location, sequence }) => (location === "view" ? [sequence] : []));
+        expect(new Set(numbers).size).toBe(numbers.length);
+        const inOrder = ownChains(draft(), null).flatMap(({ button }) => (button.location === "view" ? [button.id] : []));
+        expect(inOrder.slice(-2)).toEqual(added);
     });
 
     it("gets an id that neither this ribbon nor an installed solution has", async () => {

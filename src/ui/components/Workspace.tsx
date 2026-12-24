@@ -6,7 +6,7 @@ import { conditionKey, type Condition } from "../../core/ribbon/conditions";
 import { draftBar } from "../../core/ribbon/draftBar";
 import { replacesAnother, textsOf } from "../../core/ribbon/editing";
 import { offersFor } from "../../core/ribbon/offers";
-import { entriesIn } from "../../core/ribbon/appBar";
+import { entriesIn, everyControl } from "../../core/ribbon/appBar";
 import { otherChanges, ownChains, type Chain } from "../../core/ribbon/ownChains";
 import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
@@ -56,7 +56,8 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
     const ownIds = buttons && new Set(buttons.map((button) => button.id));
     // Until the user picks something, the first own button is open.
     const first = chains[0]?.chain.button.id;
-    const selection = picked ?? (first === undefined ? null : { button: first });
+    const isThere = picked && (buttons?.some(({ id }) => id === picked.button) || (appBar && everyControl(appBar).some(({ id }) => id === picked.button)));
+    const selection = (isThere && picked) || (first === undefined ? null : { button: first });
 
     const added = useMemo(() => {
         const old = new Set(base && ownButtons(base).map(({ id }) => id));

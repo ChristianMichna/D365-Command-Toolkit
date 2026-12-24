@@ -5,6 +5,7 @@ import type { Offer } from "../../core/ribbon/offers";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { Action } from "../../core/ribbon/ownChains";
 import { conditionText, reasonText, shortFunction } from "../ribbonText";
+import { focusAround } from "../focusAround";
 import { useMessages, type Messages } from "../i18n";
 import { boardRows, canCall, hasOwnCommand, type BoardRow, type ChainState, type ConditionState, type Selection } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
@@ -224,7 +225,14 @@ function AddEntry({ row, buttons, ...props }: { row: Extract<BoardRow, { kind: "
             <div className="add-entry">
                 {add}
                 {canTakeIn && (
-                    <button type="button" className="button dashed" onClick={() => setWanted(true)}>
+                    <button
+                        type="button"
+                        className="button dashed"
+                        onClick={(event) => {
+                            focusAround(event);
+                            setWanted(true);
+                        }}
+                    >
                         <Icon name="plus" />
                         {m.takeIn}
                     </button>
@@ -241,7 +249,8 @@ function AddEntry({ row, buttons, ...props }: { row: Extract<BoardRow, { kind: "
                         key={button.id}
                         type="button"
                         className="row"
-                        onClick={() => {
+                        onClick={(event) => {
+                            focusAround(event);
                             setWanted(false);
                             props.onTakeIn(button, row.list);
                         }}
@@ -264,7 +273,11 @@ export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, ca
     const isFocused = onlySelected && selected.length > 0;
     const shown = isFocused ? rows.filter((row) => row.kind === "chain" && selected.includes(row.chain)) : rows;
     /** The buttons of the bar that can go into a menu. */
-    const inBar = rows.flatMap((row) => (row.kind === "chain" && !row.rails.length && row.chain.chain.button.list !== null ? [row.chain.chain.button] : []));
+    const inBar = rows.flatMap((row) => {
+        if (row.kind !== "chain" || row.rails.length) return [];
+        const { button } = row.chain.chain;
+        return button.canBeEntry && button.list !== null ? [button] : [];
+    });
     return (
         <div className="board">
             <div className="board-tools">
@@ -295,7 +308,7 @@ export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, ca
                     const style = { "--depth": rails.length } as CSSProperties;
                     if (row.kind === "add")
                         return (
-                            <div key={`add ${row.list}`} className={className} style={style}>
+                            <div key={`add ${row.list}`} role="group" aria-label={m.chain.addTo} tabIndex={-1} className={className} style={style}>
                                 <Branch rails={rails} />
                                 <AddEntry row={row} buttons={inBar.filter(({ id }) => id !== row.root)} onAddEntry={onAddEntry} onTakeIn={onTakeIn} />
                             </div>

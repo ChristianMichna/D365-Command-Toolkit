@@ -26,6 +26,8 @@ export interface OwnButton {
     isInline: boolean;
     /** The ids of the lists for its entries, or null for a control without a menu. The app fills a menu without any by itself. */
     menu: string[] | null;
+    /** Whether it may stand in a menu. */
+    canBeEntry: boolean;
 }
 
 /** Every control the ribbon schema knows. */
@@ -45,6 +47,9 @@ export const CONTROLS = new Set([
     "Spinner",
     "TextBox",
 ]);
+
+/** The ones the ribbon schema allows in a menu. */
+const ENTRIES = new Set(["Button", "ToggleButton", "FlyoutAnchor", "ColorPicker", "InsertTable"]);
 
 type Standing = Pick<OwnButton, "list" | "isInline"> & { control: XmlElement };
 
@@ -111,6 +116,7 @@ export function ownButtons(ribbon: OwnRibbon): OwnButton[] {
                 list,
                 isInline,
                 menu: lists.length || control.name === "FlyoutAnchor" ? lists : null,
+                canBeEntry: ENTRIES.has(control.name),
             };
         }),
     );
