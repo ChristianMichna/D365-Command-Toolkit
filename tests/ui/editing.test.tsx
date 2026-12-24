@@ -41,6 +41,7 @@ describe("editing a button", () => {
         const { user } = await open(/^Formular/);
         expect(undo()).toBeDisabled();
         await type(user, "Beschriftung", "Genehmigen{Enter}");
+        expect(field("Beschriftung")).toHaveFocus();
         expect(board()[0]).toBe("Genehmigen");
         expect(bar()).toContain("Genehmigen");
         expect(bar()).not.toContain("Eins & <Zwei>");
@@ -90,7 +91,23 @@ describe("editing a button", () => {
         expect(bar()).toEqual(before);
         for (let step = 0; step < at; step++) await user.click(details().getByRole("button", { name: "Nach links" }));
         expect(details().getByText("Platz 1, ganz vorn")).toBeVisible();
-        expect(details().getByRole("button", { name: "Nach links" })).toBeDisabled();
+        // It stays where it is, so that the keyboard can go on from here.
+        expect(details().getByRole("button", { name: "Nach links" })).toHaveFocus();
+        expect(details().getByRole("button", { name: "Nach links" })).toHaveAttribute("aria-disabled", "true");
+        const first = bar();
+        await user.click(details().getByRole("button", { name: "Nach links" }));
+        expect(bar()).toEqual(first);
+    });
+
+    it("says that deleting a button that has replaced another one brings that back", async () => {
+        const { user } = await open(/^Formular/, ({ tables }) => {
+            const row = tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.CustomAction")!;
+            row.rdx = String(row.rdx).replace("MainTab.Save.Controls._children", "Close");
+        });
+        const hint = /Löschst du ihn, kommt der andere zurück/;
+        expect(details().getByText(hint)).toBeVisible();
+        await user.click(within(screen.getByRole("article", { name: "Zwei" })).getByRole("button", { name: /^Zwei/ }));
+        expect(details().queryByText(hint)).toBeNull();
     });
 
     it("deletes it and goes on with the next one", async () => {
@@ -99,6 +116,7 @@ describe("editing a button", () => {
         expect(board()[0]).toBe("Zwei");
         expect(bar()).not.toContain("Eins & <Zwei>");
         expect(field("Beschriftung")).toHaveValue("Zwei");
+        expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
         await user.click(undo());
         expect(board()[0]).toBe("Eins & <Zwei>");
     });

@@ -93,6 +93,31 @@ describe("the texts of a button", () => {
         expect(changes()).toEqual([{ kind: "LocLabel", id: "own.Tip" }, action("cmdkit.lab.R1")]);
     });
 
+    it("can be changed although another language is empty", async () => {
+        const { state, draft } = await open((ribbon) =>
+            edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", '<Title description="" languagecode="1031" /></Titles>'),
+        );
+        state().setText(R1, LABEL, "Uno");
+        expect(textsOf(draft(), R1, "LabelText")[0]).toEqual({ language: "1033", text: "Uno" });
+    });
+
+    it("get no id another text has", async () => {
+        const taken = "cmdkit.lab.R1.Button.LabelText";
+        const label = `<LocLabel Id="${taken}"><Titles><Title description="Taken" languagecode="1033" /></Titles></LocLabel>`;
+        const { state, xmlOf } = await open((ribbon) =>
+            withParts(edited(ribbon, "cmdkit.lab.R2.CustomAction", 'LabelText="[^"]*"', 'LabelText="$$LocLabels:cmdkit.lab.R1.Label"'), label),
+        );
+        state().setText(R1, LABEL, "Uno");
+        expect(xmlOf(taken)).toBe(label);
+        expect(xmlOf(`${taken}.2`)).toContain("Uno");
+    });
+
+    it("lose characters no ribbon can hold", async () => {
+        const { state, draft } = await open();
+        state().setText(R1, LABEL, "U\u000bn\ud800o 😀");
+        expect(textsOf(draft(), R1, "LabelText")).toEqual([{ language: "1033", text: "Uno 😀" }]);
+    });
+
     it("cannot be taken away from the button", async () => {
         const { state, changes } = await open();
         state().setText(R1, LABEL, " ");
@@ -135,6 +160,18 @@ describe("the place of a button", () => {
         expect(xmlOf(R1.action)).toContain('Location="Mscrm.Form.cmdkit_lab.MainTab.Actions.Controls._children"');
     });
 
+    it("can be in an own group, whose action may come later", async () => {
+        const group = "Mscrm.Form.cmdkit_lab.MainTab.Own";
+        const entry = `<CustomAction Id="own.Entry.CustomAction" Location="own.Flyout.Controls._children" Sequence="95"><CommandUIDefinition><Button Id="own.Entry" Command="cmdkit.lab.R1.Command" LabelText="Entry" Sequence="5" /></CommandUIDefinition></CustomAction>`;
+        const { state, orderIn, own, draft, run } = await open((ribbon) => withParts(ribbon, ...ownGroup(group), menu("own.Flyout", "A"), entry));
+        for (const button of [R1, { id: "own.Flyout.Menu", action: "own.Flyout.CustomAction" }])
+            state().moveButton(button, { beside: `${group}.A`, side: "after" });
+        expect(orderIn("Own")).toEqual(["MainTab.Own.A", "own.Flyout.Menu", "R1", "MainTab.Own.B"]);
+        expect(state().findings).toEqual({ status: "ready", value: [] });
+        // The entry of the menu has another number now, which the app does not know.
+        expect(await run(own(), draft())).toMatchObject({ proof: { environment: [], app: { missing: [], unseen: [action("own.Entry")] } } });
+    });
+
     it("does not change for a button that takes the place of another", async () => {
         const { state, changes } = await open((ribbon) => edited(ribbon, R1.action, "MainTab.Save.Controls._children", "Close"));
         state().moveButton(R1, { beside: "Mscrm.Form.cmdkit_lab.Save", side: "after" });
@@ -167,6 +204,28 @@ describe("deleting a button", () => {
         );
         state().deleteButton(buttonOf("R2"));
         expect(changes()).not.toContainEqual({ kind: "CommandDefinition", id: "Mscrm.SavePrimary" });
+    });
+
+    it("keeps everything while it is not known what others need", async () => {
+        const { state, changes, hold } = await open();
+        hold("ribboncommands?$select=command,entity");
+        void state().openTable(LAB, "form");
+        await expect.poll(() => state().own.status).toBe("ready");
+        state().deleteButton(buttonOf("F4"));
+        expect(changes()).toEqual([action("cmdkit.lab.F4")]);
+    });
+
+    it("goes by what is around the open table, although the answer for another one comes in later", async () => {
+        const { state, hold, changes } = await open();
+        const release = hold("entity eq null or entity eq 'account'");
+        const other = state().openTable({ name: "account", displayName: "Account", traits: [] }, "form");
+        await expect.poll(() => state().findings.status).toBe("loading");
+        await state().openTable(LAB, "form");
+        release();
+        await other;
+        state().setText(R1, LABEL, "Uno");
+        expect(state().findings).toEqual({ status: "ready", value: [] });
+        expect(changes()).toEqual([LABEL_PART]);
     });
 
     it("leaves the group it stands in, and what others have put there", async () => {
@@ -246,15 +305,46 @@ describe("the preview of a draft", () => {
         expect(await loadAppBar(createFakeDataverseClient(world), LAB, location)).toEqual(preview);
     });
 
+    it("shows the text in the language of the user", async () => {
+        const { state, shown, world } = await open((ribbon) =>
+            edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", '<Title description="Eins" languagecode="1031" /></Titles>'),
+        );
+        (world.bars.Form as AppMetadata).Labels!.find(({ LabelColumnName }) => LabelColumnName === "cmdkit.lab.R1.Label")!.Value = "Eins";
+        await state().selectLocation("form");
+        const label = () => everyControl(shown()).find(({ id }) => id === R1.id)?.label;
+        expect(label()).toBe("Eins");
+        state().setText(R1, LABEL, "Approve");
+        expect(label()).toBe("Eins");
+        state().setText(R1, { attribute: "LabelText", language: "1031" }, "Genehmigen");
+        expect(label()).toBe("Genehmigen");
+    });
+
+    it("keeps a button whose id another bar has too", async () => {
+        const { state, shown } = await open((ribbon) =>
+            withParts(
+                edited(ribbon, "cmdkit.lab.R2.CustomAction", "MainTab.Save.Controls._children", "Close"),
+                `<CustomAction Id="own.InView" Location="Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management.Controls._children" Sequence="5"><CommandUIDefinition><Button Id="cmdkit.lab.R2.Button" Command="cmdkit.lab.R2.Command" LabelText="Two" Sequence="5" /></CommandUIDefinition></CustomAction>`,
+            ),
+        );
+        state().setText(R1, LABEL, "Uno");
+        expect(everyControl(shown()).map(({ id }) => id)).toContain("cmdkit.lab.R2.Button");
+    });
+
     it("does not show a button the app does not have, unless the change may bring it there", async () => {
-        const { state, world, shown } = await open();
+        const rule = '<EnableRule Id="Mscrm.CanWritePrimary" />';
+        const { state, world, shown } = await open((ribbon) => edited(ribbon, "cmdkit.lab.R1.Command", "<EnableRules>", `<EnableRules>${rule}`));
         const [{ Groups } = {}] = (world.bars.Form as AppMetadata).Ribbons![0]!.Layout!.Tabs!.Tab!;
         for (const { Controls } of Groups!.Group!) Controls!.Items = Controls!.Items!.filter(({ Id }) => !Id.endsWith(R1.id));
         await state().selectLocation("form");
         state().setText(R1, LABEL, "Uno");
-        const isShown = () => everyControl(shown()).some(({ id }) => id === R1.id);
+        const find = () => everyControl(shown()).find(({ id }) => id === R1.id);
+        const isShown = () => find() !== undefined;
         expect(isShown()).toBe(false);
         state().moveButton(R1, { beside: "Mscrm.Form.cmdkit_lab.Close", side: "before" });
         expect(isShown()).toBe(true);
+        // What Microsoft's rules ask for is known from the bar.
+        const checks = find()!.conditions.flatMap((condition) => condition.checks);
+        expect(checks.length).toBeGreaterThan(1);
+        expect(checks.map(({ kind }) => kind)).not.toContain("unexplained");
     });
 });

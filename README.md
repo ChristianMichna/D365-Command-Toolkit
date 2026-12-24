@@ -27,7 +27,8 @@ check is in the window; the way to publish is built and tested, but not in the w
 - changes to own buttons (`src/core/ribbon/editing.ts`): label and tooltips in each language they have, the place in the bar, and deleting a button with
   everything only it used. Each change can be undone, and all of them stay as a draft until the window is closed. The preview shows the bar the way the app
   will have it, which the contract suite compares with a real environment. The bar is ordered by the numbers of the buttons (`barOrder.ts`). Where two of
-  Microsoft's buttons leave no number between them, a button goes on to the next free place.
+  Microsoft's buttons leave no number between them, a button goes on to the next free place. The preview cannot show a button of Microsoft that comes back
+  because the own one in its place is deleted.
 
 Publishing is not in the window yet (`src/core/ribbon/publish.ts`). It sends nothing when the check finds an error, when the table is not
 part of the solution, or when somebody else has published since. Otherwise it imports a tiny helper solution (`cmdkit_transport`) with nothing but the ribbon of the table, publishes the table, and

@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { draftOf, type RibbonState } from "../../app/ribbonStore";
 import { conditionKey } from "../../core/ribbon/conditions";
 import { draftBar } from "../../core/ribbon/draftBar";
-import { placedButtons, textsOf } from "../../core/ribbon/editing";
+import { placedButtons, replacesAnother, textsOf } from "../../core/ribbon/editing";
 import { otherChanges, ownChains } from "../../core/ribbon/ownChains";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
@@ -53,24 +53,28 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
     const first = chains[0]?.chain.button.id;
     const selection = picked ?? (first === undefined ? null : { button: first });
 
-    const editor = (draft: OwnRibbon, button: OwnButton) => (
-        <ButtonEditor
-            key={button.id}
-            texts={TEXT_ATTRIBUTES.map((attribute) => ({ attribute, values: textsOf(draft, button, attribute) }))}
-            place={placedButtons(draft).some(({ id, action }) => id === button.id && action === button.action) ? placeIn(preview, button.id) : null}
-            onText={(text, value) => state.setText(button, text, value)}
-            onMove={(place) => state.moveButton(button, place)}
-            onDelete={
-                // Until the check is done, nobody knows what else needs the command of the button.
-                state.findings.status === "ready"
-                    ? () => {
-                          state.deleteButton(button);
-                          setPicked(null);
-                      }
-                    : null
-            }
-        />
-    );
+    const editor = (draft: OwnRibbon, button: OwnButton) => {
+        const isPlaced = placedButtons(draft).some(({ id, action }) => id === button.id && action === button.action);
+        return (
+            <ButtonEditor
+                key={button.id}
+                texts={TEXT_ATTRIBUTES.map((attribute) => ({ attribute, values: textsOf(draft, button, attribute) }))}
+                place={isPlaced ? placeIn(preview, button.id) : null}
+                replaces={replacesAnother(draft, button)}
+                onText={(text, value) => state.setText(button, text, value)}
+                onMove={(place) => state.moveButton(button, place)}
+                onDelete={
+                    // Until the check is done, nobody knows what else needs the command of the button.
+                    state.findings.status === "ready"
+                        ? () => {
+                              state.deleteButton(button);
+                              setPicked(null);
+                          }
+                        : null
+                }
+            />
+        );
+    };
 
     const details = () => {
         const chain = chains.find((each) => each.chain.button.id === selection?.button);

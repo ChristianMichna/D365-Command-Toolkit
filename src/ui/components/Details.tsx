@@ -18,7 +18,7 @@ const Field = ({ name, children }: { name: string; children: ReactNode }) => (
 );
 
 const Panel = ({ kicker, title, icon, children }: { kicker: string; title: string; icon?: IconReference; children: ReactNode }) => (
-    <aside className="panel details" aria-label={useMessages().details.title}>
+    <aside className="panel details" tabIndex={-1} aria-label={useMessages().details.title}>
         <div>
             <span className="kicker">{kicker}</span>
             <h2>

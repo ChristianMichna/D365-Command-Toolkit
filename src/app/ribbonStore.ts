@@ -152,11 +152,13 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             const { own } = get();
             if (own.status !== "ready") return;
             set({ findings: LOADING });
-            await fill("findings", async () => {
-                const loaded = await loadSurroundings(client, own.value);
-                surroundings = loaded;
+            let loaded: Surroundings | null = null;
+            const counted = await fill("findings", async () => {
+                loaded = await loadSurroundings(client, own.value);
                 return checkRibbon(draftOf(get()) ?? own.value, loaded);
             });
+            // The user may have opened another table meanwhile.
+            if (counted) surroundings = loaded;
         }
 
         function showDraft(edits: RibbonState["edits"]) {

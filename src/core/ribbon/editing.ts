@@ -5,7 +5,7 @@ import { numbersFor, ordersOf } from "./barOrder";
 import { labelIdOf } from "./conditions";
 import { CONTROLS, type OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
-import { definitionsIn, referenceKey, referencesIn, type Reference } from "./references";
+import { definitionsIn, placeOf, referenceKey, referencesIn, type Reference } from "./references";
 import type { Surroundings } from "./surroundings";
 
 /** The same id may be in the view and in the subgrid, so the action is needed too. */
@@ -90,17 +90,20 @@ function newLabelId({ parts }: OwnRibbon, wanted: string): string {
     return id;
 }
 
+/** What XML can hold. Anything else, such as a control character from a copied text, would make the ribbon unreadable. */
+const NOT_IN_XML = /[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu;
+
 /** Changes one text of a button in one language. The label must not become empty; a tooltip without any text is taken away. */
 export function setText(
     ribbon: OwnRibbon,
     button: ButtonName,
     { attribute, language }: { attribute: TextAttribute; language: string | null },
-    text: string,
+    wanted: string,
     surroundings: Surroundings | null,
 ): OwnRibbon {
+    const text = wanted.replace(NOT_IN_XML, "");
+    if (attribute === "LabelText" && !text.trim()) return ribbon;
     const texts = textsOf(ribbon, button, attribute).map((each) => (each.language === language ? { language, text } : each));
-    if (attribute === "LabelText" && texts.some((each) => !each.text.trim())) return ribbon;
-
     const stored = attributesOf(ribbon, button)[attribute] ?? "";
     const label = labelIn(ribbon, labelIdOf(stored));
     if (texts.every((each) => !each.text)) {
@@ -146,10 +149,41 @@ export function placedButtons({ parts }: OwnRibbon): PlacedButton[] {
     );
 }
 
+/** Whether a button stands in the place of another one, which comes back without it. A button inside an own group does not. */
+export const replacesAnother = ({ parts }: OwnRibbon, button: ButtonName): boolean =>
+    parts.some(
+        (part) =>
+            isActionOf(button)(part) &&
+            !part.xml.attributes.Location?.endsWith("._children") &&
+            elementsOf(part.xml)
+                .flatMap(elementsOf)
+                .some(({ attributes }) => attributes.Id === button.id),
+    );
+
 export interface Place {
     /** The id of the button it shall stand next to. */
     beside: string;
     side: "before" | "after";
+}
+
+/**
+ * Dataverse works off the actions by their sequence and drops one whose place is not there yet. So an action, and all that build on
+ * it, must come after the one that creates its place.
+ */
+function inTime(ribbon: OwnRibbon, moved: string): OwnRibbon {
+    const actions = ribbon.parts.filter(({ xml }) => xml.name === "CustomAction");
+    const sequenceOf = ({ xml }: RibbonPart) => Number(xml.attributes.Sequence);
+    const creates = (place: string) => (part: RibbonPart) =>
+        part.id !== moved && definitionsIn(part.id, part.xml).some(({ what, id }) => what === "place" && id === place);
+    const action = actions.find(({ id }) => id === moved);
+    const creator = action && actions.find(creates(placeOf(action.xml)));
+    const sequence = creator ? sequenceOf(creator) + 1 : NaN;
+    if (!action || !(sequence > sequenceOf(action))) return ribbon;
+    const raised = mapParts(ribbon, (part) =>
+        part === action ? { ...part.xml, attributes: { ...part.xml.attributes, Sequence: String(sequence) } } : part.xml,
+    );
+    const inside = new Set(definitionsIn(action.id, action.xml).flatMap(({ what, id }) => (what === "place" ? [id] : [])));
+    return actions.filter((each) => each !== action && inside.has(placeOf(each.xml))).reduce((result, each) => inTime(result, each.id), raised);
 }
 
 /**
@@ -181,9 +215,10 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar, button: ButtonName, {
         );
         if (numbers) {
             const numbered = run.reduce((result, each, index) => withAttribute(result, each, "Sequence", String(numbers[index])), ribbon);
-            return mapParts(numbered, (part) =>
+            const placedThere = mapParts(numbered, (part) =>
                 isActionOf(button)(part) ? { ...part.xml, attributes: { ...part.xml.attributes, Location: `${group.list}._children` } } : part.xml,
             );
+            return inTime(placedThere, button.action);
         }
     }
     return ribbon;

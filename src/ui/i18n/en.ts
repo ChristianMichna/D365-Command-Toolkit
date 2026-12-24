@@ -104,6 +104,7 @@ export interface Messages {
         toTheLeft: string;
         toTheRight: string;
         delete: string;
+        replacesHint: string;
     };
     reasons: { unmet: (condition: string) => string; ignoresSelection: string; menu: (label: string) => string };
     findings: {
@@ -260,6 +261,7 @@ export const en: Messages = {
         toTheLeft: "To the left",
         toTheRight: "To the right",
         delete: "Delete button",
+        replacesHint: "Stands in the place of another button. When you delete it, the other one comes back; the preview cannot show that one.",
     },
     reasons: {
         unmet: (condition) => `not met: ${condition}`,

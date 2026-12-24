@@ -222,7 +222,7 @@ describe("a change that did not reach the app is not forgotten", () => {
         expect(proofOf({ result: await first.run(second, titled("Dos")(second)) })).toMatchObject({ verdict: "proven" });
     });
 
-    it.each<[string, Change, object]>([
+    it.each<[string, Change, { missing: object[]; unseen?: object[] }]>([
         ["is named when something else changes", titled("Uno"), { missing: [], unseen: [HIDE_FLOW] }],
         ["is missing when it is new", (ribbon) => edited(ribbon, HIDE_FLOW.id, "SaveAndClose", "Delete"), { missing: [HIDE_FLOW] }],
     ])("but a hidden button of Microsoft that the app has always shown %s", async (_what, change, app) => {
@@ -233,6 +233,36 @@ describe("a change that did not reach the app is not forgotten", () => {
             }),
         });
         expect(proofOf(published)).toMatchObject({ app });
+        const again = proofOf({ result: await published.run(published.draft, published.draft) });
+        expect(again.app).toMatchObject({ missing: app.missing, unseen: app.missing.length ? [] : (expect.arrayContaining([HIDE_FLOW]) as unknown) });
+    });
+
+    it("but a hidden button of Microsoft is missing when the app shows it only now", async () => {
+        let looks = 0;
+        const showing = withForm((form, groups) => {
+            const [{ Location }] = Object.values(form.HideCustomActions[LAB.name]!) as [{ Location: string }];
+            if (++looks > 1) groups.Group[0]!.Controls.Items.push({ Id: Location, ControlType: "Button" });
+        });
+        expect(proofOf(await publish(titled("Uno"), { wrapClient: showing })).app?.missing).toEqual([HIDE_FLOW]);
+    });
+
+    it("but a hidden button of Microsoft is missing when the bar that shows it does not know that it is hidden", async () => {
+        const hide = '<HideCustomAction HideActionId="own.HideEdit" Location="Mscrm.HomepageGrid.cmdkit_lab.Edit" />';
+        const published = await publish(titled("Uno"), {
+            earlier: (ribbon) => withParts(ribbon, hide),
+            meddle: (world) => world.tables.ribbontabtocommandmaps!.push({ ismanaged: true, entity: null, controlid: "Mscrm.HomepageGrid.cmdkit_lab.Edit" }),
+            wrapClient: (client) => ({
+                async getJson(url) {
+                    const answer = await client.getJson(url);
+                    if (!decodeURIComponent(url).includes('["HomePageGrid"]')) return answer;
+                    const data = JSON.parse((answer as { Metadata: string }).Metadata) as { Ribbons: [RawForm] };
+                    data.Ribbons[0].HideCustomActions[LAB.name] = {};
+                    data.Ribbons[0].Layout.Tabs.Tab[0].Groups.Group[0]!.Controls.Items.push({ Id: "Mscrm.HomepageGrid.cmdkit_lab.Edit" });
+                    return { Metadata: JSON.stringify(data) };
+                },
+            }),
+        });
+        expect(proofOf(published).app?.missing).toEqual([{ kind: "HideCustomAction", id: "own.HideEdit" }]);
     });
 
     it.each<[string, Change, object]>([

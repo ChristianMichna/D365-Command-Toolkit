@@ -2,7 +2,7 @@
 import { conditionKey } from "./conditions";
 import { everyControl, type AppBar, type BarControl } from "./appBar";
 import { placeFor } from "./barOrder";
-import { placedButtons } from "./editing";
+import { placedButtons, textsOf } from "./editing";
 import { sameBar } from "./location";
 import { ownButtons, type OwnButton } from "./ownButtons";
 import { ownCommands } from "./ownChains";
@@ -15,12 +15,18 @@ export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar
     const buttonsOf = (ribbon: OwnRibbon) => new Map(ownButtons(ribbon).flatMap((each) => (sameBar(each.location, bar.location) ? [[each.id, each]] : [])));
     const [old, current] = [buttonsOf(base), buttonsOf(draft)];
 
+    /** The app shows a text in the language of the user, which the published texts tell. */
+    function labelFor(shown: string, was: OwnButton, is: OwnButton): string {
+        const language = textsOf(base, was, "LabelText").find(({ text }) => text === shown)?.language;
+        const text = textsOf(draft, is, "LabelText").find((each) => each.language === language)?.text;
+        // A text of Microsoft, or one the app does not have yet.
+        return text ?? (was.label === is.label ? shown : is.label);
+    }
+
     const changed = (control: BarControl): BarControl[] => {
         const [was, is] = [old.get(control.id), current.get(control.id)];
         if (was && !is) return [];
-        // A button nobody has renamed keeps the text the app has for it.
-        const label = is && was?.label !== is.label ? is.label : control.label;
-        return [{ ...control, label, children: control.children.flatMap(changed) }];
+        return [{ ...control, label: was && is ? labelFor(control.label, was, is) : control.label, children: control.children.flatMap(changed) }];
     };
     const groups = bar.groups.map((group) => ({ ...group, controls: group.controls.flatMap(changed) }));
     const inApp = new Map(groups.flatMap(({ controls }) => controls).map((control) => [control.id, control]));
@@ -37,7 +43,9 @@ export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar
         children: [],
     });
     const listsIn = (ribbon: OwnRibbon) => new Map(placedButtons(ribbon).map(({ id, action, list }) => [`${action}|${id}`, list]));
-    const [oldLists, placed] = [listsIn(base), placedButtons(draft)];
+    const oldLists = listsIn(base);
+    // Another bar may have a button with the same id.
+    const placed = placedButtons(draft).filter(({ list }) => bar.groups.some((group) => group.list === list));
     /** What the app does not have of the published ribbon it will not have now either, unless the button goes elsewhere. */
     const controlOf = ({ id, action, list }: (typeof placed)[number]): BarControl | undefined => {
         const button = current.get(id);

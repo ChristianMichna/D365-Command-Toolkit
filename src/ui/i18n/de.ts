@@ -104,6 +104,7 @@ export const de: Messages = {
         toTheLeft: "Nach links",
         toTheRight: "Nach rechts",
         delete: "Button löschen",
+        replacesHint: "Steht an der Stelle eines anderen Buttons. Löschst du ihn, kommt der andere zurück. Den kann die Vorschau nicht zeigen.",
     },
     reasons: {
         unmet: (condition) => `trifft nicht zu: ${condition}`,
