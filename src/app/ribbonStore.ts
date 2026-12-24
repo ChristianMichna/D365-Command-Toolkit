@@ -5,10 +5,12 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { messageOf, ProblemError, type Problem } from "../core/errors";
 import type { DataverseClient } from "../core/ports";
+import { checkRibbon, type Finding } from "../core/ribbon/check";
 import { loadAppBar, type AppBar } from "../core/ribbon/appBar";
 import type { BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
+import { loadSurroundings } from "../core/ribbon/surroundings";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
 import { loadPictures, type Pictures } from "../core/webResources";
 
@@ -24,6 +26,8 @@ interface Loaded {
     solutions: Solution[];
     tables: Table[];
     own: OwnRibbon;
+    /** What is wrong with the own ribbon. */
+    findings: Finding[];
     bar: AppBar;
 }
 type Slots = { [Slot in keyof Loaded]: Loadable<Loaded[Slot]> };
@@ -119,8 +123,15 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
 
         const fillOwn = async (table: Table) => {
             await fill("own", () => loadOwnRibbon(client, table.name));
-            await showPictures();
+            await Promise.all([showPictures(), checkOwn()]);
         };
+
+        async function checkOwn(): Promise<void> {
+            const { own } = get();
+            if (own.status !== "ready") return;
+            set({ findings: LOADING });
+            await fill("findings", async () => checkRibbon(own.value, await loadSurroundings(client, own.value)));
+        }
 
         const fillBar = async (table: Table, location: BarLocation) => {
             await fill("bar", async () => {
@@ -142,6 +153,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             location: "form",
             pictures: {},
             own: IDLE,
+            findings: IDLE,
             bar: IDLE,
             loadSolutions() {
                 set({ solutions: LOADING });
@@ -150,13 +162,15 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             selectSolution(solution) {
                 // The open table belongs to the old solution. Its answers that are still on their way no longer count.
                 latest.delete("own");
+                latest.delete("findings");
                 latest.delete("bar");
-                set({ solution, tables: LOADING, table: null, own: IDLE, bar: IDLE });
+                set({ solution, tables: LOADING, table: null, own: IDLE, findings: IDLE, bar: IDLE });
                 return fill("tables", () => loadTables(client, solution.id));
             },
             async openTable(table, location) {
                 asked = new Set();
-                set({ table, location, own: LOADING, bar: seenBar(table, location) });
+                latest.delete("findings");
+                set({ table, location, own: LOADING, findings: IDLE, bar: seenBar(table, location) });
                 await Promise.all([fillOwn(table), fillBar(table, location)]);
             },
             async selectLocation(location) {

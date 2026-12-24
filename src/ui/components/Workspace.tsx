@@ -6,7 +6,7 @@ import { otherChanges, ownChains } from "../../core/ribbon/ownChains";
 import { previewBar, type Situation } from "../../core/ribbon/preview";
 import type { Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
-import { chainStates, conditionStates, withAnswer, type Selection } from "../workspace";
+import { chainStates, conditionStates, findingsOf, withAnswer, type Selection } from "../workspace";
 import { ChainBoard } from "./ChainBoard";
 import { ConditionDetails, OtherButtonDetails, OwnButtonDetails } from "./Details";
 import { LoadState } from "./LoadState";
@@ -27,6 +27,7 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
     const everyChain = useMemo(() => (ribbon ? ownChains(ribbon, appBar) : []), [ribbon, appBar]);
     const buttons = useMemo(() => ribbon && everyChain.map((chain) => chain.button), [ribbon, everyChain]);
     const changes = useMemo(() => (ribbon ? otherChanges(ribbon, everyChain) : []), [ribbon, everyChain]);
+    const findings = state.findings.status === "ready" ? state.findings.value : [];
     const assumptions = { table, situation, answeredNo };
     const chains = chainStates(
         everyChain.filter((chain) => chain.button.location === location),
@@ -56,7 +57,7 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
             );
         }
         const condition = chain.conditions.find((each) => conditionKey(each.condition) === selection?.condition);
-        if (!condition) return <OwnButtonDetails state={chain} />;
+        if (!condition) return <OwnButtonDetails state={chain} findings={findingsOf(chain.chain, findings)} />;
         const usedBy = chain.chain.conditions.find((each) => conditionKey(each) === selection?.condition)?.usedBy ?? [];
         return (
             <ConditionDetails
@@ -73,12 +74,16 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
             <SideList
                 location={location}
                 own={buttons && { buttons, chains, changes, others: preview.filter((button) => !ownIds?.has(button.control.id)) }}
+                findings={findings}
                 selection={selection}
                 onLocation={(next) => void state.selectLocation(next)}
                 onSelect={setPicked}
             />
             <div className="center">
                 <LoadState of={own} onRetry={() => void state.openTable(table, location)} />
+                {state.findings.status === "failed" && (
+                    <LoadState of={state.findings} what={m.findings.failed} onRetry={() => void state.openTable(table, location)} />
+                )}
                 {ribbon && <ChainBoard chains={chains} barLoading={barLoading} selection={selection} onSelect={setPicked} />}
                 <PreviewDock
                     loading={bar}

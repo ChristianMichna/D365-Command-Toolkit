@@ -207,10 +207,12 @@ describe("when Dataverse is slow or fails", () => {
         expect(own.value.parts.map((part) => part.id)).toEqual(expect.arrayContaining(["a.template", "a.tab"]));
     });
 
-    it("refuses an answer Dataverse has cut into pages, because parts would be missing", async () => {
-        const { state } = setup((world) => (world.pageSize = 2));
-        await state().openTable(LAB, "form");
-        expect(state().own).toMatchObject({ status: "failed", message: expect.stringContaining("incomplete") as string });
+    it("reads every page of an answer Dataverse has cut, because parts would be missing", async () => {
+        const inOnePage = setup();
+        const inPages = setup((world) => (world.pageSize = 5));
+        for (const { state } of [inOnePage, inPages]) await state().openTable(LAB, "form");
+        expect(inPages.state().own).toEqual(inOnePage.state().own);
+        expect(inPages.state().findings).toEqual({ status: "ready", value: [] });
     });
 
     it("refuses an empty answer instead of taking it as a table without buttons", async () => {
@@ -269,7 +271,16 @@ describe("own buttons", () => {
             added("a.button", "a.Group.Controls._children", '<Button Id="a.Button" Command="c" LabelText="Hello" />'),
         );
         expect(buttons).toEqual([
-            { id: "a.Button", label: "Hello", command: "c", location: "form", sequence: null, menu: null, icon: { kind: "image", file: "Puzzle" } },
+            {
+                id: "a.Button",
+                action: "a.button",
+                label: "Hello",
+                command: "c",
+                location: "form",
+                sequence: null,
+                menu: null,
+                icon: { kind: "image", file: "Puzzle" },
+            },
         ]);
     });
 
@@ -306,7 +317,8 @@ describe("own buttons", () => {
 
 describe("the pictures of the buttons", () => {
     const STAR = "cmdkit_/star.svg";
-    const asksFor = (requests: string[], name: string) => requests.filter((url) => url.startsWith("webresourceset") && decodeURIComponent(url).includes(name));
+    /** The check of the ribbon also asks for web resources, but not for their type. */
+    const asksFor = (requests: string[], name: string) => requests.filter((url) => url.includes("webresourcetype") && decodeURIComponent(url).includes(name));
 
     it("are read only for the open place, and once", async () => {
         const { state, requests } = setup();

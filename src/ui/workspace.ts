@@ -1,6 +1,7 @@
 /** What the workspace shows, worked out from the loaded ribbon, the situation and the user's assumptions. */
 import type { Loadable } from "../app/ribbonStore";
 import { everyControl, type AppBar } from "../core/ribbon/appBar";
+import type { Finding } from "../core/ribbon/check";
 import { conditionKey, type Condition } from "../core/ribbon/conditions";
 import type { Chain } from "../core/ribbon/ownChains";
 import { answerTo, visibilityOf, type Answer, type Situation, type Visibility } from "../core/ribbon/preview";
@@ -60,6 +61,18 @@ export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions:
         const visibility: Visibility = menu ? { visible: false, reason: { kind: "menu", label: menu.label } } : own;
         return { chain, conditions: conditionStates(chain.conditions, assumptions), visibility, status: statusOf(chain, visibility, inApp) };
     });
+}
+
+const RULE_ELEMENTS = { display: "DisplayRule", enable: "EnableRule" };
+
+/** What is wrong with the parts a button is made of: its action, its command and its rules. */
+export function findingsOf({ button, conditions }: Chain, findings: Finding[]): Finding[] {
+    const parts = [
+        { kind: "CustomAction", id: button.action },
+        { kind: "CommandDefinition", id: button.command },
+        ...conditions.map(({ type, id }) => ({ kind: RULE_ELEMENTS[type], id })),
+    ];
+    return findings.filter(({ part }) => parts.some(({ kind, id }) => part.kind === kind && part.id === id));
 }
 
 /** The menu that hides a button, if there is one. */

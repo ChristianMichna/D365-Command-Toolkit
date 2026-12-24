@@ -534,6 +534,24 @@
     "commanddefinition": "<CommandDefinition Id=\"cmdkit.lab.R3.Command\"><EnableRules><EnableRule Id=\"cmdkit.lab.R3.Enable\" /></EnableRules><DisplayRules /><Actions><JavaScriptFunction Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.hello\"><CrmParameter Value=\"PrimaryControl\" /></JavaScriptFunction></Actions></CommandDefinition>",
     "ribboncommandid": "445fd2aa-b3ff-f111-a2cd-7c1e52065e4d",
     "entity": "cmdkit_lab"
+   },
+   {
+    "ismanaged": true,
+    "command": "Mscrm.Enabled",
+    "commanddefinition": "<CommandDefinition Id=\"Mscrm.Enabled\"><EnableRules><EnableRule Id=\"Mscrm.Enabled\" /></EnableRules><DisplayRules></DisplayRules><Actions /></CommandDefinition>",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "command": "Mscrm.SavePrimary",
+    "commanddefinition": "<CommandDefinition Id=\"Mscrm.SavePrimary\"><EnableRules><EnableRule Id=\"Mscrm.AvailableOnForm\" /><EnableRule Id=\"Mscrm.CanSavePrimary\" /><EnableRule Id=\"Mscrm.ReadPrimaryPermission\" /><EnableRule Id=\"Mscrm.IsAutoSaveDisable\" /><EnableRule Id=\"Mscrm.IsEntityAvailableForUserInMocaOffline\" /></EnableRules><DisplayRules><DisplayRule Id=\"Mscrm.CanSavePrimaryEntityType\" /></DisplayRules><Actions><JavaScriptFunction FunctionName=\"XrmCore.Commands.Save.saveForm\" Library=\"$webresource:Main_system_library.js\"><CrmParameter Value=\"PrimaryControl\" /></JavaScriptFunction></Actions></CommandDefinition>",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "command": "Mscrm.DeletePrimaryRecord",
+    "commanddefinition": "<CommandDefinition Id=\"Mscrm.DeletePrimaryRecord\"><EnableRules><EnableRule Id=\"Mscrm.FormStateNotNew\" /><EnableRule Id=\"Mscrm.CanDeletePrimary\" /><EnableRule Id=\"Mscrm.IsEntityAvailableForUserInMocaOffline\" /></EnableRules><DisplayRules><DisplayRule Id=\"Mscrm.DeletePrimaryEntityPermission\" /></DisplayRules><Actions><JavaScriptFunction FunctionName=\"XrmCore.Commands.Delete.deletePrimaryRecord\" Library=\"$webresource:Main_system_library.js\"><CrmParameter Value=\"FirstPrimaryItemId\" /><CrmParameter Value=\"PrimaryEntityTypeName\" /></JavaScriptFunction></Actions></CommandDefinition>",
+    "entity": null
    }
   ],
   "ribbonrules": [
@@ -542,182 +560,215 @@
     "ribbonruleid": "1a44cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.F7.Display",
     "ruledefinition": "<DisplayRule Id=\"cmdkit.lab.F7.Display\"><EntityPropertyRule AppliesTo=\"PrimaryEntity\" PropertyName=\"IsActivity\" PropertyValue=\"true\" /></DisplayRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 2
    },
    {
     "ismanaged": false,
     "ribbonruleid": "1b44cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.FA.Display",
     "ruledefinition": "<DisplayRule Id=\"cmdkit.lab.FA.Display\"><CrmClientTypeRule Type=\"Outlook\" /></DisplayRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 2
    },
    {
     "ismanaged": false,
     "ribbonruleid": "1c44cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.FC.Display",
     "ruledefinition": "<DisplayRule Id=\"cmdkit.lab.FC.Display\"><FormStateRule State=\"Existing\" /></DisplayRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 2
    },
    {
     "ismanaged": false,
     "ribbonruleid": "1d44cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.FD.Display",
     "ruledefinition": "<DisplayRule Id=\"cmdkit.lab.FD.Display\"><ValueRule Field=\"cmdkit_name\" Value=\"Vorschau 1\" /></DisplayRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 2
    },
    {
     "ismanaged": false,
     "ribbonruleid": "1e44cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.V2.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.V2.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "1f44cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.V3.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.V3.Enable\"><SelectionCountRule AppliesTo=\"SelectedEntity\" Minimum=\"0\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2044cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.V4.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.V4.Enable\"><SelectionCountRule AppliesTo=\"SelectedEntity\" Minimum=\"1\" Maximum=\"1\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2144cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.V6.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.V6.Enable\"><OrRule><Or><SelectionCountRule AppliesTo=\"SelectedEntity\" Minimum=\"1\" /></Or><Or><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\" /></Or></OrRule></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2244cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.V7.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.V7.Enable\"><SelectionCountRule AppliesTo=\"SelectedEntity\" Minimum=\"1\" Maximum=\"1\" /><ValueRule Field=\"cmdkit_name\" Value=\"Vorschau 1\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2344cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.V8.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.V8.Enable\"><SelectionCountRule AppliesTo=\"SelectedEntity\" Minimum=\"2\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2444cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.V9.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.V9.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\" /><SelectionCountRule AppliesTo=\"SelectedEntity\" Minimum=\"0\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2544cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.F1.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.F1.Enable\"><FormStateRule State=\"Create\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2644cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.F2.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.F2.Enable\"><FormStateRule State=\"Existing\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2744cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.F3.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.F3.Enable\"><FormStateRule State=\"Disabled\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2844cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.F4.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.F4.Enable\"><ValueRule Field=\"cmdkit_name\" Value=\"Vorschau 1\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2944cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.F5.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.F5.Enable\"><FormStateRule State=\"Create\" InvertResult=\"true\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2a44cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.F6.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.F6.Enable\"><OrRule><Or><FormStateRule State=\"Create\" /></Or><Or><ValueRule Field=\"cmdkit_name\" Value=\"Vorschau 2\" /></Or></OrRule></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2b44cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.F8.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.F8.Enable\"><SelectionCountRule AppliesTo=\"SelectedEntity\" Minimum=\"1\" Maximum=\"1\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2c44cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.F9.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.F9.Enable\"><FormStateRule State=\"ReadOnly\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2d44cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.FB.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.FB.Enable\"><ValueRule Field=\"createdon\" Value=\"x\" Default=\"true\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2e44cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.FE.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.FE.Enable\"><ValueRule Field=\"statecode\" Value=\"0\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "2f44cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "ruleid": "cmdkit.lab.FF.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.FF.Enable\"><ValueRule Field=\"statecode\" Value=\"1\" /></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "3e5fd2aa-b3ff-f111-a2cd-7c1e52065e4d",
     "ruleid": "cmdkit.lab.NurAdmin",
     "ruledefinition": "<DisplayRule Id=\"cmdkit.lab.NurAdmin\"><EntityPrivilegeRule PrivilegeType=\"Write\" PrivilegeDepth=\"Basic\" EntityName=\"cmdkit_lab\" /></DisplayRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 2
    },
    {
     "ismanaged": false,
     "ribbonruleid": "3f5fd2aa-b3ff-f111-a2cd-7c1e52065e4d",
     "ruleid": "cmdkit.lab.R1.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.R1.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\"><CrmParameter Value=\"PrimaryControl\" /></CustomRule></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "405fd2aa-b3ff-f111-a2cd-7c1e52065e4d",
     "ruleid": "cmdkit.lab.R2.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.R2.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\"><CrmParameter Value=\"PrimaryControl\" /></CustomRule></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
    },
    {
     "ismanaged": false,
     "ribbonruleid": "415fd2aa-b3ff-f111-a2cd-7c1e52065e4d",
     "ruleid": "cmdkit.lab.R3.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.R3.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\"><CrmParameter Value=\"PrimaryControl\" /></CustomRule></EnableRule>",
-    "entity": "cmdkit_lab"
+    "entity": "cmdkit_lab",
+    "ruletype": 1
+   },
+   {
+    "ismanaged": true,
+    "ruleid": "Mscrm.Enabled",
+    "ruledefinition": "<EnableRule Id=\"Mscrm.Enabled\"><CustomRule FunctionName=\"XrmCore.Rules.Enabled.alwaysEnabled\" Library=\"$webresource:Main_system_library.js\" /></EnableRule>",
+    "entity": null,
+    "ruletype": 1
    }
   ],
   "webresourceset": [
@@ -725,6 +776,308 @@
     "name": "cmdkit_/star.svg",
     "webresourcetype": 11,
     "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0iI2MyMTg1YiIgZD0iTTggMWwyIDVoNWwtNCAzIDIgNi01LTQtNSA0IDItNi00LTNoNXoiLz48L3N2Zz4="
+   },
+   {
+    "name": "cmdkit_/lab.js",
+    "webresourcetype": 3,
+    "content": "dmFyIGNtZGtpdD13aW5kb3cuY21ka2l0fHx7fTtjbWRraXQuaGVsbG89ZnVuY3Rpb24ocHJpbWFyeSl7Y29uc29sZS5sb2coImNtZGtpdC5oZWxsbyB2MSIscHJpbWFyeSYmcHJpbWFyeS5kYXRhP3ByaW1hcnkuZGF0YS5lbnRpdHkuZ2V0RW50aXR5TmFtZSgpOiJncmlkIik7WHJtLldlYkFwaS5jcmVhdGVSZWNvcmQoImNtZGtpdF9sYWIiLHtjbWRraXRfbmFtZToid3JpdHRlbiBieSBidXR0b24ifSkudGhlbihmdW5jdGlvbihyKXtjb25zb2xlLmxvZygiY3JlYXRlZCIsci5pZCl9LGZ1bmN0aW9uKGUpe2NvbnNvbGUubG9nKCJmYWlsZWQiLGUubWVzc2FnZSl9KTt9O2NtZGtpdC5jYW5SdW49ZnVuY3Rpb24ocHJpbWFyeSl7cmV0dXJuIHRydWU7fTsKLy8gYnVtcCAxNzk4MTI1NzExMjgx"
+   }
+  ],
+  "ribbontabtocommandmaps": [
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Scaling",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Groups",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Save",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Save.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.SaveAndClose",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.ModernClient",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.ModernClient.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Management",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Management.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Actions",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Actions.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Analytics",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Analytics.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Convert",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Convert.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Collaborate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Collaborate.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Workflow",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.Workflow.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.ExportData",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab.ExportData.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.Scaling",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.Groups",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.Management",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.Management.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.ModernClient",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.ModernClient.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.Actions",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.Actions.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.Collaborate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.Collaborate.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.Workflow",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.Workflow.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.ExportData",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.ExportData.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.OutlookHelp",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.OutlookHelp.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.Scaling",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.Groups",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.Management",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.Management.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.ModernClient",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.ModernClient.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.Actions",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.Actions.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.Collaborate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.Collaborate.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.Filters",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.Filters.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.Layout",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.Layout.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.Workflow",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.Workflow.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.ExportData",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.ExportData.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.FolderTracking",
+    "entity": null
    }
   ]
  },

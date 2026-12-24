@@ -1,11 +1,13 @@
 /** The buttons inside a table's own ribbon, the way a user thinks of them. */
-import { elementsOf, type XmlElement } from "../xml/xml";
+import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { iconOf, type ButtonIcon } from "./icon";
 import { locationOf, type BarLocation } from "./location";
 import type { OwnRibbon } from "./ownRibbon";
 
 export interface OwnButton {
     id: string;
+    /** The id of the CustomAction that adds it. */
+    action: string;
     /** The first title of its label. A text of Microsoft ("$Resources:…") stays as it is stored. */
     label: string;
     icon: ButtonIcon;
@@ -38,8 +40,6 @@ const CONTROLS = new Set([
 ]);
 
 const LABEL_REFERENCE = "$LocLabels:";
-
-const withDescendants = (element: XmlElement): XmlElement[] => [element, ...elementsOf(element).flatMap(withDescendants)];
 
 /** The controls of an added element, which may be a whole group. The entries of a menu belong to their button. */
 export const controlsIn = (element: XmlElement): XmlElement[] => (CONTROLS.has(element.name) ? [element] : elementsOf(element).flatMap(controlsIn));
@@ -79,6 +79,7 @@ export function ownButtons(ribbon: OwnRibbon): OwnButton[] {
                 const entries = elementsOf(control).flatMap(controlsIn);
                 return {
                     id: attributes.Id ?? "",
+                    action: action.attributes.Id ?? "",
                     label: labelOf(control),
                     icon: iconOf(attributes.ModernImage),
                     command: attributes.Command ?? null,

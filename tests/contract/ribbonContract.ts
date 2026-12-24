@@ -5,9 +5,11 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
+import { checkRibbon } from "../../src/core/ribbon/check";
 import { loadOwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownCommands } from "../../src/core/ribbon/ownChains";
+import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { loadSolutions, loadTables, type Table } from "../../src/core/solutions";
 import { loadPictures } from "../../src/core/webResources";
 import { collectionUrl, getRows } from "../../src/core/webApi";
@@ -29,6 +31,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             const save = { kind: "image", file: "Save" };
             const button = (key: string, label: string, location: string, sequence: number, icon: object = save) => ({
                 id: `cmdkit.lab.${key}.Button`,
+                action: `cmdkit.lab.${key}.CustomAction`,
                 label,
                 icon,
                 command: `cmdkit.lab.${key}.Command`,
@@ -79,6 +82,15 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
                 const inRibbon = own.get(control.command ?? "")?.conditions.filter((condition) => condition.id.startsWith("cmdkit."));
                 expect(conditions).toEqual(inRibbon);
             }
+        });
+
+        it("knows everything the ribbon points to: Microsoft's rules and places, and web resources", async () => {
+            const own = await loadOwnRibbon(client, lab.name);
+            const surroundings = await loadSurroundings(client, own);
+            expect(checkRibbon(own, surroundings)).toEqual([]);
+            // Without them, the same ribbon points nowhere. So they are really there and not just not looked for.
+            const missing = checkRibbon(own, new Set()).map(({ problem }) => (problem.kind === "missing" ? problem.what : problem.kind));
+            expect(new Set(missing)).toEqual(new Set(["place", "enableRule", "webResource"]));
         });
 
         it("leaves out what installed solutions bring", async () => {

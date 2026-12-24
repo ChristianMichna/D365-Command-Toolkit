@@ -1,4 +1,5 @@
-/** Rules in the words of the user. */
+/** Rules and problems in the words of the user. */
+import type { Problem } from "../core/ribbon/check";
 import type { Check, Condition } from "../core/ribbon/conditions";
 import type { HiddenReason } from "../core/ribbon/preview";
 import type { Messages } from "./i18n";
@@ -78,4 +79,25 @@ export function conditionText({ checks }: Condition, { checks: m }: Messages): C
 export function reasonText(reason: HiddenReason, m: Messages): string {
     if (reason.kind === "menu") return m.reasons.menu(reason.label);
     return reason.kind === "condition" ? m.reasons.unmet(conditionText(reason.condition, m).text) : m.reasons.ignoresSelection;
+}
+
+export function problemText(problem: Problem, { findings: m }: Messages): string {
+    switch (problem.kind) {
+        case "missing":
+            return m.missing[problem.what](problem.id);
+        case "duplicate":
+            return m.duplicate(problem.id);
+        case "unknownElement":
+            return m.unknownElement(problem.element, problem.parent);
+        case "arrangement":
+            return m.arrangement(problem.element);
+        case "unknownAttribute":
+            return m.unknownAttribute(problem.element, problem.attribute);
+        case "missingAttribute":
+            return m.missingAttribute(problem.element, problem.attribute);
+        case "badValue":
+            return m.badValue(problem.element, problem.attribute, problem.value);
+        case "strayText":
+            return m.strayText(problem.element);
+    }
 }

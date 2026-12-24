@@ -342,6 +342,50 @@ describe("icons that cannot be loaded", () => {
     });
 });
 
+describe("what is wrong with a ribbon", () => {
+    const list = () => within(screen.getByRole("navigation"));
+
+    it("marks the button and says what is wrong", async () => {
+        const user = await open(
+            /^Formular/,
+            world((changed) => {
+                replaceIn(changed, "ribboncommands", "cmdkit.lab.R2.Command", "cmdkit.hello", "cmdkit.goodbye");
+                replaceIn(changed, "ribbondiffs", "cmdkit.lab.R2.CustomAction", "<Button ", '<Button Nonsense="1" ');
+            }),
+        );
+        await user.click(await list().findByRole("button", { name: /^Zwei\s*2 Probleme$/ }));
+        expect(details().getByText("Das Attribut „Nonsense“ gibt es bei <Button> nicht.")).toBeVisible();
+        expect(details().getByText("Die Funktion „cmdkit.goodbye“ steht nicht in ihrer Datei.")).toBeVisible();
+        expect(list().getByRole("button", { name: "Eins & <Zwei>" })).toBeVisible();
+    });
+
+    it("marks every button that uses a broken rule", async () => {
+        await open(
+            /^Formular/,
+            world((changed) => replaceIn(changed, "ribbonrules", "cmdkit.lab.R1.Enable", "cmdkit_/lab.js", "cmdkit_/gone.js")),
+        );
+        expect(await list().findByRole("button", { name: /^Eins & <Zwei>\s*1 Problem$/ })).toBeVisible();
+    });
+
+    it("names the changes without a button that are broken", async () => {
+        const user = await open(
+            /^Formular/,
+            world((changed) => replaceIn(changed, "ribbondiffs", "cmdkit.lab.HideFlow", "SaveAndClose", "LongGone")),
+        );
+        await user.click(await list().findByText(/nicht als Kette gezeigt/));
+        expect(await list().findByText("Den Ort oder Button „Mscrm.Form.cmdkit_lab.LongGone“ gibt es nicht.")).toBeVisible();
+    });
+
+    it("says so when the check itself failed", async () => {
+        const fake = createFakeDataverseClient();
+        await open(/^Formular/, {
+            getJson: (url) => (url.startsWith("ribbontabtocommandmaps") ? Promise.reject(new Error("503")) : fake.getJson(url)),
+        });
+        expect(await screen.findByRole("alert")).toHaveTextContent("Ob diese Buttons in Ordnung sind, ließ sich nicht prüfen.503");
+        expect(chain("Zwei").getByRole("button", { name: /^Zwei/ })).toBeVisible();
+    });
+});
+
 describe("an own button in a menu of Microsoft", () => {
     type Control = { Id: string; Menu?: { MenuSection: Array<{ Item: { Items: Control[] } }> } };
     /** Moves V3, which is fine with any number of rows, into the menu "Export to Excel", which is not. */
@@ -398,7 +442,7 @@ describe("everything else the own ribbon changes", () => {
                 entity: "cmdkit_lab",
                 command: "Mscrm.SavePrimary",
                 commanddefinition:
-                    '<CommandDefinition Id="Mscrm.SavePrimary"><Actions><JavaScriptFunction FunctionName="mySave" Library="x.js" /></Actions></CommandDefinition>',
+                    '<CommandDefinition Id="Mscrm.SavePrimary"><EnableRules /><DisplayRules /><Actions><JavaScriptFunction FunctionName="cmdkit.hello" Library="$webresource:cmdkit_/lab.js" /></Actions></CommandDefinition>',
             }),
         );
         const user = await open(/^Formular/, client);

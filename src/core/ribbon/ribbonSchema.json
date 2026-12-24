@@ -1,0 +1,2194 @@
+{
+    "RibbonEntityDiffXmlType": {
+        "elements": {
+            "CustomActions": "CustomActionsType",
+            "Templates": "TemplatesType",
+            "CommandDefinitions": "CommandDefinitionsType",
+            "RuleDefinitions": "RuleDefinitionsEntityType",
+            "LocLabels": "RibbonLocLabelsType",
+            "RibbonNotSupported": "RibbonEntityDiffXmlType.RibbonNotSupported"
+        },
+        "content": "(((<CustomActions>)?(<Templates>)?(<CommandDefinitions>)?(<RuleDefinitions>)?(<LocLabels>)?)|(<RibbonNotSupported>))"
+    },
+    "CustomActionsType": {
+        "elements": {
+            "CustomAction": "CustomActionType",
+            "HideCustomAction": "HideCustomActionType"
+        },
+        "content": "(<CustomAction>|<HideCustomAction>)*"
+    },
+    "CustomActionType": {
+        "elements": {
+            "CommandUIDefinition": "CustomActionType.CommandUIDefinition"
+        },
+        "content": "(<CommandUIDefinition>)",
+        "attributes": {
+            "Id": {},
+            "Location": {},
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Title": {}
+        }
+    },
+    "CustomActionType.CommandUIDefinition": {
+        "elements": {
+            "Button": "ButtonType",
+            "CheckBox": "CheckBoxType",
+            "ComboBox": "ComboBoxType",
+            "ColorPicker": "ColorPickerType",
+            "ContextualGroup": "ContextualGroupType",
+            "Controls": "ControlsType",
+            "DropDown": "DropDownType",
+            "FlyoutAnchor": "FlyoutAnchorType",
+            "Gallery": "GalleryType",
+            "GalleryButton": "GalleryButtonType",
+            "GroupTemplate": "GroupTemplateType",
+            "Group": "GroupType",
+            "Groups": "GroupsType",
+            "InsertTable": "InsertTableType",
+            "Label": "LabelType",
+            "MRUSplitButton": "MRUSplitButtonType",
+            "MaxSize": "MaxSizeType",
+            "Menu": "MenuType",
+            "MenuSection": "MenuSectionType",
+            "Scale": "ScaleType",
+            "Scaling": "ScalingType",
+            "Spinner": "SpinnerType",
+            "SplitButton": "SplitButtonType",
+            "Tab": "TabType",
+            "TextBox": "TextBoxType",
+            "ToggleButton": "ToggleButtonType"
+        },
+        "content": "(<Button>|<CheckBox>|<ComboBox>|<ColorPicker>|<ContextualGroup>|<Controls>|<DropDown>|<FlyoutAnchor>|<Gallery>|<GalleryButton>|<GroupTemplate>|<Group>|<Groups>|<InsertTable>|<Label>|<MRUSplitButton>|<MaxSize>|<Menu>|<MenuSection>|<Scale>|<Scaling>|<Spinner>|<SplitButton>|<Tab>|<TextBox>|<ToggleButton>)"
+    },
+    "ButtonType": {
+        "attributes": {
+            "Alt": {},
+            "Command": {},
+            "CommandType": {
+                "value": "General|OptionSelection|IgnoredByMenu"
+            },
+            "CommandValueId": {},
+            "Description": {},
+            "Id": {
+                "required": true
+            },
+            "Image32by32": {},
+            "Image32by32Class": {},
+            "Image32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Image32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Image16by16": {},
+            "Image16by16Class": {},
+            "Image16by16Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Image16by16Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "LabelCss": {},
+            "LabelText": {},
+            "MenuItemId": {},
+            "ModernCommandType": {
+                "value": "ControlCommand|System"
+            },
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Priority": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "TemplateAlias": {},
+            "ToolTipImage32by32": {},
+            "ToolTipImage32by32Class": {},
+            "ToolTipImage32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipImage32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipTitle": {},
+            "ToolTipDescription": {},
+            "ToolTipHelpKeyWord": {},
+            "ToolTipShortcutKey": {},
+            "ModernImage": {}
+        }
+    },
+    "CheckBoxType": {
+        "attributes": {
+            "Alt": {},
+            "Command": {},
+            "Id": {
+                "required": true
+            },
+            "LabelText": {},
+            "QueryCommand": {},
+            "TemplateAlias": {},
+            "MenuItemId": {},
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "ToolTipImage32by32": {},
+            "ToolTipImage32by32Class": {},
+            "ToolTipImage32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipImage32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipTitle": {},
+            "ToolTipDescription": {},
+            "ToolTipHelpKeyWord": {},
+            "ToolTipShortcutKey": {}
+        }
+    },
+    "ComboBoxType": {
+        "elements": {
+            "Menu": "MenuType"
+        },
+        "content": "((<Menu>)?)",
+        "attributes": {
+            "AllowFreeForm": {
+                "value": "true|false|1|0"
+            },
+            "AltArrow": {},
+            "Alt": {},
+            "AutoComplete": {
+                "value": "true|false|1|0"
+            },
+            "AutoCompleteDelay": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "CacheMenuVersions": {
+                "value": "true|false|1|0"
+            },
+            "Command": {},
+            "CommandMenuOpen": {},
+            "CommandMenuClose": {},
+            "CommandPreview": {},
+            "CommandPreviewRevert": {},
+            "ImeEnabled": {
+                "value": "true|false|1|0"
+            },
+            "InitialItem": {},
+            "Id": {
+                "required": true
+            },
+            "QueryCommand": {},
+            "PopulateDynamically": {
+                "value": "true|false|1|0"
+            },
+            "PopulateQueryCommand": {},
+            "PopulateOnlyOnce": {
+                "value": "true|false|1|0"
+            },
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "TemplateAlias": {},
+            "ToolTipImage32by32": {},
+            "ToolTipImage32by32Class": {},
+            "ToolTipImage32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipImage32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipTitle": {},
+            "ToolTipDescription": {},
+            "ToolTipHelpKeyWord": {},
+            "ToolTipSelectedItemTitle": {},
+            "ToolTipShortcutKey": {},
+            "Width": {}
+        }
+    },
+    "MenuType": {
+        "elements": {
+            "MenuSection": "MenuSectionType"
+        },
+        "content": "((<MenuSection>)+)",
+        "attributes": {
+            "Id": {
+                "required": true
+            },
+            "MaxWidth": {}
+        }
+    },
+    "MenuSectionType": {
+        "elements": {
+            "Controls": "MenuSectionControlsType",
+            "Gallery": "GalleryType"
+        },
+        "content": "(<Controls>|<Gallery>)",
+        "attributes": {
+            "Id": {
+                "required": true
+            },
+            "Title": {},
+            "Scrollable": {
+                "value": "true|false|1|0"
+            },
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "MaxHeight": {},
+            "DisplayMode": {
+                "value": "Default|Small|Medium|Large|Text|Menu|Menu16|Menu32|Thin"
+            }
+        }
+    },
+    "MenuSectionControlsType": {
+        "elements": {
+            "ToggleButton": "ToggleButtonType",
+            "Button": "ButtonType",
+            "ColorPicker": "ColorPickerType",
+            "FlyoutAnchor": "FlyoutAnchorType",
+            "InsertTable": "InsertTableType"
+        },
+        "content": "(((<ToggleButton>)*|(<Button>)*|(<ColorPicker>)*|(<FlyoutAnchor>)*|(<InsertTable>)*)*)",
+        "attributes": {
+            "Id": {
+                "required": true
+            }
+        }
+    },
+    "ToggleButtonType": {
+        "attributes": {
+            "Alt": {},
+            "Command": {},
+            "CommandValueId": {},
+            "Description": {},
+            "Id": {
+                "required": true
+            },
+            "LabelCss": {},
+            "LabelText": {},
+            "Image32by32": {},
+            "Image32by32Class": {},
+            "Image32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Image32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Image16by16": {},
+            "Image16by16Class": {},
+            "Image16by16Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Image16by16Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "MenuItemId": {},
+            "QueryCommand": {},
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "TemplateAlias": {},
+            "ToolTipImage32by32": {},
+            "ToolTipImage32by32Class": {},
+            "ToolTipImage32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipImage32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipTitle": {},
+            "ToolTipDescription": {},
+            "ToolTipHelpKeyWord": {},
+            "ToolTipShortcutKey": {},
+            "ModernImage": {}
+        }
+    },
+    "ColorPickerType": {
+        "elements": {
+            "Colors": "ColorStylesType"
+        },
+        "content": "((<Colors>)?)",
+        "attributes": {
+            "Command": {},
+            "CommandPreview": {},
+            "CommandRevert": {},
+            "Id": {
+                "required": true
+            },
+            "QueryCommand": {},
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "TemplateAlias": {}
+        }
+    },
+    "ColorStylesType": {
+        "elements": {
+            "Color": "ColorStyleType"
+        },
+        "content": "((<Color>)*)"
+    },
+    "ColorStyleType": {
+        "attributes": {
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Title": {},
+            "Style": {},
+            "Color": {},
+            "DisplayColor": {}
+        }
+    },
+    "FlyoutAnchorType": {
+        "elements": {
+            "Menu": "MenuType"
+        },
+        "content": "((<Menu>)?)",
+        "attributes": {
+            "Alt": {},
+            "CacheMenuVersions": {
+                "value": "true|false|1|0"
+            },
+            "Command": {},
+            "CommandType": {
+                "value": "General|OptionSelection|IgnoredByMenu"
+            },
+            "CommandMenuClose": {},
+            "Id": {
+                "required": true
+            },
+            "Image16by16": {},
+            "Image16by16Class": {},
+            "Image16by16Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Image16by16Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Image32by32": {},
+            "Image32by32Class": {},
+            "Image32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Image32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "LabelText": {},
+            "ModernCommandType": {
+                "value": "ControlCommand|System"
+            },
+            "PopulateDynamically": {
+                "value": "true|false|1|0"
+            },
+            "PopulateQueryCommand": {},
+            "PopulateOnlyOnce": {
+                "value": "true|false|1|0"
+            },
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "TemplateAlias": {},
+            "ToolTipImage32by32": {},
+            "ToolTipImage32by32Class": {},
+            "ToolTipImage32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipImage32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipTitle": {},
+            "ToolTipDescription": {},
+            "ToolTipHelpKeyWord": {},
+            "ToolTipSelectedItemTitle": {},
+            "ToolTipShortcutKey": {},
+            "ModernImage": {}
+        }
+    },
+    "InsertTableType": {
+        "attributes": {
+            "Alt": {},
+            "Command": {},
+            "CommandType": {
+                "value": "General|OptionSelection|IgnoredByMenu"
+            },
+            "CommandPreview": {},
+            "CommandRevert": {},
+            "Id": {
+                "required": true
+            },
+            "MenuSectionInitialTitle": {},
+            "MenuSectionTitle": {},
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            }
+        }
+    },
+    "GalleryType": {
+        "elements": {
+            "GalleryButton": "GalleryButtonType"
+        },
+        "content": "((<GalleryButton>)+)",
+        "attributes": {
+            "Command": {},
+            "CommandPreview": {},
+            "CommandRevert": {},
+            "ElementDimensions": {
+                "value": "Size16by16|Size32by32|Size48by48|Size64by48|Size72by96|Size96by72|Size96by96|Size128by128|Size190by30|Size190by40|Size190by50|Size190by60",
+                "required": true
+            },
+            "Id": {
+                "required": true
+            },
+            "QueryCommand": {},
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Width": {
+                "value": "\\s*[+-]?\\d+\\s*",
+                "required": true
+            }
+        }
+    },
+    "GalleryButtonType": {
+        "attributes": {
+            "Alt": {},
+            "Command": {},
+            "CommandPreview": {},
+            "CommandRevert": {},
+            "CommandType": {
+                "value": "General|OptionSelection|IgnoredByMenu"
+            },
+            "CommandValueId": {},
+            "ElementDimensions": {
+                "value": "Size16by16|Size32by32|Size48by48|Size64by48|Size72by96|Size96by72|Size96by96|Size128by128|Size190by30|Size190by40|Size190by50|Size190by60"
+            },
+            "Id": {
+                "required": true
+            },
+            "Image": {},
+            "ImageClass": {},
+            "ImageLeft": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ImageTop": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "InnerHTML": {},
+            "MenuItemId": {},
+            "QueryCommand": {},
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "TemplateAlias": {},
+            "ToolTipImage32by32": {},
+            "ToolTipImage32by32Class": {},
+            "ToolTipImage32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipImage32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipTitle": {},
+            "ToolTipDescription": {},
+            "ToolTipHelpKeyWord": {},
+            "ToolTipShortcutKey": {}
+        }
+    },
+    "ContextualGroupType": {
+        "elements": {
+            "Tab": "TabType"
+        },
+        "content": "((<Tab>)*)",
+        "attributes": {
+            "Color": {
+                "value": "None|DarkBlue|LightBlue|Teal|Orange|Green|Magenta|Yellow|Purple"
+            },
+            "Command": {},
+            "ContextualGroupId": {},
+            "Id": {
+                "required": true
+            },
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Title": {}
+        }
+    },
+    "TabType": {
+        "elements": {
+            "Scaling": "ScalingType",
+            "Groups": "GroupsType"
+        },
+        "content": "(<Scaling><Groups>)",
+        "attributes": {
+            "Command": {},
+            "CssClass": {},
+            "Description": {},
+            "Id": {
+                "required": true
+            },
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Title": {}
+        }
+    },
+    "ScalingType": {
+        "elements": {
+            "MaxSize": "MaxSizeType",
+            "Scale": "ScaleType",
+            "LowScaleWarning": "LowScaleWarningType"
+        },
+        "content": "((<MaxSize>)*((<Scale>)?|(<LowScaleWarning>)?)*)",
+        "attributes": {
+            "Id": {
+                "required": true
+            }
+        }
+    },
+    "MaxSizeType": {
+        "attributes": {
+            "GroupId": {
+                "required": true
+            },
+            "Id": {
+                "required": true
+            },
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Size": {
+                "required": true
+            }
+        }
+    },
+    "ScaleType": {
+        "attributes": {
+            "GroupId": {
+                "required": true
+            },
+            "Id": {
+                "required": true
+            },
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Size": {
+                "required": true
+            },
+            "PopupSize": {}
+        }
+    },
+    "LowScaleWarningType": {
+        "attributes": {
+            "Id": {
+                "required": true
+            },
+            "Message": {},
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            }
+        }
+    },
+    "GroupsType": {
+        "elements": {
+            "Group": "GroupType"
+        },
+        "content": "((<Group>)*)",
+        "attributes": {
+            "Id": {
+                "required": true
+            }
+        }
+    },
+    "GroupType": {
+        "elements": {
+            "Controls": "ControlsType"
+        },
+        "content": "(<Controls>)",
+        "attributes": {
+            "Command": {},
+            "Description": {},
+            "Id": {
+                "required": true
+            },
+            "Image32by32Popup": {},
+            "Image32by32PopupClass": {},
+            "Image32by32PopupLeft": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Image32by32PopupTop": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "PopupWidth": {},
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Template": {},
+            "Title": {}
+        }
+    },
+    "ControlsType": {
+        "elements": {
+            "Button": "ButtonType",
+            "CheckBox": "CheckBoxType",
+            "ComboBox": "ComboBoxType",
+            "DropDown": "DropDownType",
+            "FlyoutAnchor": "FlyoutAnchorType",
+            "GalleryButton": "GalleryButtonType",
+            "Label": "LabelType",
+            "MRUSplitButton": "MRUSplitButtonType",
+            "Spinner": "SpinnerType",
+            "SplitButton": "SplitButtonType",
+            "TextBox": "TextBoxType",
+            "ToggleButton": "ToggleButtonType"
+        },
+        "content": "(((<Button>)*|(<CheckBox>)*|(<ComboBox>)*|(<DropDown>)*|(<FlyoutAnchor>)*|(<GalleryButton>)*|(<Label>)*|(<MRUSplitButton>)*|(<Spinner>)*|(<SplitButton>)*|(<TextBox>)*|(<ToggleButton>)*)*)",
+        "attributes": {
+            "Id": {
+                "required": true
+            },
+            "ToolTipImage32by32": {},
+            "ToolTipImage32by32Class": {},
+            "ToolTipImage32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipImage32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipTitle": {},
+            "ToolTipDescription": {},
+            "ToolTipHelpKeyWord": {},
+            "ToolTipShortcutKey": {},
+            "ToolTipSelectedItemTitle": {}
+        }
+    },
+    "DropDownType": {
+        "elements": {
+            "Menu": "MenuType"
+        },
+        "content": "((<Menu>)?)",
+        "attributes": {
+            "AltArrow": {},
+            "Alt": {},
+            "CacheMenuVersions": {
+                "value": "true|false|1|0"
+            },
+            "Command": {},
+            "CommandMenuOpen": {},
+            "CommandMenuClose": {},
+            "CommandPreview": {},
+            "CommandPreviewRevert": {},
+            "InitialItem": {},
+            "Id": {
+                "required": true
+            },
+            "PopulateDynamically": {
+                "value": "true|false|1|0"
+            },
+            "PopulateQueryCommand": {},
+            "PopulateOnlyOnce": {
+                "value": "true|false|1|0"
+            },
+            "QueryCommand": {},
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "TemplateAlias": {},
+            "ToolTipImage32by32": {},
+            "ToolTipImage32by32Class": {},
+            "ToolTipImage32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipImage32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipTitle": {},
+            "ToolTipDescription": {},
+            "ToolTipHelpKeyWord": {},
+            "ToolTipShortcutKey": {},
+            "ToolTipSelectedItemTitle": {},
+            "Width": {},
+            "SelectedItemDisplayMode": {
+                "value": "Default|Small|Medium|Large|Text|Menu|Menu16|Menu32|Thin"
+            }
+        }
+    },
+    "LabelType": {
+        "attributes": {
+            "ForId": {},
+            "Id": {
+                "required": true
+            },
+            "LabelText": {},
+            "Image16by16": {},
+            "Image16by16Class": {},
+            "Image16by16Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Image16by16Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "TemplateAlias": {},
+            "QueryCommand": {},
+            "Command": {},
+            "ModernImage": {}
+        }
+    },
+    "MRUSplitButtonType": {
+        "elements": {
+            "Menu": "MenuType"
+        },
+        "content": "((<Menu>)?)",
+        "attributes": {
+            "Alt": {},
+            "CacheMenuVersions": {
+                "value": "true|false|1|0"
+            },
+            "Command": {},
+            "CommandMenuOpen": {},
+            "CommandMenuClose": {},
+            "CommandPreview": {},
+            "CommandPreviewRevert": {},
+            "Id": {
+                "required": true
+            },
+            "InitialItem": {
+                "required": true
+            },
+            "MenuAlt": {},
+            "MenuCommand": {},
+            "PopulateDynamically": {
+                "value": "true|false|1|0"
+            },
+            "PopulateQueryCommand": {},
+            "PopulateOnlyOnce": {
+                "value": "true|false|1|0"
+            },
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "QueryCommand": {},
+            "TemplateAlias": {},
+            "ToolTipImage32by32": {},
+            "ToolTipImage32by32Class": {},
+            "ToolTipImage32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipImage32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipTitle": {},
+            "ToolTipDescription": {},
+            "ToolTipHelpKeyWord": {},
+            "ToolTipSelectedItemTitle": {},
+            "ToolTipShortcutKey": {}
+        }
+    },
+    "SpinnerType": {
+        "elements": {
+            "Unit": "UnitType"
+        },
+        "content": "((<Unit>)+)",
+        "attributes": {
+            "AccelerationInterval": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "AltDownArrow": {},
+            "AltUpArrow": {},
+            "Command": {},
+            "DefaultUnit": {},
+            "DefaultValue": {
+                "value": "\\s*[+-]?(\\d+(\\.\\d*)?|\\.\\d+)\\s*"
+            },
+            "Id": {
+                "required": true
+            },
+            "ImeEnabled": {
+                "value": "true|false|1|0"
+            },
+            "MultiplierInterval": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "QueryCommand": {},
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "TemplateAlias": {},
+            "ToolTipImage32by32": {},
+            "ToolTipImage32by32Class": {},
+            "ToolTipImage32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipImage32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipTitle": {},
+            "ToolTipDescription": {},
+            "ToolTipHelpKeyWord": {},
+            "ToolTipShortcutKey": {}
+        }
+    },
+    "UnitType": {
+        "elements": {
+            "UnitAbbreviation": "UnitAbbreviationType"
+        },
+        "content": "((<UnitAbbreviation>)+)",
+        "attributes": {
+            "Name": {},
+            "MinimumValue": {
+                "value": "\\s*[+-]?(\\d+(\\.\\d*)?|\\.\\d+)\\s*"
+            },
+            "MaximumValue": {
+                "value": "\\s*[+-]?(\\d+(\\.\\d*)?|\\.\\d+)\\s*"
+            },
+            "DecimalDigits": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Interval": {
+                "value": "\\s*[+-]?(\\d+(\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?\\s*"
+            }
+        }
+    },
+    "UnitAbbreviationType": {
+        "attributes": {
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Value": {}
+        }
+    },
+    "SplitButtonType": {
+        "elements": {
+            "Menu": "MenuType"
+        },
+        "content": "((<Menu>)?)",
+        "attributes": {
+            "Alt": {},
+            "CacheMenuVersions": {
+                "value": "true|false|1|0"
+            },
+            "Command": {},
+            "CommandMenuOpen": {},
+            "CommandMenuClose": {},
+            "CommandType": {
+                "value": "General|OptionSelection|IgnoredByMenu"
+            },
+            "Id": {
+                "required": true
+            },
+            "Image32by32": {},
+            "Image32by32Class": {},
+            "Image32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Image32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Image16by16": {},
+            "Image16by16Class": {},
+            "Image16by16Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "Image16by16Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "LabelText": {},
+            "MenuAlt": {},
+            "MenuCommand": {},
+            "PopulateDynamically": {
+                "value": "true|false|1|0"
+            },
+            "PopulateQueryCommand": {},
+            "PopulateOnlyOnce": {
+                "value": "true|false|1|0"
+            },
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "TemplateAlias": {},
+            "ToolTipImage32by32": {},
+            "ToolTipImage32by32Class": {},
+            "ToolTipImage32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipImage32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipTitle": {},
+            "ToolTipDescription": {},
+            "ToolTipHelpKeyWord": {},
+            "ToolTipSelectedItemTitle": {},
+            "ToolTipShortcutKey": {},
+            "ModernImage": {}
+        }
+    },
+    "TextBoxType": {
+        "attributes": {
+            "Command": {},
+            "Id": {
+                "required": true
+            },
+            "ImeEnabled": {
+                "value": "true|false|1|0"
+            },
+            "MaxLength": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "QueryCommand": {},
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "ShowAsLabel": {
+                "value": "true|false|1|0"
+            },
+            "TemplateAlias": {},
+            "ToolTipImage32by32": {},
+            "ToolTipImage32by32Class": {},
+            "ToolTipImage32by32Left": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipImage32by32Top": {
+                "value": "\\s*(-\\d+|0+)\\s*"
+            },
+            "ToolTipTitle": {},
+            "ToolTipDescription": {},
+            "ToolTipHelpKeyWord": {},
+            "ToolTipShortcutKey": {},
+            "Width": {}
+        }
+    },
+    "GroupTemplateType": {
+        "elements": {
+            "Layout": "LayoutType"
+        },
+        "content": "((<Layout>)*)",
+        "attributes": {
+            "Id": {
+                "required": true
+            },
+            "ClassName": {}
+        }
+    },
+    "LayoutType": {
+        "elements": {
+            "Section": "SectionType",
+            "OverflowSection": "OverflowSectionType"
+        },
+        "content": "(((<Section>)*|(<OverflowSection>)*)*)",
+        "attributes": {
+            "Title": {
+                "required": true
+            },
+            "LayoutTitle": {}
+        }
+    },
+    "SectionType": {
+        "elements": {
+            "Row": "RowType"
+        },
+        "content": "((<Row>){0,3})",
+        "attributes": {
+            "Type": {
+                "value": "Divider|OneRow|TwoRow|ThreeRow"
+            },
+            "Alignment": {
+                "value": "Top|Middle"
+            }
+        }
+    },
+    "RowType": {
+        "elements": {
+            "ControlRef": "ControlRefType",
+            "Strip": "StripType",
+            "OverflowArea": "OverflowAreaType"
+        },
+        "content": "(((<ControlRef>)*|(<Strip>)*|(<OverflowArea>)*)*)"
+    },
+    "ControlRefType": {
+        "attributes": {
+            "DisplayMode": {
+                "value": "Default|Small|Medium|Large|Text|Menu|Menu16|Menu32|Thin"
+            },
+            "TemplateAlias": {}
+        }
+    },
+    "StripType": {
+        "elements": {
+            "ControlRef": "ControlRefType"
+        },
+        "content": "((<ControlRef>)*)"
+    },
+    "OverflowAreaType": {
+        "attributes": {
+            "DisplayMode": {
+                "value": "Default|Small|Medium|Large|Text|Menu|Menu16|Menu32|Thin"
+            },
+            "TemplateAlias": {}
+        }
+    },
+    "OverflowSectionType": {
+        "attributes": {
+            "DisplayMode": {
+                "value": "Default|Small|Medium|Large|Text|Menu|Menu16|Menu32|Thin"
+            },
+            "DividerAfter": {
+                "value": "true|false|1|0"
+            },
+            "DividerBefore": {
+                "value": "true|false|1|0"
+            },
+            "TemplateAlias": {},
+            "Type": {
+                "value": "Divider|OneRow|TwoRow|ThreeRow"
+            }
+        }
+    },
+    "HideCustomActionType": {
+        "attributes": {
+            "HideActionId": {},
+            "Location": {},
+            "Sequence": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Title": {}
+        }
+    },
+    "TemplatesType": {
+        "elements": {
+            "RibbonTemplates": "RibbonTemplatesType"
+        },
+        "content": "(<RibbonTemplates>)"
+    },
+    "RibbonTemplatesType": {
+        "elements": {
+            "GroupTemplate": "GroupTemplateType"
+        },
+        "content": "((<GroupTemplate>)*)",
+        "attributes": {
+            "Id": {
+                "required": true
+            }
+        }
+    },
+    "CommandDefinitionsType": {
+        "elements": {
+            "CommandDefinition": "CommandDefinitionType"
+        },
+        "content": "((<CommandDefinition>)*)"
+    },
+    "CommandDefinitionType": {
+        "elements": {
+            "EnableRules": "ReferenceEnableRulesType",
+            "DisplayRules": "ReferenceDisplayRulesType",
+            "Actions": "ActionsType"
+        },
+        "content": "(<EnableRules><DisplayRules><Actions>)",
+        "attributes": {
+            "Id": {
+                "required": true
+            }
+        }
+    },
+    "ReferenceEnableRulesType": {
+        "elements": {
+            "EnableRule": "ReferenceEnableRuleType"
+        },
+        "content": "((<EnableRule>)*)"
+    },
+    "ReferenceEnableRuleType": {
+        "attributes": {
+            "Id": {
+                "required": true
+            }
+        }
+    },
+    "ReferenceDisplayRulesType": {
+        "elements": {
+            "DisplayRule": "ReferenceDisplayRuleType"
+        },
+        "content": "((<DisplayRule>)*)"
+    },
+    "ReferenceDisplayRuleType": {
+        "attributes": {
+            "Id": {
+                "required": true
+            }
+        }
+    },
+    "ActionsType": {
+        "elements": {
+            "JavaScriptFunction": "JavaScriptFunctionType",
+            "Url": "UrlType",
+            "OutlookCommand": "OutlookCommandType"
+        },
+        "content": "(<JavaScriptFunction>|<Url>|<OutlookCommand>)*"
+    },
+    "JavaScriptFunctionType": {
+        "elements": {
+            "BoolParameter": "BoolParameterType",
+            "CrmParameter": "CrmParameterType",
+            "DecimalParameter": "DecimalParameterType",
+            "IntParameter": "IntParameterType",
+            "StringParameter": "StringParameterType"
+        },
+        "content": "((<BoolParameter>|<CrmParameter>|<DecimalParameter>|<IntParameter>|<StringParameter>)*)",
+        "attributes": {
+            "FunctionName": {
+                "value": "[a-zA-Z_$][a-zA-Z_$0-9.]*",
+                "required": true
+            },
+            "Library": {
+                "required": true
+            }
+        }
+    },
+    "BoolParameterType": {
+        "attributes": {
+            "Value": {
+                "value": "true|false|1|0",
+                "required": true
+            }
+        }
+    },
+    "CrmParameterType": {
+        "attributes": {
+            "Value": {
+                "value": "PrimaryEntityTypeCode|PrimaryEntityTypeName|PrimaryItemIds|FirstPrimaryItemId|PrimaryControl|PrimaryControlId|SelectedEntityTypeCode|SelectedEntityTypeName|FirstSelectedItemId|SelectedControl|SelectedControlSelectedItemCount|SelectedControlSelectedItemIds|SelectedControlSelectedItemReferences|SelectedControlAllItemCount|SelectedControlAllItemIds|SelectedControlAllItemReferences|SelectedControlUnselectedItemCount|SelectedControlUnselectedItemIds|SelectedControlUnselectedItemReferences|OrgName|OrgLcid|UserLcid|CommandProperties",
+                "required": true
+            }
+        }
+    },
+    "DecimalParameterType": {
+        "attributes": {
+            "Value": {
+                "value": "\\s*[+-]?(\\d+(\\.\\d*)?|\\.\\d+)\\s*",
+                "required": true
+            }
+        }
+    },
+    "IntParameterType": {
+        "attributes": {
+            "Value": {
+                "value": "\\s*[+-]?\\d+\\s*",
+                "required": true
+            }
+        }
+    },
+    "StringParameterType": {
+        "attributes": {
+            "Value": {
+                "required": true
+            }
+        }
+    },
+    "UrlType": {
+        "elements": {
+            "BoolParameter": "BoolNamedParameterType",
+            "CrmParameter": "CrmNamedParameterType",
+            "DecimalParameter": "DecimalNamedParameterType",
+            "IntParameter": "IntNamedParameterType",
+            "StringParameter": "StringNamedParameterType"
+        },
+        "content": "((<BoolParameter>|<CrmParameter>|<DecimalParameter>|<IntParameter>|<StringParameter>)*)",
+        "attributes": {
+            "Address": {
+                "required": true
+            },
+            "WinMode": {
+                "value": "0|1|2"
+            },
+            "WinParams": {},
+            "PassParams": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "BoolNamedParameterType": {
+        "attributes": {
+            "Value": {
+                "value": "true|false|1|0",
+                "required": true
+            },
+            "Name": {
+                "required": true
+            }
+        }
+    },
+    "CrmNamedParameterType": {
+        "attributes": {
+            "Value": {
+                "value": "PrimaryEntityTypeCode|PrimaryEntityTypeName|PrimaryItemIds|FirstPrimaryItemId|PrimaryControl|PrimaryControlId|SelectedEntityTypeCode|SelectedEntityTypeName|FirstSelectedItemId|SelectedControl|SelectedControlSelectedItemCount|SelectedControlSelectedItemIds|SelectedControlAllItemCount|SelectedControlAllItemIds|SelectedControlUnselectedItemCount|SelectedControlUnselectedItemIds|OrgName|OrgLcid|UserLcid|CommandProperties",
+                "required": true
+            },
+            "Name": {
+                "required": true
+            }
+        }
+    },
+    "DecimalNamedParameterType": {
+        "attributes": {
+            "Value": {
+                "value": "\\s*[+-]?(\\d+(\\.\\d*)?|\\.\\d+)\\s*",
+                "required": true
+            },
+            "Name": {
+                "required": true
+            }
+        }
+    },
+    "IntNamedParameterType": {
+        "attributes": {
+            "Value": {
+                "value": "\\s*[+-]?\\d+\\s*",
+                "required": true
+            },
+            "Name": {
+                "required": true
+            }
+        }
+    },
+    "StringNamedParameterType": {
+        "attributes": {
+            "Value": {
+                "required": true
+            },
+            "Name": {
+                "required": true
+            }
+        }
+    },
+    "OutlookCommandType": {
+        "attributes": {
+            "ActionType": {
+                "value": "CheckForUpdates|ConfigWizard|GoTo|GoOffline|Help|OpenOlkForm|Promote|SetRegarding|Settings|SignOut|SignOutForgetMe|OutlookImport|Sync",
+                "required": true
+            },
+            "Data": {}
+        }
+    },
+    "RuleDefinitionsEntityType": {
+        "elements": {
+            "TabDisplayRules": "TabDisplayRulesEntityType",
+            "DisplayRules": "DisplayRulesType",
+            "EnableRules": "EnableRulesType"
+        },
+        "content": "(<TabDisplayRules><DisplayRules><EnableRules>)"
+    },
+    "TabDisplayRulesEntityType": {
+        "elements": {
+            "TabDisplayRule": "TabDisplayRulesEntityType.TabDisplayRule"
+        },
+        "content": "(<TabDisplayRule>)*"
+    },
+    "TabDisplayRulesEntityType.TabDisplayRule": {
+        "elements": {
+            "EntityRule": "EntityTabRuleType"
+        },
+        "content": "(<EntityRule>)+",
+        "attributes": {
+            "TabCommand": {
+                "required": true
+            }
+        }
+    },
+    "EntityTabRuleType": {
+        "attributes": {
+            "EntityName": {},
+            "AppliesTo": {
+                "value": "PrimaryEntity|SelectedEntity"
+            },
+            "Context": {
+                "value": "[a-zA-Z_][a-zA-Z_0-9]*"
+            }
+        }
+    },
+    "DisplayRulesType": {
+        "elements": {
+            "DisplayRule": "DisplayRulesType.DisplayRule"
+        },
+        "content": "(<DisplayRule>)*"
+    },
+    "DisplayRulesType.DisplayRule": {
+        "elements": {
+            "CrmClientTypeRule": "CrmClientTypeRuleType",
+            "CommandClientTypeRule": "CommandClientTypeRuleType",
+            "DeviceTypeRule": "DeviceTypeRuleType",
+            "CrmOutlookClientTypeRule": "CrmOutlookClientTypeRuleType",
+            "CrmOutlookClientVersionRule": "CrmOutlookClientVersionRuleType",
+            "CrmOfflineAccessStateRule": "CrmOfflineAccessStateRuleType",
+            "EntityRule": "EntityRuleType",
+            "EntityPrivilegeRule": "EntityPrivilegeRuleType",
+            "EntityPropertyRule": "EntityPropertyRuleType",
+            "FormEntityContextRule": "FormEntityContextRuleType",
+            "FormStateRule": "FormStateRuleType",
+            "MiscellaneousPrivilegeRule": "MiscellaneousPrivilegeRuleType",
+            "OrganizationSettingRule": "OrganizationSettingRuleType",
+            "OutlookRenderTypeRule": "OutlookRenderTypeRuleType",
+            "OutlookVersionRule": "OutlookVersionRuleType",
+            "PageRule": "PageRuleType",
+            "ReferencingAttributeRequiredRule": "ReferencingAttributeRequiredRuleType",
+            "RelationshipTypeRule": "RelationshipTypeRuleType",
+            "SkuRule": "SkuRuleType",
+            "ValueRule": "ValueRuleType",
+            "OptionSetRule": "OptionSetRuleType",
+            "FormTypeRule": "FormTypeRuleType",
+            "HideForTabletExperienceRule": "HideForTabletExperienceRuleType",
+            "HideIfNetBreezeNotAvailableRule": "HideIfNetBreezeNotAvailableRuleType",
+            "HideIfServiceMetadataAvailableRule": "HideIfServiceMetadataAvailableRuleType",
+            "HideIfSharepointS2SConfigurationEnabledRule": "HideIfSharepointS2SConfigurationEnabledRuleType",
+            "HideIfExportToExcelNotEnabledRule": "HideIfExportToExcelNotEnabledRuleType",
+            "IsExportToExcelOnlineEnabledRule": "IsExportToExcelOnlineEnabledRuleType",
+            "HideIfDisabledForMobileRule": "HideIfDisabledForMobileRuleType",
+            "HideIfHybridSSSNotEnabledRule": "HideIfHybridSSSNotEnabledRuleType",
+            "HideIfEmailSignatureNotEnabledRule": "HideIfEmailSignatureNotEnabledRuleType",
+            "HideIfReverseHybridSSSNotEnabledRule": "HideIfReverseHybridSSSNotEnabledRuleType",
+            "FeatureControlRule": "FeatureControlRuleType",
+            "HideIfDelveNotAvailableRule": "HideIfDelveNotAvailableRuleType",
+            "HideIfTestExchangeServerNotEnabledRule": "HideIfTestExchangeServerNotEnabledRuleType",
+            "HideIfSSSTroubleshootingNotEnabledRule": "HideIfSSSTroubleshootingNotEnabledRuleType",
+            "HideIfCurrentUserIsNotSystemAdministratorRule": "HideIfCurrentUserIsNotSystemAdministratorRuleType",
+            "HideIfPowerBITileNotAvailableRule": "HideIfPowerBITileNotAvailableRuleType",
+            "HideIfProcessActiveRule": "HideIfProcessActiveRuleType",
+            "HideIfProcessInactiveRule": "HideIfProcessInactiveRuleType",
+            "HideIfProcessUnificationIsDisabledRule": "HideIfProcessUnificationIsDisabledRuleType",
+            "HideIfO365UserDoesNotHaveExchangeSubscriptionsRule": "HideIfO365UserDoesNotHaveExchangeSubscriptionsRuleType",
+            "HideIfEmailIsApprovedByAdminRule": "HideIfEmailIsApprovedByAdminType",
+            "HideIfUserIsNotTenantAdminRule": "HideIfUserIsNotTenantAdminType",
+            "HideIfEmailIsApprovedByAdminBasedOnESPRule": "HideIfEmailIsApprovedByAdminBasedOnESPRuleType",
+            "HideIfProductRecommendationsNotEnabledRule": "HideIfProductRecommendationsNotEnabledType",
+            "OrRule": "OrDisplayRuleType"
+        },
+        "content": "((<CrmClientTypeRule>|<CommandClientTypeRule>|<DeviceTypeRule>|<CrmOutlookClientTypeRule>|<CrmOutlookClientVersionRule>|<CrmOfflineAccessStateRule>|<EntityRule>|<EntityPrivilegeRule>|<EntityPropertyRule>|<FormEntityContextRule>|<FormStateRule>|<MiscellaneousPrivilegeRule>|<OrganizationSettingRule>|<OutlookRenderTypeRule>|<OutlookVersionRule>|<PageRule>|<ReferencingAttributeRequiredRule>|<RelationshipTypeRule>|<SkuRule>|<ValueRule>|<OptionSetRule>|<FormTypeRule>|<HideForTabletExperienceRule>|<HideIfNetBreezeNotAvailableRule>|<HideIfServiceMetadataAvailableRule>|<HideIfSharepointS2SConfigurationEnabledRule>|<HideIfExportToExcelNotEnabledRule>|<IsExportToExcelOnlineEnabledRule>|<HideIfDisabledForMobileRule>|<HideIfHybridSSSNotEnabledRule>|<HideIfEmailSignatureNotEnabledRule>|<HideIfReverseHybridSSSNotEnabledRule>|<FeatureControlRule>|<HideIfDelveNotAvailableRule>|<HideIfTestExchangeServerNotEnabledRule>|<HideIfSSSTroubleshootingNotEnabledRule>|<HideIfCurrentUserIsNotSystemAdministratorRule>|<HideIfPowerBITileNotAvailableRule>|<HideIfProcessActiveRule>|<HideIfProcessInactiveRule>|<HideIfProcessUnificationIsDisabledRule>|<HideIfO365UserDoesNotHaveExchangeSubscriptionsRule>|<HideIfEmailIsApprovedByAdminRule>|<HideIfUserIsNotTenantAdminRule>|<HideIfEmailIsApprovedByAdminBasedOnESPRule>|<HideIfProductRecommendationsNotEnabledRule>)|<OrRule>)+",
+        "attributes": {
+            "Id": {
+                "required": true
+            }
+        }
+    },
+    "CrmClientTypeRuleType": {
+        "attributes": {
+            "Type": {
+                "value": "Web|Outlook",
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "CommandClientTypeRuleType": {
+        "attributes": {
+            "Type": {
+                "value": "Modern|Refresh|Legacy",
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "DeviceTypeRuleType": {
+        "attributes": {
+            "Type": {
+                "value": "None|Phone|Tablet|Web|Outlook|InteractionCentric",
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "CrmOutlookClientTypeRuleType": {
+        "attributes": {
+            "Type": {
+                "value": "CrmForOutlook|CrmForOutlookOfflineAccess",
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "CrmOutlookClientVersionRuleType": {
+        "attributes": {
+            "Major": {
+                "value": "\\s*[+-]?\\d+\\s*",
+                "required": true
+            },
+            "Minor": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Build": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Revision": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "CrmOfflineAccessStateRuleType": {
+        "attributes": {
+            "State": {
+                "value": "Online|Offline",
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "EntityRuleType": {
+        "attributes": {
+            "EntityName": {},
+            "AppliesTo": {
+                "value": "PrimaryEntity|SelectedEntity"
+            },
+            "Context": {
+                "value": "[a-zA-Z_][a-zA-Z_0-9]*"
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "EntityPrivilegeRuleType": {
+        "attributes": {
+            "PrivilegeType": {
+                "value": "Create|Read|Write|Delete|Assign|Share|Append|AppendTo",
+                "required": true
+            },
+            "PrivilegeDepth": {
+                "value": "None|Basic|Local|Deep|Global",
+                "required": true
+            },
+            "AppliesTo": {
+                "value": "PrimaryEntity|SelectedEntity"
+            },
+            "EntityName": {},
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "EntityPropertyRuleType": {
+        "attributes": {
+            "EntityName": {},
+            "AppliesTo": {
+                "value": "PrimaryEntity|SelectedEntity"
+            },
+            "PropertyName": {
+                "value": "DuplicateDetectionEnabled|GridFiltersEnabled|HasStateCode|IsConnectionsEnabled|MailMergeEnabled|WorksWithQueue|HasActivities|IsActivity|HasNotes|IsCustomizable|IsActivityParty|HasEmailAddresses|IsChildEntity|IsImportable|IsEnabledForCharts|IsBusinessProcessEnabled|HasFeedback|IsBPFEntity",
+                "required": true
+            },
+            "PropertyValue": {
+                "value": "true|false|1|0",
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "FormEntityContextRuleType": {
+        "attributes": {
+            "EntityName": {
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "FormStateRuleType": {
+        "attributes": {
+            "State": {
+                "value": "Create|Existing|ReadOnly|Disabled|BulkEdit",
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "MiscellaneousPrivilegeRuleType": {
+        "attributes": {
+            "PrivilegeName": {
+                "required": true
+            },
+            "PrivilegeDepth": {
+                "value": "None|Basic|Local|Deep|Global"
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "OrganizationSettingRuleType": {
+        "attributes": {
+            "Setting": {
+                "value": "IsSharepointEnabled|IsSOPIntegrationEnabled|IsFiscalCalendarDefined|IsReadFormModeDefined|IsBPFEntityCustomizationFeatureEnabled",
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "OutlookRenderTypeRuleType": {
+        "attributes": {
+            "Type": {
+                "value": "Web|Outlook",
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "OutlookVersionRuleType": {
+        "attributes": {
+            "Version": {
+                "value": "2003|2007|2010",
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "PageRuleType": {
+        "attributes": {
+            "Address": {
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "ReferencingAttributeRequiredRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "RelationshipTypeRuleType": {
+        "attributes": {
+            "AppliesTo": {
+                "value": "SelectedEntity",
+                "required": true
+            },
+            "RelationshipType": {
+                "value": "OneToMany|ManyToMany|NoRelationship"
+            },
+            "AllowCustomRelationship": {
+                "value": "true|false|1|0"
+            },
+            "AllowSystemRelationship": {
+                "value": "true|false|1|0"
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "SkuRuleType": {
+        "attributes": {
+            "Sku": {
+                "value": "OnPremise|Online|Spla",
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "ValueRuleType": {
+        "attributes": {
+            "Field": {
+                "required": true
+            },
+            "Value": {
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "OptionSetRuleType": {
+        "attributes": {
+            "OptionSet": {
+                "required": true
+            },
+            "StateCode": {
+                "required": true
+            },
+            "ObjectTypeCode": {
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "FormTypeRuleType": {
+        "attributes": {
+            "Type": {
+                "value": "Main|Preview|AppointmentBook|Dashboard|Quick|QuickCreate|Card|MainInteractionCentric",
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideForTabletExperienceRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfNetBreezeNotAvailableRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfServiceMetadataAvailableRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfSharepointS2SConfigurationEnabledRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfExportToExcelNotEnabledRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "IsExportToExcelOnlineEnabledRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfDisabledForMobileRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfHybridSSSNotEnabledRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfEmailSignatureNotEnabledRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfReverseHybridSSSNotEnabledRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "FeatureControlRuleType": {
+        "attributes": {
+            "FeatureControlBit": {
+                "required": true
+            },
+            "ExpectedValue": {
+                "value": "true|false|1|0",
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfDelveNotAvailableRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfTestExchangeServerNotEnabledRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfSSSTroubleshootingNotEnabledRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfCurrentUserIsNotSystemAdministratorRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfPowerBITileNotAvailableRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfProcessActiveRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfProcessInactiveRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfProcessUnificationIsDisabledRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfO365UserDoesNotHaveExchangeSubscriptionsRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfEmailIsApprovedByAdminType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfUserIsNotTenantAdminType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfEmailIsApprovedByAdminBasedOnESPRuleType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "HideIfProductRecommendationsNotEnabledType": {
+        "attributes": {
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "OrDisplayRuleType": {
+        "elements": {
+            "Or": "OrDisplayRuleType.Or"
+        },
+        "content": "(<Or>){2,}"
+    },
+    "OrDisplayRuleType.Or": {
+        "elements": {
+            "CrmClientTypeRule": "CrmClientTypeRuleType",
+            "CommandClientTypeRule": "CommandClientTypeRuleType",
+            "DeviceTypeRule": "DeviceTypeRuleType",
+            "CrmOutlookClientTypeRule": "CrmOutlookClientTypeRuleType",
+            "CrmOutlookClientVersionRule": "CrmOutlookClientVersionRuleType",
+            "CrmOfflineAccessStateRule": "CrmOfflineAccessStateRuleType",
+            "EntityRule": "EntityRuleType",
+            "EntityPrivilegeRule": "EntityPrivilegeRuleType",
+            "EntityPropertyRule": "EntityPropertyRuleType",
+            "FormEntityContextRule": "FormEntityContextRuleType",
+            "FormStateRule": "FormStateRuleType",
+            "MiscellaneousPrivilegeRule": "MiscellaneousPrivilegeRuleType",
+            "OrganizationSettingRule": "OrganizationSettingRuleType",
+            "OutlookRenderTypeRule": "OutlookRenderTypeRuleType",
+            "OutlookVersionRule": "OutlookVersionRuleType",
+            "PageRule": "PageRuleType",
+            "ReferencingAttributeRequiredRule": "ReferencingAttributeRequiredRuleType",
+            "RelationshipTypeRule": "RelationshipTypeRuleType",
+            "SkuRule": "SkuRuleType",
+            "ValueRule": "ValueRuleType",
+            "OptionSetRule": "OptionSetRuleType",
+            "FormTypeRule": "FormTypeRuleType",
+            "HideForTabletExperienceRule": "HideForTabletExperienceRuleType",
+            "HideIfNetBreezeNotAvailableRule": "HideIfNetBreezeNotAvailableRuleType",
+            "HideIfServiceMetadataAvailableRule": "HideIfServiceMetadataAvailableRuleType",
+            "HideIfSharepointS2SConfigurationEnabledRule": "HideIfSharepointS2SConfigurationEnabledRuleType",
+            "HideIfExportToExcelNotEnabledRule": "HideIfExportToExcelNotEnabledRuleType",
+            "IsExportToExcelOnlineEnabledRule": "IsExportToExcelOnlineEnabledRuleType",
+            "HideIfDisabledForMobileRule": "HideIfDisabledForMobileRuleType",
+            "HideIfHybridSSSNotEnabledRule": "HideIfHybridSSSNotEnabledRuleType",
+            "HideIfEmailSignatureNotEnabledRule": "HideIfEmailSignatureNotEnabledRuleType",
+            "HideIfReverseHybridSSSNotEnabledRule": "HideIfReverseHybridSSSNotEnabledRuleType",
+            "FeatureControlRule": "FeatureControlRuleType",
+            "HideIfDelveNotAvailableRule": "HideIfDelveNotAvailableRuleType",
+            "HideIfTestExchangeServerNotEnabledRule": "HideIfTestExchangeServerNotEnabledRuleType",
+            "HideIfSSSTroubleshootingNotEnabledRule": "HideIfSSSTroubleshootingNotEnabledRuleType",
+            "HideIfCurrentUserIsNotSystemAdministratorRule": "HideIfCurrentUserIsNotSystemAdministratorRuleType",
+            "HideIfPowerBITileNotAvailableRule": "HideIfPowerBITileNotAvailableRuleType",
+            "HideIfProcessActiveRule": "HideIfProcessActiveRuleType",
+            "HideIfProcessInactiveRule": "HideIfProcessInactiveRuleType",
+            "HideIfProcessUnificationIsDisabledRule": "HideIfProcessUnificationIsDisabledRuleType",
+            "HideIfO365UserDoesNotHaveExchangeSubscriptionsRule": "HideIfO365UserDoesNotHaveExchangeSubscriptionsRuleType",
+            "HideIfEmailIsApprovedByAdminRule": "HideIfEmailIsApprovedByAdminType",
+            "HideIfUserIsNotTenantAdminRule": "HideIfUserIsNotTenantAdminType",
+            "HideIfEmailIsApprovedByAdminBasedOnESPRule": "HideIfEmailIsApprovedByAdminBasedOnESPRuleType",
+            "HideIfProductRecommendationsNotEnabledRule": "HideIfProductRecommendationsNotEnabledType"
+        },
+        "content": "((<CrmClientTypeRule>|<CommandClientTypeRule>|<DeviceTypeRule>|<CrmOutlookClientTypeRule>|<CrmOutlookClientVersionRule>|<CrmOfflineAccessStateRule>|<EntityRule>|<EntityPrivilegeRule>|<EntityPropertyRule>|<FormEntityContextRule>|<FormStateRule>|<MiscellaneousPrivilegeRule>|<OrganizationSettingRule>|<OutlookRenderTypeRule>|<OutlookVersionRule>|<PageRule>|<ReferencingAttributeRequiredRule>|<RelationshipTypeRule>|<SkuRule>|<ValueRule>|<OptionSetRule>|<FormTypeRule>|<HideForTabletExperienceRule>|<HideIfNetBreezeNotAvailableRule>|<HideIfServiceMetadataAvailableRule>|<HideIfSharepointS2SConfigurationEnabledRule>|<HideIfExportToExcelNotEnabledRule>|<IsExportToExcelOnlineEnabledRule>|<HideIfDisabledForMobileRule>|<HideIfHybridSSSNotEnabledRule>|<HideIfEmailSignatureNotEnabledRule>|<HideIfReverseHybridSSSNotEnabledRule>|<FeatureControlRule>|<HideIfDelveNotAvailableRule>|<HideIfTestExchangeServerNotEnabledRule>|<HideIfSSSTroubleshootingNotEnabledRule>|<HideIfCurrentUserIsNotSystemAdministratorRule>|<HideIfPowerBITileNotAvailableRule>|<HideIfProcessActiveRule>|<HideIfProcessInactiveRule>|<HideIfProcessUnificationIsDisabledRule>|<HideIfO365UserDoesNotHaveExchangeSubscriptionsRule>|<HideIfEmailIsApprovedByAdminRule>|<HideIfUserIsNotTenantAdminRule>|<HideIfEmailIsApprovedByAdminBasedOnESPRule>|<HideIfProductRecommendationsNotEnabledRule>))+"
+    },
+    "EnableRulesType": {
+        "elements": {
+            "EnableRule": "EnableRulesType.EnableRule"
+        },
+        "content": "(<EnableRule>)*"
+    },
+    "EnableRulesType.EnableRule": {
+        "elements": {
+            "CrmClientTypeRule": "CrmClientTypeRuleType",
+            "CrmOutlookClientTypeRule": "CrmOutlookClientTypeRuleType",
+            "CrmOfflineAccessStateRule": "CrmOfflineAccessStateRuleType",
+            "CustomRule": "CustomRuleType",
+            "EntityRule": "EntityRuleType",
+            "FormStateRule": "FormStateRuleType",
+            "OutlookItemTrackingRule": "OutlookItemTrackingRuleType",
+            "OutlookVersionRule": "OutlookVersionRuleType",
+            "PageRule": "PageRuleType",
+            "RecordPrivilegeRule": "RecordPrivilegeRuleType",
+            "SelectionCountRule": "SelectionCountRuleType",
+            "SkuRule": "SkuRuleType",
+            "ValueRule": "ValueRuleType",
+            "CommandClientTypeRule": "CommandClientTypeRuleType",
+            "OrRule": "OrEnableRuleType"
+        },
+        "content": "((<CrmClientTypeRule>|<CrmOutlookClientTypeRule>|<CrmOfflineAccessStateRule>|<CustomRule>|<EntityRule>|<FormStateRule>|<OutlookItemTrackingRule>|<OutlookVersionRule>|<PageRule>|<RecordPrivilegeRule>|<SelectionCountRule>|<SkuRule>|<ValueRule>|<CommandClientTypeRule>)|<OrRule>)+",
+        "attributes": {
+            "Id": {
+                "required": true
+            }
+        }
+    },
+    "CustomRuleType": {
+        "elements": {
+            "BoolParameter": "BoolParameterType",
+            "CrmParameter": "CrmParameterType",
+            "DecimalParameter": "DecimalParameterType",
+            "IntParameter": "IntParameterType",
+            "StringParameter": "StringParameterType"
+        },
+        "content": "((<BoolParameter>|<CrmParameter>|<DecimalParameter>|<IntParameter>|<StringParameter>)*)",
+        "attributes": {
+            "FunctionName": {
+                "value": "[a-zA-Z_$][a-zA-Z_$0-9.]*",
+                "required": true
+            },
+            "Library": {
+                "required": true
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "OutlookItemTrackingRuleType": {
+        "attributes": {
+            "TrackedInCrm": {
+                "value": "true|false|1|0",
+                "required": true
+            },
+            "AppliesTo": {
+                "value": "PrimaryEntity"
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "RecordPrivilegeRuleType": {
+        "attributes": {
+            "PrivilegeType": {
+                "value": "Create|Read|Write|Delete|Assign|Share|Append|AppendTo",
+                "required": true
+            },
+            "AppliesTo": {
+                "value": "PrimaryEntity"
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "SelectionCountRuleType": {
+        "attributes": {
+            "AppliesTo": {
+                "value": "PrimaryEntity|SelectedEntity"
+            },
+            "Minimum": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Maximum": {
+                "value": "\\s*[+-]?\\d+\\s*"
+            },
+            "Default": {
+                "value": "true|false|1|0"
+            },
+            "InvertResult": {
+                "value": "true|false|1|0"
+            }
+        }
+    },
+    "OrEnableRuleType": {
+        "elements": {
+            "Or": "OrEnableRuleType.Or"
+        },
+        "content": "(<Or>){2,}"
+    },
+    "OrEnableRuleType.Or": {
+        "elements": {
+            "CrmClientTypeRule": "CrmClientTypeRuleType",
+            "CrmOutlookClientTypeRule": "CrmOutlookClientTypeRuleType",
+            "CrmOfflineAccessStateRule": "CrmOfflineAccessStateRuleType",
+            "CustomRule": "CustomRuleType",
+            "EntityRule": "EntityRuleType",
+            "FormStateRule": "FormStateRuleType",
+            "OutlookItemTrackingRule": "OutlookItemTrackingRuleType",
+            "OutlookVersionRule": "OutlookVersionRuleType",
+            "PageRule": "PageRuleType",
+            "RecordPrivilegeRule": "RecordPrivilegeRuleType",
+            "SelectionCountRule": "SelectionCountRuleType",
+            "SkuRule": "SkuRuleType",
+            "ValueRule": "ValueRuleType",
+            "CommandClientTypeRule": "CommandClientTypeRuleType"
+        },
+        "content": "((<CrmClientTypeRule>|<CrmOutlookClientTypeRule>|<CrmOfflineAccessStateRule>|<CustomRule>|<EntityRule>|<FormStateRule>|<OutlookItemTrackingRule>|<OutlookVersionRule>|<PageRule>|<RecordPrivilegeRule>|<SelectionCountRule>|<SkuRule>|<ValueRule>|<CommandClientTypeRule>))+"
+    },
+    "RibbonLocLabelsType": {
+        "elements": {
+            "LocLabel": "RibbonLocLabelType"
+        },
+        "content": "((<LocLabel>)*)"
+    },
+    "RibbonLocLabelType": {
+        "elements": {
+            "Titles": "RibbonTitlesType"
+        },
+        "content": "(<Titles>)",
+        "attributes": {
+            "Id": {
+                "required": true
+            }
+        }
+    },
+    "RibbonTitlesType": {
+        "elements": {
+            "Title": "RibbonTitleType"
+        },
+        "content": "((<Title>)+)"
+    },
+    "RibbonTitleType": {
+        "attributes": {
+            "description": {
+                "required": true
+            },
+            "languagecode": {
+                "value": "\\s*[+-]?\\d+\\s*",
+                "required": true
+            }
+        }
+    },
+    "RibbonEntityDiffXmlType.RibbonNotSupported": {}
+}

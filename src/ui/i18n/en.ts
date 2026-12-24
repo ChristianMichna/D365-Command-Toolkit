@@ -1,6 +1,7 @@
 import type { Problem } from "../../core/errors";
 import type { Check, Condition } from "../../core/ribbon/conditions";
 import type { BarLocation } from "../../core/ribbon/location";
+import type { Reference } from "../../core/ribbon/references";
 import type { Situation } from "../../core/ribbon/preview";
 
 type AppQuestion = Extract<Check, { kind: "app" }>["asks"];
@@ -95,6 +96,18 @@ export interface Messages {
         allConditions: string;
     };
     reasons: { unmet: (condition: string) => string; ignoresSelection: string; menu: (label: string) => string };
+    findings: {
+        count: (count: number) => string;
+        failed: string;
+        missing: Record<Reference["what"], (id: string) => string>;
+        duplicate: (id: string) => string;
+        unknownElement: (element: string, parent: string) => string;
+        arrangement: (element: string) => string;
+        unknownAttribute: (element: string, attribute: string) => string;
+        missingAttribute: (element: string, attribute: string) => string;
+        badValue: (element: string, attribute: string, value: string) => string;
+        strayText: (element: string) => string;
+    };
     iconMissing: string;
     load: { loading: string; refreshing: string; problems: Record<Problem, string>; retry: string };
     checks: {
@@ -231,6 +244,29 @@ export const en: Messages = {
         unmet: (condition) => `not met: ${condition}`,
         ignoresSelection: "no rule about the selection",
         menu: (label) => `the menu “${label}” is not visible`,
+    },
+    findings: {
+        count: (count) => (count === 1 ? "1 problem" : `${count} problems`),
+        failed: "The tool could not check whether these buttons are in order.",
+        missing: {
+            command: (id) => `There is no command “${id}”.`,
+            enableRule: (id) => `There is no enable rule “${id}”.`,
+            displayRule: (id) => `There is no display rule “${id}”.`,
+            label: (id) => `There is no text “${id}”.`,
+            template: (id) => `There is no group template “${id}”.`,
+            place: (id) => `There is no place or button “${id}”.`,
+            action: (id) => `There is no action “${id}”.`,
+            webResource: (id) => `There is no web resource “${id}”.`,
+            file: (id) => `“${id}” leads nowhere. A web resource needs “$webresource:” in front of its name.`,
+            function: (id) => `The function “${id}” is not in its file.`,
+        },
+        duplicate: (id) => `The id “${id}” is used twice.`,
+        unknownElement: (element, parent) => `<${element}> is not allowed inside <${parent}>.`,
+        arrangement: (element) => `Something is missing inside <${element}>, or in the wrong order.`,
+        unknownAttribute: (element, attribute) => `<${element}> has no attribute “${attribute}”.`,
+        missingAttribute: (element, attribute) => `<${element}> needs the attribute “${attribute}”.`,
+        badValue: (element, attribute, value) => `“${value}” is not allowed for “${attribute}” of <${element}>.`,
+        strayText: (element) => `There is text inside <${element}> where none belongs.`,
     },
     iconMissing: "The icon could not be loaded",
     load: {

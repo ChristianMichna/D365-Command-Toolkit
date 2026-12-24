@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { conditionKey } from "../../core/ribbon/conditions";
 import type { Action } from "../../core/ribbon/ownChains";
-import { conditionText, reasonText, shortFunction } from "../conditionText";
+import { conditionText, reasonText, shortFunction } from "../ribbonText";
 import { useMessages, type Messages } from "../i18n";
 import type { ChainState, ConditionState, Selection } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
