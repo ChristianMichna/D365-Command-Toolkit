@@ -50,12 +50,17 @@ export function definitionsIn(id: string, xml: XmlElement): Definition[] {
     return what ? [{ what, id }] : [];
 }
 
-function fromAttributes({ attributes }: XmlElement): Reference[] {
-    const found: Reference[] = [];
+/** The commands an element runs or asks. */
+export const commandsOf = ({ attributes }: XmlElement): string[] =>
+    Object.entries(attributes).flatMap(([name, value]) => (COMMAND_ATTRIBUTES.has(name) && value ? [value] : []));
+
+function fromAttributes(element: XmlElement): Reference[] {
+    const { attributes } = element;
+    const found: Reference[] = commandsOf(element).map((id) => ({ what: "command", id }));
     for (const [name, value] of Object.entries(attributes)) {
         const label = labelIdOf(value);
-        if (COMMAND_ATTRIBUTES.has(name) && value) found.push({ what: "command", id: value });
-        else if (name === "Template") found.push({ what: "template", id: value });
+        if (COMMAND_ATTRIBUTES.has(name)) continue;
+        if (name === "Template") found.push({ what: "template", id: value });
         else if (label !== null) found.push({ what: "label", id: label });
         else if (WEB_RESOURCE.test(value)) found.push({ what: "webResource", id: webResourceName(value) });
     }

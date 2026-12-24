@@ -1,3 +1,4 @@
+import type { Passes } from "../../core/ribbon/commandEditing";
 import type { Problem } from "../../core/errors";
 import type { Check, Condition } from "../../core/ribbon/conditions";
 import type { TextAttribute } from "../../core/ribbon/editing";
@@ -17,12 +18,12 @@ export interface Messages {
         tables: string;
         findTable: string;
         pickSolution: string;
-        nothingFound: string;
         noTables: string;
         place: string;
         placeHint: string;
         pickTable: string;
     };
+    pickList: { nothingFound: string; more: (count: number) => string };
     header: { changeTable: string };
     places: Record<BarLocation, { name: string; hint: string }>;
     list: {
@@ -30,6 +31,9 @@ export interface Messages {
         own: string;
         ownCount: (count: number) => string;
         none: string;
+        add: string;
+        /** Marks a button that is not published yet. */
+        isNew: string;
         elsewhere: string;
         changes: string;
         withoutButton: (count: number) => string;
@@ -58,8 +62,34 @@ export interface Messages {
         allMet: string;
         met: (met: number, all: number) => string;
         noAction: string;
+        incomplete: string;
+        whatHappens: string;
+        pickFunction: string;
+        takeCondition: string;
         foreignCommand: string;
         empty: string;
+    };
+    conditionPicker: {
+        kicker: (button: string) => string;
+        title: string;
+        hint: string;
+        nothing: string;
+        own: string;
+        microsofts: string;
+        usedBy: (count: number) => string;
+    };
+    functionPicker: {
+        kicker: (button: string) => string;
+        title: string;
+        file: string;
+        findFile: string;
+        otherFile: string;
+        functionName: string;
+        noneFound: string;
+        typeName: string;
+        passes: string;
+        what: Record<Passes, string>;
+        passesNothing: string;
     };
     conditionGroups: Record<Condition["type"], { title: string; term: string; hint: string }>;
     preview: {
@@ -85,6 +115,7 @@ export interface Messages {
         no: string;
         assumeHint: string;
         unexplainedHint: string;
+        removeCondition: string;
         sharedWith: (buttons: string) => string;
         id: string;
         command: string;
@@ -104,6 +135,7 @@ export interface Messages {
         toTheLeft: string;
         toTheRight: string;
         delete: string;
+        done: string;
         replacesHint: string;
     };
     reasons: { unmet: (condition: string) => string; ignoresSelection: string; menu: (label: string) => string };
@@ -161,12 +193,12 @@ export const en: Messages = {
         tables: "Table",
         findTable: "Find a table",
         pickSolution: "Pick a solution first.",
-        nothingFound: "Nothing found.",
         noTables: "This solution has no tables.",
         place: "Place",
         placeHint: "Your buttons are there at once. The others follow a moment later.",
         pickTable: "Pick a table first.",
     },
+    pickList: { nothingFound: "Nothing found.", more: (count) => `${count} more. Search by name.` },
     header: { changeTable: "Change table" },
     places: {
         form: { name: "Form", hint: "Bar above a record" },
@@ -178,6 +210,8 @@ export const en: Messages = {
         own: "Own buttons",
         ownCount: (count) => `${count} own`,
         none: "No own buttons here",
+        add: "New button",
+        isNew: "new",
         elsewhere: "Place not known",
         changes: "More changes",
         withoutButton: (count) => `${count} not shown as a chain`,
@@ -206,8 +240,34 @@ export const en: Messages = {
         allMet: "All are met",
         met: (met, all) => `${met} of ${all}`,
         noAction: "Does nothing",
+        incomplete: "Not complete yet: no function",
+        whatHappens: "What should happen?",
+        pickFunction: "Choose a function",
+        takeCondition: "Take over a condition",
         foreignCommand: "Command from elsewhere",
         empty: "This place has no own buttons yet.",
+    },
+    conditionPicker: {
+        kicker: (button) => `Condition for ${button}`,
+        title: "Take over a condition",
+        hint: "Other buttons in this bar have these conditions.",
+        nothing: "There are no other conditions in this bar.",
+        own: "From your buttons",
+        microsofts: "From Microsoft",
+        usedBy: (count) => `used by ${count} ${count === 1 ? "button" : "buttons"}`,
+    },
+    functionPicker: {
+        kicker: (button) => `On a click on ${button}`,
+        title: "Call a function",
+        file: "File",
+        findFile: "Find a file",
+        otherFile: "Another file",
+        functionName: "Function",
+        noneFound: "No function can be made out in this file. You can type the name.",
+        typeName: "Name of the function",
+        passes: "Passes",
+        what: { PrimaryControl: "The form", SelectedControl: "The list", SelectedControlSelectedItemIds: "The selected rows" },
+        passesNothing: "Nothing",
     },
     conditionGroups: {
         display: { title: "Belongs here", term: "(Display Rule)", hint: "If it is not met, the button does not belong in this bar." },
@@ -240,6 +300,7 @@ export const en: Messages = {
         no: "Not met",
         assumeHint: "The tool cannot know this. It depends on the user, the record or a script.",
         unexplainedHint: "What this rule asks for is not in the data the tool has at the moment.",
+        removeCondition: "Remove condition",
         sharedWith: (buttons) => `Also used by ${buttons}.`,
         id: "Id",
         command: "Command",
@@ -261,6 +322,7 @@ export const en: Messages = {
         toTheLeft: "To the left",
         toTheRight: "To the right",
         delete: "Delete button",
+        done: "Done",
         replacesHint: "Stands in the place of another button. When you delete it, the other one comes back; the preview cannot show that one.",
     },
     reasons: {

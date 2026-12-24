@@ -1,11 +1,13 @@
 /** The own buttons as chains: button, conditions, click. Only the selected chain is open, the others say the one thing that matters. */
 import { useState } from "react";
-import { conditionKey } from "../../core/ribbon/conditions";
+import { conditionKey, type Condition } from "../../core/ribbon/conditions";
+import type { Offer } from "../../core/ribbon/offers";
 import type { Action } from "../../core/ribbon/ownChains";
 import { conditionText, reasonText, shortFunction } from "../ribbonText";
 import { useMessages, type Messages } from "../i18n";
-import type { ChainState, ConditionState, Selection } from "../workspace";
+import { canCall, hasOwnCommand, type ChainState, type ConditionState, type Selection } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
+import { OfferButton } from "./ConditionPicker";
 import { Icon } from "./Icon";
 
 const TYPES = ["display", "enable"] as const;
@@ -54,18 +56,20 @@ function Conditions({
     open,
     selection,
     onSelect,
+    canEdit,
+    offers,
+    onTake,
 }: {
     chain: ChainState;
     barLoading: boolean;
     open: boolean;
-    selection: Selection | null;
-    onSelect: (selection: Selection) => void;
-}) {
+} & Pick<Props, "selection" | "onSelect" | "canEdit" | "offers" | "onTake">) {
     const m = useMessages();
     const { conditions, visibility } = chain;
     const id = chain.chain.button.id;
     const met = conditions.filter((each) => each.answer !== "no").length;
-    if (!open || !conditions.length) {
+    const canTake = canEdit && hasOwnCommand(chain.chain);
+    if (!open || (!conditions.length && !canTake)) {
         const brief = briefText(chain, barLoading, m);
         return (
             <button type="button" className="card brief" aria-label={`${m.chain.appearsWhen}: ${brief}`} onClick={() => onSelect({ button: id })}>
@@ -75,6 +79,7 @@ function Conditions({
     }
     return (
         <div className="card conditions" role="group" aria-label={m.chain.appearsWhen}>
+            {!conditions.length && <strong>{briefText(chain, barLoading, m)}</strong>}
             {TYPES.filter((type) => conditions.some((each) => each.condition.type === type)).map((type, index) => {
                 const ofType = conditions.filter((each) => each.condition.type === type);
                 const { title, term } = m.conditionGroups[type];
@@ -105,23 +110,53 @@ function Conditions({
             {!visibility.visible && visibility.reason.kind !== "condition" && chain.status === "hidden" && (
                 <p className="notice">{reasonText(visibility.reason, m)}</p>
             )}
+            {canTake && (
+                <>
+                    {/* The usual ones are one click away. */}
+                    {!conditions.length &&
+                        offers
+                            .slice(0, 2)
+                            .map((offer) => <OfferButton key={conditionKey(offer.condition)} offer={offer} onTake={() => onTake(offer.condition)} />)}
+                    <button
+                        type="button"
+                        className="button dashed"
+                        aria-pressed={selection?.choosing === "condition"}
+                        onClick={() => onSelect({ button: id, choosing: "condition" })}
+                    >
+                        <Icon name="plus" />
+                        {m.chain.takeCondition}
+                    </button>
+                </>
+            )}
         </div>
     );
 }
 
-function ActionCard({ chain }: { chain: ChainState["chain"] }) {
+function ActionCard({
+    chain,
+    open,
+    choosing,
+    onChoose,
+}: {
+    chain: ChainState["chain"];
+    open: boolean;
+    choosing: boolean;
+    /** Null when the user cannot choose what a click does. */
+    onChoose: (() => void) | null;
+}) {
     const { chain: m, details } = useMessages();
     const { menu, command } = chain.button;
     const actions = chain.foreignCommand ? [{ title: m.foreignCommand, hint: command ?? "" }] : chain.actions.map((action) => actionText(action, details));
     if (menu) actions.push({ title: m.opensMenu, hint: menu.join(", ") });
-    return (
-        <div className="card action">
-            {(actions.length ? actions : [{ title: m.noAction, hint: "" }]).map(({ title, hint }, index) => (
+    const nothing = open && onChoose ? { title: m.whatHappens, hint: m.pickFunction } : { title: m.noAction, hint: "" };
+    const content = (
+        <>
+            {(actions.length ? actions : [nothing]).map(({ title, hint }, index) => (
                 <span key={index} className="card-head">
                     <span className="badge">
                         <Icon name="bolt" size={17} />
                     </span>
-                    <span className="row-text">
+                    <span className={open && !actions.length ? "row-text wrap" : "row-text"}>
                         <span title={title}>{title}</span>
                         <span className="secondary" title={hint}>
                             {hint}
@@ -129,24 +164,31 @@ function ActionCard({ chain }: { chain: ChainState["chain"] }) {
                     </span>
                 </span>
             ))}
-        </div>
+        </>
+    );
+    if (!onChoose) return <div className="card action">{content}</div>;
+    return (
+        <button type="button" className={open && !actions.length ? "card action dashed" : "card action"} aria-pressed={choosing} onClick={onChoose}>
+            {content}
+        </button>
     );
 }
 
-export function ChainBoard({
-    chains,
-    barLoading,
-    selection,
-    onSelect,
-    onUndo,
-}: {
+interface Props {
     chains: ChainState[];
     barLoading: boolean;
     selection: Selection | null;
     onSelect: (selection: Selection) => void;
     /** Null when there is nothing to undo. */
     onUndo: (() => void) | null;
-}) {
+    /** False until it is known what else needs the commands. */
+    canEdit: boolean;
+    /** The conditions of the other own buttons, for the selected one. */
+    offers: Offer[];
+    onTake: (condition: Condition) => void;
+}
+
+export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, canEdit, offers, onTake }: Props) {
     const m = useMessages();
     const [onlySelected, setOnlySelected] = useState(false);
     const selected = chains.filter((each) => each.chain.button.id === selection?.button);
@@ -154,7 +196,7 @@ export function ChainBoard({
     return (
         <div className="board">
             <div className="board-tools">
-                <button type="button" className="button" disabled={!onUndo} onClick={() => onUndo?.()}>
+                <button type="button" className="button" aria-disabled={!onUndo} onClick={() => onUndo?.()}>
                     <Icon name="undo" size={16} />
                     {m.chain.undo}
                 </button>
@@ -162,6 +204,7 @@ export function ChainBoard({
                     <Icon name="focus" size={16} />
                     {m.chain.onlySelected}
                 </button>
+                {selected.some(({ chain }) => canCall(chain) && !chain.actions.length) && <span className="chip">{m.chain.incomplete}</span>}
             </div>
             {!chains.length && <p className="hint">{m.chain.empty}</p>}
             <div className="chains">
@@ -175,11 +218,11 @@ export function ChainBoard({
                     const open = button.id === selection?.button;
                     const off = each.status === "hidden" || each.status === "missing";
                     return (
-                        <article key={button.id} className="chain" aria-label={button.label}>
+                        <article key={button.id} tabIndex={-1} className="chain" aria-label={button.label}>
                             <button
                                 type="button"
                                 className={`card ${each.status}`}
-                                aria-pressed={open && !selection.condition}
+                                aria-pressed={open && !selection.condition && !selection.choosing}
                                 onClick={() => onSelect({ button: button.id })}
                             >
                                 <span className="card-head">
@@ -189,9 +232,23 @@ export function ChainBoard({
                                 <span className={`pill ${each.status}`}>{statusText(each, barLoading, m.chain)}</span>
                             </button>
                             <Connector broken={false} />
-                            <Conditions chain={each} barLoading={barLoading} open={open} selection={selection} onSelect={onSelect} />
+                            <Conditions
+                                chain={each}
+                                barLoading={barLoading}
+                                open={open}
+                                selection={selection}
+                                onSelect={onSelect}
+                                canEdit={canEdit}
+                                offers={offers}
+                                onTake={onTake}
+                            />
                             <Connector broken={off} />
-                            <ActionCard chain={each.chain} />
+                            <ActionCard
+                                chain={each.chain}
+                                open={open}
+                                choosing={open && selection.choosing === "function"}
+                                onChoose={canEdit && canCall(each.chain) ? () => onSelect({ button: button.id, choosing: "function" }) : null}
+                            />
                         </article>
                     );
                 })}

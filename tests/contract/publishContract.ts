@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { DataverseActions, DataverseClient } from "../../src/core/ports";
 import { loadAppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
+import { addButton, addCondition, removeCondition, setFunction } from "../../src/core/ribbon/commandEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { deleteButton, moveButton, setText } from "../../src/core/ribbon/editing";
 import { createHistory, ribbonOf } from "../../src/core/ribbon/history";
@@ -14,6 +15,7 @@ import { publishRibbon } from "../../src/core/ribbon/publish";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { loadSolutions } from "../../src/core/solutions";
+import { withoutAddedRule } from "../support/bars";
 import { button, edited, hiddenGroup, menu, moved, overrides, ownGroup, withParts, without } from "../support/drafts";
 import { memoryStore } from "../support/publishing";
 
@@ -72,7 +74,7 @@ export function describePublishContract(name: string, client: DataverseClient, a
             );
         }, 180_000);
 
-        it("shows edited buttons the way the preview of the draft did", async () => {
+        it("shows edited and new buttons the way the preview of the draft did", async () => {
             const lab = { name: table, displayName: "Command Lab", traits: [] };
             const buttonOf = (key: string) => ({ id: `cmdkit.lab.${key}.Button`, action: `cmdkit.lab.${key}.CustomAction` });
             const base = await loadOwnRibbon(client, table);
@@ -93,9 +95,26 @@ export function describePublishContract(name: string, client: DataverseClient, a
             ] as const)
                 draft = moveButton(draft, draftBar(view, base, draft), buttonOf(key), { beside, side: "after" });
             draft = deleteButton(draft, buttonOf("F4"), surroundings);
+            for (const [bar, passes, rule, beside] of [
+                [form, "PrimaryControl", "Mscrm.CanWritePrimary", buttonOf("R1").id],
+                [view, "SelectedControlSelectedItemIds", "Mscrm.SelectionCountExactlyOne", buttonOf("V3").id],
+            ] as const) {
+                const { location } = bar;
+                const { ribbon, button: added } = addButton(draft, base, { location, prefix: "cmdkit", label: `Neu & <${location}>` }, surroundings);
+                draft = moveButton(ribbon, draftBar(bar, base, ribbon), added, { beside, side: "after" });
+                draft = setFunction(draft, added, { library: "cmdkit_/lab.js", functionName: "cmdkit.hello", passes }, surroundings);
+                draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
+                draft = addCondition(draft, added, { type: "enable", id: rule }, surroundings);
+            }
+            // Buttons the app has already lose and get conditions too.
+            draft = addCondition(draft, buttonOf("F1"), { type: "enable", id: "Mscrm.CanWritePrimary" }, surroundings);
+            draft = removeCondition(draft, buttonOf("R1"), { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
             await publish(() => draft);
-            expect(await loadAppBar(client, lab, "form")).toEqual(draftBar(form, base, draft));
-            expect(await loadAppBar(client, lab, "view")).toEqual(draftBar(view, base, draft));
+            // The servers of Dataverse take the new state up one after the other, within about two seconds.
+            for (const bar of [form, view])
+                await expect
+                    .poll(async () => withoutAddedRule(await loadAppBar(client, lab, bar.location)), { timeout: 10_000, interval: 1000 })
+                    .toEqual(withoutAddedRule(draftBar(bar, base, draft)));
         }, 180_000);
 
         it("brings the original of the history back to the letter", async () => {

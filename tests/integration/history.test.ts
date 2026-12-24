@@ -246,6 +246,24 @@ describe("a change that did not reach the app is not forgotten", () => {
         expect(proofOf(await publish(titled("Uno"), { wrapClient: showing })).app?.missing).toEqual([HIDE_FLOW]);
     });
 
+    it("but a hidden button of Microsoft is missing when another bar shows it only now", async () => {
+        let looks = 0;
+        const showing = (client: DataverseClient): DataverseClient => ({
+            async getJson(url) {
+                const answer = await client.getJson(url);
+                const bar = /\["(Form|HomePageGrid)"\]/.exec(decodeURIComponent(url))?.[1];
+                if (!url.startsWith("GetClientMetadata") || !bar) return answer;
+                const data = JSON.parse((answer as { Metadata: string }).Metadata) as { Ribbons: [RawForm] };
+                const Location = "Mscrm.Form.cmdkit_lab.SaveAndClose";
+                data.Ribbons[0].HideCustomActions = { [LAB.name]: { [HIDE_FLOW.id]: { Location, SolutionUniqueName: "Active" } } };
+                if (bar === "Form" || ++looks > 1)
+                    data.Ribbons[0].Layout.Tabs.Tab[0].Groups.Group[0]!.Controls.Items.push({ Id: Location, ControlType: "Button" });
+                return { Metadata: JSON.stringify(data) };
+            },
+        });
+        expect(proofOf(await publish(titled("Uno"), { wrapClient: showing })).app?.missing).toEqual([HIDE_FLOW]);
+    });
+
     it("but a hidden button of Microsoft is missing when the bar that shows it does not know that it is hidden", async () => {
         const hide = '<HideCustomAction HideActionId="own.HideEdit" Location="Mscrm.HomepageGrid.cmdkit_lab.Edit" />';
         const published = await publish(titled("Uno"), {

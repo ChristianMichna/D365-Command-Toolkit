@@ -7,11 +7,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { checkRibbon } from "../../src/core/ribbon/check";
+import type { Condition } from "../../src/core/ribbon/conditions";
 import { loadOwnRibbon, loadSharedParts } from "../../src/core/ribbon/ownRibbon";
 import { referenceKey } from "../../src/core/ribbon/references";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownCommands } from "../../src/core/ribbon/ownChains";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
+import { loadFunctions, loadScripts } from "../../src/core/scripts";
 import { loadSolutions, loadTables, type Table } from "../../src/core/solutions";
 import { loadPictures } from "../../src/core/webResources";
 import { collectionUrl, getRows } from "../../src/core/webApi";
@@ -24,6 +26,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
 
         beforeAll(async () => {
             const solution = (await loadSolutions(client)).find((s) => s.name === "cmdkit_lab");
+            expect(solution?.prefix).toBe("cmdkit");
             const tables = await loadTables(client, solution!.id);
             expect(tables).toEqual([{ name: "cmdkit_lab", displayName: "Command Lab", traits: [] }]);
             lab = tables[0]!;
@@ -104,6 +107,21 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             // Without them, the same ribbon points nowhere. So they are really there and not just not looked for.
             const missing = checkRibbon(own, new Set()).map(({ problem }) => (problem.kind === "missing" ? problem.what : problem.kind));
             expect(new Set(missing)).toEqual(new Set(["place", "enableRule", "webResource"]));
+        });
+
+        it.each(["form", "view", "subgrid"] as const)("knows every explained condition of the %s bar as a rule a button can take over", async (location) => {
+            const surroundings = await loadSurroundings(client, { table: lab.name, parts: [] });
+            const conditions = everyControl(await loadAppBar(client, lab, location)).flatMap((control) => control.conditions);
+            // Microsoft itself names a rule that nobody has defined.
+            const isExplained = ({ checks }: Condition) => !checks.some(({ kind }) => kind === "unexplained");
+            const microsofts = conditions.filter((condition) => !condition.id.startsWith("cmdkit.") && isExplained(condition));
+            expect(microsofts.length).toBeGreaterThan(20);
+            expect(microsofts.filter(({ type, id }) => !surroundings.has(referenceKey({ what: `${type}Rule`, id })))).toEqual([]);
+        });
+
+        it("names the scripts and their functions", async () => {
+            expect(await loadScripts(client)).toEqual(expect.arrayContaining(["AppCommon/Telemetry/TelemetryLibrary.js", "cmdkit_/lab.js"]));
+            expect(await loadFunctions(client, "cmdkit_/lab.js")).toEqual(["cmdkit.canRun", "cmdkit.hello"]);
         });
 
         it("tells which scripts a script depends on", async () => {

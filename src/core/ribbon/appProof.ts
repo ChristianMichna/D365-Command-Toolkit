@@ -7,6 +7,7 @@ import type { DataverseClient } from "../ports";
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { loadAppData, placesOf, rawControls, ribbonId, type RawControl } from "./appBar";
 import { factsOfCommand, factsOfRule, factsOfXml, type Facts } from "./facts";
+import { isOldClientRule } from "./conditions";
 import { BAR_LOCATIONS, sameBar, type BarLocation } from "./location";
 import { CONTROLS, locationFinder } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
@@ -32,8 +33,6 @@ interface Proof {
 
 /** The attributes of a control that reach the app as they are. */
 const CONTROL_ATTRIBUTES = ["LabelText", "ToolTipTitle", "ToolTipDescription", "Alt", "ModernImage", "Sequence"] as const;
-/** Rules of the old client. Dataverse keeps every button with one of them from the app; an own rule that asks for the same does not. */
-const OLD_CLIENT_RULES = new Set(["Mscrm.HideOnModern", "Mscrm.HideOnCommandBar"]);
 
 /** "Active" marks what somebody customized in this environment. The rest comes from Microsoft and installed solutions. */
 const isOwn = (entry: { SolutionUniqueName?: string }) => entry.SolutionUniqueName === "Active";
@@ -109,7 +108,7 @@ function expectations(ribbon: OwnRibbon, bars: Bar[], shared: RibbonPart[]) {
         ...bars.flatMap((bar) => bar.hiddenByOthers),
     ]);
     const needsOldClient = (command: XmlElement) =>
-        withDescendants(command).some(({ name, attributes }) => name === "DisplayRule" && OLD_CLIENT_RULES.has(attributes.Id ?? ""));
+        withDescendants(command).some(({ name, attributes }) => name === "DisplayRule" && isOldClientRule({ type: "display", id: attributes.Id ?? "" }));
     // The table's own command takes the place of the one for all tables.
     const isOld = new Map(of("CommandDefinition").map((command) => [command.attributes.Id?.toLowerCase(), needsOldClient(command)]));
     /**
@@ -282,7 +281,8 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
     const uselessHides = parts.filter(({ id, xml }) => {
         if (xml.name !== "HideCustomAction" || others.some(({ changes }) => changes.some(({ part }) => part.kind === xml.name && part.id === id))) return false;
         const showing = barsShowing(xml, bars);
-        return showing.length > 0 && showing.every(({ hidden }) => hidden.has(id)) && (!oldBars || barsShowing(xml, oldBars).length > 0);
+        const hasAlwaysShown = ({ location }: Bar) => barsShowing(xml, oldBars ?? []).some((old) => old.location === location);
+        return showing.length > 0 && showing.every((bar) => bar.hidden.has(id) && (!oldBars || hasAlwaysShown(bar)));
     });
 
     function forHiding(id: string, current: XmlElement | null): Evidence {

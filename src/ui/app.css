@@ -511,6 +511,7 @@ summary {
 
 .board-tools {
     display: flex;
+    align-items: center;
     gap: 8px;
 }
 
@@ -857,5 +858,50 @@ summary {
 
 .chip.in-menu {
     background: var(--surface-active);
+    color: var(--text);
+}
+
+/* New buttons and what the user can add to them */
+.row.add {
+    color: var(--accent-text);
+}
+
+.dashed {
+    border: 1px dashed var(--border);
+    background: none;
+    box-shadow: none;
+}
+
+.conditions > .dashed {
+    justify-content: center;
+}
+
+.offers,
+.picked-file {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.picked-file .button {
+    align-self: flex-start;
+}
+
+.offer > .icon {
+    color: var(--accent-text);
+}
+
+.details .start-column {
+    flex: none;
+    padding: 0;
+}
+
+.details .pick-list {
+    max-height: 320px;
+}
+
+.row.technical {
+    display: block;
+    flex: none;
     color: var(--text);
 }

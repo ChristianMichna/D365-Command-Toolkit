@@ -1,0 +1,116 @@
+/** What a click on a button does and when the button appears. Both belong to its command. */
+import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
+import type { Condition } from "./conditions";
+import type { BarLocation } from "./location";
+import type { OwnRibbon } from "./ownRibbon";
+import { commandsOf, referenceKey } from "./references";
+import { attributesOf, isFree, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
+import type { Surroundings } from "./surroundings";
+
+const element = (name: string, attributes: Record<string, string>, children: XmlElement[] = []): XmlElement => ({
+    kind: "element",
+    name,
+    attributes,
+    children,
+});
+
+/** Where new buttons go: into the group of the most common buttons. Every table has it. */
+const LISTS: Record<BarLocation, (table: string) => string> = {
+    form: (table) => `Mscrm.Form.${table}.MainTab.Save.Controls`,
+    view: (table) => `Mscrm.HomepageGrid.${table}.MainTab.Management.Controls`,
+    subgrid: (table) => `Mscrm.SubGrid.${table}.MainTab.Management.Controls`,
+};
+/** Behind most buttons of Microsoft. */
+const NEW_SEQUENCE = "100";
+
+/**
+ * Adds a button with a command that does nothing yet.
+ * @param published Its ids are taken too: the same one again would look like the old button with changes.
+ */
+export function addButton(
+    ribbon: OwnRibbon,
+    published: OwnRibbon,
+    { location, prefix, label }: { location: BarLocation; prefix: string; label: string },
+    surroundings: Surroundings,
+): { ribbon: OwnRibbon; button: ButtonName } {
+    const start = [prefix, ribbon.table, "Button"].filter(Boolean).join(".");
+    let count = 1;
+    const idOf = (part: string) => `${start}${count}.${part}`;
+    const isUnused = (part: string) => [ribbon, published].every((each) => isFree(each, idOf(part), surroundings));
+    while (!["Button", "CustomAction", "Command"].every(isUnused)) count++;
+    const [button, action, command] = [idOf("Button"), idOf("CustomAction"), idOf("Command")];
+    const control = element("Button", { Id: button, Command: command, LabelText: label, TemplateAlias: "o1", Sequence: NEW_SEQUENCE });
+    const place = { Id: action, Location: `${LISTS[location](ribbon.table)}._children`, Sequence: NEW_SEQUENCE };
+    const parts = [
+        { id: action, xml: element("CustomAction", place, [element("CommandUIDefinition", {}, [control])]) },
+        { id: command, xml: element("CommandDefinition", { Id: command }, [element("EnableRules", {}), element("DisplayRules", {}), element("Actions", {})]) },
+    ];
+    return { ribbon: { ...ribbon, parts: [...ribbon.parts, ...parts] }, button: { id: button, action } };
+}
+
+/**
+ * Changes the command of a button. Where others run it too, they keep it, and this button gets one of its own. A command that is
+ * not part of this ribbon stays as it is, because nobody knows what it is made of.
+ */
+function changeCommand(ribbon: OwnRibbon, button: ButtonName, surroundings: Surroundings, change: (command: XmlElement) => XmlElement): OwnRibbon {
+    const name = attributesOf(ribbon, button).Command?.toLowerCase();
+    const command = ribbon.parts.find(({ id, xml }) => xml.name === "CommandDefinition" && id.toLowerCase() === name);
+    if (!command || JSON.stringify(change(command.xml)) === JSON.stringify(command.xml)) return ribbon;
+    const runs = ribbon.parts.flatMap(({ xml }) => withDescendants(xml)).flatMap(commandsOf);
+    const isShared = runs.filter((each) => each.toLowerCase() === name).length > 1 || surroundings.has(referenceKey({ what: "command", id: command.id }));
+    if (!isShared) return mapParts(ribbon, ({ xml }) => (xml === command.xml ? change(xml) : xml));
+    const id = newId(ribbon, `${button.id.replace(/\.Button$/, "")}.Command`, surroundings);
+    const own = change({ ...command.xml, attributes: { ...command.xml.attributes, Id: id } });
+    const pointed = withAttribute(ribbon, button, "Command", id);
+    return { ...pointed, parts: [...pointed.parts, { id, xml: own }] };
+}
+
+/** Changes what one of the three lists of a command holds. */
+const changeList = (command: XmlElement, list: string, change: (entries: XmlElement[]) => XmlElement[]): XmlElement => ({
+    ...command,
+    children: command.children.map((child) => (child.kind === "element" && child.name === list ? { ...child, children: change(elementsOf(child)) } : child)),
+});
+
+/** What a function can get from the app, by the names of the ribbon. */
+export type Passes = "PrimaryControl" | "SelectedControl" | "SelectedControlSelectedItemIds";
+
+export interface FunctionCall {
+    library: string;
+    functionName: string;
+    /** Null for nothing. Left out, the function gets what the one before got. */
+    passes?: Passes | null;
+}
+
+/** Lets a click call a function. It takes the place of the function the button called before. */
+export function setFunction(ribbon: OwnRibbon, button: ButtonName, { library, functionName, passes }: FunctionCall, surroundings: Surroundings): OwnRibbon {
+    return changeCommand(ribbon, button, surroundings, (command) =>
+        changeList(command, "Actions", (actions) => {
+            const before = actions.find(({ name }) => name === "JavaScriptFunction");
+            const parameters = passes === undefined ? (before?.children ?? []) : passes ? [element("CrmParameter", { Value: passes })] : [];
+            const call = { ...element("JavaScriptFunction", { Library: `$webresource:${library}`, FunctionName: functionName }), children: parameters };
+            return before ? actions.map((action) => (action === before ? call : action)) : [...actions, call];
+        }),
+    );
+}
+
+const RULES = {
+    display: { list: "DisplayRules", rule: "DisplayRule", what: "displayRule" },
+    enable: { list: "EnableRules", rule: "EnableRule", what: "enableRule" },
+} as const;
+type ConditionName = Pick<Condition, "type" | "id">;
+
+export const addCondition = (ribbon: OwnRibbon, button: ButtonName, { type, id }: ConditionName, surroundings: Surroundings): OwnRibbon =>
+    changeCommand(ribbon, button, surroundings, (command) =>
+        changeList(command, RULES[type].list, (rules) =>
+            rules.some(({ attributes }) => attributes.Id === id) ? rules : [...rules, element(RULES[type].rule, { Id: id })],
+        ),
+    );
+
+/** Takes a condition away from a button. What it asks for is deleted when nothing else needs it. */
+export function removeCondition(ribbon: OwnRibbon, button: ButtonName, { type, id }: ConditionName, surroundings: Surroundings): OwnRibbon {
+    const { list, what } = RULES[type];
+    const without = changeCommand(ribbon, button, surroundings, (command) =>
+        changeList(command, list, (rules) => rules.filter(({ attributes }) => attributes.Id !== id)),
+    );
+    return withoutUnused(without, [{ what, id }], surroundings);
+}

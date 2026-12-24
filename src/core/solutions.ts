@@ -6,6 +6,8 @@ export interface Solution {
     id: string;
     name: string;
     displayName: string;
+    /** What the names of new things in this solution start with, e.g. "contoso". */
+    prefix: string;
 }
 
 export interface Table {
@@ -33,11 +35,23 @@ const byDisplayName = (a: { displayName: string }, b: { displayName: string }) =
 
 /** The solutions a user can edit: visible and unmanaged. */
 export async function loadSolutions(client: DataverseClient): Promise<Solution[]> {
-    const rows = await getRows<{ solutionid: string; uniquename: string; friendlyname: string }>(
-        client,
-        collectionUrl("solutions", { select: ["solutionid", "uniquename", "friendlyname"], filter: "isvisible eq true and ismanaged eq false" }),
-    );
-    return rows.map((row) => ({ id: row.solutionid, name: row.uniquename, displayName: row.friendlyname })).sort(byDisplayName);
+    const [rows, publishers] = await Promise.all([
+        getRows<{ solutionid: string; uniquename: string; friendlyname: string; _publisherid_value: string }>(
+            client,
+            collectionUrl("solutions", {
+                select: ["solutionid", "uniquename", "friendlyname", "_publisherid_value"],
+                filter: "isvisible eq true and ismanaged eq false",
+            }),
+        ),
+        getRows<{ publisherid: string; customizationprefix: string | null }>(
+            client,
+            collectionUrl("publishers", { select: ["publisherid", "customizationprefix"] }),
+        ),
+    ]);
+    const prefixes = new Map(publishers.map((publisher) => [publisher.publisherid, publisher.customizationprefix]));
+    return rows
+        .map((row) => ({ id: row.solutionid, name: row.uniquename, displayName: row.friendlyname, prefix: prefixes.get(row._publisherid_value) ?? "" }))
+        .sort(byDisplayName);
 }
 
 /** The component type of a table in a solution. */

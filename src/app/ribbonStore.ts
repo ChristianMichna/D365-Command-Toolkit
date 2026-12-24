@@ -7,13 +7,17 @@ import { messageOf, ProblemError, type Problem } from "../core/errors";
 import type { DataverseClient } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
 import { loadAppBar, type AppBar } from "../core/ribbon/appBar";
+import { addButton, addCondition, removeCondition, setFunction, type FunctionCall } from "../core/ribbon/commandEditing";
+import type { Condition } from "../core/ribbon/conditions";
 import { draftBar } from "../core/ribbon/draftBar";
-import { deleteButton, moveButton, setText, type ButtonName, type Place, type TextAttribute } from "../core/ribbon/editing";
+import { deleteButton, moveButton, setText, type Place, type TextAttribute } from "../core/ribbon/editing";
 import type { BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
-import { loadSurroundings, type Surroundings } from "../core/ribbon/surroundings";
+import type { ButtonName } from "../core/ribbon/ribbonEdits";
+import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon/surroundings";
+import { loadFunctions, loadScripts } from "../core/scripts";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
 import { loadPictures, type Pictures } from "../core/webResources";
 
@@ -32,6 +36,10 @@ interface Loaded {
     /** What is wrong with the own ribbon. */
     findings: Finding[];
     bar: AppBar;
+    /** The names of all scripts a button can use. */
+    scripts: string[];
+    /** The functions of the script the user has asked for last. */
+    functions: string[];
 }
 type Slots = { [Slot in keyof Loaded]: Loadable<Loaded[Slot]> };
 
@@ -43,6 +51,8 @@ export interface RibbonState extends Slots {
     pictures: Pictures;
     /** What the user has changed at the own ribbon, or null. The oldest state comes first; the published one is `own`. */
     edits: { draft: OwnRibbon; past: OwnRibbon[] } | null;
+    /** What is around the ribbon of the open table. Null until it is known; before that, a command cannot change. */
+    surroundings: Surroundings | null;
     loadSolutions(): Promise<unknown>;
     selectSolution(solution: Solution): Promise<unknown>;
     /** Opening the open table again reads it afresh. */
@@ -52,6 +62,16 @@ export interface RibbonState extends Slots {
     /** Next to another button of the open bar. */
     moveButton(button: ButtonName, place: Place): void;
     deleteButton(button: ButtonName): void;
+    /**
+     * Adds a button to the open bar, behind another one if that is possible.
+     * @returns Its id, or null while it is not known which ids are taken.
+     */
+    addButton(label: string, beside: string | null): string | null;
+    setFunction(button: ButtonName, call: FunctionCall): void;
+    addCondition(button: ButtonName, condition: Pick<Condition, "type" | "id">): void;
+    removeCondition(button: ButtonName, condition: Pick<Condition, "type" | "id">): void;
+    loadScripts: () => Promise<unknown>;
+    loadFunctions: (script: string) => Promise<unknown>;
     undo(): void;
 }
 
@@ -145,29 +165,42 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             await Promise.all([showPictures(), checkOwn()]);
         };
 
-        /** What is around the ribbon of the open table, once it is known. */
-        let surroundings: Surroundings | null = null;
+        /** What the surroundings were asked for by name. */
+        let lookedUp = new Set<string>();
 
         async function checkOwn(): Promise<void> {
             const { own } = get();
             if (own.status !== "ready") return;
             set({ findings: LOADING });
-            let loaded: Surroundings | null = null;
+            let loaded = null as Surroundings | null;
+            let names = new Set<string>();
+            const current = () => draftOf(get()) ?? own.value;
+            const isNew = (name: string) => !names.has(name);
             const counted = await fill("findings", async () => {
-                loaded = await loadSurroundings(client, own.value);
-                return checkRibbon(draftOf(get()) ?? own.value, loaded);
+                do {
+                    names = new Set(lookedUpFor(current()));
+                    loaded = await loadSurroundings(client, current());
+                    // The user goes on working, and may have named something new meanwhile.
+                } while (get().own === own && lookedUpFor(current()).some(isNew));
+                return checkRibbon(current(), loaded);
             });
             // The user may have opened another table meanwhile.
-            if (counted) surroundings = loaded;
+            if (!counted || !loaded) return;
+            lookedUp = names;
+            set({ surroundings: loaded });
         }
 
         function showDraft(edits: RibbonState["edits"]) {
-            const { table, own, findings } = get();
+            const { table, own, findings, surroundings } = get();
             if (!table || own.status !== "ready") return;
             if (edits) open.set(table.name, { own: own.value, edits });
             else open.delete(table.name);
-            const isChecked = surroundings && findings.status === "ready";
-            set({ edits, ...(isChecked && surroundings && { findings: { status: "ready", value: checkRibbon(edits?.draft ?? own.value, surroundings) } }) });
+            set({ edits });
+            // The check that is on its way will look at this draft.
+            if (!surroundings || findings.status !== "ready") return;
+            const ribbon = edits?.draft ?? own.value;
+            if (lookedUpFor(ribbon).every((name) => lookedUp.has(name))) set({ findings: { status: "ready", value: checkRibbon(ribbon, surroundings) } });
+            else void checkOwn();
         }
 
         function edit(change: (draft: OwnRibbon) => OwnRibbon) {
@@ -175,6 +208,12 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             const before = draftOf(get());
             const draft = before && change(before);
             if (draft && changesBetween(before, draft).length) showDraft({ draft, past: [...(edits?.past ?? []), before] });
+        }
+
+        /** For changes that depend on what others need. */
+        function editKnowing(change: (draft: OwnRibbon, surroundings: Surroundings) => OwnRibbon) {
+            const { surroundings } = get();
+            if (surroundings) edit((draft) => change(draft, surroundings));
         }
 
         const fillBar = async (table: Table, location: BarLocation) => {
@@ -199,7 +238,10 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             own: IDLE,
             findings: IDLE,
             bar: IDLE,
+            scripts: IDLE,
+            functions: IDLE,
             edits: null,
+            surroundings: null,
             loadSolutions() {
                 set({ solutions: LOADING });
                 return fill("solutions", () => loadSolutions(client));
@@ -209,15 +251,14 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 latest.delete("own");
                 latest.delete("findings");
                 latest.delete("bar");
-                set({ solution, tables: LOADING, table: null, own: IDLE, findings: IDLE, bar: IDLE, edits: null });
+                set({ solution, tables: LOADING, table: null, own: IDLE, findings: IDLE, bar: IDLE, edits: null, surroundings: null });
                 return fill("tables", () => loadTables(client, solution.id));
             },
             async openTable(table, location) {
                 asked = new Set();
                 latest.delete("findings");
-                surroundings = null;
                 const edits = open.get(table.name)?.edits ?? null;
-                set({ table, location, own: LOADING, findings: IDLE, bar: seenBar(table, location), edits });
+                set({ table, location, own: LOADING, findings: IDLE, bar: seenBar(table, location), edits, surroundings: null });
                 await Promise.all([fillOwn(table), fillBar(table, location)]);
             },
             async selectLocation(location) {
@@ -225,12 +266,34 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 set({ location, bar: table ? seenBar(table, location) : IDLE });
                 if (table) await Promise.all([showPictures(), fillBar(table, location)]);
             },
-            setText: (button, text, value) => edit((draft) => setText(draft, button, text, value, surroundings)),
+            setText: (button, text, value) => edit((draft) => setText(draft, button, text, value, get().surroundings)),
             moveButton(button, place) {
                 const { own, bar } = get();
                 if (own.status === "ready" && bar.status === "ready") edit((draft) => moveButton(draft, draftBar(bar.value, own.value, draft), button, place));
             },
-            deleteButton: (button) => edit((draft) => deleteButton(draft, button, surroundings)),
+            deleteButton: (button) => edit((draft) => deleteButton(draft, button, get().surroundings)),
+            addButton(label, beside) {
+                const { own, bar, location, solution, surroundings } = get();
+                const draft = draftOf(get());
+                if (own.status !== "ready" || !draft || !surroundings) return null;
+                const { ribbon, button } = addButton(draft, own.value, { location, prefix: solution?.prefix ?? "", label }, surroundings);
+                const isPlaceable = beside !== null && bar.status === "ready";
+                edit(() => (isPlaceable ? moveButton(ribbon, draftBar(bar.value, own.value, ribbon), button, { beside, side: "after" }) : ribbon));
+                return button.id;
+            },
+            setFunction: (button, call) => editKnowing((draft, surroundings) => setFunction(draft, button, call, surroundings)),
+            addCondition: (button, condition) => editKnowing((draft, surroundings) => addCondition(draft, button, condition, surroundings)),
+            removeCondition: (button, condition) => editKnowing((draft, surroundings) => removeCondition(draft, button, condition, surroundings)),
+            loadScripts() {
+                const { scripts } = get();
+                // Somebody may have added one since the last look.
+                set({ scripts: scripts.status === "ready" ? { ...scripts, outdated: true } : LOADING });
+                return fill("scripts", () => loadScripts(client));
+            },
+            loadFunctions(script) {
+                set({ functions: LOADING });
+                return fill("functions", () => loadFunctions(client, script));
+            },
             undo() {
                 const past = get().edits?.past ?? [];
                 const draft = past.at(-1);
