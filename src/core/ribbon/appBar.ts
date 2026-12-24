@@ -6,6 +6,7 @@
  *
  * Not included yet: modern commands, which the app only gets for a named app.
  */
+import { ProblemError } from "../errors";
 import type { DataverseClient } from "../ports";
 import type { Table } from "../solutions";
 import { checksOfApp, unknownRule, type Condition, type RawRule } from "./conditions";
@@ -95,13 +96,14 @@ function conditionReader(ribbon: RawRibbon, table: string): (command: string) =>
 export async function loadAppBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
     const context = APP_CONTEXT[location];
     const query = JSON.stringify({ MetadataType: "ribbon", EntityLogicalName: table.name, MetadataNames: [context], GetDefault: false });
-    const answer = (await client.getJson(`GetClientMetadata(ClientMetadataQuery=@q)?@q=${encodeURIComponent(query)}`)) as { Metadata: string };
+    const answer = (await client.getJson(`GetClientMetadata(ClientMetadataQuery=@q)?@q=${encodeURIComponent(query)}`)) as { Metadata?: string };
+    if (!answer.Metadata) throw new ProblemError("incomplete", `The answer holds no app data for ${table.name}.`);
     const metadata = JSON.parse(answer.Metadata) as AppMetadata;
     const ribbon = metadata.Ribbons?.[0] ?? {};
     const layout = ribbon.Layout;
     // The app fills a subgrid from the contextual tabs. A view has some too, but those belong to its chart area.
     const tabs = location === "subgrid" ? layout?.ContextualTabs : layout?.Tabs;
-    if (!tabs?.Tab) throw new Error(`The app data holds no ${location} command bar for ${table.name}.`);
+    if (!tabs?.Tab) throw new ProblemError("noBar", `The app data holds no ${location} command bar for ${table.name}.`);
 
     const readable = textReader(metadata, table);
     const conditionsOf = conditionReader(ribbon, table.name);

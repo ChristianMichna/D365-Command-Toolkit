@@ -36,11 +36,13 @@ function ConditionButton({ state, selected, onSelect }: { state: ConditionState;
 }
 
 /** What a closed chain says about its conditions. */
-function briefText({ status, visibility, conditions }: ChainState, barLoading: boolean, m: Messages): string {
+function briefText({ chain, status, visibility, conditions }: ChainState, barLoading: boolean, m: Messages): string {
     if (status === "missing") return m.chain.notInBarBrief;
     if (status === "unknown") return barLoading ? m.chain.needsBar : m.chain.needsUnknown;
     if (!visibility.visible) return reasonText(visibility.reason, m);
-    return conditions.length ? m.chain.allMet : m.chain.noConditions;
+    if (conditions.length) return m.chain.allMet;
+    // The app hides a button without conditions as soon as a row is selected.
+    return chain.button.location === "form" ? m.chain.noConditions : m.chain.onlyWithoutSelection;
 }
 
 function Conditions({

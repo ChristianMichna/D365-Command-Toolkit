@@ -69,7 +69,8 @@ function questionOfXml(rule: XmlElement): Question {
         case "EntityPropertyRule":
             return { kind: "tableProperty", of, property: a.PropertyName ?? "", expected: isOn(a.PropertyValue, true) };
         case "EntityRule":
-            return a.EntityName ? { kind: "tableName", of, name: a.EntityName } : other;
+            // With a context it asks for more than the table.
+            return a.EntityName && !a.Context ? { kind: "tableName", of, name: a.EntityName } : other;
         case "EntityPrivilegeRule":
         case "RecordPrivilegeRule":
             return a.PrivilegeType ? { kind: "privilege", privilege: a.PrivilegeType, table: a.EntityName ?? null } : other;
@@ -137,7 +138,8 @@ const APP_RULES: Record<string, { field: string; asks: Record<number, AppQuestio
 function questionOfApp(rule: RawRule): Question {
     const name = /^(\w+)RulePart/.exec(rule.__type ?? "")?.[1] ?? "";
     const text = (field: string) => (typeof rule[field] === "string" ? rule[field] : "");
-    const number = (field: string) => Number(rule[field]);
+    /** Null means that the rule does not ask for it, which is not the same as 0. */
+    const number = (field: string) => (typeof rule[field] === "number" ? rule[field] : NaN);
     const of = rule.AppliesTo === 2 ? "selected" : "primary";
     const other: Question = { kind: "other", name: name || `Rule ${String(rule.RuleType)}` };
     switch (name) {
@@ -160,7 +162,7 @@ function questionOfApp(rule: RawRule): Question {
             return property ? { kind: "tableProperty", of, property, expected: rule.PropertyValue !== false } : other;
         }
         case "Entity":
-            return text("EntityLogicalName") ? { kind: "tableName", of, name: text("EntityLogicalName") } : other;
+            return text("EntityLogicalName") && !text("EntityContextName") ? { kind: "tableName", of, name: text("EntityLogicalName") } : other;
         case "Privilege": {
             const privilege = PRIVILEGES[number("PrivilegeType")];
             return privilege ? { kind: "privilege", privilege, table: text("EntityLogicalName") || null } : other;

@@ -3,7 +3,6 @@ import { useMemo, useState } from "react";
 import type { RibbonState } from "../../app/ribbonStore";
 import { conditionKey } from "../../core/ribbon/conditions";
 import { otherChanges, ownChains } from "../../core/ribbon/ownChains";
-import { ownButtons } from "../../core/ribbon/ownButtons";
 import { previewBar, type Situation } from "../../core/ribbon/preview";
 import type { Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
@@ -25,8 +24,8 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
 
     const ribbon = own.status === "ready" ? own.value : null;
     const appBar = bar.status === "ready" ? bar.value : null;
-    const buttons = useMemo(() => ribbon && ownButtons(ribbon), [ribbon]);
     const everyChain = useMemo(() => (ribbon ? ownChains(ribbon, appBar) : []), [ribbon, appBar]);
+    const buttons = useMemo(() => ribbon && everyChain.map((chain) => chain.button), [ribbon, everyChain]);
     const changes = useMemo(() => (ribbon ? otherChanges(ribbon, everyChain) : []), [ribbon, everyChain]);
     const assumptions = { table, situation, answeredNo };
     const chains = chainStates(
@@ -63,10 +62,7 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
             <ConditionDetails
                 button={chain.chain.button.label}
                 state={condition}
-                sharedWith={everyChain
-                    .map((each) => each.button)
-                    .filter((button) => usedBy.includes(button.id))
-                    .map((button) => button.label)}
+                sharedWith={everyChain.filter((each) => usedBy.includes(each.button.id)).map((each) => each.button.label)}
                 onAnswer={(met) => setAnsweredNo(withAnswer(answeredNo, condition.condition, met))}
             />
         );

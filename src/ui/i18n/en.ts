@@ -1,3 +1,4 @@
+import type { Problem } from "../../core/errors";
 import type { Check, Condition } from "../../core/ribbon/conditions";
 import type { BarLocation } from "../../core/ribbon/location";
 import type { Situation } from "../../core/ribbon/preview";
@@ -49,6 +50,7 @@ export interface Messages {
         needsUnknown: string;
         opensMenu: string;
         noConditions: string;
+        onlyWithoutSelection: string;
         allMet: string;
         met: (met: number, all: number) => string;
         noAction: string;
@@ -91,7 +93,7 @@ export interface Messages {
         allConditions: string;
     };
     reasons: { unmet: (condition: string) => string; ignoresSelection: string };
-    load: { loading: string; refreshing: string; timeLimit: string; retry: string };
+    load: { loading: string; refreshing: string; problems: Record<Problem, string>; retry: string };
     checks: {
         not: (text: string) => string;
         and: string;
@@ -147,9 +149,9 @@ export const en: Messages = {
         own: "Own buttons",
         ownCount: (count) => `${count} own`,
         none: "No own buttons here",
-        elsewhere: "Outside form, view and subgrid",
+        elsewhere: "Place not known",
         changes: "More changes",
-        withoutButton: (count) => `${count} without an own button`,
+        withoutButton: (count) => `${count} not shown as a chain`,
         kinds: { HideCustomAction: "Hides", CommandDefinition: "Command", DisplayRule: "Display Rule", EnableRule: "Enable Rule" },
         others: "Other buttons",
         hiddenToo: (count) => `${count} not visible`,
@@ -169,6 +171,7 @@ export const en: Messages = {
         needsUnknown: "Depends on something the tool does not know",
         opensMenu: "Opens a menu",
         noConditions: "Always visible",
+        onlyWithoutSelection: "Only while no row is selected",
         allMet: "All are met",
         met: (met, all) => `${met} of ${all}`,
         noAction: "Does nothing",
@@ -223,7 +226,17 @@ export const en: Messages = {
         unmet: (condition) => `not met: ${condition}`,
         ignoresSelection: "no rule about the selection",
     },
-    load: { loading: "Loading …", refreshing: "Updating …", timeLimit: "No answer within 30 seconds.", retry: "Try again" },
+    load: {
+        loading: "Loading …",
+        refreshing: "Updating …",
+        problems: {
+            timeLimit: "No answer within 30 seconds.",
+            unreadable: "A part of this ribbon cannot be read. The tool shows none of it, so that nothing goes missing unnoticed.",
+            incomplete: "The answer of Dataverse is incomplete.",
+            noBar: "The app has no bar for this place.",
+        },
+        retry: "Try again",
+    },
     checks: {
         not: (text) => `Not: ${text}`,
         and: " and ",

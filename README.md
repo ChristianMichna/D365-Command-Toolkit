@@ -23,7 +23,8 @@ The window opens in German on a German system and in English everywhere else, un
 Changes without an own button, such as hidden or replaced buttons of Microsoft, are listed by name only.
 
 Not included yet: chains for the entries of an own menu (the menu names them), modern commands, writing of any kind, the "related" variant of a subgrid,
-and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored.
+and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. A label with texts in several
+languages shows its first one.
 
 ## Development
 

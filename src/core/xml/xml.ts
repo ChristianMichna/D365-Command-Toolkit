@@ -57,6 +57,7 @@ export function parseXml(text: string): XmlElement {
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\r": "&#13;", "\n": "&#10;", "\t": "&#9;" };
 const escapeAll = (text: string, characters: RegExp) => text.replace(characters, (character) => ESCAPES[character] ?? character);
 
+/** So far only the tests use it, to prove that reading loses nothing. */
 export function writeXml(node: XmlNode): string {
     if (node.kind === "text") return escapeAll(node.text, /[&<>\r]/g);
     if (node.kind === "comment") return `<!--${node.text}-->`;

@@ -96,7 +96,7 @@ describe("the own buttons as chains", () => {
         await open(/^Formular/, client);
         expect(await screen.findByRole("button", { name: /Formular\s*18 eigene/ })).toBeVisible();
         expect(screen.getByRole("button", { name: /Hauptansicht\s*9 eigene/ })).toBeVisible();
-        expect(region("Außerhalb von Formular, Ansicht und Subgrid").getByText("Verirrt")).toBeVisible();
+        expect(region("Ort nicht bekannt").getByText("Verirrt")).toBeVisible();
     });
 
     it("warns when Dataverse has a button that the app does not have", async () => {
@@ -127,6 +127,7 @@ describe("the preview", () => {
         const user = await open(/^Hauptansicht/);
         await findBar();
         expect(barLabels()).toContain("V1");
+        expect(chain("V1").getByText("Nur ohne markierte Zeile")).toBeVisible();
         await user.click(preview().getByRole("button", { name: "1 Zeile" }));
         expect(barLabels()).not.toContain("V1");
         expect(preview().getByRole("button", { name: "V1 keine Regel zur Auswahl" })).toBeVisible();
@@ -276,6 +277,25 @@ describe("rules and commands only the bar explains", () => {
     });
 });
 
+describe("a button in a group of an installed solution", () => {
+    const place = "Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management.Controls._children";
+    const installed = world((changed) => replaceIn(changed, "ribbondiffs", "cmdkit.lab.V1.CustomAction", place, "vendor.Group.Controls._children"));
+
+    it("gets its chain where the bar shows it", async () => {
+        await open(/^Hauptansicht/, installed);
+        await findBar();
+        expect(chain("V1").getByText("gerade zu sehen")).toBeVisible();
+        expect(screen.getByRole("button", { name: /Hauptansicht\s*9 eigene/ })).toBeVisible();
+        expect(screen.queryByRole("region", { name: "Ort nicht bekannt" })).toBeNull();
+    });
+
+    it("stands with the ones whose place is not known until then", async () => {
+        await open(/^Formular/, installed);
+        await findBar();
+        expect(region("Ort nicht bekannt").getByText("V1")).toBeVisible();
+    });
+});
+
 describe("everything else the own ribbon changes", () => {
     it("lists hidden buttons and replaced commands of Microsoft", async () => {
         const client = world(({ tables }) =>
@@ -289,7 +309,7 @@ describe("everything else the own ribbon changes", () => {
         );
         const user = await open(/^Formular/, client);
         const changes = within(await screen.findByRole("region", { name: "Weitere Änderungen" }));
-        await user.click(changes.getByText("2 ohne eigenen Button"));
+        await user.click(changes.getByText("2 nicht als Kette gezeigt"));
         expect(changes.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
             "Mscrm.Form.cmdkit_lab.SaveAndCloseBlendet aus",
             "Mscrm.SavePrimaryCommand",
@@ -379,6 +399,14 @@ describe("while loading and when something fails", () => {
         expect(preview().getByRole("status")).toHaveTextContent("Lädt …");
         release();
         expect(await findBar()).toBeVisible();
+    });
+
+    it("says in the user's language that a part of the ribbon cannot be read", async () => {
+        const client = world((changed) => replaceIn(changed, "ribbondiffs", "cmdkit.lab.F2.CustomAction", "</CustomAction>", ""));
+        await open(/^Formular/, client);
+        const alert = await screen.findByRole("alert");
+        expect(alert).toHaveTextContent("Ein Teil dieses Ribbons ist nicht lesbar.");
+        expect(alert).toHaveTextContent("cmdkit.lab.F2.CustomAction");
     });
 
     it("names the error and tries again on request", async () => {

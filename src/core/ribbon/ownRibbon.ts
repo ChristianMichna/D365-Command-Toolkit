@@ -2,7 +2,7 @@
  * The unmanaged ribbon of a table: everything somebody customized in this environment, and nothing from Microsoft.
  * It comes straight from the tables behind the ribbon, which takes a fraction of a second and shows the published state.
  */
-import { messageOf } from "../errors";
+import { messageOf, ProblemError } from "../errors";
 import type { DataverseClient } from "../ports";
 import { collectionUrl, getRows, textLiteral } from "../webApi";
 import { parseXml, type XmlElement } from "../xml/xml";
@@ -32,7 +32,7 @@ const ID_ATTRIBUTE: Record<string, string> = {
 
 /** Throws for a part the tool cannot keep safely: leaving it out would delete it with the next publish. */
 function readPart(table: string, storedId: string, text: string): RibbonPart {
-    const fail = (reason: string) => new Error(`The ribbon part "${storedId}" of ${table} cannot be read: ${reason}`);
+    const fail = (reason: string) => new ProblemError("unreadable", `The ribbon part "${storedId}" of ${table} cannot be read: ${reason}`);
     let xml: XmlElement;
     try {
         xml = parseXml(text);

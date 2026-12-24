@@ -188,7 +188,7 @@ describe("when Dataverse is slow or fails", () => {
     ])("refuses a ribbon with %s instead of dropping the part", async (_what, rdx, message) => {
         const { state } = setup((world) => world.tables.ribbondiffs!.push({ ...OWN, diffid: "bad.part", rdx }));
         await state().openTable(LAB, "form");
-        expect(state().own).toEqual({ status: "failed", reason: "error", message: expect.stringMatching(message) as string });
+        expect(state().own).toEqual({ status: "failed", reason: "unreadable", message: expect.stringMatching(message) as string });
         expect(state().bar).toMatchObject(ready);
     });
 
@@ -216,14 +216,14 @@ describe("when Dataverse is slow or fails", () => {
     it("refuses an empty answer instead of taking it as a table without buttons", async () => {
         const store = createRibbonStore({ client: { getJson: () => Promise.resolve({}) } });
         await store.getState().openTable(LAB, "form");
-        expect(store.getState().own).toMatchObject({ status: "failed", reason: "error" });
-        expect(store.getState().bar).toMatchObject({ status: "failed", reason: "error" });
+        expect(store.getState().own).toMatchObject({ status: "failed", reason: "incomplete" });
+        expect(store.getState().bar).toMatchObject({ status: "failed", reason: "incomplete" });
     });
 
     it("reports a bar the app data does not hold", async () => {
         const { state } = setup((world) => (world.bars.Form = {}));
         await state().openTable(LAB, "form");
-        expect(state().bar).toMatchObject({ status: "failed", reason: "error" });
+        expect(state().bar).toMatchObject({ status: "failed", reason: "noBar" });
     });
 });
 

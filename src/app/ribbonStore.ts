@@ -3,7 +3,7 @@
  * bar of the app load side by side, so the user works with the own buttons while the slower bar is on its way.
  */
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { messageOf } from "../core/errors";
+import { messageOf, ProblemError, type Problem } from "../core/errors";
 import type { DataverseClient } from "../core/ports";
 import { loadAppBar, type AppBar } from "../core/ribbon/appBar";
 import type { BarLocation } from "../core/ribbon/location";
@@ -15,7 +15,7 @@ export type Loadable<T> =
     | { status: "loading" }
     /** `outdated`: an earlier answer, shown while the current one loads. */
     | { status: "ready"; value: T; outdated?: true }
-    | { status: "failed"; reason: "timeLimit" | "error"; message: string };
+    | { status: "failed"; reason: Problem | "error"; message: string };
 
 /** Everything the store loads. */
 interface Loaded {
@@ -40,13 +40,11 @@ export interface RibbonState extends Slots {
 /** The owner's rule: nobody waits longer than this for a query. */
 const TIME_LIMIT_MS = 30_000;
 
-class TimeLimitError extends Error {}
-
 /** The host cannot cancel a request, so a late answer is ignored. */
 async function within<T>(limitMs: number, work: Promise<T>): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const limit = new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new TimeLimitError(`Dataverse did not answer within ${limitMs / 1000} seconds.`)), limitMs);
+        timer = setTimeout(() => reject(new ProblemError("timeLimit", `Dataverse did not answer within ${limitMs / 1000} seconds.`)), limitMs);
     });
     try {
         return await Promise.race([work, limit]);
@@ -82,7 +80,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             try {
                 result = { status: "ready", value: await within(timeLimitMs, load()) };
             } catch (error) {
-                result = { status: "failed", reason: error instanceof TimeLimitError ? "timeLimit" : "error", message: messageOf(error) };
+                result = { status: "failed", reason: error instanceof ProblemError ? error.problem : "error", message: messageOf(error) };
             }
             if (latest.get(slot) === ticket) set({ [slot]: result } as Pick<Slots, Slot>);
         }

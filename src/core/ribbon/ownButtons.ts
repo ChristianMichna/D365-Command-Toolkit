@@ -42,7 +42,7 @@ const withDescendants = (element: XmlElement): XmlElement[] => [element, ...elem
 /** The controls of an added element, which may be a whole group. The entries of a menu belong to their button. */
 export const controlsIn = (element: XmlElement): XmlElement[] => (CONTROLS.has(element.name) ? [element] : elementsOf(element).flatMap(controlsIn));
 
-/** The first title of every label. */
+/** The first title of every label, whatever its language. */
 function labelTexts(ribbon: OwnRibbon): Map<string, string> {
     const titleOf = (label: XmlElement) => elementsOf(label).flatMap(elementsOf)[0]?.attributes.description;
     return new Map(ribbon.parts.filter((part) => part.xml.name === "LocLabel").map((part) => [part.id, titleOf(part.xml) ?? part.id]));

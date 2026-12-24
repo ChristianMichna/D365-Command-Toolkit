@@ -65,7 +65,10 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
     const known = new Map(controls.flatMap((control) => control.conditions).map((condition) => [conditionKey(condition), condition]));
     const commands = ownCommands(ribbon, known);
 
-    const chains = ownButtons(ribbon).map((button) => {
+    // A button may sit in a group or menu of an installed solution, which only the bar knows.
+    const inBar = new Set(controls.map((control) => control.id));
+    const buttons = ownButtons(ribbon).map((button) => (bar && inBar.has(button.id) ? { ...button, location: bar.location } : button));
+    const chains = buttons.map((button) => {
         const own = commands.get(button.command ?? "");
         // Dataverse keeps a button without a command, or with one nobody defines, out of the app. So only finding it there explains it.
         const found = own ?? controls.find((control) => (button.command === null ? control.id === button.id : control.command === button.command));

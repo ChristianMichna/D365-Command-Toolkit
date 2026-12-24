@@ -150,7 +150,12 @@ describe("what a rule asks", () => {
     it.each([
         ["form state", '<FormStateRule State="" />', { ...type("FormState"), FormState: 5 }],
         ["privilege", '<EntityPrivilegeRule EntityName="account" />', { ...type("Privilege"), PrivilegeType: 7 }],
-        ["relationship", "<RelationshipTypeRule />", { ...type("RelationshipType"), RelationshipType: 9 }],
+        ["relationship", "<RelationshipTypeRule />", { ...type("RelationshipType"), RelationshipType: null }],
+        [
+            "context of a table",
+            '<EntityRule EntityName="cmdkit_lab" Context="HomePageGrid" />',
+            { ...type("Entity"), EntityLogicalName: "cmdkit_lab", EntityContextName: "HomePageGrid" },
+        ],
     ])("keeps an unknown %s by the name of its rule", async (_what, xml, json) => {
         const { own, app, checks } = await answers(EXISTING, xml, json);
         expect([own, app]).toEqual(["assumed", "assumed"]);

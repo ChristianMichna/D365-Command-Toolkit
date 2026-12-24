@@ -14,7 +14,8 @@ export function LoadState({ of, onRetry }: { of: Loadable<unknown>; onRetry: () 
     if (of.status !== "failed") return null;
     return (
         <div className="failure" role="alert">
-            <span>{of.reason === "timeLimit" ? m.timeLimit : of.message}</span>
+            {of.reason !== "error" && <span>{m.problems[of.reason]}</span>}
+            {of.reason !== "timeLimit" && <span className={of.reason === "error" ? undefined : "secondary"}>{of.message}</span>}
             <button type="button" className="button" onClick={onRetry}>
                 {m.retry}
             </button>

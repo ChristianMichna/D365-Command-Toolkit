@@ -1,4 +1,5 @@
 /** Building Web API URLs and reading their answers. */
+import { ProblemError } from "./errors";
 import type { DataverseClient } from "./ports";
 
 /** A text value inside an OData filter. */
@@ -18,6 +19,6 @@ export function collectionUrl(set: string, query: { select: string[]; filter?: s
 export async function getRows<T>(client: DataverseClient, url: string): Promise<T[]> {
     const answer = (await client.getJson(url)) as { value?: T[]; "@odata.nextLink"?: string };
     // PPTB turns an answer it cannot read into an empty object.
-    if (!answer.value || answer["@odata.nextLink"]) throw new Error(`The answer of Dataverse is incomplete: ${url}`);
+    if (!answer.value || answer["@odata.nextLink"]) throw new ProblemError("incomplete", `The answer of Dataverse is incomplete: ${url}`);
     return answer.value;
 }
