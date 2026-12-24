@@ -70,6 +70,7 @@ export const de: Messages = {
         less: "Weniger zeigen",
         notVisible: "Nicht zu sehen:",
         nothingHidden: "keiner deiner Buttons",
+        inMenus: "In Menüs zu sehen:",
         hiddenOthers: (count) => (count === 1 ? "und 1 anderer" : `und ${count} andere`),
     },
     details: {

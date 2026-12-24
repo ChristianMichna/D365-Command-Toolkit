@@ -1,7 +1,7 @@
 /** An own button as a chain: the button, what must hold for it to appear, and what a click does. */
 import { elementsOf, type XmlElement } from "../xml/xml";
 import { everyPlace, type AppBar, type BarControl } from "./appBar";
-import { checksOfXml, conditionKey, plainLibrary, unknownRule, type Condition } from "./conditions";
+import { checksOfXml, conditionKey, webResourceName, unknownRule, type Condition } from "./conditions";
 import { controlsIn, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
 
@@ -27,7 +27,7 @@ interface OwnCommand {
 
 function actionOf({ name, attributes }: XmlElement): Action {
     if (name === "JavaScriptFunction")
-        return { kind: "javascript", library: plainLibrary(attributes.Library ?? ""), functionName: attributes.FunctionName ?? "" };
+        return { kind: "javascript", library: webResourceName(attributes.Library ?? ""), functionName: attributes.FunctionName ?? "" };
     if (name === "Url") return { kind: "url", address: attributes.Address ?? "" };
     return { kind: "other", name };
 }

@@ -13,7 +13,9 @@ globalThis.ResizeObserver = class {
 
 /** jsdom has no fonts. This one loads at once. */
 class LoadedFont {
-    load = () => Promise.resolve(this);
+    load() {
+        return Promise.resolve(this);
+    }
 }
 Object.assign(globalThis, { FontFace: LoadedFont });
 Object.defineProperty(document, "fonts", { value: new Set() });

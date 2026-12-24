@@ -3,7 +3,7 @@
  * Microsoft's icons, which are image files or characters of a font. For no name or an unknown one the app shows a puzzle
  * piece. The names in microsoftIcons.json were read from the app; the pictures always come from the environment.
  */
-import { plainLibrary } from "./conditions";
+import { webResourceName } from "./conditions";
 import microsoftIcons from "./microsoftIcons.json";
 
 export type ButtonIcon =
@@ -18,7 +18,7 @@ const GLYPHS = new Map(Object.entries(microsoftIcons.glyphs));
 const PUZZLE_PIECE: ButtonIcon = { kind: "image", file: "Puzzle" };
 
 export function iconOf(modernImage = ""): ButtonIcon {
-    if (modernImage.startsWith("$webresource:")) return { kind: "webResource", name: plainLibrary(modernImage) };
+    if (modernImage.startsWith("$webresource:")) return { kind: "webResource", name: webResourceName(modernImage) };
     const file = IMAGES.get(modernImage);
     if (file) return { kind: "image", file };
     const character = GLYPHS.get(modernImage);

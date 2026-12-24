@@ -70,6 +70,7 @@ export interface Messages {
         less: string;
         notVisible: string;
         nothingHidden: string;
+        inMenus: string;
         hiddenOthers: (count: number) => string;
     };
     details: {
@@ -200,6 +201,7 @@ export const en: Messages = {
         less: "Show less",
         notVisible: "Not visible:",
         nothingHidden: "none of your buttons",
+        inMenus: "Visible in menus:",
         hiddenOthers: (count) => (count === 1 ? "and 1 other" : `and ${count} others`),
     },
     details: {

@@ -42,7 +42,8 @@ export type Check = { inverted: boolean } & (
 );
 type Question = Check extends infer Each ? (Each extends Check ? Omit<Each, "inverted"> : never) : never;
 
-export const plainLibrary = (library: string) => library.replace(/^\$webresource:/i, "");
+/** The name behind "$webresource:". */
+export const webResourceName = (reference: string) => reference.replace(/^\$webresource:/i, "");
 
 /** Rules about the client, by what they ask for. */
 const CLIENTS: Record<string, AppQuestion> = { Modern: "modernApp", Refresh: "oldClient", Legacy: "oldClient", Web: "browser", Outlook: "outlook" };
@@ -65,7 +66,7 @@ function questionOfXml(rule: XmlElement): Question {
         case "ValueRule":
             return { kind: "value", column: a.Field ?? "", value: a.Value ?? "" };
         case "CustomRule":
-            return { kind: "javascript", library: plainLibrary(a.Library ?? ""), functionName: a.FunctionName ?? "" };
+            return { kind: "javascript", library: webResourceName(a.Library ?? ""), functionName: a.FunctionName ?? "" };
         case "EntityPropertyRule":
             return { kind: "tableProperty", of, property: a.PropertyName ?? "", expected: isOn(a.PropertyValue, true) };
         case "EntityRule":
@@ -156,7 +157,7 @@ function questionOfApp(rule: RawRule): Question {
         case "Value":
             return { kind: "value", column: text("Field"), value: text("Value") };
         case "JavaScript":
-            return { kind: "javascript", library: plainLibrary(text("Library")), functionName: text("FunctionName") };
+            return { kind: "javascript", library: webResourceName(text("Library")), functionName: text("FunctionName") };
         case "EntityProperty": {
             const property = TABLE_PROPERTIES[number("PropertyName")];
             return property ? { kind: "tableProperty", of, property, expected: rule.PropertyValue !== false } : other;

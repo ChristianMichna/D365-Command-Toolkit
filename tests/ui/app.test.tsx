@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
-import type { DataverseClient } from "../../src/core/ports";
+import type { DataverseClient, Environment } from "../../src/core/ports";
 import { App } from "../../src/ui/App";
 import { createGatedClient } from "../support/gatedClient";
 
@@ -17,14 +17,19 @@ const barLabels = () =>
 const chain = (name: string) => within(screen.getByRole("article", { name }));
 const details = () => within(screen.getByRole("complementary", { name: "Details" }));
 
-async function open(place: RegExp, client: DataverseClient = createFakeDataverseClient()) {
+const contoso = () => Promise.resolve<Environment | null>({ name: "Contoso", url: "https://contoso.example", stage: "Dev" });
+
+async function open(place: RegExp, client: DataverseClient = createFakeDataverseClient(), loadEnvironment = contoso) {
     const user = userEvent.setup();
-    render(<App client={client} loadEnvironment={() => Promise.resolve({ name: "Contoso", url: "https://contoso.example", stage: "Dev" })} locale="de" />);
+    render(<App client={client} loadEnvironment={loadEnvironment} locale="de" />);
     await user.click(await screen.findByRole("button", { name: /^cmdkit_lab/ }));
     await user.click(await screen.findByRole("button", { name: /^Command Lab/ }));
     await user.click(screen.getByRole("button", { name: place }));
     return user;
 }
+
+afterEach(() => vi.restoreAllMocks());
+
 /** One text of a stored part of the lab ribbon replaced by another. */
 const replaceIn = ({ tables }: FakeWorld, set: string, id: string, from: string, to: string) => {
     const row = tables[set]!.find((each) => Object.values(each).includes(id))!;
@@ -310,6 +315,33 @@ describe("the icons of the buttons", () => {
     });
 });
 
+describe("icons that cannot be loaded", () => {
+    const lost = (name: string) => bar().findByRole("button", { name: new RegExp(`^Das Icon ließ sich nicht laden\\s*${name}$`) });
+
+    it("says so for the characters when the font is not allowed", async () => {
+        vi.spyOn(FontFace.prototype, "load").mockRejectedValue(new Error("blocked"));
+        await open(/^Formular/);
+        await findBar();
+        expect(await lost("F2")).toBeVisible();
+        expect(bar().getByRole("button", { name: "Zwei" })).toBeVisible();
+    });
+
+    it("says so for Microsoft's images when the environment is not known", async () => {
+        await open(/^Formular/, createFakeDataverseClient(), () => Promise.resolve(null));
+        await findBar();
+        for (const name of ["Zwei", "F2"]) expect(await lost(name)).toBeVisible();
+    });
+
+    it("says so for web resources when Dataverse refuses them", async () => {
+        const fake = createFakeDataverseClient();
+        await open(/^Formular/, {
+            getJson: (url) => (url.startsWith("webresourceset") ? Promise.reject(new Error("503")) : fake.getJson(url)),
+        });
+        await findBar();
+        expect(await lost("Drei")).toBeVisible();
+    });
+});
+
 describe("an own button in a menu of Microsoft", () => {
     type Control = { Id: string; Menu?: { MenuSection: Array<{ Item: { Items: Control[] } }> } };
     /** Moves V3, which is fine with any number of rows, into the menu "Export to Excel", which is not. */
@@ -334,6 +366,8 @@ describe("an own button in a menu of Microsoft", () => {
         await user.click(preview().getByRole("button", { name: "1 Zeile" }));
         expect(chain("V3").getByText("gerade nicht zu sehen")).toBeVisible();
         expect(preview().getByRole("button", { name: "V3 das Menü „Export to Excel“ ist nicht zu sehen" })).toBeVisible();
+        await user.click(chain("V3").getByRole("button", { name: /^V3/ }));
+        expect(chain("V3").getByText("das Menü „Export to Excel“ ist nicht zu sehen")).toBeVisible();
     });
 });
 

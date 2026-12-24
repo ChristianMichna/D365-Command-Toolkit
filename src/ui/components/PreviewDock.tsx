@@ -101,6 +101,7 @@ export function PreviewDock({ loading, buttons, chains, situation, selection, on
                                 );
                             })}
                             {others > 0 && <span className="secondary">{m.preview.hiddenOthers(others)}</span>}
+                            {inMenus.length > 0 && <span className="secondary">{m.preview.inMenus}</span>}
                             {inMenus.map(({ chain: { button, menus } }) => (
                                 <button key={button.id} type="button" className="chip in-menu" onClick={() => onSelect({ button: button.id })}>
                                     <strong>{button.label}</strong> <span>{m.chain.inMenu(menus.map((menu) => menu.label).join(" › "))}</span>

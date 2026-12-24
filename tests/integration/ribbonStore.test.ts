@@ -76,6 +76,22 @@ describe("opening a table", () => {
         expect(decodeURIComponent(barRequests()[1]!)).toContain('"MetadataNames":["HomePageGrid"]');
     });
 
+    it("loads only the pictures of the buttons the user looks at, and each once", async () => {
+        const { state, requests, hold } = setup();
+        const pictures = () => requests.filter((url) => url.startsWith("webresourceset")).map((url) => decodeURIComponent(url));
+        await state().openTable(LAB, "view");
+        expect(pictures().join()).not.toContain("star.svg");
+        const release = hold('"MetadataNames":["Form"]');
+        const opened = state().openTable(LAB, "form");
+        await vi.waitFor(() => expect(state().pictures["cmdkit_/star.svg"]).toMatch(/^data:/));
+        release();
+        await opened;
+        expect(pictures().filter((url) => url.includes("star.svg"))).toHaveLength(1);
+        await state().openTable(LAB, "view");
+        await state().selectLocation("form");
+        expect(pictures().filter((url) => url.includes("star.svg"))).toHaveLength(2);
+    });
+
     it("shows a bar it has seen before at once and replaces it with the current one", async () => {
         const { state, world, hold } = setup();
         await state().openTable(LAB, "form");

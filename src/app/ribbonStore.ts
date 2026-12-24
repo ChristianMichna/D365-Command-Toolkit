@@ -5,8 +5,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { messageOf, ProblemError, type Problem } from "../core/errors";
 import type { DataverseClient } from "../core/ports";
-import { everyControl, loadAppBar, type AppBar } from "../core/ribbon/appBar";
-import type { ButtonIcon } from "../core/ribbon/icon";
+import { loadAppBar, type AppBar } from "../core/ribbon/appBar";
 import type { BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
@@ -90,10 +89,18 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             if (latest.get(slot) === ticket) set({ [slot]: result } as Pick<Slots, Slot>);
         }
 
-        /** Reads the pictures of these icons, also the ones it has, because somebody may have changed them. */
-        async function showPictures(icons: ButtonIcon[]): Promise<void> {
-            const names = [...new Set(icons.flatMap((icon) => (icon.kind === "webResource" ? [icon.name] : [])))];
+        /** The pictures asked for since the table was opened. Opening it again reads them afresh. */
+        const asked = new Set<string>();
+
+        /** Reads the pictures of the buttons the user looks at. The entries of Microsoft's menus are not drawn. */
+        async function showPictures(): Promise<void> {
+            const { own, bar, location } = get();
+            const ownHere = own.status === "ready" ? ownButtons(own.value).filter((button) => (button.location ?? location) === location) : [];
+            const inBar = bar.status === "ready" ? bar.value.groups.flatMap((group) => group.controls) : [];
+            const icons = [...ownHere, ...inBar].map((button) => button.icon);
+            const names = [...new Set(icons.flatMap((icon) => (icon.kind === "webResource" ? [icon.name] : [])))].filter((name) => !asked.has(name));
             if (!names.length) return;
+            names.forEach((name) => asked.add(name));
             try {
                 const pictures = await within(timeLimitMs, loadPictures(client, names));
                 set((state) => ({ pictures: { ...state.pictures, ...pictures } }));
@@ -105,8 +112,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
 
         const fillOwn = async (table: Table) => {
             await fill("own", () => loadOwnRibbon(client, table.name));
-            const { own } = get();
-            if (own.status === "ready") await showPictures(ownButtons(own.value).map((button) => button.icon));
+            await showPictures();
         };
 
         const fillBar = async (table: Table, location: BarLocation) => {
@@ -118,8 +124,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 if (request > (seenBars.get(key)?.request ?? 0)) seenBars.set(key, { bar, request });
                 return bar;
             });
-            const { bar } = get();
-            if (bar.status === "ready") await showPictures(everyControl(bar.value).map((control) => control.icon));
+            await showPictures();
         };
 
         return {
@@ -143,6 +148,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 return fill("tables", () => loadTables(client, solution.id));
             },
             async openTable(table, location) {
+                asked.clear();
                 set({ table, location, own: LOADING, bar: seenBar(table, location) });
                 await Promise.all([fillOwn(table), fillBar(table, location)]);
             },

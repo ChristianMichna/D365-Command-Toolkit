@@ -102,7 +102,7 @@ function Conditions({
                     </div>
                 );
             })}
-            {!visibility.visible && visibility.reason.kind === "ignoresSelection" && chain.status === "hidden" && (
+            {!visibility.visible && visibility.reason.kind !== "condition" && chain.status === "hidden" && (
                 <p className="notice">{reasonText(visibility.reason, m)}</p>
             )}
         </div>
