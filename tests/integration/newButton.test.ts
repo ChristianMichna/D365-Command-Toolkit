@@ -22,7 +22,7 @@ const addScript = (world: FakeWorld, name: string, script: string) =>
 describe("a new button", () => {
     it("stands behind the one the user was at, with a command that does nothing yet", async () => {
         const { state, changes, orderIn } = await openLab();
-        expect(state().addButton("Freigeben", R1.id)).toBe(newButton.id);
+        expect(state().addButton("Freigeben", { beside: R1.id, side: "after" })).toBe(newButton.id);
         expect(orderIn("Save").slice(5, 7)).toEqual(["R1", NEW]);
         expect(changes()).toEqual([action(NEW), { kind: "CommandDefinition", id: `${NEW}.Command` }]);
         expect(state().findings).toEqual(CLEAN);
@@ -68,7 +68,7 @@ describe("a new button", () => {
         ["view", buttonOf("V2").id, "Mscrm.SelectionCountExactlyOne", "SelectedControlSelectedItemIds"],
     ] as const)("on the %s arrives in the app the way the preview has shown it", async (location, beside, microsofts, passes) => {
         const { state, world, own, draft, shown, run } = await openLab(undefined, location);
-        state().addButton("Freigeben & <mehr>", beside);
+        state().addButton("Freigeben & <mehr>", { beside, side: "after" });
         state().setText(newButton, { attribute: "ToolTipTitle", language: null }, "Gibt frei");
         state().setFunction(newButton, { ...HELLO, passes });
         state().addCondition(newButton, { type: "enable", id: "cmdkit.lab.R2.Enable" });

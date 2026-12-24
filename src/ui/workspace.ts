@@ -1,10 +1,10 @@
 /** What the workspace shows, worked out from the loaded ribbon, the situation and the user's assumptions. */
 import type { Loadable } from "../app/ribbonStore";
-import { everyControl, type AppBar } from "../core/ribbon/appBar";
+import { everyControl, everyPlace, type AppBar, type BarControl } from "../core/ribbon/appBar";
 import type { Finding } from "../core/ribbon/check";
 import { conditionKey, type Condition } from "../core/ribbon/conditions";
 import type { Chain } from "../core/ribbon/ownChains";
-import { answerTo, visibilityOf, type Answer, type PreviewButton, type Situation, type Visibility } from "../core/ribbon/preview";
+import { answerTo, visibilityOf, type Answer, type Situation, type Visibility } from "../core/ribbon/preview";
 import type { Table } from "../core/solutions";
 
 /** A button, or one condition of it. */
@@ -67,20 +67,86 @@ export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions:
     const inApp = bar.status === "ready" ? { outdated: bar.outdated, ids: new Set(everyControl(bar.value).map((control) => control.id)) } : null;
     const { table, situation, answeredNo } = assumptions;
     return chains.map((chain) => {
-        const own = visibilityOf({ command: chain.button.command, conditions: chain.conditions }, table, situation, answeredNo);
+        const own = visibilityOf(
+            { command: chain.button.command, conditions: chain.conditions, menu: chain.control?.menu ?? null },
+            table,
+            situation,
+            answeredNo,
+        );
         const menu = own.visible && closedMenu(chain, assumptions);
         const visibility: Visibility = menu ? { visible: false, reason: { kind: "menu", label: menu.label } } : own;
         return { chain, conditions: conditionStates(chain.conditions, assumptions), visibility, status: statusOf(chain, visibility, inApp) };
     });
 }
 
-/** Where a button stands among the ones the user sees, whether it is to be seen itself or not. Null when the bar does not have it. */
-export function placeIn(bar: PreviewButton[], id: string) {
-    const index = bar.findIndex(({ control }) => control.id === id);
-    if (index < 0) return null;
-    const seen = (buttons: PreviewButton[]) => buttons.flatMap(({ control, visibility }) => (visibility.visible ? [control] : []));
-    const before = seen(bar.slice(0, index));
-    return { position: before.length + 1, before: before.at(-1), after: seen(bar.slice(index + 1))[0] };
+/** The menu a selected button is or stands in, with the menus around it. The outermost comes first. */
+export function openMenus(bar: AppBar, id: string | undefined): BarControl[] {
+    const place = everyPlace(bar).find(({ control }) => control.id === id);
+    return place ? [...place.menus, ...(place.control.menu ? [place.control] : [])] : [];
+}
+
+/** A line of the board. */
+export type BoardRow = {
+    /** Says for every menu around it, the outermost first, whether more of its entries follow below. */
+    rails: boolean[];
+} &
+    /** `root` is the button of the bar it stands under. Null in a menu that is not an own one. */
+    (
+        | { kind: "chain"; chain: ChainState; entries: number; root: string | null }
+        /** A menu of Microsoft with own entries. */
+        | { kind: "menu"; menu: BarControl }
+        /** The place for the next entry. */
+        | { kind: "add"; list: string; isEmpty: boolean; root: string | null }
+    );
+
+/** The chains as the board shows them: every menu is followed by its entries, and after these comes the place for a new one. */
+export function boardRows(chains: ChainState[], canEdit: boolean): BoardRow[] {
+    const entriesIn = (lists: string[]) => chains.filter(({ chain: { button } }) => button.list !== null && lists.includes(button.list));
+
+    function withEntries(chain: ChainState, rails: boolean[], root: string | null): BoardRow[] {
+        const { menu } = chain.chain.button;
+        const entries = entriesIn(menu ?? []);
+        return [{ kind: "chain", chain, entries: entries.length, root, rails }, ...below(entries, menu?.at(-1), rails, root)];
+    }
+    function below(entries: ChainState[], list: string | undefined, rails: boolean[], root: string | null): BoardRow[] {
+        const add: BoardRow[] = canEdit && list !== undefined ? [{ kind: "add", list, isEmpty: !entries.length, root, rails: [...rails, false] }] : [];
+        const goesOn = (index: number) => add.length > 0 || index < entries.length - 1;
+        return [...entries.flatMap((entry, index) => withEntries(entry, [...rails, goesOn(index)], root)), ...add];
+    }
+
+    const isInOwnMenu = ({ chain: { button } }: ChainState) => chains.some(({ chain }) => button.list !== null && chain.button.menu?.includes(button.list));
+    const outside = chains.filter((chain) => !isInOwnMenu(chain));
+    return outside.flatMap((chain, index) => {
+        const menu = chain.chain.menus.at(-1);
+        if (!menu) return withEntries(chain, [], chain.chain.button.id);
+        const isIn = (each: ChainState) => each.chain.menus.at(-1)?.id === menu.id;
+        if (outside.findIndex(isIn) !== index) return [];
+        return [{ kind: "menu", menu, rails: [] }, ...below(outside.filter(isIn), menu.menu?.at(-1)?.id, [], null)];
+    });
+}
+
+export type ButtonPlace = NonNullable<ReturnType<typeof placeIn>>;
+
+/**
+ * Where a button stands: in the bar among the ones the user sees, in a menu among all entries, because the board shows them all.
+ * Null when the bar does not have it.
+ */
+export function placeIn(bar: AppBar, id: string, { table, situation, answeredNo }: Assumptions) {
+    const place = everyPlace(bar).find(({ control }) => control.id === id);
+    if (!place) return null;
+    const [outermost] = place.menus;
+    const list = place.menus.at(-1)?.menu?.find(({ controls }) => controls.includes(place.control));
+    const all = list?.controls ?? bar.groups.flatMap((group) => group.list.controls);
+    const isSeen = (control: BarControl) => list !== undefined || visibilityOf(control, table, situation, answeredNo).visible;
+    const index = all.indexOf(place.control);
+    const before = all.slice(0, index).filter(isSeen);
+    return {
+        position: before.length + 1,
+        before: before.at(-1),
+        after: all.slice(index + 1).find(isSeen),
+        /** For an entry: how many there are, and the button of the bar that opens the menu. */
+        inMenu: list && outermost ? { count: all.length, opener: outermost } : null,
+    };
 }
 
 const RULE_ELEMENTS = { display: "DisplayRule", enable: "EnableRule" };

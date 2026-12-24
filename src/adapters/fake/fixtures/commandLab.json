@@ -1821,6 +1821,66 @@
   "ribbontabtocommandmaps": [
    {
     "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MBPF.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Flows.RefreshCommandBar.Flows.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.DeleteMenu.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ChangeDataSetControlButton.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Send.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Flows.RefreshCommandBar.Flows.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "AIBuilder.{!EntityLogicalName}.Flyout.Menu.MenuSection.Controls.Dummy",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ExportToExcel.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ImportDataFromExcel.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Charts.Controls0",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.Charts.Controls0",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.ExportToExcel.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
     "controlid": "Mscrm.Form.{!EntityLogicalName}.MainTab",
     "entity": null
    },

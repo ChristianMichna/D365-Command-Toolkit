@@ -1,13 +1,18 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { loadAppBar } from "../../src/core/ribbon/appBar";
+import { everyControl, everyList, loadAppBar, type AppBar } from "../../src/core/ribbon/appBar";
+import { checkRibbon } from "../../src/core/ribbon/check";
 import { draftBar } from "../../src/core/ribbon/draftBar";
-import { deleteButton, moveButton, placedButtons, setText, textsOf } from "../../src/core/ribbon/editing";
+import { setText, textsOf } from "../../src/core/ribbon/editing";
+import { sameBar } from "../../src/core/ribbon/location";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
+import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/placing";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
-import { LAB, publish } from "../support/publishing";
+import { menu, mixedMenu, ownGroup, withParts } from "../support/drafts";
+import { inExportMenu, LAB, publish } from "../support/publishing";
 
 const pick = fc.nat({ max: 1000 });
 const step = fc.oneof(
@@ -15,61 +20,82 @@ const step = fc.oneof(
         weight: 6,
         arbitrary: fc.record({ kind: fc.constant("move" as const), button: pick, beside: pick, side: fc.constantFrom("before" as const, "after" as const) }),
     },
+    { weight: 3, arbitrary: fc.record({ kind: fc.constant("into" as const), button: pick, list: pick }) },
     { weight: 2, arbitrary: fc.record({ kind: fc.constant("rename" as const), button: pick, text: fc.stringMatching(/^[A-Za-z<&"' ]{0,6}x$/) }) },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant("delete" as const), button: pick }) },
 );
 
-describe("whatever a user does with the buttons of a bar", () => {
+const inView = (xml: string) =>
+    xml.replace("Mscrm.Form.cmdkit_lab.MainTab.Save", "Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management").replaceAll("cmdkit.lab.R1", "cmdkit.lab.V1");
+const menus = [...mixedMenu("own.First"), menu("own.Second", "A"), menu("own.Third")];
+const PREPARED = {
+    form: (ribbon: OwnRibbon) => withParts(ribbon, ...menus, ...ownGroup("Mscrm.Form.cmdkit_lab.MainTab.Own")),
+    view: (ribbon: OwnRibbon) => withParts(ribbon, ...menus.map(inView), inExportMenu),
+};
+
+const idsIn = (bar: AppBar, without?: string) =>
+    Object.fromEntries(everyList(bar).map(({ id, controls }) => [id, controls.map((control) => control.id).filter((each) => each !== without)]));
+
+describe("whatever a user does with the buttons of a bar and its menus", () => {
     it.each(["form", "view"] as const)(
         "a move does what it says, and the app shows the %s as the preview did",
         async (location) => {
-            const { stored, run, world } = await publish((ribbon) => ribbon);
+            const { stored, run, world } = await publish(PREPARED[location]);
             const base = await stored();
             const client = createFakeDataverseClient(world);
-            const surroundings = await loadSurroundings(client, base);
             const published = await loadAppBar(client, LAB, location);
+            world.tables.ribbontabtocommandmaps!.push(...everyList(published).map(({ id }) => ({ ismanaged: true, entity: null, controlid: id })));
+            const surroundings = await loadSurroundings(client, base);
+            const shown = (draft: OwnRibbon) => draftBar(published, base, draft);
+
+            function moved(draft: OwnRibbon, button: ReturnType<typeof ownButtons>[number], place: Place): OwnRibbon {
+                const before = shown(draft);
+                const next = moveButton(draft, before, button, place, surroundings);
+                const after = shown(next);
+                expect(idsIn(after, button.id)).toEqual(idsIn(before, button.id));
+                if (next === draft) return next;
+                const { controls } = everyList(after).find((list) => list.controls.some(({ id }) => id === button.id))!;
+                const ids = controls.map(({ id }) => id);
+                if ("into" in place) expect(idsIn(after)[place.into]!.at(-1)).toBe(button.id);
+                else {
+                    const [from, to] = [ids.indexOf(place.beside), ids.indexOf(button.id)];
+                    expect(from).toBeGreaterThanOrEqual(0);
+                    expect(place.side === "after" ? to > from : to < from).toBe(true);
+                    // Own buttons can always make room. Only one of Microsoft may be in the way.
+                    const own = new Set(ownButtons(next).map(({ id }) => id));
+                    const between = ids.slice(Math.min(from, to) + 1, Math.max(from, to));
+                    expect(between.every((id) => own.has(id)) ? between : []).toEqual([]);
+                }
+                return next;
+            }
+
             await fc.assert(
                 fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 12 }), async (steps) => {
                     let draft = base;
                     for (const each of steps) {
-                        const buttons = ownButtons(draft).filter((button) => button.location === location);
+                        const buttons = ownButtons(draft).filter((button) => sameBar(button.location, location));
                         const button = buttons[each.button % buttons.length];
                         if (!button) break;
                         if (each.kind === "delete") draft = deleteButton(draft, button, surroundings);
-                        else if (each.kind === "rename")
-                            draft = setText(
-                                draft,
-                                button,
-                                { attribute: "LabelText", language: textsOf(draft, button, "LabelText")[0]!.language },
-                                each.text,
-                                surroundings,
-                            );
-                        else {
-                            const before = draftBar(published, base, draft);
-                            const controls = before.groups.flatMap((group) => group.controls);
-                            const beside = controls[each.beside % controls.length]!.id;
-                            const next = moveButton(draft, before, button, { beside, side: each.side });
-                            const group = draftBar(published, base, next).groups.find((group) => group.controls.some(({ id }) => id === beside))!;
-                            const ids = group.controls.map(({ id }) => id);
-                            const [from, to] = [ids.indexOf(beside), ids.indexOf(button.id)];
-                            if (next !== draft && beside !== button.id) expect(each.side === "after" ? to > from : to >= 0 && to < from).toBe(true);
-                            // Own buttons can always make room. Only one of Microsoft may be in the way.
-                            const own = new Set(placedButtons(next).map(({ id }) => id));
-                            const between = ids.slice(Math.min(from, to) + 1, Math.max(from, to));
-                            if (next !== draft) expect(between.every((id) => own.has(id)) ? between : []).toEqual([]);
-                            const others = (each: typeof before) =>
-                                each.groups.map(({ controls }) => controls.map(({ id }) => id).filter((id) => id !== button.id));
-                            expect(others(draftBar(published, base, next))).toEqual(others(before));
-                            draft = next;
+                        else if (each.kind === "rename") {
+                            const { language } = textsOf(draft, button, "LabelText")[0]!;
+                            draft = setText(draft, button, { attribute: "LabelText", language }, each.text, surroundings);
+                        } else if (each.kind === "into") {
+                            const lists = everyControl(shown(draft)).flatMap((control) => control.menu ?? []);
+                            if (lists.length) draft = moved(draft, button, { into: lists[each.list % lists.length]!.id });
+                        } else {
+                            const controls = everyControl(shown(draft));
+                            draft = moved(draft, button, { beside: controls[each.beside % controls.length]!.id, side: each.side });
                         }
+                        expect(checkRibbon(draft, surroundings)).toEqual([]);
                     }
                     const current = await stored();
                     if (changesBetween(current, draft).length) expect((await run(current, draft)).kind).toBe("written");
-                    expect(await loadAppBar(client, LAB, location)).toEqual(draftBar(published, base, draft));
+                    expect(await loadAppBar(client, LAB, location)).toEqual(shown(draft));
                 }),
-                { numRuns: 40 },
+                { numRuns: 60 },
             );
         },
-        60_000,
+        120_000,
     );
 });

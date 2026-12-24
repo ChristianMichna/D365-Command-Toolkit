@@ -6,14 +6,15 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { messageOf, ProblemError, type Problem } from "../core/errors";
 import type { DataverseClient } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
-import { loadAppBar, type AppBar } from "../core/ribbon/appBar";
-import { addButton, addCondition, removeCondition, setFunction, type FunctionCall } from "../core/ribbon/commandEditing";
+import { everyControl, loadAppBar, type AppBar } from "../core/ribbon/appBar";
+import { addButton, addCondition, removeCondition, setFunction, type FunctionCall, type NewButton } from "../core/ribbon/commandEditing";
 import type { Condition } from "../core/ribbon/conditions";
 import { draftBar } from "../core/ribbon/draftBar";
-import { deleteButton, moveButton, setText, type Place, type TextAttribute } from "../core/ribbon/editing";
+import { setText, type TextAttribute } from "../core/ribbon/editing";
 import type { BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
+import { deleteButton, moveButton, type Place } from "../core/ribbon/placing";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
 import type { ButtonName } from "../core/ribbon/ribbonEdits";
 import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon/surroundings";
@@ -59,14 +60,14 @@ export interface RibbonState extends Slots {
     openTable(table: Table, location: BarLocation): Promise<void>;
     selectLocation(location: BarLocation): Promise<void>;
     setText(button: ButtonName, text: { attribute: TextAttribute; language: string | null }, value: string): void;
-    /** Next to another button of the open bar. */
+    /** To another place of the open bar or of a menu in it. */
     moveButton(button: ButtonName, place: Place): void;
     deleteButton(button: ButtonName): void;
     /**
-     * Adds a button to the open bar, behind another one if that is possible.
+     * Adds a button or a menu to the open bar, at the wanted place if that is possible.
      * @returns Its id, or null while it is not known which ids are taken.
      */
-    addButton(label: string, beside: string | null): string | null;
+    addButton(label: string, place: Place | null, kind?: NewButton["kind"]): string | null;
     setFunction(button: ButtonName, call: FunctionCall): void;
     addCondition(button: ButtonName, condition: Pick<Condition, "type" | "id">): void;
     removeCondition(button: ButtonName, condition: Pick<Condition, "type" | "id">): void;
@@ -132,13 +133,13 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         let asked = new Set<string>();
 
         /**
-         * Reads the pictures of the buttons the user looks at. Own buttons without a known place are included, because the bar may show them here;
-         * the entries of Microsoft's menus are not, because the window does not draw them.
+         * Reads the pictures of the buttons and menu entries the user looks at. Own buttons without a known place are included, because the bar
+         * may show them here.
          */
         async function showPictures(): Promise<void> {
             const { own, bar, location } = get();
             const ownHere = own.status === "ready" ? ownButtons(own.value).filter((button) => (button.location ?? location) === location) : [];
-            const inBar = bar.status === "ready" ? bar.value.groups.flatMap((group) => group.controls) : [];
+            const inBar = bar.status === "ready" ? everyControl(bar.value) : [];
             const icons = [...ownHere, ...inBar].map((button) => button.icon);
             const names = [...new Set(icons.flatMap((icon) => (icon.kind === "webResource" ? [icon.name] : [])))].filter((name) => !asked.has(name));
             if (!names.length) return;
@@ -268,17 +269,18 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             },
             setText: (button, text, value) => edit((draft) => setText(draft, button, text, value, get().surroundings)),
             moveButton(button, place) {
-                const { own, bar } = get();
-                if (own.status === "ready" && bar.status === "ready") edit((draft) => moveButton(draft, draftBar(bar.value, own.value, draft), button, place));
+                const { own, bar, surroundings } = get();
+                if (own.status !== "ready" || bar.status !== "ready") return;
+                edit((draft) => moveButton(draft, draftBar(bar.value, own.value, draft), button, place, surroundings));
             },
             deleteButton: (button) => edit((draft) => deleteButton(draft, button, get().surroundings)),
-            addButton(label, beside) {
+            addButton(label, place, kind = "button") {
                 const { own, bar, location, solution, surroundings } = get();
                 const draft = draftOf(get());
                 if (own.status !== "ready" || !draft || !surroundings) return null;
-                const { ribbon, button } = addButton(draft, own.value, { location, prefix: solution?.prefix ?? "", label }, surroundings);
-                const isPlaceable = beside !== null && bar.status === "ready";
-                edit(() => (isPlaceable ? moveButton(ribbon, draftBar(bar.value, own.value, ribbon), button, { beside, side: "after" }) : ribbon));
+                const { ribbon, button } = addButton(draft, own.value, { kind, location, prefix: solution?.prefix ?? "", label }, surroundings);
+                const isPlaceable = place !== null && bar.status === "ready";
+                edit(() => (isPlaceable ? moveButton(ribbon, draftBar(bar.value, own.value, ribbon), button, place, surroundings) : ribbon));
                 return button.id;
             },
             setFunction: (button, call) => editKnowing((draft, surroundings) => setFunction(draft, button, call, surroundings)),

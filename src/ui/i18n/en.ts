@@ -32,6 +32,9 @@ export interface Messages {
         ownCount: (count: number) => string;
         none: string;
         add: string;
+        addMenu: string;
+        /** Marks a button that opens a menu. */
+        menu: string;
         /** Marks a button that is not published yet. */
         isNew: string;
         elsewhere: string;
@@ -57,7 +60,19 @@ export interface Messages {
         notInBarBrief: string;
         needsUnknown: string;
         opensMenu: string;
+        entries: (count: number) => string;
+        /** For a menu whose entries the app looks up itself. */
+        filledByApp: string;
+        /** Marks a menu that comes from Microsoft or an installed solution. */
+        otherMenu: string;
+        addEntry: string;
+        newEntry: string;
+        emptyMenu: string;
+        takeInTitle: string;
+        takeInHint: string;
+        takeIn: string;
         noConditions: string;
+        menuWithoutConditions: string;
         onlyWithoutSelection: string;
         allMet: string;
         met: (met: number, all: number) => string;
@@ -103,7 +118,8 @@ export interface Messages {
         less: string;
         notVisible: string;
         nothingHidden: string;
-        inMenus: string;
+        menu: (label: string) => string;
+        noOptions: string;
         hiddenOthers: (count: number) => string;
     };
     details: {
@@ -135,10 +151,19 @@ export interface Messages {
         toTheLeft: string;
         toTheRight: string;
         delete: string;
+        menu: string;
+        entryOf: (menu: string) => string;
+        placeInMenu: string;
+        placeOf: (position: number, count: number) => string;
+        up: string;
+        down: string;
+        toBar: string;
+        deleteMenu: string;
+        deleteEntry: string;
         done: string;
         replacesHint: string;
     };
-    reasons: { unmet: (condition: string) => string; ignoresSelection: string; menu: (label: string) => string };
+    reasons: { unmet: (condition: string) => string; ignoresSelection: string; menu: (label: string) => string; emptyMenu: string };
     findings: {
         count: (count: number) => string;
         checking: string;
@@ -211,6 +236,8 @@ export const en: Messages = {
         ownCount: (count) => `${count} own`,
         none: "No own buttons here",
         add: "New button",
+        addMenu: "New menu",
+        menu: "Menu",
         isNew: "new",
         elsewhere: "Place not known",
         changes: "More changes",
@@ -235,8 +262,18 @@ export const en: Messages = {
         notInBarBrief: "The app does not have this button",
         needsUnknown: "Depends on something the tool does not know",
         opensMenu: "Opens a menu",
+        entries: (count) => (count === 0 ? "no entries yet" : count === 1 ? "1 entry" : `${count} entries`),
+        filledByApp: "The app looks up the entries",
+        otherMenu: "Menu of the app",
+        addEntry: "Entry",
+        newEntry: "New entry",
+        emptyMenu: "Still empty: no entry",
+        takeInTitle: "What goes into the menu?",
+        takeInHint: "Take in buttons you have. Their conditions and functions come along.",
+        takeIn: "Existing button",
         noConditions: "Always visible",
         onlyWithoutSelection: "Only while no row is selected",
+        menuWithoutConditions: "With a selected row, only when an entry has a rule about the selection",
         allMet: "All are met",
         met: (met, all) => `${met} of ${all}`,
         noAction: "Does nothing",
@@ -281,14 +318,15 @@ export const en: Messages = {
         title: "Preview",
         situation: "Situation",
         bar: "Bar",
-        hint: "Without modern commands. Click a button to select it.",
+        hint: "Without modern commands. Click a button to select it, or a menu to open it.",
         records: { existing: "Existing record", new: "New record", inactive: "Inactive record" },
         rows: (count) => (count === 0 ? "Nothing selected" : count === 1 ? "1 row" : `${count} rows`),
         more: (count) => `${count} more`,
         less: "Show less",
         notVisible: "Not visible:",
         nothingHidden: "none of your buttons",
-        inMenus: "Visible in menus:",
+        menu: (label) => `Menu “${label}”`,
+        noOptions: "No options available",
         hiddenOthers: (count) => (count === 1 ? "and 1 other" : `and ${count} others`),
     },
     details: {
@@ -322,6 +360,15 @@ export const en: Messages = {
         toTheLeft: "To the left",
         toTheRight: "To the right",
         delete: "Delete button",
+        menu: "Menu",
+        entryOf: (menu) => `Entry in the menu “${menu}”`,
+        placeInMenu: "Place in the menu",
+        placeOf: (position, count) => `${position} of ${count}`,
+        up: "Up",
+        down: "Down",
+        toBar: "Make it a button of the bar",
+        deleteMenu: "Delete menu with its entries",
+        deleteEntry: "Delete entry",
         done: "Done",
         replacesHint: "Stands in the place of another button. When you delete it, the other one comes back; the preview cannot show that one.",
     },
@@ -329,6 +376,7 @@ export const en: Messages = {
         unmet: (condition) => `not met: ${condition}`,
         ignoresSelection: "no rule about the selection",
         menu: (label) => `the menu “${label}” is not visible`,
+        emptyMenu: "it has no entries yet",
     },
     findings: {
         count: (count) => (count === 1 ? "1 problem" : `${count} problems`),

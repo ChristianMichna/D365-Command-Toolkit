@@ -19,12 +19,16 @@ export interface AppBar {
     groups: BarGroup[];
 }
 
+/** Controls that stand next to each other: the buttons of a group or the entries of a menu. An own button names the id to get there. */
+export interface BarList {
+    id: string;
+    controls: BarControl[];
+}
+
 interface BarGroup {
     id: string;
     label: string;
-    /** The id of the list its controls are in. An own button names it to get there. */
-    list: string;
-    controls: BarControl[];
+    list: BarList;
 }
 
 export interface BarControl {
@@ -37,8 +41,8 @@ export interface BarControl {
     sequence: number | null;
     /** What must hold for the app to offer it, display rules first. */
     conditions: Condition[];
-    /** The entries of a menu; empty for a plain button. */
-    children: BarControl[];
+    /** The lists of a menu, or null for a plain button. The app fills a menu without any by itself. */
+    menu: BarList[] | null;
 }
 
 /** The buttons of a bar and the entries of their menus, each with the menus around it, the outermost first. */
@@ -47,10 +51,15 @@ export function everyPlace(bar: AppBar): Array<{ control: BarControl; menus: Bar
         (menus: BarControl[]) =>
         (control: BarControl): Array<{ control: BarControl; menus: BarControl[] }> => [
             { control, menus },
-            ...control.children.flatMap(inside([...menus, control])),
+            ...entriesIn(control).flatMap(inside([...menus, control])),
         ];
-    return bar.groups.flatMap((group) => group.controls).flatMap(inside([]));
+    return bar.groups.flatMap(({ list }) => list.controls).flatMap(inside([]));
 }
+
+export const entriesIn = ({ menu }: Pick<BarControl, "menu">): BarControl[] => menu?.flatMap(({ controls }) => controls) ?? [];
+
+/** The groups of a bar and the lists of its menus. */
+export const everyList = (bar: AppBar): BarList[] => [...bar.groups.map(({ list }) => list), ...everyControl(bar).flatMap(({ menu }) => menu ?? [])];
 
 export const everyControl = (bar: AppBar): BarControl[] => everyPlace(bar).map((place) => place.control);
 
@@ -144,8 +153,6 @@ export async function loadAppData(client: DataverseClient, table: string, locati
 const tabsOf = ({ Ribbons }: AppMetadata, location: BarLocation) =>
     location === "subgrid" ? Ribbons?.[0]?.Layout?.ContextualTabs?.Tab : Ribbons?.[0]?.Layout?.Tabs?.Tab;
 
-const entriesOf = (control: RawControl) => (control.Menu?.MenuSection ?? []).flatMap((section) => section.Item?.Items ?? []);
-
 /** Every control of a bar, also those inside of menus, with the id of the list it stands in. */
 export function rawControls(metadata: AppMetadata, location: BarLocation): Array<{ control: RawControl; list: string }> {
     const inside = ({ Id = "", Items = [] }: RawControls = {}): Array<{ control: RawControl; list: string }> =>
@@ -175,6 +182,7 @@ export async function loadAppBar(client: DataverseClient, table: Table, location
 
     const readable = textReader(metadata, table);
     const conditionsOf = conditionReader(ribbon, table.name);
+    const list = ({ Id = "", Items = [] }: RawControls = {}): BarList => ({ id: ribbonId(Id), controls: Items.map(control) });
     const control = (raw: RawControl): BarControl => {
         const command = raw.Command === undefined ? null : ribbonId(raw.Command);
         return {
@@ -184,7 +192,7 @@ export async function loadAppBar(client: DataverseClient, table: Table, location
             command,
             sequence: raw.Sequence === undefined ? null : Number(raw.Sequence),
             conditions: command === null ? [] : conditionsOf(command),
-            children: entriesOf(raw).map(control),
+            menu: raw.Menu || raw.ControlType === "FlyoutAnchor" ? (raw.Menu?.MenuSection ?? []).map((section) => list(section.Item)) : null,
         };
     };
     const groups = tabs
@@ -192,8 +200,7 @@ export async function loadAppBar(client: DataverseClient, table: Table, location
         .map((group) => ({
             id: ribbonId(group.Id),
             label: readable(group.Title ?? ""),
-            list: ribbonId(group.Controls?.Id ?? ""),
-            controls: (group.Controls?.Items ?? []).map(control),
+            list: list(group.Controls),
         }));
     return { table: table.name, location, groups };
 }

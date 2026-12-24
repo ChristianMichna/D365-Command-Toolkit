@@ -4,7 +4,7 @@
  * R1 to R3 on the form, a hidden "Save & Close", and one button per kind of rule on the form (F…) and in the view (V…).
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
+import { entriesIn, everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import type { Condition } from "../../src/core/ribbon/conditions";
@@ -35,6 +35,10 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
         it("returns the table's own buttons with label, command and place", async () => {
             const buttons = ownButtons(await loadOwnRibbon(client, lab.name));
             const save = { kind: "image", file: "Save" };
+            const lists: Record<string, string> = {
+                form: "Mscrm.Form.cmdkit_lab.MainTab.Save.Controls",
+                view: "Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management.Controls",
+            };
             const button = (key: string, label: string, location: string, sequence: number, icon: object = save) => ({
                 id: `cmdkit.lab.${key}.Button`,
                 action: `cmdkit.lab.${key}.CustomAction`,
@@ -43,6 +47,8 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
                 command: `cmdkit.lab.${key}.Command`,
                 location,
                 sequence,
+                list: lists[location],
+                isInline: false,
                 menu: null,
             });
             expect(buttons.slice(0, 4)).toEqual([
@@ -82,7 +88,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
         it.each(["form", "view"] as const)("means the same by a rule in the own ribbon and in the data of the app: %s", async (location) => {
             const own = ownCommands(await loadOwnRibbon(client, lab.name));
             const bar = await loadAppBar(client, lab, location);
-            const published = bar.groups.flatMap((group) => group.controls).filter((control) => control.id.startsWith("cmdkit.lab."));
+            const published = bar.groups.flatMap(({ list }) => list.controls).filter((control) => control.id.startsWith("cmdkit.lab."));
             expect(published.length).toBeGreaterThan(8);
             for (const control of published) {
                 // The app adds one rule of its own and brings the bodies of Microsoft's rules; the own ribbon only names them.
@@ -151,7 +157,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
         it("returns the form's bar in the order of the app, with own and standard buttons and without the hidden one", async () => {
             const bar = await loadAppBar(client, lab, "form");
             const save = bar.groups[0]!;
-            const labels = save.controls.map((control) => control.label);
+            const labels = save.list.controls.map((control) => control.label);
             expect(save.label).toBe("Save");
             expect(labels.slice(0, 2)).toEqual(["Save", "Mark Complete"]);
             expect(labels.filter((label) => ["Eins & <Zwei>", "Zwei", "Drei", "Delete"].includes(label))).toEqual(["Eins & <Zwei>", "Zwei", "Delete", "Drei"]);
@@ -168,8 +174,8 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
 
         it("returns the menu of a flyout with its entries", async () => {
             const bar = await loadAppBar(client, lab, "form");
-            const process = bar.groups.flatMap((group) => group.controls).find((control) => control.label === "Process");
-            expect(process?.children.map((child) => child.label)).toContain("Switch Process");
+            const process = everyControl(bar).find((control) => control.label === "Process");
+            expect(process && entriesIn(process).map((entry) => entry.label)).toContain("Switch Process");
         });
     });
 }

@@ -2,7 +2,8 @@
 import { elementsOf, type XmlElement } from "../xml/xml";
 import { everyPlace, type AppBar, type BarControl } from "./appBar";
 import { checksOfXml, conditionKey, webResourceName, unknownRule, type Condition } from "./conditions";
-import { controlsIn, ownButtons, type OwnButton } from "./ownButtons";
+import { controlsIn, entriesOf, ownButtons, type OwnButton } from "./ownButtons";
+import { sameBar } from "./location";
 import type { OwnRibbon } from "./ownRibbon";
 
 export type Action =
@@ -20,6 +21,8 @@ export interface Chain {
     actions: Action[];
     /** The menus of the bar around the button, the outermost first. */
     menus: BarControl[];
+    /** The same button as the bar has it. Null when the bar does not have it, or is not there yet. */
+    control: BarControl | null;
 }
 
 interface OwnCommand {
@@ -67,6 +70,23 @@ export function ownCommands(ribbon: OwnRibbon, known = new Map<string, Condition
     );
 }
 
+const bySequence = (a: OwnButton, b: OwnButton) =>
+    (a.sequence ?? Number.MAX_SAFE_INTEGER) - (b.sequence ?? Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id);
+
+/** The buttons by their numbers, each followed by the entries of its menu in the order of the app. */
+function inOrder(buttons: OwnButton[]): OwnButton[] {
+    const inBarOf = ({ location }: OwnButton) => buttons.filter((each) => sameBar(each.location, location));
+    const withEntries = (button: OwnButton): OwnButton[] => [
+        button,
+        ...(button.menu ?? []).flatMap((list) => entriesOf(inBarOf(button), list)).flatMap(withEntries),
+    ];
+    const isEntry = (button: OwnButton) => inBarOf(button).some(({ menu }) => button.list !== null && menu?.includes(button.list));
+    return buttons
+        .filter((button) => !isEntry(button))
+        .sort(bySequence)
+        .flatMap(withEntries);
+}
+
 /** The own buttons with their chains. The bar explains what comes from Microsoft; without it, those rules are only named. */
 export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
     const places = bar ? everyPlace(bar) : [];
@@ -76,7 +96,7 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
 
     // A button may sit in a group or menu of an installed solution, which only the bar knows.
     const placeOf = new Map(places.map((place) => [place.control.id, place]));
-    const chains = ownButtons(ribbon).map((stored) => {
+    const chains = inOrder(ownButtons(ribbon)).map((stored) => {
         const place = placeOf.get(stored.id);
         const button = bar && place && !stored.location ? { ...stored, location: bar.location } : stored;
         const own = commands.get(button.command ?? "");
@@ -91,6 +111,7 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
             conditions,
             actions: own?.actions ?? [],
             menus: place?.menus ?? [],
+            control: place?.control ?? null,
         };
     });
     const users = (condition: Condition) =>

@@ -323,13 +323,15 @@ describe("own buttons", () => {
                 command: "c",
                 location: "form",
                 sequence: null,
+                list: "a.Group.Controls",
+                isInline: false,
                 menu: null,
                 icon: { kind: "image", file: "Puzzle" },
             },
         ]);
     });
 
-    it("lists a menu as one button, and every other kind of control", async () => {
+    it("lists a menu and its entries, and every other kind of control", async () => {
         const buttons = await buttonsWith(
             added(
                 "a.menu",
@@ -338,9 +340,10 @@ describe("own buttons", () => {
             ),
             added("a.check", "Mscrm.HomepageGrid.cmdkit_lab.MainTab.Actions.Controls._children", '<CheckBox Id="a.Check" Command="c" Sequence="2" />'),
         );
-        expect(buttons.map(({ id, location, command, menu }) => [id, location, command, menu])).toEqual([
-            ["a.Menu", "subgrid", null, ["a.Entry"]],
-            ["a.Check", "view", "c", null],
+        expect(buttons.map(({ id, location, command, list, menu }) => [id, location, command, list, menu])).toEqual([
+            ["a.Menu", "subgrid", null, "Mscrm.SubGrid.cmdkit_lab.MainTab.Actions.Controls", ["k"]],
+            ["a.Entry", "subgrid", "c", "k", null],
+            ["a.Check", "view", "c", "Mscrm.HomepageGrid.cmdkit_lab.MainTab.Actions.Controls", null],
         ]);
     });
 
@@ -399,7 +402,7 @@ describe("the pictures of the buttons", () => {
         await moved;
     });
 
-    it("are not read for the entries of Microsoft's menus, which are not drawn", async () => {
+    it("are read for the entries of Microsoft's menus as well, because the preview opens them", async () => {
         const { state, requests } = setup((world) => {
             world.bars.HomePageGrid = JSON.parse(
                 JSON.stringify(world.bars.HomePageGrid, (_, value: unknown) =>
@@ -410,8 +413,7 @@ describe("the pictures of the buttons", () => {
             );
         });
         await state().openTable(LAB, "view");
-        expect(JSON.stringify(state().bar)).toContain("cmdkit_/entry.svg");
-        expect(asksFor(requests, "cmdkit_/entry.svg")).toHaveLength(0);
+        expect(asksFor(requests, "cmdkit_/entry.svg")).toHaveLength(1);
     });
 
     it("include own buttons whose place only the bar would tell", async () => {

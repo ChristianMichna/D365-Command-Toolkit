@@ -1,17 +1,19 @@
 /** One place of a table: the list, the chains, the details and the preview. */
 import { useMemo, useState, type ReactNode } from "react";
 import { draftOf, type RibbonState } from "../../app/ribbonStore";
+import type { NewButton } from "../../core/ribbon/commandEditing";
 import { conditionKey, type Condition } from "../../core/ribbon/conditions";
 import { draftBar } from "../../core/ribbon/draftBar";
-import { placedButtons, replacesAnother, textsOf } from "../../core/ribbon/editing";
+import { replacesAnother, textsOf } from "../../core/ribbon/editing";
 import { offersFor } from "../../core/ribbon/offers";
+import { entriesIn } from "../../core/ribbon/appBar";
 import { otherChanges, ownChains, type Chain } from "../../core/ribbon/ownChains";
 import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
-import { previewBar, type Situation } from "../../core/ribbon/preview";
+import { previewBar, previewOf, type Situation } from "../../core/ribbon/preview";
 import type { Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
-import { chainStates, conditionStates, findingsOf, hasOwnCommand, placeIn, withAnswer, type Selection } from "../workspace";
+import { chainStates, conditionStates, findingsOf, hasOwnCommand, openMenus, placeIn, withAnswer, type Selection } from "../workspace";
 import { ButtonEditor, TEXT_ATTRIBUTES } from "./ButtonEditor";
 import { ChainBoard } from "./ChainBoard";
 import { ConditionPicker } from "./ConditionPicker";
@@ -64,18 +66,29 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
     const selected = chains.find((each) => each.chain.button.id === selection?.button);
     const offers = selected && ribbon ? offersFor(selected.chain, everyChain, ribbon, appBar) : { own: [], microsofts: [] };
     const take = (condition: Condition) => selected && state.addCondition(selected.chain.button, condition);
-    const add = () => {
-        const id = state.addButton(m.list.add, selection?.button ?? null);
-        if (id !== null) setPicked({ button: id, isNew: true });
+    // The menus around the selected one. The app opens none it does not show.
+    const around = appBar ? openMenus(appBar, selection?.button) : [];
+    const [outermost] = around;
+    const looks = around.map((menu) => ({ menu, entries: previewOf(entriesIn(menu), table, situation, answeredNo) }));
+    const isShown = previewOf(around, table, situation, answeredNo).map(({ visibility }) => visibility.visible);
+    const open = looks.filter((_, index) => isShown.slice(0, index + 1).every(Boolean));
+
+    const pickNew = (id: string | null) => id !== null && setPicked({ button: id, isNew: true });
+    const add = (kind: NewButton["kind"]) => {
+        // New ones go into the bar. For the entries of a menu there is a place of its own.
+        const beside = outermost?.id ?? selection?.button;
+        pickNew(state.addButton(kind === "menu" ? m.list.addMenu : m.list.add, beside === undefined ? null : { beside, side: "after" }, kind));
     };
+    const addEntry = (list: string) => pickNew(state.addButton(m.chain.newEntry, { into: list }));
 
     const editor = (draft: OwnRibbon, button: OwnButton) => {
-        const isPlaced = placedButtons(draft).some(({ id, action }) => id === button.id && action === button.action);
+        const isMovable = button.list !== null && appBar !== null;
         return (
             <ButtonEditor
                 key={button.id}
                 texts={TEXT_ATTRIBUTES.map((attribute) => ({ attribute, values: textsOf(draft, button, attribute) }))}
-                place={isPlaced ? placeIn(preview, button.id) : null}
+                place={isMovable ? placeIn(appBar, button.id, assumptions) : null}
+                isMenu={button.menu !== null}
                 isFresh={selection?.isNew ?? false}
                 replaces={replacesAnother(draft, button)}
                 onText={(text, value) => state.setText(button, text, value)}
@@ -118,13 +131,15 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
     const details = () => {
         const chain = selected;
         if (!chain) {
-            const button = preview.find((each) => each.control.id === selection?.button);
+            const button = [...preview, ...looks.flatMap(({ entries }) => entries)].find((each) => each.control.id === selection?.button);
+            const list = button?.control.menu?.at(-1)?.id;
             return (
                 button && (
                     <OtherButtonDetails
                         kicker={ownIds ? m.details.otherButton : m.chain.button}
                         button={button}
                         conditions={conditionStates(button.control.conditions, assumptions)}
+                        onAddEntry={state.surroundings && list !== undefined ? () => addEntry(list) : null}
                     />
                 )
             );
@@ -188,11 +203,14 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                         canEdit={state.surroundings !== null}
                         offers={offers.own}
                         onTake={take}
+                        onAddEntry={addEntry}
+                        onTakeIn={(button, into) => state.moveButton(button, { into })}
                     />
                 )}
                 <PreviewDock
                     loading={bar}
                     buttons={preview}
+                    menus={open}
                     chains={buttons && chains}
                     situation={situation}
                     selection={selection}

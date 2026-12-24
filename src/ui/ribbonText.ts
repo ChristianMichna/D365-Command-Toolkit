@@ -77,8 +77,15 @@ export function conditionText({ checks }: Condition, { checks: m }: Messages): C
 }
 
 export function reasonText(reason: HiddenReason, m: Messages): string {
-    if (reason.kind === "menu") return m.reasons.menu(reason.label);
-    return reason.kind === "condition" ? m.reasons.unmet(conditionText(reason.condition, m).text) : m.reasons.ignoresSelection;
+    switch (reason.kind) {
+        case "condition":
+            return m.reasons.unmet(conditionText(reason.condition, m).text);
+        case "menu":
+            return m.reasons.menu(reason.label);
+        case "ignoresSelection":
+        case "emptyMenu":
+            return m.reasons[reason.kind];
+    }
 }
 
 export function problemText(problem: RibbonProblem, { findings: m }: Messages): string {

@@ -19,6 +19,21 @@ export function placeFor(sequence: number, others: Array<number | null>): number
     return next < 0 ? others.length : next;
 }
 
+/** Puts elements among others that stand already, one after the other. One without a number goes to the end. */
+export function sortedIn<T extends { sequence: number | null }>(others: T[], added: T[]): T[] {
+    const all = [...others];
+    for (const each of added)
+        all.splice(
+            placeFor(
+                each.sequence ?? Infinity,
+                all.map(({ sequence }) => sequence),
+            ),
+            0,
+            each,
+        );
+    return all;
+}
+
 /** The distance between own buttons, wherever there is room for it. */
 const STEP = 10;
 

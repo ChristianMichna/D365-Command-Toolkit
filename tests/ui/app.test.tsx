@@ -189,7 +189,7 @@ describe("the preview", () => {
 });
 
 describe("an own menu", () => {
-    it("says that a click opens it and names its entries", async () => {
+    it("says that a click opens it, and is followed by its entries", async () => {
         const client = world((changed) =>
             replaceIn(
                 changed,
@@ -202,7 +202,9 @@ describe("an own menu", () => {
         await open(/^Formular/, client);
         expect(await screen.findByRole("article", { name: "Drucken" })).toBeVisible();
         expect(chain("Drucken").getByText("Öffnet ein Menü")).toBeVisible();
-        expect(chain("Drucken").getByText("Rechnung")).toBeVisible();
+        expect(chain("Drucken").getByText("1 Eintrag")).toBeVisible();
+        const chains = screen.getAllByRole("article").map((each) => each.getAttribute("aria-label"));
+        expect(chains.slice(chains.indexOf("Drucken"))[1]).toBe("Rechnung");
         expect(chain("Drucken").queryByText("Macht nichts")).toBeNull();
     });
 });
@@ -422,11 +424,12 @@ describe("an own button in a menu of Microsoft", () => {
             .Menu!.MenuSection[0]!.Item.Items.push(own);
     });
 
-    it("is as visible as its menu, and the preview says where it is", async () => {
+    it("is as visible as its menu, under which it stands", async () => {
         const user = await open(/^Hauptansicht/, inMenu);
         await findBar();
-        expect(chain("V3").getByText("im Menü „Export to Excel“")).toBeVisible();
-        expect(preview().getByRole("button", { name: "V3 im Menü „Export to Excel“" })).toBeVisible();
+        expect(chain("V3").getByText("gerade zu sehen")).toBeVisible();
+        expect(chain("Export to Excel").getByText("Menü der App")).toBeVisible();
+        expect(region("Eigene Buttons").getByRole("button", { name: /^V3\s*im Menü „Export to Excel“/ })).toBeVisible();
         await user.click(preview().getByRole("button", { name: "1 Zeile" }));
         expect(chain("V3").getByText("gerade nicht zu sehen")).toBeVisible();
         expect(preview().getByRole("button", { name: "V3 das Menü „Export to Excel“ ist nicht zu sehen" })).toBeVisible();

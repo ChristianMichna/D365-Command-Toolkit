@@ -1,0 +1,176 @@
+/** Moves own buttons and menu entries, and deletes them. Every function returns a new ribbon, or the same one when there is nothing to change. */
+import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
+import { everyList, type AppBar } from "./appBar";
+import { numbersFor, ordersOf } from "./barOrder";
+import { sameBar } from "./location";
+import { CONTROLS, entriesOf, ownButtons, type OwnButton } from "./ownButtons";
+import type { OwnRibbon, RibbonPart } from "./ownRibbon";
+import { definitionsIn, placeOf, referencesIn } from "./references";
+import { isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
+import type { Surroundings } from "./surroundings";
+
+/** Next to another button or entry, or at the end of a group or menu list. */
+export type Place = { beside: string; side: "before" | "after" } | { into: string };
+
+const withAttributes = (element: XmlElement, attributes: Record<string, string>): XmlElement => ({
+    ...element,
+    attributes: { ...element.attributes, ...attributes },
+});
+
+/**
+ * Dataverse works off the actions by their sequence and drops one whose place is not there yet. So an action must come after the one
+ * that creates its place, and all that build on it must come after it.
+ */
+function inTime(ribbon: OwnRibbon, id: string, seen: string[] = []): OwnRibbon {
+    const actions = ribbon.parts.filter(({ xml }) => xml.name === "CustomAction");
+    const action = actions.find((part) => part.id === id);
+    if (!action || seen.includes(id)) return ribbon;
+    const sequenceOf = ({ xml }: RibbonPart) => Number(xml.attributes.Sequence);
+    const creates = (part: RibbonPart, place: string) => definitionsIn(part.id, part.xml).some((each) => each.what === "place" && each.id === place);
+    const creator = actions.find((part) => part !== action && creates(part, placeOf(action.xml)));
+    const isEarly = creator !== undefined && sequenceOf(action) <= sequenceOf(creator);
+    const sequence = isEarly ? sequenceOf(creator) + 1 : sequenceOf(action);
+    const raised = isEarly ? mapParts(ribbon, (part) => (part === action ? withAttributes(part.xml, { Sequence: String(sequence) }) : part.xml)) : ribbon;
+    const late = actions.filter((part) => part !== action && creates(action, placeOf(part.xml)) && sequenceOf(part) <= sequence);
+    return late.reduce((result, part) => inTime(result, part.id, [...seen, id]), raised);
+}
+
+/** Takes a button out of its action, and the action with it when nothing else is in there. */
+function takenOut(ribbon: OwnRibbon, button: ButtonName): { rest: OwnRibbon; control: XmlElement } | null {
+    const part = ribbon.parts.find(isActionOf(button));
+    const isIt = ({ name, attributes }: XmlElement) => CONTROLS.has(name) && attributes.Id === button.id;
+    const control = part && withDescendants(part.xml).find(isIt);
+    if (!control) return null;
+    const isLeftEmpty = (element: XmlElement) => element.name === "CommandUIDefinition" && !elementsOf(element).length;
+    const xml = mapInside(part.xml, (element) => (isIt(element) || isLeftEmpty(element) ? null : element));
+    const parts = ribbon.parts.flatMap((each) => (each !== part ? [each] : elementsOf(xml).length ? [{ ...part, xml }] : []));
+    return { rest: { ...ribbon, parts }, control };
+}
+
+/** A button with all own ones of its bar. */
+function withNeighbours(ribbon: OwnRibbon, { id, action }: ButtonName): { button: OwnButton; all: OwnButton[] } | null {
+    const buttons = ownButtons(ribbon);
+    const button = buttons.find((each) => each.id === id && each.action === action);
+    return button ? { button, all: buttons.filter(({ location }) => sameBar(location, button.location)) } : null;
+}
+
+/** Whether a list belongs to the menu of a button, or to a menu in there. */
+function isWithin(list: string | null, button: OwnButton, all: OwnButton[], seen: string[] = []): boolean {
+    const around = list !== null && !seen.includes(list) ? all.find(({ menu }) => menu?.includes(list)) : undefined;
+    return around !== undefined && list !== null && (around === button || isWithin(around.list, button, all, [...seen, list]));
+}
+
+/**
+ * Writes entries into a list of the own ribbon, also those that got there by actions of their own: only then their order is free.
+ * @param added The index of the one that is new there, if any.
+ */
+function writeInto(ribbon: OwnRibbon, list: string, action: string, entries: OwnButton[], added?: number): OwnRibbon {
+    const known = entries.map(({ sequence }) => sequence);
+    const numbers = added === undefined ? known : numbersFor(known, added, 0, Infinity);
+    const isInOrder = numbers?.every((number, each) => number !== null && number > (numbers[each - 1] ?? -1));
+    let rest = ribbon;
+    const taken = new Map<OwnButton, XmlElement>();
+    // The new one may still stand in the menu of another entry, so it goes first.
+    const first = added === undefined ? [] : entries.slice(added, added + 1);
+    for (const entry of new Set([...first, ...entries])) {
+        const out = takenOut(rest, entry);
+        if (out) taken.set(entry, out.control);
+        rest = out?.rest ?? rest;
+    }
+    // Tools that go by the numbers must see the same order as the app.
+    const numberOf = (index: number) => String(isInOrder ? numbers?.[index] : (index + 1) * 10);
+    const controls = entries.flatMap((entry, index) => {
+        const control = taken.get(entry);
+        return control ? [withAttributes(control, { Sequence: numberOf(index) })] : [];
+    });
+    const isList = ({ name, attributes }: XmlElement) => name === "Controls" && attributes.Id === list;
+    const filled = mapParts(rest, (part) =>
+        isActionOf({ id: "", action })(part)
+            ? mapInside(part.xml, (element) => (isList(element) ? { ...element, children: [...controls, ...element.children] } : element))
+            : part.xml,
+    );
+    return inTime(filled, action);
+}
+
+/** Lets the others in the list of a button keep their order when it goes. Some may have found their place only by its number. */
+function settled(ribbon: OwnRibbon, name: ButtonName): OwnRibbon {
+    const { button, all } = withNeighbours(ribbon, name) ?? { all: [] };
+    const entries = button?.isInline && button.list !== null ? entriesOf(all, button.list) : [];
+    return button && button.list !== null && entries.some(({ isInline }) => !isInline) ? writeInto(ribbon, button.list, button.action, entries) : ribbon;
+}
+
+/**
+ * Puts a button beside another one of the bar or of a menu, or into a list. Where the numbers of Microsoft's buttons leave no room, it
+ * goes on to the next place on that side. Without any, it stays.
+ */
+export function moveButton(ribbon: OwnRibbon, bar: AppBar, name: ButtonName, place: Place, surroundings: Surroundings | null): OwnRibbon {
+    const start = settled(ribbon, name);
+    const { button, all } = withNeighbours(start, name) ?? { all: [] };
+    const list = everyList(bar).find(({ id, controls }) => ("into" in place ? id === place.into : controls.some((control) => control.id === place.beside)));
+    if (!button || !list || button.list === null || isWithin(list.id, button, all)) return ribbon;
+    if ("beside" in place && place.beside === button.id) return ribbon;
+    const isBefore = "side" in place && place.side === "before";
+    const indexIn = (others: Array<{ id: string }>) => {
+        const index = "beside" in place ? others.findIndex(({ id }) => id === place.beside) : -1;
+        return index < 0 ? others.length : isBefore ? index : index + 1;
+    };
+
+    const writtenIn = all.find((each) => each.menu?.includes(list.id) || (each.isInline && each.list === list.id))?.action;
+    if (writtenIn !== undefined) {
+        const entries = entriesOf(all, list.id).filter((each) => each !== button);
+        const index = indexIn(entries);
+        return writeInto(start, list.id, writtenIn, [...entries.slice(0, index), button, ...entries.slice(index)], index);
+    }
+
+    const others = list.controls.filter(({ id }) => id !== button.id);
+    const orders = ordersOf(others.map(({ sequence }) => sequence));
+    const own = others.map(({ id }) => all.find((each) => each.id === id && each.list === list.id));
+    /** The places of the buttons whose numbers are given. */
+    const fixed = own.flatMap((each, index) => (each ? [] : [index]));
+    for (let at = indexIn(others); at >= 0 && at <= others.length; at += isBefore ? -1 : 1) {
+        const previous = fixed.filter((index) => index < at).at(-1) ?? -1;
+        const next = fixed.find((index) => index >= at) ?? own.length;
+        const run = [...own.slice(previous + 1, at), button, ...own.slice(at, next)].filter((each) => each !== undefined);
+        const numbers = numbersFor(
+            run.map(({ sequence }) => sequence),
+            run.indexOf(button),
+            Math.ceil(orders[previous] ?? 0),
+            Math.ceil(orders[next] ?? Infinity),
+        );
+        if (numbers) {
+            const numbered = run.reduce((result, each, index) => withAttribute(result, each, "Sequence", String(numbers[index])), start);
+            return addedTo(numbered, list.id, button, surroundings);
+        }
+    }
+    return ribbon;
+}
+
+/** Lets the action of a button put it into a list. One that shares its action with others gets an action of its own. */
+function addedTo(ribbon: OwnRibbon, list: string, button: ButtonName, surroundings: Surroundings | null): OwnRibbon {
+    const taken = takenOut(ribbon, button);
+    if (!taken) return ribbon;
+    const Location = `${list}._children`;
+    if (!taken.rest.parts.some(isActionOf(button))) {
+        const placed = mapParts(ribbon, (part) => (isActionOf(button)(part) ? withAttributes(part.xml, { Location }) : part.xml));
+        return inTime(placed, button.action);
+    }
+    const { rest, control } = taken;
+    const id = newId(rest, `${button.id.replace(/\.Button$/, "")}.CustomAction`, surroundings);
+    const definition: XmlElement = { kind: "element", name: "CommandUIDefinition", attributes: {}, children: [control] };
+    const xml: XmlElement = { kind: "element", name: "CustomAction", attributes: { Id: id, Location, Sequence: "100" }, children: [definition] };
+    return inTime({ ...rest, parts: [...rest.parts, { id, xml }] }, id);
+}
+
+/** Deletes a button with its entries, its command, its rules and its texts, unless something else uses them. */
+export function deleteButton(ribbon: OwnRibbon, name: ButtonName, surroundings: Surroundings | null): OwnRibbon {
+    let rest = settled(ribbon, name);
+    const { button, all } = withNeighbours(rest, name) ?? { all: [] };
+    if (!button) return ribbon;
+    const inMenus = all.filter((each) => !each.isInline && isWithin(each.list, button, all));
+    const unused = [...inMenus, button].flatMap((each) => {
+        const taken = takenOut(rest, each);
+        rest = taken?.rest ?? rest;
+        return taken ? referencesIn(taken.control) : [];
+    });
+    return withoutUnused(rest, unused, surroundings);
+}

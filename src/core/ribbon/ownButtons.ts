@@ -3,7 +3,9 @@ import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { labelIdOf } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
 import { locationOf, type BarLocation } from "./location";
+import { sortedIn } from "./barOrder";
 import type { OwnRibbon } from "./ownRibbon";
+import { placeOf } from "./references";
 
 export interface OwnButton {
     id: string;
@@ -18,7 +20,11 @@ export interface OwnButton {
     location: BarLocation | null;
     /** The position among its neighbours; smaller numbers come first. Null when the ribbon names none. */
     sequence: number | null;
-    /** The labels of its entries, or null for a control without a menu. The app may fill a menu later, so it can be empty. */
+    /** The id of the group or menu list it stands in. Null for one that takes the place of another control. */
+    list: string | null;
+    /** Whether it is written into that list. The others get there by an action of their own. */
+    isInline: boolean;
+    /** The ids of the lists for its entries, or null for a control without a menu. The app fills a menu without any by itself. */
     menu: string[] | null;
 }
 
@@ -40,8 +46,22 @@ export const CONTROLS = new Set([
     "TextBox",
 ]);
 
-/** The controls of an added element, which may be a whole group. The entries of a menu belong to their button. */
-export const controlsIn = (element: XmlElement): XmlElement[] => (CONTROLS.has(element.name) ? [element] : elementsOf(element).flatMap(controlsIn));
+type Standing = Pick<OwnButton, "list" | "isInline"> & { control: XmlElement };
+
+/** The controls an action adds: a single one, or a whole group or menu with everything in it. */
+export function controlsIn(action: XmlElement): Standing[] {
+    const inside = (parent: XmlElement, list: string | null, isInline: boolean): Standing[] =>
+        elementsOf(parent).flatMap((element) => {
+            if (element.name === "Controls") return inside(element, element.attributes.Id ?? null, true);
+            if (!CONTROLS.has(element.name)) return inside(element, list, isInline);
+            return [{ control: element, list, isInline }, ...inside(element, null, true)];
+        });
+    return inside(action, action.attributes.Location?.endsWith("._children") ? placeOf(action) : null, false);
+}
+
+/** The lists for the entries of a menu, without the ones of the menus in it. */
+const menuLists = (control: XmlElement): string[] =>
+    elementsOf(control).flatMap((element) => (element.name === "Controls" ? [element.attributes.Id ?? ""] : menuLists(element)));
 
 /** The first title of every label, whatever its language. */
 function labelTexts(ribbon: OwnRibbon): Map<string, string> {
@@ -65,6 +85,7 @@ export function locationFinder(actions: XmlElement[]): (place: string) => BarLoc
     return (place) => find(place, [place]);
 }
 
+/** Every own button and menu entry, in the order Dataverse works them off. */
 export function ownButtons(ribbon: OwnRibbon): OwnButton[] {
     const labels = labelTexts(ribbon);
     const readable = (text: string) => labels.get(labelIdOf(text) ?? "") ?? text;
@@ -74,22 +95,36 @@ export function ownButtons(ribbon: OwnRibbon): OwnButton[] {
     // The app finds a command whatever its case. From here on it has the spelling of its definition.
     const definedCommands = new Map(ribbon.parts.flatMap(({ id, xml }) => (xml.name === "CommandDefinition" ? [[id.toLowerCase(), id]] : [])));
     const commandOf = ({ Command: name }: XmlElement["attributes"]) => (name === undefined ? null : (definedCommands.get(name.toLowerCase()) ?? name));
-    return actions
-        .flatMap((action) =>
-            controlsIn(action).map((control) => {
-                const { attributes } = control;
-                const entries = elementsOf(control).flatMap(controlsIn);
-                return {
-                    id: attributes.Id ?? "",
-                    action: action.attributes.Id ?? "",
-                    label: labelOf(control),
-                    icon: iconOf(attributes.ModernImage),
-                    command: commandOf(attributes),
-                    location: locationAt(action.attributes.Location ?? ""),
-                    sequence: attributes.Sequence === undefined ? null : Number(attributes.Sequence),
-                    menu: entries.length || control.name === "FlyoutAnchor" ? entries.map(labelOf) : null,
-                };
-            }),
-        )
-        .sort((a, b) => (a.sequence ?? Number.MAX_SAFE_INTEGER) - (b.sequence ?? Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id));
+    const inOrder = [...actions].sort((a, b) => Number(a.attributes.Sequence) - Number(b.attributes.Sequence));
+    return inOrder.flatMap((action) =>
+        controlsIn(action).map(({ control, list, isInline }) => {
+            const { attributes } = control;
+            const lists = menuLists(control);
+            return {
+                id: attributes.Id ?? "",
+                action: action.attributes.Id ?? "",
+                label: labelOf(control),
+                icon: iconOf(attributes.ModernImage),
+                command: commandOf(attributes),
+                location: locationAt(action.attributes.Location ?? ""),
+                sequence: attributes.Sequence === undefined ? null : Number(attributes.Sequence),
+                list,
+                isInline,
+                menu: lists.length || control.name === "FlyoutAnchor" ? lists : null,
+            };
+        }),
+    );
+}
+
+/**
+ * The own entries of a list in the order of the app: those written into it keep theirs whatever their numbers, the others find
+ * their place among them. Measured on a real environment.
+ * @param buttons Those of one bar.
+ */
+export function entriesOf(buttons: OwnButton[], list: string): OwnButton[] {
+    const inList = buttons.filter((button) => button.list === list);
+    return sortedIn(
+        inList.filter(({ isInline }) => isInline),
+        inList.filter(({ isInline }) => !isInline),
+    );
 }

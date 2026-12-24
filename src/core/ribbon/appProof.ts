@@ -222,6 +222,8 @@ function actionLookup(bars: Bar[], before: OwnControl[], after: OwnControl[], is
         const drawn = inApp.filter((shown) => shown.own && [...old, ...current].some((control) => isSame(control, shown)));
         const isOutdated = (shown: Shown) => !isShared(shown.id) && !after.some((control) => isDrawn(control)(shown));
         if (drawn.some(isOutdated) || current.some(hasReplaced)) return "missing";
+        // Another action adds the same now, as when an entry gets written into its menu. That alone only the environment can tell.
+        if (!current.length && old.length && old.every((control) => after.some((other) => isAlike(control, other)))) return "arrived";
         const absent = current.filter((control) => !inApp.some(isDrawn(control)));
         if (absent.length) return absent.some(({ isExpected }) => isExpected) ? "missing" : "unseen";
         return showsChange(old, current) ? "arrived" : "unseen";

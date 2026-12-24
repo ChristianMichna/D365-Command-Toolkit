@@ -20,11 +20,11 @@ check is in the window; the way to publish is built and tested, but not in the w
 - a time limit of 30 seconds for every query,
 - each own button as a chain (button, conditions, click), and a preview of the bar for a situation (new, existing or inactive record; number of selected
   rows) with the reason for every missing button. The preview is tested against what the real app showed for a table with one button per kind of rule. What
-  depends on the user, a record's values or a script is assumed to be met and marked as such. For a subgrid and for own buttons inside a menu this is not yet compared with the real app,
+  depends on the user, a record's values or a script is assumed to be met and marked as such. For a subgrid this is not yet compared with the real app,
 - a check of the own ribbon, because Dataverse takes most broken ones without an error: every part against Microsoft's schema, and every name it
   points to (commands, rules, places, texts, web resources and the functions in them) against the environment. A function counts as there when a script
   of the ribbon, or one that such a script depends on, contains its name.
-- changes to own buttons (`src/core/ribbon/editing.ts`): label and tooltips in each language they have, the place in the bar, and deleting a button with
+- changes to own buttons (`src/core/ribbon/editing.ts`, `placing.ts`): label and tooltips in each language they have, the place in the bar, and deleting a button with
   everything only it used. Each change can be undone, and all of them stay as a draft until the window is closed. The preview shows the bar the way the app
   will have it, which the contract suite compares with a real environment. The bar is ordered by the numbers of the buttons (`barOrder.ts`). Where two of
   Microsoft's buttons leave no number between them, a button goes on to the next free place. The preview cannot show a button of Microsoft that comes back
@@ -33,6 +33,10 @@ check is in the window; the way to publish is built and tested, but not in the w
   buttons of the same bar. A command other buttons run too is copied first, so they keep theirs. The functions to pick from are read from the script itself
   (`src/core/scriptFunctions.ts`). The ones it declares at the top with `const`, `let` or `class` are left out, because the app does not find them. A name can
   also be typed. Entirely new conditions and other icons are not possible yet.
+- menus (flyouts): a new one takes in buttons of the bar and gets new entries, which change places, go back into the bar and are deleted like any button.
+  Menus of Microsoft take own entries too. A menu opens in the preview. The app shows no menu without entries, sorts the entries written inside a menu by
+  their order and those added from outside by their number, and hides a menu for selected rows when nothing in it is made for them. The contract suite
+  compares all of this with the real app.
 
 Publishing is not in the window yet (`src/core/ribbon/publish.ts`). It sends nothing when the check finds an error, when the table is not
 part of the solution, or when somebody else has published since. Otherwise it imports a tiny helper solution (`cmdkit_transport`) with nothing but the ribbon of the table, publishes the table, and
@@ -61,7 +65,7 @@ The window opens in German on a German system and in English everywhere else, un
 
 Changes without an own button, such as hidden or replaced buttons of Microsoft, are listed by name only.
 
-Not included yet: chains for the entries of an own menu (the menu names them), modern commands, other icons, entirely new conditions, publishing in the window, the "related" variant of a subgrid,
+Not included yet: hiding buttons of Microsoft, modern commands, other icons, entirely new conditions, publishing in the window, the "related" variant of a subgrid,
 and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. A label with texts in several
 languages shows its first one.
 

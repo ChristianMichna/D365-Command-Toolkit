@@ -23,29 +23,39 @@ const LISTS: Record<BarLocation, (table: string) => string> = {
 /** Behind most buttons of Microsoft. */
 const NEW_SEQUENCE = "100";
 
+export interface NewButton {
+    kind: "button" | "menu";
+    location: BarLocation;
+    prefix: string;
+    label: string;
+}
+
 /**
- * Adds a button with a command that does nothing yet.
+ * Adds a button with a command that does nothing yet, or a menu without entries.
  * @param published Its ids are taken too: the same one again would look like the old button with changes.
  */
 export function addButton(
     ribbon: OwnRibbon,
     published: OwnRibbon,
-    { location, prefix, label }: { location: BarLocation; prefix: string; label: string },
+    { kind, location, prefix, label }: NewButton,
     surroundings: Surroundings,
 ): { ribbon: OwnRibbon; button: ButtonName } {
-    const start = [prefix, ribbon.table, "Button"].filter(Boolean).join(".");
+    const start = [prefix, ribbon.table, kind === "menu" ? "Menu" : "Button"].filter(Boolean).join(".");
     let count = 1;
     const idOf = (part: string) => `${start}${count}.${part}`;
     const isUnused = (part: string) => [ribbon, published].every((each) => isFree(each, idOf(part), surroundings));
-    while (!["Button", "CustomAction", "Command"].every(isUnused)) count++;
+    const parts = ["Button", "CustomAction", "Command", ...(kind === "menu" ? ["Menu", "Section", "Controls"] : [])];
+    while (!parts.every(isUnused)) count++;
     const [button, action, command] = [idOf("Button"), idOf("CustomAction"), idOf("Command")];
-    const control = element("Button", { Id: button, Command: command, LabelText: label, TemplateAlias: "o1", Sequence: NEW_SEQUENCE });
+    const attributes = { Id: button, Command: command, LabelText: label, TemplateAlias: "o1", Sequence: NEW_SEQUENCE };
+    const section = () => element("MenuSection", { Id: idOf("Section"), Sequence: "10" }, [element("Controls", { Id: idOf("Controls") })]);
+    const control = kind === "menu" ? element("FlyoutAnchor", attributes, [element("Menu", { Id: idOf("Menu") }, [section()])]) : element("Button", attributes);
     const place = { Id: action, Location: `${LISTS[location](ribbon.table)}._children`, Sequence: NEW_SEQUENCE };
-    const parts = [
+    const added = [
         { id: action, xml: element("CustomAction", place, [element("CommandUIDefinition", {}, [control])]) },
         { id: command, xml: element("CommandDefinition", { Id: command }, [element("EnableRules", {}), element("DisplayRules", {}), element("Actions", {})]) },
     ];
-    return { ribbon: { ...ribbon, parts: [...ribbon.parts, ...parts] }, button: { id: button, action } };
+    return { ribbon: { ...ribbon, parts: [...ribbon.parts, ...added] }, button: { id: button, action } };
 }
 
 /**
