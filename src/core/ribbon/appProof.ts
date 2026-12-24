@@ -80,30 +80,28 @@ interface OwnControl {
     isExpected: boolean;
 }
 
-function controlsOf({ parts }: OwnRibbon, bars: Bar[]): OwnControl[] {
-    const of = (kind: string) => parts.map(({ xml }) => xml).filter((xml) => xml.name === kind);
-    const actions = of("CustomAction");
-    const barAt = locationFinder(actions);
+const actionsOf = ({ parts }: OwnRibbon) => parts.map(({ xml }) => xml).filter((xml) => xml.name === "CustomAction");
+
+/** Tells what of a ribbon the app has to show, as far as the ribbon and the bars themselves tell. */
+function expectations(ribbon: OwnRibbon, bars: Bar[]) {
+    const of = (kind: string) => ribbon.parts.map(({ xml }) => xml).filter((xml) => xml.name === kind);
     const hidden = new Set(of("HideCustomAction").map(placeOf));
     const isOld = (command: XmlElement) =>
         withDescendants(command).some(({ name, attributes }) => name === "DisplayRule" && OLD_CLIENT_RULES.has(attributes.Id ?? ""));
-    const old = new Set(
-        of("CommandDefinition")
-            .filter(isOld)
-            .map((command) => command.attributes.Id?.toLowerCase()),
-    );
-    // Dataverse also keeps a control without a command from the app.
-    const isOut = ({ name, attributes: { Id = "", Command } }: XmlElement) => hidden.has(Id) || (Command ? old.has(Command.toLowerCase()) : CONTROLS.has(name));
+    const old = new Set(of("CommandDefinition").flatMap((command) => (isOld(command) ? [command.attributes.Id?.toLowerCase()] : [])));
 
+    /** The action that creates a place. One that only takes the place of another with the same id is none. */
     const creators = new Map(
-        actions.flatMap((action) =>
+        actionsOf(ribbon).flatMap((action) =>
             elementsOf(action)
                 .flatMap(withDescendants)
-                .map(({ attributes }) => [attributes.Id, action]),
+                .flatMap(({ attributes: { Id } }) => (Id && Id !== placeOf(action) ? [[Id, action] as const] : [])),
         ),
     );
-    // The app shows one tab of the ribbon. The ids of the groups in it start alike, and the ids of lists like those of their group.
+    // The app shows one tab of the ribbon. The ids of the groups in it start alike.
     const tabs = bars.flatMap(({ places }) => [...places.groups].map((group) => group.replace(/[^.]+$/, "")));
+
+    /** Whether the app shows what stands in a place. */
     const isShown = (place: string, seen: string[] = []): boolean => {
         if (hidden.has(place) || hidden.has(place.replace(/\.Controls$/, "")) || seen.includes(place)) return false;
         const creator = creators.get(place);
@@ -111,32 +109,51 @@ function controlsOf({ parts }: OwnRibbon, bars: Bar[]): OwnControl[] {
         return tabs.some((tab) => place.startsWith(tab)) || bars.some(({ places }) => places.all.has(place));
     };
 
+    return {
+        isShown,
+        /**
+         * Whether the app never gets an element, nor anything inside: a hidden group, a control of the old client, or one without
+         * a command. Hiding an own control has no effect. That is how a button of Microsoft is moved: hidden, and added with the same id.
+         */
+        isOut: ({ name, attributes: { Id = "", Command } }: XmlElement): boolean => {
+            if (Command && old.has(Command.toLowerCase())) return true;
+            return CONTROLS.has(name) ? !Command : hidden.has(Id);
+        },
+    };
+}
+
+function controlsOf(ribbon: OwnRibbon, bars: Bar[]): OwnControl[] {
+    const { isOut, isShown } = expectations(ribbon, bars);
+    const actions = actionsOf(ribbon);
+    const barAt = locationFinder(actions);
+
     return actions.flatMap((action) => {
+        const { Id: id = "", Location: location = "" } = action.attributes;
         const place = placeOf(action);
-        const isInside = place !== action.attributes.Location;
-        const inside =
-            (list: string | null, replaces: string | null, isOutside: boolean) =>
-            (element: XmlElement): OwnControl[] => {
-                const { attributes } = element;
-                const out = isOutside || isOut(element);
-                const isControl = CONTROLS.has(element.name);
-                // The entries of a menu replace nothing. A group with the id of the old one cannot be told from it.
-                const ofChildren = isControl || attributes.Id === place ? null : replaces;
-                const children = elementsOf(element).flatMap(inside(element.name === "Controls" ? (attributes.Id ?? null) : list, ofChildren, out));
-                if (!isControl) return children;
-                const control = {
-                    id: attributes.Id ?? "",
-                    action: action.attributes.Id ?? "",
-                    bar: barAt(action.attributes.Location ?? ""),
-                    list,
-                    replaces,
-                    command: attributes.Command?.toLowerCase() ?? "",
-                    look: lookOf(attributes.Command, attributes),
-                    isExpected: !out && (!isInside || isShown(place)),
-                };
-                return [control, ...children];
+        const isInside = place !== location;
+        const bar = barAt(location);
+        interface Around {
+            list: string | null;
+            replaces: string | null;
+            isExpected: boolean;
+        }
+        const controlsIn = (element: XmlElement, around: Around): OwnControl[] => {
+            const { attributes } = element;
+            const isExpected = around.isExpected && !isOut(element);
+            const inside = {
+                list: element.name === "Controls" ? (attributes.Id ?? null) : around.list,
+                // A group with the id of the old one cannot be told from it.
+                replaces: attributes.Id === place ? null : around.replaces,
+                isExpected,
             };
-        return elementsOf(action).flatMap(isInside ? inside(place, null, false) : inside(null, place, false));
+            const children = elementsOf(element).flatMap((child) => controlsIn(child, inside));
+            if (!CONTROLS.has(element.name)) return children;
+            const command = attributes.Command?.toLowerCase() ?? "";
+            return [{ id: attributes.Id ?? "", action: id, bar, ...around, isExpected, command, look: lookOf(attributes.Command, attributes) }, ...children];
+        };
+        // Where a replaced control stood cannot be told once it is gone. At least its bar has to be known.
+        const around = isInside ? { list: place, replaces: null, isExpected: isShown(place) } : { list: null, replaces: place, isExpected: bar !== null };
+        return elementsOf(action).flatMap((element) => controlsIn(element, around));
     });
 }
 
@@ -234,11 +251,12 @@ export async function proveInApp(client: DataverseClient, before: OwnRibbon, aft
         const inApp = bars.flatMap(({ definitions }) => definitions[part.kind as keyof typeof definitions].get(part.id) ?? []);
         if (!current) return inApp.some(({ own }) => own) ? "missing" : "arrived";
         if (!inApp.length) return isNeeded(part) ? "missing" : "unseen";
-        const facts = factsOfXml(current);
         if (inApp.some((entry) => !entry.own)) return "missing";
-        if (facts === null || inApp.some((entry) => entry.facts === null)) return "unseen";
-        if (inApp.some((entry) => entry.facts !== facts)) return "missing";
-        return old && factsOfXml(old) === facts ? "unseen" : "arrived";
+        const facts = factsOfXml(current);
+        const oldFacts = old && factsOfXml(old);
+        const isStale = ({ facts: shown }: { facts: Facts }) => shown !== null && shown !== facts && (facts !== null || shown === oldFacts);
+        if (inApp.some(isStale)) return "missing";
+        return facts === null || facts === oldFacts || inApp.some((entry) => entry.facts === null) ? "unseen" : "arrived";
     }
 
     function evidenceFor(part: PartName, old: XmlElement | null, current: XmlElement | null): Evidence {

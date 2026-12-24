@@ -28,6 +28,10 @@ const ownDeleteMenu = menu("own.Delete", "A", "B")
     .replace(/Location="[^"]*"/, `Location="${DELETE_MENU.controlid}"`)
     .replace("own.Delete.Menu", DELETE_MENU.controlid)
     .replaceAll("cmdkit.lab.R1.Command", "cmdkit.lab.V1.Command");
+const inOwnDeleteMenu = inExportMenu
+    .replaceAll("own.Export", "own.Entry")
+    .replace(EXPORT_MENU.controlid, "own.Delete.Controls")
+    .replace(/^(.*?)Sequence="\d+"/, '$1Sequence="95"');
 const SAME_RULE = '<DisplayRule Id="Mscrm.OutlookRenderTypeWeb"><OutlookRenderTypeRule Type="Web" /></DisplayRule>';
 /** An own text in the place of one of Microsoft. */
 const ownPdfText = '<LocLabel Id="AppCommon.PDF"><Titles><Title description="Mine" languagecode="1033" /></Titles></LocLabel>';
@@ -86,7 +90,7 @@ async function publish(change: Change, { earlier, meddle, wrapActions = (each) =
     const inApp = async () => new Map(everyControl(await loadAppBar(client, LAB, "form")).map((control) => [control.id, control]));
     return { result, base, draft, sent, steps, waited: () => waited, run, inApp, stored };
 }
-const PROVEN = { kind: "written", proof: { environment: [], app: { missing: [], unseen: [], isRepeat: false } } };
+const PROVEN = { kind: "written", proof: { environment: [], app: { missing: [], unseen: [], isRepeat: false }, errors: [] } };
 
 describe("publishing a ribbon", () => {
     it("proves a new, a changed and a deleted button in the environment, the solution and the app", async () => {
@@ -168,7 +172,7 @@ describe("publishing a ribbon", () => {
         });
         // The app only shows the language of the user, so it cannot tell that another one is gone.
         const unseen = [{ kind: "LocLabel", id: "cmdkit.lab.R1.Label" }];
-        expect(result).toEqual({ kind: "written", proof: { environment: [], app: { missing: [], unseen, isRepeat: false } } });
+        expect(result).toEqual({ kind: "written", proof: { environment: [], app: { missing: [], unseen, isRepeat: false }, errors: [] } });
         expect(changesBetween(draft, await stored())).toEqual([]);
         expect(sent).toEqual(["ImportSolution", "PublishXml", "ImportSolution", "PublishXml", "ImportSolution"]);
         const world = demoWorld();
@@ -245,6 +249,23 @@ describe("what the app does not know is never taken for published", () => {
             [action("own.Flyout")],
         ],
         ["an own group", (ribbon) => withParts(ribbon, ...ownGroup("own.Group")), [action("own.Group"), action("own.Group.B")]],
+        [
+            "a button of Microsoft that was hidden before and is added in another group now",
+            (ribbon) => withParts(ribbon, moved(CLOSE.controlid)[1]!),
+            [action(CLOSE.controlid)],
+            (ribbon) => withParts(ribbon, moved(CLOSE.controlid)[0]!),
+        ],
+        [
+            "a new entry in a menu that has taken the place of one of Microsoft",
+            (ribbon) => withParts(ribbon, inOwnDeleteMenu),
+            [action("own.Entry")],
+            (ribbon) => withParts(ribbon, ownDeleteMenu),
+        ],
+        [
+            "another version of a rule the tool cannot compare",
+            (ribbon) => edited(ribbon, "cmdkit.lab.F4.Enable", "<ValueRule[^>]*>", '<SkuRule Sku="Online" />'),
+            [part("EnableRule", "cmdkit.lab.F4.Enable")],
+        ],
         ["a menu of Microsoft with other entries", (ribbon) => withParts(ribbon, ownDeleteMenu), [action("own.Delete")]],
         ["a copy of a rule of Microsoft that asks for the same", (ribbon) => withParts(ribbon, SAME_RULE), [part("DisplayRule", "Mscrm.OutlookRenderTypeWeb")]],
         [
@@ -288,9 +309,10 @@ describe("what the app does not know is never taken for published", () => {
     ])("notices %s, after waiting for it", async (_what, change, missing, earlier) => {
         const published = await publish(change, { ...stuck, ...(earlier && { earlier }) });
         const { app, ...rest } = proofOf(published);
-        expect(rest).toEqual({ environment: [], verdict: "missing" });
+        expect(rest).toEqual({ environment: [], errors: [], verdict: "missing" });
         expect(app?.missing).toHaveLength(missing.length);
         expect(app?.missing).toEqual(expect.arrayContaining(missing));
+        expect(app?.unseen).toEqual([]);
         expect(published.waited()).toBeGreaterThanOrEqual(20_000);
         expect(published.waited()).toBeLessThanOrEqual(60_000);
     });
@@ -333,6 +355,30 @@ describe("what the app does not know is never taken for published", () => {
         expect(await first.run(first.draft, first.draft)).toMatchObject({ proof: { app: { missing: [part("Button", "own.Both")] } } });
     });
 
+    it("finds a hidden button and a rule left over when a publish that broke off is repeated", async () => {
+        const first = await publish((ribbon) => without(without(ribbon, "Mscrm."), "cmdkit.lab.HideDelete"), {
+            ...stuck,
+            earlier: (ribbon) => withParts(ribbon, ...overrides),
+        });
+        const left = [part("HideCustomAction", "cmdkit.lab.HideDelete"), part("EnableRule", "Mscrm.CanWritePrimary")];
+        const repeated = await first.run(first.draft, first.draft);
+        expect(repeated).toMatchObject({ proof: { app: { missing: expect.arrayContaining(left) as unknown } } });
+    });
+
+    it("notices that the app has lost a moved button of Microsoft", async () => {
+        const published = await publish((ribbon) => withParts(ribbon, ...moved(CLOSE.controlid)), {
+            wrapClient: (client) => ({
+                getJson: async (url) => {
+                    const answer = await client.getJson(url);
+                    if (!url.startsWith("GetClientMetadata")) return answer;
+                    const lost = JSON.stringify(answer).replaceAll(`\\"Id\\":\\"${CLOSE.controlid}\\"`, '\\"Id\\":\\"other\\"');
+                    return JSON.parse(lost) as unknown;
+                },
+            }),
+        });
+        expect(proofOf(published)).toMatchObject({ verdict: "missing", app: { missing: [action(CLOSE.controlid)] } });
+    });
+
     it("does not take an own button for the one of Microsoft it had replaced", async () => {
         const published = await publish(
             (ribbon) => edited(ribbon, "own.Close", 'Location="[^"]*"', 'Location="Mscrm.Form.cmdkit_lab.MainTab.Actions.Controls._children"'),
@@ -369,7 +415,7 @@ describe("what the app does not know is never taken for published", () => {
                 meddle(world);
             },
         });
-        expect(proofOf(published)).toEqual({ environment: [], app: null, verdict: "missing" });
+        expect(proofOf(published)).toMatchObject({ environment: [], app: null, verdict: "missing" });
     });
 
     it("tries again when a look at the app fails, and keeps what it found elsewhere", async () => {
@@ -380,7 +426,7 @@ describe("what the app does not know is never taken for published", () => {
             });
         };
         expect((await publish(uno, { wrapClient: failing(3) })).result).toEqual(PROVEN);
-        expect(proofOf(await publish(uno, { wrapClient: failing(Infinity) }))).toEqual({ environment: [], app: null, verdict: "missing" });
+        expect(proofOf(await publish(uno, { wrapClient: failing(Infinity) }))).toEqual({ environment: [], app: null, errors: ["503"], verdict: "missing" });
     });
 
     it.each<[string, Change, { kind: string; id: string }]>([
@@ -399,7 +445,7 @@ describe("what the app does not know is never taken for published", () => {
         const template =
             '<GroupTemplate Id="own.Template"><Layout Title="L"><OverflowSection Type="OneRow" TemplateAlias="o1" DisplayMode="Large" /></Layout></GroupTemplate>';
         const published = await publish(change, { earlier: (ribbon) => withParts(ribbon, template) });
-        expect(proofOf(published)).toEqual({ environment: [], app: { missing: [], unseen: [unseen], isRepeat: false }, verdict: "notVisible" });
+        expect(proofOf(published)).toEqual({ environment: [], app: { missing: [], unseen: [unseen], isRepeat: false }, errors: [], verdict: "notVisible" });
     });
 
     it.each([
@@ -408,6 +454,28 @@ describe("what the app does not know is never taken for published", () => {
     ])("does not take a place that was empty before for one a button has taken: %s", async (_why, place) => {
         const change: Change = (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", 'Location="[^"]*"', `Location="${place}"`);
         expect(proofOf(await publish(change, stuck)).verdict).toBe("notVisible");
+    });
+
+    it("does not claim to have seen a new version of a rule the tool cannot compare", async () => {
+        const change: Change = (ribbon) => edited(ribbon, "cmdkit.lab.F4.Enable", "<ValueRule[^>]*>", '<SkuRule Sku="Online" />');
+        const published = await publish(change, {
+            meddle: (world) => {
+                stuck.meddle(world);
+                world.bars = JSON.parse(JSON.stringify(world.bars).replaceAll('"Vorschau 1"', '"something else"')) as FakeWorld["bars"];
+            },
+        });
+        expect(proofOf(published)).toMatchObject({ verdict: "notVisible", app: { unseen: [part("EnableRule", "cmdkit.lab.F4.Enable")] } });
+    });
+
+    it("can delete two menus of which each one stands in the other", async () => {
+        let world = demoWorld();
+        const { run, stored } = await publish((ribbon) => ribbon, { meddle: (used) => void (world = used) });
+        const inside = (id: string, other: string) => menu(id, "A").replace(/Location="[^"]*"/, `Location="${other}.Controls._children"`);
+        for (const [id, other] of [["own.One", "own.Two"] as const, ["own.Two", "own.One"] as const])
+            world.tables.ribbondiffs!.push({ ismanaged: false, entity: LAB.name, diffid: `${id}.CustomAction`, rdx: inside(id, other) });
+        const base = await stored();
+        expect(base.parts.filter(({ id }) => id.startsWith("own."))).toHaveLength(2);
+        expect(await run(base, without(base, "own."))).toMatchObject({ kind: "written", proof: { environment: [], app: { missing: [] } } });
     });
 
     it("notices that the environment holds something else", async () => {
@@ -481,7 +549,7 @@ describe("a publish that worked is not reported as missing", () => {
             { kind: "CustomAction", id: "cmdkit.lab.R1.CustomAction" },
             { kind: "CustomAction", id: "own.Renamed" },
         ];
-        expect(result).toEqual({ kind: "written", proof: { environment: [], app: { missing: [], unseen, isRepeat: false } } });
+        expect(result).toEqual({ kind: "written", proof: { environment: [], app: { missing: [], unseen, isRepeat: false }, errors: [] } });
     });
 
     // Tried on a real environment, and none of Microsoft's own buttons with these rules is in the data of the app.

@@ -29,6 +29,8 @@ export interface PublishProof {
     /** The parts that differ between the draft and what the environment holds now. */
     environment: PartName[] | null;
     app: AppProof | null;
+    /** Why a place could not be read. */
+    errors: string[];
 }
 
 /**
@@ -77,6 +79,7 @@ async function prove(client: DataverseClient, { base, draft }: PublishRequest): 
     return {
         environment: stored.status === "fulfilled" ? changesBetween(draft, stored.value).map((change) => change.part) : null,
         app: app.status === "fulfilled" ? app.value : null,
+        errors: [stored, app].flatMap((look) => (look.status === "rejected" ? [messageOf(look.reason)] : [])),
     };
 }
 

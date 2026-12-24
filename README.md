@@ -35,6 +35,7 @@ plain words meanwhile.
 the parts are named, and it is no success. Some changes cannot show in the data of the app, such as a rule nobody uses, another language, or a button
 with one of Microsoft's rules `Mscrm.HideOnModern` and `Mscrm.HideOnCommandBar` or without a command. They are named too, as "not visible". Something deleted counts as arrived when the app does not have it. Publishing a
 ribbon again that is in the environment already proves nothing new, so it ends as "not visible" at best.
+A proof covers the changes of its own publish. When an earlier one was not found in the app, publish that one again first.
 
 - Publishing a table also publishes its other open changes, e.g. of forms.
 - A publish that breaks off after the import leaves the draft in the environment, unpublished. It goes live with the next publish of the table, by
