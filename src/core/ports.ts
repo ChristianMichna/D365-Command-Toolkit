@@ -14,6 +14,8 @@ export interface DataverseClient {
 /** What the window says about where the user works. */
 export interface Environment {
     name: string;
+    /** Its address without a slash at the end. */
+    url: string;
     /** e.g. "Dev" or "Production". */
     stage: string;
 }

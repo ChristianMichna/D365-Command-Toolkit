@@ -1,10 +1,12 @@
 /** Everything about the selected button or condition, with the technical names. Nothing here changes the ribbon. */
 import type { ReactNode } from "react";
 import { conditionKey, type Check } from "../../core/ribbon/conditions";
+import type { ButtonIcon as IconReference } from "../../core/ribbon/icon";
 import type { PreviewButton, Visibility } from "../../core/ribbon/preview";
 import { conditionText, reasonText } from "../conditionText";
 import { useMessages } from "../i18n";
 import type { ChainState, ConditionState } from "../workspace";
+import { ButtonIcon } from "./ButtonIcon";
 import { Icon } from "./Icon";
 
 const Field = ({ name, children }: { name: string; children: ReactNode }) => (
@@ -14,11 +16,14 @@ const Field = ({ name, children }: { name: string; children: ReactNode }) => (
     </div>
 );
 
-const Panel = ({ kicker, title, children }: { kicker: string; title: string; children: ReactNode }) => (
+const Panel = ({ kicker, title, icon, children }: { kicker: string; title: string; icon?: IconReference; children: ReactNode }) => (
     <aside className="panel details" aria-label={useMessages().details.title}>
         <div>
             <span className="kicker">{kicker}</span>
-            <h2>{title}</h2>
+            <h2>
+                {icon && <ButtonIcon icon={icon} />}
+                {title}
+            </h2>
         </div>
         {children}
     </aside>
@@ -90,7 +95,7 @@ function HiddenNotice({ visibility }: { visibility: Visibility }) {
 export function OwnButtonDetails({ state: { chain, status, visibility } }: { state: ChainState }) {
     const m = useMessages();
     return (
-        <Panel kicker={m.chain.button} title={chain.button.label}>
+        <Panel kicker={m.chain.button} title={chain.button.label} icon={chain.button.icon}>
             {status === "missing" && <p className="notice">{m.details.notInBarHint}</p>}
             {status === "hidden" && <HiddenNotice visibility={visibility} />}
             <dl>
@@ -119,7 +124,7 @@ export function OtherButtonDetails({
 }) {
     const m = useMessages();
     return (
-        <Panel kicker={kicker} title={control.label}>
+        <Panel kicker={kicker} title={control.label} icon={control.icon}>
             {visibility.visible ? <p className="hint">{m.details.visibleNow}</p> : <HiddenNotice visibility={visibility} />}
             {conditions.length > 0 && <span className="label">{m.details.allConditions}</span>}
             <ul className="plain conditions-list">

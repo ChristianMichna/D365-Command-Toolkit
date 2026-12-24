@@ -11,5 +11,5 @@ export const createPptbDataverseClient = (dataverse: Pick<DataverseAPI.API, "que
 
 export async function pptbEnvironment(connections: Pick<ToolBoxAPI.ConnectionsAPI, "getActiveConnection">): Promise<Environment | null> {
     const connection = await connections.getActiveConnection();
-    return connection && { name: connection.name, stage: connection.environment };
+    return connection && { name: connection.name, url: connection.url.replace(/\/+$/, ""), stage: connection.environment };
 }

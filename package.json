@@ -77,6 +77,15 @@
         "connections": 1,
         "minAPI": "1.2.0"
     },
+    "cspExceptions": {
+        "font-src": [
+            {
+                "domain": "https://*.dynamics.com",
+                "exceptionReason": "Some of Microsoft's button icons are characters of a font. The tool loads it from your own environment to show the same icons as the app.",
+                "optional": true
+            }
+        ]
+    },
     "keywords": [
         "powerplatform",
         "dataverse",

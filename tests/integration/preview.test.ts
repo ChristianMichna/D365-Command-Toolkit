@@ -150,6 +150,7 @@ describe("what a rule asks", () => {
     it.each([
         ["form state", '<FormStateRule State="" />', { ...type("FormState"), FormState: 5 }],
         ["privilege", '<EntityPrivilegeRule EntityName="account" />', { ...type("Privilege"), PrivilegeType: 7 }],
+        ["form state of the old client", '<FormStateRule State="BulkEdit" />', { ...type("FormState"), FormState: 6 }],
         ["relationship", "<RelationshipTypeRule />", { ...type("RelationshipType"), RelationshipType: null }],
         [
             "context of a table",

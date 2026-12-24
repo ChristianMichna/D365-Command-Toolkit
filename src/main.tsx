@@ -23,7 +23,7 @@ if (import.meta.env.PROD && !inPptb) {
 } else {
     // Outside PPTB (`npm run dev`) the window works on the demo environment. The build holds no demo data.
     const client = inPptb || import.meta.env.PROD ? createPptbDataverseClient(window.dataverseAPI) : createFakeDataverseClient();
-    const loadEnvironment = () => (inPptb ? pptbEnvironment(window.toolboxAPI.connections) : Promise.resolve({ name: "Command Lab", stage: "Demo" }));
+    const loadEnvironment = () => (inPptb ? pptbEnvironment(window.toolboxAPI.connections) : Promise.resolve({ name: "Command Lab", url: ".", stage: "Demo" }));
     createRoot(root).render(
         <StrictMode>
             <App client={client} loadEnvironment={loadEnvironment} locale={locale} />

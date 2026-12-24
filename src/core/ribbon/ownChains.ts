@@ -1,6 +1,6 @@
 /** An own button as a chain: the button, what must hold for it to appear, and what a click does. */
 import { elementsOf, type XmlElement } from "../xml/xml";
-import { everyControl, type AppBar } from "./appBar";
+import { everyPlace, type AppBar, type BarControl } from "./appBar";
 import { checksOfXml, conditionKey, plainLibrary, unknownRule, type Condition } from "./conditions";
 import { controlsIn, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
@@ -16,6 +16,8 @@ export interface Chain {
     /** `usedBy` holds the ids of the other own buttons with the same condition. */
     conditions: Array<Condition & { usedBy: string[] }>;
     actions: Action[];
+    /** The menus of the bar around the button, the outermost first. */
+    menus: BarControl[];
 }
 
 interface OwnCommand {
@@ -61,17 +63,19 @@ export function ownCommands(ribbon: OwnRibbon, known = new Map<string, Condition
 
 /** The own buttons with their chains. The bar explains what comes from Microsoft; without it, those rules are only named. */
 export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
-    const controls = bar ? everyControl(bar) : [];
+    const places = bar ? everyPlace(bar) : [];
+    const controls = places.map((place) => place.control);
     const known = new Map(controls.flatMap((control) => control.conditions).map((condition) => [conditionKey(condition), condition]));
     const commands = ownCommands(ribbon, known);
 
     // A button may sit in a group or menu of an installed solution, which only the bar knows.
-    const inBar = new Set(controls.map((control) => control.id));
-    const buttons = ownButtons(ribbon).map((button) => (bar && inBar.has(button.id) ? { ...button, location: bar.location } : button));
-    const chains = buttons.map((button) => {
+    const placeOf = new Map(places.map((place) => [place.control.id, place]));
+    const chains = ownButtons(ribbon).map((stored) => {
+        const place = placeOf.get(stored.id);
+        const button = bar && place ? { ...stored, location: bar.location } : stored;
         const own = commands.get(button.command ?? "");
         // Dataverse keeps a button without a command, or with one nobody defines, out of the app. So only finding it there explains it.
-        const found = own ?? controls.find((control) => (button.command === null ? control.id === button.id : control.command === button.command));
+        const found = own ?? (button.command === null ? place?.control : controls.find((control) => control.command === button.command));
         const conditions = found?.conditions ?? [];
         const onlyNamed = conditions.some((condition) => condition.checks.some((check) => check.kind === "unexplained"));
         return {
@@ -80,6 +84,7 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
             explained: found !== undefined && !onlyNamed,
             conditions,
             actions: own?.actions ?? [],
+            menus: place?.menus ?? [],
         };
     });
     const users = (condition: Condition) =>

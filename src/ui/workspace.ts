@@ -45,8 +45,8 @@ export const conditionStates = (conditions: Condition[], { table, situation, ans
 function statusOf(chain: Chain, visibility: Visibility, bar: { outdated?: true; ids: ReadonlySet<string> } | null): ChainState["status"] {
     // An earlier bar cannot tell that a button is missing: it may just have arrived.
     if (bar && !bar.ids.has(chain.button.id)) return bar.outdated ? "unknown" : "missing";
-    // One condition that is certainly not met settles it, whatever the unexplained ones ask for.
-    if (!visibility.visible && visibility.reason.kind === "condition") return "hidden";
+    // One condition or menu that is certainly in the way settles it, whatever the unexplained ones ask for.
+    if (!visibility.visible && visibility.reason.kind !== "ignoresSelection") return "hidden";
     if (!chain.explained) return "unknown";
     return visibility.visible ? "visible" : "hidden";
 }
@@ -55,10 +55,16 @@ export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions:
     const inApp = bar.status === "ready" ? { outdated: bar.outdated, ids: new Set(everyControl(bar.value).map((control) => control.id)) } : null;
     const { table, situation, answeredNo } = assumptions;
     return chains.map((chain) => {
-        const visibility = visibilityOf({ command: chain.button.command, conditions: chain.conditions }, table, situation, answeredNo);
+        const own = visibilityOf({ command: chain.button.command, conditions: chain.conditions }, table, situation, answeredNo);
+        const menu = own.visible && closedMenu(chain, assumptions);
+        const visibility: Visibility = menu ? { visible: false, reason: { kind: "menu", label: menu.label } } : own;
         return { chain, conditions: conditionStates(chain.conditions, assumptions), visibility, status: statusOf(chain, visibility, inApp) };
     });
 }
+
+/** The menu that hides a button, if there is one. */
+const closedMenu = ({ menus }: Chain, { table, situation, answeredNo }: Assumptions) =>
+    menus.find((menu) => !visibilityOf(menu, table, situation, answeredNo).visible);
 
 /** The same assumptions with one answer changed. */
 export function withAnswer(answeredNo: ReadonlySet<string>, condition: Condition, met: boolean): ReadonlySet<string> {

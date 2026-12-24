@@ -5,10 +5,13 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { messageOf, ProblemError, type Problem } from "../core/errors";
 import type { DataverseClient } from "../core/ports";
-import { loadAppBar, type AppBar } from "../core/ribbon/appBar";
+import { everyControl, loadAppBar, type AppBar } from "../core/ribbon/appBar";
+import type { ButtonIcon } from "../core/ribbon/icon";
 import type { BarLocation } from "../core/ribbon/location";
+import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
+import { loadPictures, type Pictures } from "../core/webResources";
 
 export type Loadable<T> =
     | { status: "idle" }
@@ -30,6 +33,8 @@ export interface RibbonState extends Slots {
     solution: Solution | null;
     table: Table | null;
     location: BarLocation;
+    /** The icons that are web resources. One that is not in here yet is on its way. */
+    pictures: Pictures;
     loadSolutions(): Promise<void>;
     selectSolution(solution: Solution): Promise<void>;
     /** Opening the open table again reads it afresh. */
@@ -85,8 +90,27 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             if (latest.get(slot) === ticket) set({ [slot]: result } as Pick<Slots, Slot>);
         }
 
-        const fillBar = (table: Table, location: BarLocation) =>
-            fill("bar", async () => {
+        /** Reads the pictures of these icons, also the ones it has, because somebody may have changed them. */
+        async function showPictures(icons: ButtonIcon[]): Promise<void> {
+            const names = [...new Set(icons.flatMap((icon) => (icon.kind === "webResource" ? [icon.name] : [])))];
+            if (!names.length) return;
+            try {
+                const pictures = await within(timeLimitMs, loadPictures(client, names));
+                set((state) => ({ pictures: { ...state.pictures, ...pictures } }));
+            } catch {
+                // An icon is no reason to stop: the window marks the ones it does not have.
+                set((state) => ({ pictures: { ...Object.fromEntries(names.map((name) => [name, null])), ...state.pictures } }));
+            }
+        }
+
+        const fillOwn = async (table: Table) => {
+            await fill("own", () => loadOwnRibbon(client, table.name));
+            const { own } = get();
+            if (own.status === "ready") await showPictures(ownButtons(own.value).map((button) => button.icon));
+        };
+
+        const fillBar = async (table: Table, location: BarLocation) => {
+            await fill("bar", async () => {
                 const key = `${table.name}|${location}`;
                 const request = ++barRequests;
                 const bar = await loadAppBar(client, table, location);
@@ -94,6 +118,9 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 if (request > (seenBars.get(key)?.request ?? 0)) seenBars.set(key, { bar, request });
                 return bar;
             });
+            const { bar } = get();
+            if (bar.status === "ready") await showPictures(everyControl(bar.value).map((control) => control.icon));
+        };
 
         return {
             solutions: IDLE,
@@ -101,6 +128,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             tables: IDLE,
             table: null,
             location: "form",
+            pictures: {},
             own: IDLE,
             bar: IDLE,
             loadSolutions() {
@@ -116,7 +144,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             },
             async openTable(table, location) {
                 set({ table, location, own: LOADING, bar: seenBar(table, location) });
-                await Promise.all([fill("own", () => loadOwnRibbon(client, table.name)), fillBar(table, location)]);
+                await Promise.all([fillOwn(table), fillBar(table, location)]);
             },
             async selectLocation(location) {
                 const { table } = get();

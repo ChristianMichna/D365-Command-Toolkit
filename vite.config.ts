@@ -25,6 +25,8 @@ function fixHtmlForPPTB(): Plugin {
 export default defineConfig(({ mode }) => ({
     plugins: [react(), fixHtmlForPPTB()],
     base: "./",
+    // The demo window gets the real icons when it knows an environment. They are public files, so no sign-in is needed.
+    ...(process.env.DATAVERSE_URL && { server: { proxy: { "/uclient": { target: process.env.DATAVERSE_URL, changeOrigin: true } } } }),
     build: {
         outDir: "dist",
         assetsDir: "assets",

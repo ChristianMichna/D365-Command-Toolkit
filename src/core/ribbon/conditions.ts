@@ -59,7 +59,7 @@ function questionOfXml(rule: XmlElement): Question {
         case "OrRule":
             return { kind: "anyOf", groups: elementsOf(rule).map(checksOfXml) };
         case "FormStateRule":
-            return a.State ? { kind: "formState", state: a.State } : other;
+            return a.State && FORM_STATES.includes(a.State) ? { kind: "formState", state: a.State } : other;
         case "SelectionCountRule":
             return { kind: "selection", minimum: Number(a.Minimum ?? 0), maximum: a.Maximum === undefined ? null : Number(a.Maximum) };
         case "ValueRule":

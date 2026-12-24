@@ -21,8 +21,10 @@ export interface FakeWorld {
 /** A fresh copy, so a test can change it. */
 export const demoWorld = (): FakeWorld => ({ ...structuredClone(recorded), pageSize: 5000 });
 
-/** Reads a filter of the form `a eq 1 and b eq 'x'`. */
+/** Reads a filter of the form `a eq 1 and b eq 'x'` or `a eq 'x' or a eq 'y'`. */
 function rowFilter(filter: string): (row: Row) => boolean {
+    const either = filter.split(" or ");
+    if (either.length > 1) return (row) => either.some((part) => rowFilter(part)(row));
     const conditions = filter.split(" and ").map((condition) => {
         const [, column = "", literal = ""] = /^(\w+) eq (true|false|\d+|'[^']*'|[0-9a-f-]{36})$/.exec(condition) ?? [];
         if (!column) throw new Error(`The fake does not understand the filter: ${condition}`);

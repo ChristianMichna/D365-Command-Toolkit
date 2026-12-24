@@ -39,6 +39,7 @@ export const de: Messages = {
         onlySelected: "Nur ausgewählten Button",
         visible: "gerade zu sehen",
         hidden: "gerade nicht zu sehen",
+        inMenu: (label) => `im Menü „${label}“`,
         notInBar: "fehlt in der App",
         barLoading: "Leiste lädt",
         unknown: "nicht bekannt",
@@ -97,7 +98,9 @@ export const de: Messages = {
     reasons: {
         unmet: (condition) => `trifft nicht zu: ${condition}`,
         ignoresSelection: "keine Regel zur Auswahl",
+        menu: (label) => `das Menü „${label}“ ist nicht zu sehen`,
     },
+    iconMissing: "Das Icon ließ sich nicht laden",
     load: {
         loading: "Lädt …",
         refreshing: "Wird aktualisiert …",

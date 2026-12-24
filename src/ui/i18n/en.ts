@@ -42,6 +42,7 @@ export interface Messages {
         onlySelected: string;
         visible: string;
         hidden: string;
+        inMenu: (label: string) => string;
         notInBar: string;
         barLoading: string;
         unknown: string;
@@ -92,7 +93,8 @@ export interface Messages {
         visibleNow: string;
         allConditions: string;
     };
-    reasons: { unmet: (condition: string) => string; ignoresSelection: string };
+    reasons: { unmet: (condition: string) => string; ignoresSelection: string; menu: (label: string) => string };
+    iconMissing: string;
     load: { loading: string; refreshing: string; problems: Record<Problem, string>; retry: string };
     checks: {
         not: (text: string) => string;
@@ -163,6 +165,7 @@ export const en: Messages = {
         onlySelected: "Selected button only",
         visible: "visible now",
         hidden: "not visible now",
+        inMenu: (label) => `in the menu “${label}”`,
         notInBar: "missing in the app",
         barLoading: "bar is loading",
         unknown: "not known",
@@ -225,7 +228,9 @@ export const en: Messages = {
     reasons: {
         unmet: (condition) => `not met: ${condition}`,
         ignoresSelection: "no rule about the selection",
+        menu: (label) => `the menu “${label}” is not visible`,
     },
+    iconMissing: "The icon could not be loaded",
     load: {
         loading: "Loading …",
         refreshing: "Updating …",

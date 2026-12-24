@@ -13,7 +13,9 @@ export type Situation =
 export type HiddenReason =
     | { kind: "condition"; condition: Condition }
     /** With a selected row, the app hides every command that has no rule about the selection. */
-    | { kind: "ignoresSelection" };
+    | { kind: "ignoresSelection" }
+    /** It sits in a menu that is not visible. */
+    | { kind: "menu"; label: string };
 
 export type Visibility = { visible: true } | { visible: false; reason: HiddenReason };
 

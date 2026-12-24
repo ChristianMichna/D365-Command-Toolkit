@@ -268,7 +268,9 @@ describe("own buttons", () => {
             added("a.group", "Mscrm.Form.cmdkit_lab.MainTab.Groups._children", '<Group Id="a.Group" Command="c"><Controls Id="a.Group.Controls" /></Group>'),
             added("a.button", "a.Group.Controls._children", '<Button Id="a.Button" Command="c" LabelText="Hello" />'),
         );
-        expect(buttons).toEqual([{ id: "a.Button", label: "Hello", command: "c", location: "form", sequence: null, menu: null }]);
+        expect(buttons).toEqual([
+            { id: "a.Button", label: "Hello", command: "c", location: "form", sequence: null, menu: null, icon: { kind: "image", file: "Puzzle" } },
+        ]);
     });
 
     it("lists a menu as one button, and every other kind of control", async () => {

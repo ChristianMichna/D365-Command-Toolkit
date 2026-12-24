@@ -6,7 +6,8 @@ import type { PreviewButton, Situation } from "../../core/ribbon/preview";
 import { reasonText } from "../conditionText";
 import { useMessages, type Messages } from "../i18n";
 import { useMeasuredOverflow } from "../useMeasuredOverflow";
-import type { Selection } from "../workspace";
+import type { ChainState, Selection } from "../workspace";
+import { ButtonIcon } from "./ButtonIcon";
 import { LoadState } from "./LoadState";
 
 export const situationsAt = (location: BarLocation): [Situation, ...Situation[]] =>
@@ -29,7 +30,7 @@ interface Props {
     loading: Loadable<unknown>;
     buttons: PreviewButton[];
     /** Null until the own ribbon is there. */
-    ownIds: ReadonlySet<string> | null;
+    chains: ChainState[] | null;
     situation: Situation;
     selection: Selection | null;
     onSituation: (situation: Situation) => void;
@@ -37,14 +38,15 @@ interface Props {
     onRetry: () => void;
 }
 
-export function PreviewDock({ loading, buttons, ownIds, situation, selection, onSituation, onSelect, onRetry }: Props) {
+export function PreviewDock({ loading, buttons, chains, situation, selection, onSituation, onSelect, onRetry }: Props) {
     const m = useMessages();
     const [expanded, setExpanded] = useState(false);
     const { ref, hidden: overflow } = useMeasuredOverflow<HTMLDivElement>(buttons);
     const visible = buttons.filter((button) => button.visibility.visible);
-    const missing = buttons.filter((button) => !button.visibility.visible);
-    const ownMissing = missing.filter((button) => ownIds?.has(button.control.id));
-    const others = missing.length - ownMissing.length;
+    const ownIds = new Set(chains?.map(({ chain }) => chain.button.id));
+    const others = buttons.filter((button) => !button.visibility.visible && !ownIds.has(button.control.id)).length;
+    const ownHidden = chains?.filter(({ status }) => status === "hidden" || status === "missing") ?? [];
+    const inMenus = chains?.filter(({ status, chain }) => status === "visible" && chain.menus.length > 0) ?? [];
     return (
         <section className="panel dock" aria-label={m.preview.title}>
             <div className="dock-head">
@@ -66,14 +68,15 @@ export function PreviewDock({ loading, buttons, ownIds, situation, selection, on
                 <>
                     <div className={expanded ? "bar expanded" : "bar"}>
                         <div className="bar-buttons" ref={ref} role="group" aria-label={m.preview.bar}>
-                            {visible.map(({ control: { id, label } }) => (
+                            {visible.map(({ control: { id, label, icon } }) => (
                                 <button
                                     key={id}
                                     type="button"
-                                    className={ownIds?.has(id) ? "own" : undefined}
+                                    className={ownIds.has(id) ? "own" : undefined}
                                     aria-pressed={selection?.button === id}
                                     onClick={() => onSelect({ button: id })}
                                 >
+                                    <ButtonIcon icon={icon} />
                                     {label}
                                 </button>
                             ))}
@@ -84,20 +87,25 @@ export function PreviewDock({ loading, buttons, ownIds, situation, selection, on
                             </button>
                         )}
                     </div>
-                    {ownIds && (
+                    {chains && (
                         <div className="not-visible">
                             <span className="secondary">
-                                {m.preview.notVisible} {!ownMissing.length && m.preview.nothingHidden}
+                                {m.preview.notVisible} {!ownHidden.length && m.preview.nothingHidden}
                             </span>
-                            {ownMissing.map(({ control: { id, label }, visibility }) => {
-                                const reason = visibility.visible ? "" : reasonText(visibility.reason, m);
+                            {ownHidden.map(({ chain: { button }, status, visibility }) => {
+                                const reason = status === "missing" || visibility.visible ? m.chain.notInBar : reasonText(visibility.reason, m);
                                 return (
-                                    <button key={id} type="button" className="chip" title={reason} onClick={() => onSelect({ button: id })}>
-                                        <strong>{label}</strong> <span>{reason}</span>
+                                    <button key={button.id} type="button" className="chip" title={reason} onClick={() => onSelect({ button: button.id })}>
+                                        <strong>{button.label}</strong> <span>{reason}</span>
                                     </button>
                                 );
                             })}
                             {others > 0 && <span className="secondary">{m.preview.hiddenOthers(others)}</span>}
+                            {inMenus.map(({ chain: { button, menus } }) => (
+                                <button key={button.id} type="button" className="chip in-menu" onClick={() => onSelect({ button: button.id })}>
+                                    <strong>{button.label}</strong> <span>{m.chain.inMenu(menus.map((menu) => menu.label).join(" › "))}</span>
+                                </button>
+                            ))}
                         </div>
                     )}
                 </>

@@ -9,6 +9,7 @@ import { loadOwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownCommands } from "../../src/core/ribbon/ownChains";
 import { loadSolutions, loadTables, type Table } from "../../src/core/solutions";
+import { loadPictures } from "../../src/core/webResources";
 import { collectionUrl, getRows } from "../../src/core/webApi";
 import type { DataverseClient } from "../../src/core/ports";
 
@@ -25,9 +26,11 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
 
         it("returns the table's own buttons with label, command and place", async () => {
             const buttons = ownButtons(await loadOwnRibbon(client, lab.name));
-            const button = (key: string, label: string, location: string, sequence: number) => ({
+            const save = { kind: "image", file: "Save" };
+            const button = (key: string, label: string, location: string, sequence: number, icon: object = save) => ({
                 id: `cmdkit.lab.${key}.Button`,
                 label,
+                icon,
                 command: `cmdkit.lab.${key}.Command`,
                 location,
                 sequence,
@@ -36,10 +39,25 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             expect(buttons.slice(0, 4)).toEqual([
                 button("R1", "Eins & <Zwei>", "form", 50),
                 button("R2", "Zwei", "form", 60),
-                button("R3", "Drei", "form", 70),
+                button("R3", "Drei", "form", 70, { kind: "webResource", name: "cmdkit_/star.svg" }),
                 button("V1", "V1", "view", 101),
             ]);
             expect(buttons).toHaveLength(27);
+        });
+
+        it("names the same icon in the own ribbon and in the data of the app", async () => {
+            const own = ownButtons(await loadOwnRibbon(client, lab.name)).filter((button) => button.location === "form");
+            const bar = new Map(everyControl(await loadAppBar(client, lab, "form")).map((control) => [control.id, control.icon]));
+            expect(own.map((button) => bar.get(button.id))).toEqual(own.map((button) => button.icon));
+            expect(new Set(own.map((button) => button.icon.kind))).toEqual(new Set(["image", "glyph", "webResource"]));
+        });
+
+        it("returns the pictures of web resources and says which ones do not exist", async () => {
+            const pictures = await loadPictures(client, ["cmdkit_/star.svg", "cmdkit_/gone.svg"]);
+            expect(pictures["cmdkit_/gone.svg"]).toBeNull();
+            const [type, content = ""] = pictures["cmdkit_/star.svg"]!.split(",");
+            expect(type).toBe("data:image/svg+xml;base64");
+            expect(atob(content)).toMatch(/^<svg/);
         });
 
         it("returns every part of the ribbon, also the ones that are no button", async () => {

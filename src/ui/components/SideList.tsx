@@ -5,6 +5,7 @@ import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { PreviewButton } from "../../core/ribbon/preview";
 import { useMessages } from "../i18n";
 import type { ChainState, Selection } from "../workspace";
+import { ButtonIcon } from "./ButtonIcon";
 import { Icon } from "./Icon";
 
 interface Props {
@@ -16,10 +17,14 @@ interface Props {
     onSelect: (selection: Selection) => void;
 }
 
-function Row({ id, label, off, ...props }: { id: string; label: string; off: boolean } & Pick<Props, "selection" | "onSelect">) {
+function Row({
+    button: { id, label, icon },
+    off,
+    ...props
+}: { button: Pick<OwnButton, "id" | "label" | "icon">; off: boolean } & Pick<Props, "selection" | "onSelect">) {
     return (
         <button type="button" className={off ? "row off" : "row"} aria-pressed={props.selection?.button === id} onClick={() => props.onSelect({ button: id })}>
-            <Icon name="button" />
+            <ButtonIcon icon={icon} />
             <span className="row-text">{label}</span>
             {off && <Icon name="hidden" />}
         </button>
@@ -49,23 +54,14 @@ function Lists({ buttons, chains, changes, others, selection, onSelect }: NonNul
     const elsewhere = buttons.filter((button) => button.location === null);
     const visible = others.filter((button) => button.visibility.visible);
     const hidden = others.filter((button) => !button.visibility.visible);
-    const row = ({ control }: PreviewButton, off: boolean) => (
-        <Row key={control.id} id={control.id} label={control.label} off={off} selection={selection} onSelect={onSelect} />
-    );
+    const row = ({ control }: PreviewButton, off: boolean) => <Row key={control.id} button={control} off={off} selection={selection} onSelect={onSelect} />;
     return (
         <>
             <section aria-label={m.list.own}>
                 <h2 className="list-title">{m.list.own}</h2>
                 {!chains.length && <p className="hint">{m.list.none}</p>}
                 {chains.map(({ chain: { button }, status }) => (
-                    <Row
-                        key={button.id}
-                        id={button.id}
-                        label={button.label}
-                        off={status === "hidden" || status === "missing"}
-                        selection={selection}
-                        onSelect={onSelect}
-                    />
+                    <Row key={button.id} button={button} off={status === "hidden" || status === "missing"} selection={selection} onSelect={onSelect} />
                 ))}
             </section>
             {elsewhere.length > 0 && (

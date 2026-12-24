@@ -189,7 +189,7 @@
     "ismanaged": false,
     "ribbondiffid": "6644cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "diffid": "cmdkit.lab.F2.CustomAction",
-    "rdx": "<CustomAction Id=\"cmdkit.lab.F2.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"111\"><CommandUIDefinition><Button Id=\"cmdkit.lab.F2.Button\" Command=\"cmdkit.lab.F2.Command\" LabelText=\"F2\" ToolTipTitle=\"F2\" TemplateAlias=\"o1\" Sequence=\"111\" ModernImage=\"Save\" /></CommandUIDefinition></CustomAction>",
+    "rdx": "<CustomAction Id=\"cmdkit.lab.F2.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"111\"><CommandUIDefinition><Button Id=\"cmdkit.lab.F2.Button\" Command=\"cmdkit.lab.F2.Command\" LabelText=\"F2\" ToolTipTitle=\"F2\" TemplateAlias=\"o1\" Sequence=\"111\" ModernImage=\"Report\" /></CommandUIDefinition></CustomAction>",
     "entity": "cmdkit_lab"
    },
    {
@@ -210,7 +210,7 @@
     "ismanaged": false,
     "ribbondiffid": "6f44cf0a-b5ff-f111-a2cd-7c1e52064f96",
     "diffid": "cmdkit.lab.F5.CustomAction",
-    "rdx": "<CustomAction Id=\"cmdkit.lab.F5.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"114\"><CommandUIDefinition><Button Id=\"cmdkit.lab.F5.Button\" Command=\"cmdkit.lab.F5.Command\" LabelText=\"F5\" ToolTipTitle=\"F5\" TemplateAlias=\"o1\" Sequence=\"114\" ModernImage=\"Save\" /></CommandUIDefinition></CustomAction>",
+    "rdx": "<CustomAction Id=\"cmdkit.lab.F5.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"114\"><CommandUIDefinition><Button Id=\"cmdkit.lab.F5.Button\" Command=\"cmdkit.lab.F5.Command\" LabelText=\"F5\" ToolTipTitle=\"F5\" TemplateAlias=\"o1\" Sequence=\"114\" /></CommandUIDefinition></CustomAction>",
     "entity": "cmdkit_lab"
    },
    {
@@ -322,7 +322,7 @@
     "ismanaged": false,
     "ribbondiffid": "4b5fd2aa-b3ff-f111-a2cd-7c1e52065e4d",
     "diffid": "cmdkit.lab.R3.CustomAction",
-    "rdx": "<CustomAction Id=\"cmdkit.lab.R3.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"70\"><CommandUIDefinition><Button Id=\"cmdkit.lab.R3.Button\" Command=\"cmdkit.lab.R3.Command\" LabelText=\"$LocLabels:cmdkit.lab.R3.Label\" ToolTipTitle=\"Drei\" ToolTipDescription=\"Drei\" TemplateAlias=\"o1\" Sequence=\"70\" ModernImage=\"Save\" /></CommandUIDefinition></CustomAction>",
+    "rdx": "<CustomAction Id=\"cmdkit.lab.R3.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"70\"><CommandUIDefinition><Button Id=\"cmdkit.lab.R3.Button\" Command=\"cmdkit.lab.R3.Command\" LabelText=\"$LocLabels:cmdkit.lab.R3.Label\" ToolTipTitle=\"Drei\" ToolTipDescription=\"Drei\" TemplateAlias=\"o1\" Sequence=\"70\" ModernImage=\"$webresource:cmdkit_/star.svg\" /></CommandUIDefinition></CustomAction>",
     "entity": "cmdkit_lab"
    },
    {
@@ -718,6 +718,13 @@
     "ruleid": "cmdkit.lab.R3.Enable",
     "ruledefinition": "<EnableRule Id=\"cmdkit.lab.R3.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\"><CrmParameter Value=\"PrimaryControl\" /></CustomRule></EnableRule>",
     "entity": "cmdkit_lab"
+   }
+  ],
+  "webresourceset": [
+   {
+    "name": "cmdkit_/star.svg",
+    "webresourcetype": 11,
+    "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0iI2MyMTg1YiIgZD0iTTggMWwyIDVoNWwtNCAzIDIgNi01LTQtNSA0IDItNi00LTNoNXoiLz48L3N2Zz4="
    }
   ]
  },
@@ -1139,7 +1146,7 @@
                "Sequence": "70",
                "ToolTipTitle": "Drei",
                "ToolTipDescription": "Drei",
-               "ModernImage": "Save",
+               "ModernImage": "$webresource:cmdkit_/star.svg",
                "SolutionUniqueName": "Active"
               },
               {
@@ -1170,7 +1177,7 @@
                "LabelText": "F2",
                "Sequence": "111",
                "ToolTipTitle": "F2",
-               "ModernImage": "Save",
+               "ModernImage": "Report",
                "SolutionUniqueName": "Active"
               },
               {
@@ -1200,7 +1207,6 @@
                "LabelText": "F5",
                "Sequence": "114",
                "ToolTipTitle": "F5",
-               "ModernImage": "Save",
                "SolutionUniqueName": "Active"
               },
               {

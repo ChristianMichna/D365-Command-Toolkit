@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import { createRibbonStore } from "../app/ribbonStore";
 import type { DataverseClient, Environment } from "../core/ports";
+import { IconSourcesContext, useAppFont } from "./components/ButtonIcon";
 import { Icon } from "./components/Icon";
 import { StartScreen } from "./components/StartScreen";
 import { Workspace } from "./components/Workspace";
@@ -9,7 +10,7 @@ import { messagesFor, MessagesContext, type Locale } from "./i18n";
 
 interface Props {
     client: DataverseClient;
-    /** Only for the header, so the window neither waits for it nor fails with it. */
+    /** Only for the header and the icons, so the window neither waits for it nor fails with it. */
     loadEnvironment: () => Promise<Environment | null>;
     locale: Locale;
 }
@@ -21,7 +22,11 @@ export function App({ client, loadEnvironment, locale }: Props) {
     const m = messagesFor(locale);
     const { table, solution, location } = state;
 
-    const [environment, setEnvironment] = useState<Environment | null>(null);
+    const [environment, setEnvironment] = useState<Environment | null>();
+
+    const environmentUrl = environment && environment.url;
+    const font = useAppFont(environmentUrl);
+    const icons = useMemo(() => ({ environmentUrl, pictures: state.pictures, font }), [environmentUrl, state.pictures, font]);
 
     useEffect(() => void store.getState().loadSolutions(), [store]);
     useEffect(() => void loadEnvironment().then(setEnvironment, () => setEnvironment(null)), [loadEnvironment]);
@@ -55,7 +60,9 @@ export function App({ client, loadEnvironment, locale }: Props) {
                     )}
                 </header>
                 {table && !choosing ? (
-                    <Workspace key={`${table.name}|${location}`} state={state} table={table} />
+                    <IconSourcesContext value={icons}>
+                        <Workspace key={`${table.name}|${location}`} state={state} table={table} />
+                    </IconSourcesContext>
                 ) : (
                     <StartScreen
                         state={state}

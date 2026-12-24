@@ -10,6 +10,7 @@ import { ProblemError } from "../errors";
 import type { DataverseClient } from "../ports";
 import type { Table } from "../solutions";
 import { checksOfApp, unknownRule, type Condition, type RawRule } from "./conditions";
+import { iconOf, type ButtonIcon } from "./icon";
 import { APP_CONTEXT, type BarLocation } from "./location";
 
 export interface AppBar {
@@ -27,6 +28,7 @@ interface BarGroup {
 export interface BarControl {
     id: string;
     label: string;
+    icon: ButtonIcon;
     /** Null for a control that runs nothing itself. */
     command: string | null;
     /** What must hold for the app to offer it, display rules first. */
@@ -35,17 +37,25 @@ export interface BarControl {
     children: BarControl[];
 }
 
-/** The buttons of a bar with the entries of their menus. */
-export function everyControl(bar: AppBar): BarControl[] {
-    const withEntries = (control: BarControl): BarControl[] => [control, ...control.children.flatMap(withEntries)];
-    return bar.groups.flatMap((group) => group.controls).flatMap(withEntries);
+/** The buttons of a bar and the entries of their menus, each with the menus around it, the outermost first. */
+export function everyPlace(bar: AppBar): Array<{ control: BarControl; menus: BarControl[] }> {
+    const inside =
+        (menus: BarControl[]) =>
+        (control: BarControl): Array<{ control: BarControl; menus: BarControl[] }> => [
+            { control, menus },
+            ...control.children.flatMap(inside([...menus, control])),
+        ];
+    return bar.groups.flatMap((group) => group.controls).flatMap(inside([]));
 }
+
+export const everyControl = (bar: AppBar): BarControl[] => everyPlace(bar).map((place) => place.control);
 
 /** The part of the answer the tool reads. */
 interface RawControl {
     Id: string;
     Command?: string;
     LabelText?: string;
+    ModernImage?: string;
     Menu?: { MenuSection?: Array<{ Item?: { Items?: RawControl[] } }> };
 }
 interface RawTabs {
@@ -112,6 +122,7 @@ export async function loadAppBar(client: DataverseClient, table: Table, location
         return {
             id: ribbonId(raw.Id),
             label: readable(raw.LabelText ?? ribbonId(raw.Id)),
+            icon: iconOf(raw.ModernImage),
             command,
             conditions: command === null ? [] : conditionsOf(command),
             children: (raw.Menu?.MenuSection ?? []).flatMap((section) => section.Item?.Items ?? []).map(control),

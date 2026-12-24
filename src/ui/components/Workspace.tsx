@@ -83,7 +83,7 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                 <PreviewDock
                     loading={bar}
                     buttons={preview}
-                    ownIds={ownIds}
+                    chains={buttons && chains}
                     situation={situation}
                     selection={selection}
                     onSituation={setSituation}

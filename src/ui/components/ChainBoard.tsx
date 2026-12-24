@@ -5,11 +5,14 @@ import type { Action } from "../../core/ribbon/ownChains";
 import { conditionText, reasonText, shortFunction } from "../conditionText";
 import { useMessages, type Messages } from "../i18n";
 import type { ChainState, ConditionState, Selection } from "../workspace";
+import { ButtonIcon } from "./ButtonIcon";
 import { Icon } from "./Icon";
 
 const TYPES = ["display", "enable"] as const;
 
-function statusText(status: ChainState["status"], barLoading: boolean, m: Messages["chain"]): string {
+function statusText({ status, chain }: ChainState, barLoading: boolean, m: Messages["chain"]): string {
+    const menu = chain.menus.at(-1);
+    if (status === "visible" && menu) return m.inMenu(menu.label);
     return { visible: m.visible, hidden: m.hidden, missing: m.notInBar, unknown: barLoading ? m.barLoading : m.unknown }[status];
 }
 
@@ -171,12 +174,10 @@ export function ChainBoard({
                                 onClick={() => onSelect({ button: button.id })}
                             >
                                 <span className="card-head">
-                                    <span className="badge">
-                                        <Icon name="button" size={17} />
-                                    </span>
+                                    <ButtonIcon icon={button.icon} />
                                     <span className="row-text wrap">{button.label}</span>
                                 </span>
-                                <span className={`pill ${each.status}`}>{statusText(each.status, barLoading, m.chain)}</span>
+                                <span className={`pill ${each.status}`}>{statusText(each, barLoading, m.chain)}</span>
                             </button>
                             <Connector broken={false} />
                             <Conditions chain={each} barLoading={barLoading} open={open} selection={selection} onSelect={onSelect} />

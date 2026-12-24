@@ -75,5 +75,7 @@ export function conditionText({ checks }: Condition, { checks: m }: Messages): C
     return { text: allOf(checks, m).text, kind: first && !others.length ? plainText(first, m).kind : m.other };
 }
 
-export const reasonText = (reason: HiddenReason, m: Messages): string =>
-    reason.kind === "condition" ? m.reasons.unmet(conditionText(reason.condition, m).text) : m.reasons.ignoresSelection;
+export function reasonText(reason: HiddenReason, m: Messages): string {
+    if (reason.kind === "menu") return m.reasons.menu(reason.label);
+    return reason.kind === "condition" ? m.reasons.unmet(conditionText(reason.condition, m).text) : m.reasons.ignoresSelection;
+}

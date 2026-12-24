@@ -1,5 +1,6 @@
 /** The buttons inside a table's own ribbon, the way a user thinks of them. */
 import { elementsOf, type XmlElement } from "../xml/xml";
+import { iconOf, type ButtonIcon } from "./icon";
 import { locationOf, type BarLocation } from "./location";
 import type { OwnRibbon } from "./ownRibbon";
 
@@ -7,6 +8,7 @@ export interface OwnButton {
     id: string;
     /** The first title of its label. A text of Microsoft ("$Resources:…") stays as it is stored. */
     label: string;
+    icon: ButtonIcon;
     /** Null for a control that runs nothing itself, e.g. one that only opens a menu. */
     command: string | null;
     /** Null when its place does not lead to a form, view or subgrid. */
@@ -78,6 +80,7 @@ export function ownButtons(ribbon: OwnRibbon): OwnButton[] {
                 return {
                     id: attributes.Id ?? "",
                     label: labelOf(control),
+                    icon: iconOf(attributes.ModernImage),
                     command: attributes.Command ?? null,
                     location: locationAt(action.attributes.Location ?? ""),
                     sequence: attributes.Sequence === undefined ? null : Number(attributes.Sequence),

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
@@ -19,7 +19,7 @@ const details = () => within(screen.getByRole("complementary", { name: "Details"
 
 async function open(place: RegExp, client: DataverseClient = createFakeDataverseClient()) {
     const user = userEvent.setup();
-    render(<App client={client} loadEnvironment={() => Promise.resolve({ name: "Contoso", stage: "Dev" })} locale="de" />);
+    render(<App client={client} loadEnvironment={() => Promise.resolve({ name: "Contoso", url: "https://contoso.example", stage: "Dev" })} locale="de" />);
     await user.click(await screen.findByRole("button", { name: /^cmdkit_lab/ }));
     await user.click(await screen.findByRole("button", { name: /^Command Lab/ }));
     await user.click(screen.getByRole("button", { name: place }));
@@ -274,6 +274,66 @@ describe("rules and commands only the bar explains", () => {
         for (const name of ["V1", "V2"]) expect(chain(name).getByText("gerade nicht zu sehen")).toBeVisible();
         await user.click(preview().getByRole("button", { name: "1 Zeile" }));
         for (const name of ["V1", "V2"]) expect(chain(name).getByText("gerade zu sehen")).toBeVisible();
+    });
+});
+
+describe("the icons of the buttons", () => {
+    const source = (scope: ReturnType<typeof region>) => scope.getByRole("presentation").getAttribute("src");
+    const barButton = (name: string) => within(bar().getByRole("button", { name }));
+
+    it("come from the environment, in the bar, the list and the chain", async () => {
+        await open(/^Formular/);
+        await findBar();
+        const save = "https://contoso.example/uclient/resources/images/Save.svg";
+        expect(source(barButton("Save"))).toBe(save);
+        expect(source(barButton("Zwei"))).toBe(save);
+        expect(source(within(region("Eigene Buttons").getByRole("button", { name: "Zwei" })))).toBe(save);
+        expect(source(within(chain("Zwei").getByRole("button", { name: /^Zwei/ })))).toBe(save);
+        expect(source(barButton("New"))).toMatch(/\/Add\.svg$/);
+    });
+
+    it("are a web resource, a character of the app's font or the puzzle piece, like in the app", async () => {
+        await open(/^Formular/);
+        await findBar();
+        expect(await barButton("Drei").findByRole("presentation")).toHaveAttribute("src", expect.stringMatching(/^data:image\/svg\+xml;base64,/));
+        expect(bar().getByRole("button", { name: "F2" })).toHaveTextContent("\uEFFEF2");
+        expect(source(barButton("F5"))).toMatch(/\/Puzzle\.svg$/);
+    });
+
+    it("are marked as missing, never replaced, when they cannot be loaded", async () => {
+        const client = world(({ tables }) => (tables.webresourceset = []));
+        await open(/^Formular/, client);
+        await findBar();
+        expect(await bar().findByRole("button", { name: /^Das Icon ließ sich nicht laden\s*Drei$/ })).toBeVisible();
+        fireEvent.error(barButton("Zwei").getByRole("presentation"));
+        expect(bar().getByRole("button", { name: /^Das Icon ließ sich nicht laden\s*Zwei$/ })).toBeVisible();
+    });
+});
+
+describe("an own button in a menu of Microsoft", () => {
+    type Control = { Id: string; Menu?: { MenuSection: Array<{ Item: { Items: Control[] } }> } };
+    /** Moves V3, which is fine with any number of rows, into the menu "Export to Excel", which is not. */
+    const inMenu = world(({ bars }) => {
+        const view = bars.HomePageGrid as {
+            Ribbons: Array<{ Layout: { Tabs: { Tab: Array<{ Groups: { Group: Array<{ Controls: { Items: Control[] } }> } }> } } }>;
+        };
+        const groups = view.Ribbons[0]!.Layout.Tabs.Tab.flatMap((tab) => tab.Groups.Group.map((group) => group.Controls));
+        const own = groups.flatMap((group) => group.Items).find((control) => control.Id.endsWith("cmdkit.lab.V3.Button"))!;
+        for (const group of groups) group.Items = group.Items.filter((control) => control !== own);
+        groups
+            .flatMap((group) => group.Items)
+            .find((control) => control.Id.endsWith(".ExportToExcel"))!
+            .Menu!.MenuSection[0]!.Item.Items.push(own);
+    });
+
+    it("is as visible as its menu, and the preview says where it is", async () => {
+        const user = await open(/^Hauptansicht/, inMenu);
+        await findBar();
+        expect(chain("V3").getByText("im Menü „Export to Excel“")).toBeVisible();
+        expect(preview().getByRole("button", { name: "V3 im Menü „Export to Excel“" })).toBeVisible();
+        await user.click(preview().getByRole("button", { name: "1 Zeile" }));
+        expect(chain("V3").getByText("gerade nicht zu sehen")).toBeVisible();
+        expect(preview().getByRole("button", { name: "V3 das Menü „Export to Excel“ ist nicht zu sehen" })).toBeVisible();
     });
 });
 
