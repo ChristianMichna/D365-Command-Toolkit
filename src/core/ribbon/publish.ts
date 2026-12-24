@@ -6,7 +6,7 @@
 import { messageOf } from "../errors";
 import type { DataverseActions, DataverseClient } from "../ports";
 import { loadTables } from "../solutions";
-import { proveInApp, type AppProof } from "./appProof";
+import { loadBars, proveInApp, type AppProof, type Bar } from "./appProof";
 import { checkRibbon, type Finding } from "./check";
 import { loadOwnRibbon, type OwnRibbon } from "./ownRibbon";
 import { changesBetween, type PartName } from "./ribbonChanges";
@@ -73,9 +73,9 @@ function fileFor(ribbon: OwnRibbon): string {
     return file;
 }
 
-async function prove(client: DataverseClient, { base, draft }: PublishRequest): Promise<PublishProof> {
+async function prove(client: DataverseClient, { base, draft }: PublishRequest, oldBars: Bar[] | null): Promise<PublishProof> {
     // A look that fails proves nothing. It must not hide what the other one found.
-    const [stored, app] = await Promise.allSettled([loadOwnRibbon(client, draft.table), proveInApp(client, base, draft)]);
+    const [stored, app] = await Promise.allSettled([loadOwnRibbon(client, draft.table), proveInApp(client, base, draft, oldBars)]);
     return {
         environment: stored.status === "fulfilled" ? changesBetween(draft, stored.value).map((change) => change.part) : null,
         app: app.status === "fulfilled" ? app.value : null,
@@ -104,7 +104,11 @@ export async function publishRibbon({ client, actions, wait, onStep }: Tools, re
     try {
         begin("check");
         if (base.table !== table) throw new Error(`The draft is for ${table}, but was made from ${base.table}.`);
-        const [surroundings, tables] = await Promise.all([loadSurroundings(client, draft), loadTables(client, solutionId)]);
+        const [surroundings, tables, oldBars] = await Promise.all([
+            loadSurroundings(client, draft),
+            loadTables(client, solutionId),
+            loadBars(client, table).catch(() => null),
+        ]);
         const findings = checkRibbon(draft, surroundings).filter((finding) => finding.blocks);
         if (findings.length) return { kind: "blocked", findings };
         if (!tables.some(({ name }) => name === table)) return { kind: "notInSolution" };
@@ -128,11 +132,11 @@ export async function publishRibbon({ client, actions, wait, onStep }: Tools, re
         await importFile(emptyFile(table));
 
         begin("prove");
-        let proof = await prove(client, request);
+        let proof = await prove(client, request, oldBars);
         for (const pause of PAUSES) {
             if (verdictOf(proof) !== "missing") break;
             await wait(pause);
-            proof = await prove(client, request);
+            proof = await prove(client, request, oldBars);
         }
         return { kind: "written", proof };
     } catch (error) {

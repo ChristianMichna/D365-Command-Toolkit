@@ -69,7 +69,7 @@ export function describePublishContract(name: string, client: DataverseClient, a
             await publish(() => original);
             expect(changesBetween(original, await loadOwnRibbon(client, table))).toEqual([]);
             // Without a change everything is looked up, and the app must hold nothing own beyond that.
-            expect((await proveInApp(client, original, original)).missing).toEqual([]);
+            expect((await proveInApp(client, original, original, null)).missing).toEqual([]);
         }, 180_000);
     });
 }

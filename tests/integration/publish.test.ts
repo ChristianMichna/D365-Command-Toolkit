@@ -32,6 +32,14 @@ const inOwnDeleteMenu = inExportMenu
     .replaceAll("own.Export", "own.Entry")
     .replace(EXPORT_MENU.controlid, "own.Delete.Controls")
     .replace(/^(.*?)Sequence="\d+"/, '$1Sequence="95"');
+const hiddenExportMenu = '<HideCustomAction HideActionId="own.HideMenu" Location="Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel" />';
+/** Microsoft's menu, added again in another group with the same ids. */
+const ownExportMenu = (list: string) =>
+    menu("own.Moved", "A")
+        .replace(/Location="[^"]*"/, 'Location="Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management.Controls._children"')
+        .replace("own.Moved.Menu", list.replace(".Controls", ""))
+        .replace("own.Moved.Controls", list)
+        .replaceAll("cmdkit.lab.R1.Command", "cmdkit.lab.V1.Command");
 const SAME_RULE = '<DisplayRule Id="Mscrm.OutlookRenderTypeWeb"><OutlookRenderTypeRule Type="Web" /></DisplayRule>';
 /** An own text in the place of one of Microsoft. */
 const ownPdfText = '<LocLabel Id="AppCommon.PDF"><Titles><Title description="Mine" languagecode="1033" /></Titles></LocLabel>';
@@ -42,6 +50,7 @@ const oldCommand = (id: string) =>
     button(id, "Old")[1]!
         .replace(`${id}.Command`, id)
         .replace(/<EnableRules>.*<DisplayRules \/>/, '<EnableRules /><DisplayRules><DisplayRule Id="Mscrm.HideOnModern" /></DisplayRules>');
+const action = (id: string) => ({ kind: "CustomAction", id: `${id}.CustomAction` });
 type Change = (ribbon: OwnRibbon) => OwnRibbon;
 
 interface Circumstances {
@@ -200,7 +209,6 @@ describe("publishing a ribbon", () => {
 
 describe("what the app does not know is never taken for published", () => {
     const uno: Change = (ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "Eins", "Uno");
-    const action = (id: string) => ({ kind: "CustomAction", id: `${id}.CustomAction` });
     const part = (kind: string, id: string) => ({ kind, id });
     /** An app that keeps drawing from its old data, as after an import and a publish alone. */
     const stuck = { meddle: (world: FakeWorld) => (world.appRefreshes = false) };
@@ -260,6 +268,18 @@ describe("what the app does not know is never taken for published", () => {
             (ribbon) => withParts(ribbon, inOwnDeleteMenu),
             [action("own.Entry")],
             (ribbon) => withParts(ribbon, ownDeleteMenu),
+        ],
+        [
+            "a new entry in a moved menu of Microsoft",
+            (ribbon) => withParts(ribbon, inExportMenu),
+            [action("own.Export")],
+            (ribbon) => withParts(ribbon, hiddenExportMenu, ownExportMenu(EXPORT_MENU.controlid)),
+        ],
+        [
+            "a new entry in a menu with another id that has taken the place of one of Microsoft",
+            (ribbon) => withParts(ribbon, inOwnDeleteMenu),
+            [action("own.Entry")],
+            (ribbon) => withParts(ribbon, ownDeleteMenu.replaceAll(DELETE_MENU.controlid, "own.Delete.Menu").replace("own.Delete.Menu", DELETE_MENU.controlid)),
         ],
         [
             "another version of a rule the tool cannot compare",
@@ -379,6 +399,28 @@ describe("what the app does not know is never taken for published", () => {
         expect(proofOf(published)).toMatchObject({ verdict: "missing", app: { missing: [action(CLOSE.controlid)] } });
     });
 
+    it.each<[string, Partial<Circumstances>]>([
+        ["seen before", {}],
+        [
+            "perhaps there before",
+            {
+                wrapClient: (client) => {
+                    let looks = 0;
+                    return { getJson: (url) => (url.startsWith("GetClientMetadata") && looks++ < 3 ? Promise.reject(new Error("503")) : client.getJson(url)) };
+                },
+            },
+        ],
+    ])("notices an own button that got lost with the menu it stood in, %s", async (_what, circumstances) => {
+        // It is still in the subgrid, which must not hide the loss.
+        const inSubgrid =
+            '<CustomAction Id="own.SubGrid" Location="Mscrm.SubGrid.cmdkit_lab.MainTab.Management.Controls._children" Sequence="5"><CommandUIDefinition><Button Id="own.Export.Button" Command="cmdkit.lab.V1.Command" LabelText="Export" Sequence="5" /></CommandUIDefinition></CustomAction>';
+        const published = await publish((ribbon) => withParts(ribbon, hiddenExportMenu, ownExportMenu(EXPORT_MENU.controlid)), {
+            earlier: (ribbon) => withParts(ribbon, inExportMenu.replace(/Sequence="\d+"/, 'Sequence="5"'), inSubgrid),
+            ...circumstances,
+        });
+        expect(proofOf(published)).toMatchObject({ verdict: "missing", app: { missing: [action("own.Export")] } });
+    });
+
     it("does not take an own button for the one of Microsoft it had replaced", async () => {
         const published = await publish(
             (ribbon) => edited(ribbon, "own.Close", 'Location="[^"]*"', 'Location="Mscrm.Form.cmdkit_lab.MainTab.Actions.Controls._children"'),
@@ -425,7 +467,7 @@ describe("what the app does not know is never taken for published", () => {
                 getJson: (url) => (url.startsWith("GetClientMetadata") && left-- > 0 ? Promise.reject(new Error("503")) : client.getJson(url)),
             });
         };
-        expect((await publish(uno, { wrapClient: failing(3) })).result).toEqual(PROVEN);
+        expect((await publish(uno, { wrapClient: failing(6) })).result).toEqual(PROVEN);
         expect(proofOf(await publish(uno, { wrapClient: failing(Infinity) }))).toEqual({ environment: [], app: null, errors: ["503"], verdict: "missing" });
     });
 
@@ -536,11 +578,16 @@ describe("a publish that worked is not reported as missing", () => {
         expect(result).toMatchObject({ proof: { app: { missing: [] } } });
     });
 
-    it("a menu without a command, which Dataverse keeps from the app", async () => {
-        const { result } = await publish((ribbon) =>
-            withParts(ribbon, menu("own.Flyout", "A").replace(' Command="cmdkit.lab.R1.Command" LabelText="Menu"', ' LabelText="Menu"')),
-        );
-        expect(result).toMatchObject({ proof: { app: { missing: [], unseen: [{ kind: "CustomAction", id: "own.Flyout.CustomAction" }] } } });
+    it("a menu without a command and an entry somebody adds to it, which Dataverse keeps from the app", async () => {
+        const withoutCommand = menu("own.Flyout", "A").replace(' Command="cmdkit.lab.R1.Command" LabelText="Menu"', ' LabelText="Menu"');
+        const entry = button("own.Entry", "Entry")[0]!
+            .replace("Mscrm.Form.cmdkit_lab.MainTab.Save.Controls", "own.Flyout.Controls")
+            .replace("own.Entry.Command", "cmdkit.lab.R1.Command")
+            .replace("$LocLabels:own.Entry.Label", "Entry")
+            .replace('Sequence="55"', 'Sequence="95"');
+        const { result } = await publish((ribbon) => withParts(ribbon, withoutCommand, entry));
+        const unseen = [action("own.Flyout"), action("own.Entry")];
+        expect(result).toMatchObject({ proof: { app: { missing: [], unseen } } });
     });
 
     it("another id for an action, which the app does not know at all", async () => {

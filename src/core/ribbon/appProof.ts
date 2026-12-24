@@ -34,7 +34,7 @@ const OLD_CLIENT_RULES = new Set(["Mscrm.HideOnModern", "Mscrm.HideOnCommandBar"
 /** "Active" marks what somebody customized in this environment. The rest comes from Microsoft and installed solutions. */
 const isOwn = (entry: { SolutionUniqueName?: string }) => entry.SolutionUniqueName === "Active";
 
-type Bar = Awaited<ReturnType<typeof loadBar>>;
+export type Bar = Awaited<ReturnType<typeof loadBar>>;
 
 async function loadBar(client: DataverseClient, table: string, location: BarLocation) {
     const data = await loadAppData(client, table, location);
@@ -80,63 +80,77 @@ interface OwnControl {
     isExpected: boolean;
 }
 
+/** What holds for everything inside an element of an action. */
+interface Around {
+    list: string | null;
+    replaces: string | null;
+    isExpected: boolean;
+}
+
 const actionsOf = ({ parts }: OwnRibbon) => parts.map(({ xml }) => xml).filter((xml) => xml.name === "CustomAction");
+
+const isInside = (action: XmlElement) => placeOf(action) !== action.attributes.Location;
 
 /** Tells what of a ribbon the app has to show, as far as the ribbon and the bars themselves tell. */
 function expectations(ribbon: OwnRibbon, bars: Bar[]) {
     const of = (kind: string) => ribbon.parts.map(({ xml }) => xml).filter((xml) => xml.name === kind);
     const hidden = new Set(of("HideCustomAction").map(placeOf));
-    const isOld = (command: XmlElement) =>
+    const needsOldClient = (command: XmlElement) =>
         withDescendants(command).some(({ name, attributes }) => name === "DisplayRule" && OLD_CLIENT_RULES.has(attributes.Id ?? ""));
-    const old = new Set(of("CommandDefinition").flatMap((command) => (isOld(command) ? [command.attributes.Id?.toLowerCase()] : [])));
-
-    /** The action that creates a place. One that only takes the place of another with the same id is none. */
-    const creators = new Map(
-        actionsOf(ribbon).flatMap((action) =>
-            elementsOf(action)
-                .flatMap(withDescendants)
-                .flatMap(({ attributes: { Id } }) => (Id && Id !== placeOf(action) ? [[Id, action] as const] : [])),
-        ),
+    const old = new Set(
+        of("CommandDefinition")
+            .filter(needsOldClient)
+            .map((command) => command.attributes.Id?.toLowerCase()),
     );
+    /**
+     * Whether the app never gets an element, nor anything inside: a hidden group, a control of the old client, or one without a
+     * command. Hiding an own control has no effect. That is how a button of Microsoft is moved: hidden, and added with the same id.
+     */
+    const isOut = ({ name, attributes: { Id = "", Command } }: XmlElement): boolean => {
+        if (Command && old.has(Command.toLowerCase())) return true;
+        return CONTROLS.has(name) ? !Command : hidden.has(Id);
+    };
+
+    const actions = actionsOf(ribbon);
+    const barAt = locationFinder(actions);
+    /** The places an action creates, each with the elements it stands in and itself. */
+    const placesIn = (
+        action: XmlElement,
+        parent: XmlElement,
+        around: XmlElement[],
+    ): Array<{ id: string | undefined; action: XmlElement; path: XmlElement[] }> =>
+        elementsOf(parent).flatMap((element) => {
+            const path = [...around, element];
+            return [{ id: element.attributes.Id, action, path }, ...placesIn(action, element, path)];
+        });
+    const own = new Map(actions.flatMap((action) => placesIn(action, action, [])).map((place) => [place.id, place]));
     // The app shows one tab of the ribbon. The ids of the groups in it start alike.
     const tabs = bars.flatMap(({ places }) => [...places.groups].map((group) => group.replace(/[^.]+$/, "")));
 
-    /** Whether the app shows what stands in a place. */
-    const isShown = (place: string, seen: string[] = []): boolean => {
-        if (hidden.has(place) || hidden.has(place.replace(/\.Controls$/, "")) || seen.includes(place)) return false;
-        const creator = creators.get(place);
-        if (creator) return isShown(placeOf(creator), [...seen, place]);
+    function isShown(place: string, seen: string[]): boolean {
+        if (seen.includes(place)) return false;
+        const creator = own.get(place);
+        if (creator) return !creator.path.some(isOut) && hasPlace(creator.action, [...seen, place]);
+        if (hidden.has(place) || hidden.has(place.replace(/\.Controls$/, ""))) return false;
         return tabs.some((tab) => place.startsWith(tab)) || bars.some(({ places }) => places.all.has(place));
-    };
-
-    return {
-        isShown,
-        /**
-         * Whether the app never gets an element, nor anything inside: a hidden group, a control of the old client, or one without
-         * a command. Hiding an own control has no effect. That is how a button of Microsoft is moved: hidden, and added with the same id.
-         */
-        isOut: ({ name, attributes: { Id = "", Command } }: XmlElement): boolean => {
-            if (Command && old.has(Command.toLowerCase())) return true;
-            return CONTROLS.has(name) ? !Command : hidden.has(Id);
-        },
-    };
+    }
+    /**
+     * Whether the app shows the place an action puts something into. Where a replaced control stood cannot be told once it is
+     * gone. At least its bar has to be known.
+     */
+    function hasPlace(action: XmlElement, seen: string[] = []): boolean {
+        return isInside(action) ? isShown(placeOf(action), seen) : barAt(action.attributes.Location ?? "") !== null;
+    }
+    return { barAt, isOut, hasPlace };
 }
 
 function controlsOf(ribbon: OwnRibbon, bars: Bar[]): OwnControl[] {
-    const { isOut, isShown } = expectations(ribbon, bars);
-    const actions = actionsOf(ribbon);
-    const barAt = locationFinder(actions);
+    const { barAt, isOut, hasPlace } = expectations(ribbon, bars);
 
-    return actions.flatMap((action) => {
+    return actionsOf(ribbon).flatMap((action) => {
         const { Id: id = "", Location: location = "" } = action.attributes;
         const place = placeOf(action);
-        const isInside = place !== location;
         const bar = barAt(location);
-        interface Around {
-            list: string | null;
-            replaces: string | null;
-            isExpected: boolean;
-        }
         const controlsIn = (element: XmlElement, around: Around): OwnControl[] => {
             const { attributes } = element;
             const isExpected = around.isExpected && !isOut(element);
@@ -151,9 +165,8 @@ function controlsOf(ribbon: OwnRibbon, bars: Bar[]): OwnControl[] {
             const command = attributes.Command?.toLowerCase() ?? "";
             return [{ id: attributes.Id ?? "", action: id, bar, ...around, isExpected, command, look: lookOf(attributes.Command, attributes) }, ...children];
         };
-        // Where a replaced control stood cannot be told once it is gone. At least its bar has to be known.
-        const around = isInside ? { list: place, replaces: null, isExpected: isShown(place) } : { list: null, replaces: place, isExpected: bar !== null };
-        return elementsOf(action).flatMap((element) => controlsIn(element, around));
+        const target = isInside(action) ? { list: place, replaces: null } : { list: null, replaces: place };
+        return elementsOf(action).flatMap((element) => controlsIn(element, { ...target, isExpected: hasPlace(action) }));
     });
 }
 
@@ -205,9 +218,13 @@ function actionLookup(bars: Bar[], before: OwnControl[], after: OwnControl[]) {
     };
 }
 
-export async function proveInApp(client: DataverseClient, before: OwnRibbon, after: OwnRibbon): Promise<AppProof> {
+export const loadBars = (client: DataverseClient, table: string): Promise<Bar[]> =>
+    Promise.all(BAR_LOCATIONS.map((location) => loadBar(client, table, location)));
+
+/** @param oldBars What the app had before the publish, or null when nobody knows. */
+export async function proveInApp(client: DataverseClient, before: OwnRibbon, after: OwnRibbon, oldBars: Bar[] | null): Promise<AppProof> {
     const { table, parts } = after;
-    const bars = await Promise.all(BAR_LOCATIONS.map((location) => loadBar(client, table, location)));
+    const bars = await loadBars(client, table);
     const controls = controlsOf(after, bars);
     // Nothing changed when a publish that broke off is repeated. Then nobody knows what the app has, so everything is looked up.
     const changes = changesBetween(before, after);
@@ -276,6 +293,15 @@ export async function proveInApp(client: DataverseClient, before: OwnRibbon, aft
         }
     }
 
+    /** Own controls that nobody changed, but that got lost on the way. A new menu in the place of an old one takes its entries along. */
+    function lost(): PartName[] {
+        const isIn = (some: Bar[], { id, bar }: OwnControl) =>
+            some.some(({ location, controls: shown }) => sameBar(bar, location) && shown.some((control) => control.own && control.id === id));
+        return controls
+            .filter((control) => control.isExpected && (!oldBars || isIn(oldBars, control)) && !isIn(bars, control))
+            .map(({ action }) => ({ kind: "CustomAction", id: action }));
+    }
+
     /** Own things the app still has although no own ribbon does. The one for all tables shows up in every table. */
     async function leftovers(): Promise<PartName[]> {
         const keysOf = (ribbon: RibbonPart[]) =>
@@ -296,13 +322,14 @@ export async function proveInApp(client: DataverseClient, before: OwnRibbon, aft
                 ...own("DisplayRule", "displayRule"),
             ];
         });
-        return [...new Map(found.map((part) => [`${part.kind}|${part.id}`, part])).values()];
+        return found;
     }
 
     const wanted = changes.length ? changes : parts.map(({ id, xml }) => ({ part: { kind: xml.name, id }, before: null, after: xml }));
     const proofs = wanted.map((change) => ({ part: change.part, evidence: evidenceFor(change.part, change.before, change.after) }));
     const having = (evidence: Evidence) => proofs.filter((proof) => proof.evidence === evidence).map((proof) => proof.part);
-    const missing = [...having("missing"), ...(changes.length ? [] : await leftovers())];
+    const found = [...having("missing"), ...lost(), ...(changes.length ? [] : await leftovers())];
+    const missing = [...new Map(found.map((part) => [`${part.kind}|${part.id}`, part])).values()];
     // Parts are only in the data when a button needs them. While a button is missing, their absence says nothing.
     return { missing, unseen: missing.length ? [] : having("unseen"), isRepeat: !changes.length };
 }
