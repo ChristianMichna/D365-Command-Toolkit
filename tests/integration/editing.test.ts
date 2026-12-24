@@ -331,8 +331,8 @@ describe("the preview of a draft", () => {
     });
 
     it("does not show a button the app does not have, unless the change may bring it there", async () => {
-        const rule = '<EnableRule Id="Mscrm.CanWritePrimary" />';
-        const { state, world, shown } = await open((ribbon) => edited(ribbon, "cmdkit.lab.R1.Command", "<EnableRules>", `<EnableRules>${rule}`));
+        const rule = '<DisplayRule Id="Mscrm.OutlookRenderTypeWeb" />';
+        const { state, world, shown } = await open((ribbon) => edited(ribbon, "cmdkit.lab.R1.Command", "<DisplayRules>", `<DisplayRules>${rule}`));
         const [{ Groups } = {}] = (world.bars.Form as AppMetadata).Ribbons![0]!.Layout!.Tabs!.Tab!;
         for (const { Controls } of Groups!.Group!) Controls!.Items = Controls!.Items!.filter(({ Id }) => !Id.endsWith(R1.id));
         await state().selectLocation("form");
