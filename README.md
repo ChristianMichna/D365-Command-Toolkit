@@ -8,7 +8,7 @@ The [architecture concept](https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr) (G
 
 ## State
 
-Step 1 of 6. There is no window yet, only the part that reads:
+Step 1 of 6: a window that reads and explains, without changing anything.
 
 - solutions and their tables,
 - the own buttons, commands, rules and labels of a table, in a fraction of a second,
@@ -17,6 +17,8 @@ Step 1 of 6. There is no window yet, only the part that reads:
 - each own button as a chain (button, conditions, click), and a preview of the bar for a situation (new, existing or inactive record; number of selected
   rows) with the reason for every missing button. The preview is tested against what the real app showed for a table with one button per kind of rule. What
   depends on the user, a record's values or a script is assumed to be met and marked as such. For a subgrid this is not yet compared with the real app.
+
+The window opens in German on a German system and in English everywhere else, until the tool has settings.
 
 Not included yet: modern commands, writing of any kind, the "related" variant of a subgrid, and the texts of own buttons that point to a
 text of Microsoft (`$Resources:…`), which show as they are stored.
@@ -28,9 +30,13 @@ Needs Node 22.13 or newer.
 | Task                                         | Command                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------ |
 | Everything CI runs, except the audit         | `npm run check`                                                          |
+| Window with demo data in the browser         | `npm run dev`                                                            |
+| Build for PPTB (`dist`)                      | `npm run build`                                                          |
 | Tests                                        | `npm test`, `npm run test:watch`                                         |
 | The same contract against a real environment | `DATAVERSE_URL=https://org.crm4.dynamics.com npm run test:contract:live` |
 | Format                                       | `npm run format`                                                         |
+
+The demo data is a recording of the lab table on the CDX test environment. It is not part of the build.
 
 The live contract only reads. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
 The environment must hold the lab table `cmdkit_lab` in a solution of the same name, which is the case on the CDX test environment. Behind a proxy set

@@ -4,15 +4,13 @@
  * R1 to R3 on the form, a hidden "Save & Close", and one button per kind of rule on the form (F…) and in the view (V…).
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { loadAppBar, type BarControl } from "../../src/core/ribbon/appBar";
+import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
 import { loadOwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownCommands } from "../../src/core/ribbon/ownChains";
 import { loadSolutions, loadTables, type Table } from "../../src/core/solutions";
 import { collectionUrl, getRows } from "../../src/core/webApi";
 import type { DataverseClient } from "../../src/core/ports";
-
-const allControls = (controls: BarControl[]): BarControl[] => controls.flatMap((control) => [control, ...allControls(control.children)]);
 
 export function describeRibbonContract(name: string, client: DataverseClient): void {
     describe(`Ribbon contract: ${name}`, () => {
@@ -82,7 +80,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
 
         it.each(["form", "view", "subgrid"] as const)("returns a %s bar whose texts are all readable", async (location) => {
             const bar = await loadAppBar(client, lab, location);
-            const controls = allControls(bar.groups.flatMap((group) => group.controls));
+            const controls = everyControl(bar);
             expect(controls.length).toBeGreaterThan(5);
             expect(controls.filter((control) => /\$|\{0\}/.test(control.label))).toEqual([]);
             expect(controls.filter((control) => control.id.includes("|"))).toEqual([]);

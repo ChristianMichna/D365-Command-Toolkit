@@ -17,8 +17,7 @@ async function open(situation: Situation, change: (world: FakeWorld) => void = (
     const client = createFakeDataverseClient(world);
     const [table] = await loadTables(client, (await loadSolutions(client))[0]!.id);
     const { getState } = createRibbonStore({ client });
-    await getState().openTable(table!);
-    await getState().selectLocation(situation.location);
+    await getState().openTable(table!, situation.location);
     const { own, bar } = getState();
     if (own.status !== "ready" || bar.status !== "ready") throw new Error("the ribbon did not load");
     const chains = ownChains(own.value, bar.value);
@@ -127,7 +126,7 @@ describe("the chain of an own button", () => {
         expect(chain("V5").conditions).toMatchObject([
             { id: "Mscrm.Enabled", checks: [{ kind: "javascript", functionName: "XrmCore.Rules.Enabled.alwaysEnabled" }] },
         ]);
-        expect(chain("V1").fromMicrosoft).toBe(true);
+        expect(chain("V1").foreignCommand).toBe(true);
         expect(chain("V1").conditions.map((condition) => condition.id)).toContain("Mscrm.SelectionCountAtLeastOne");
     });
 

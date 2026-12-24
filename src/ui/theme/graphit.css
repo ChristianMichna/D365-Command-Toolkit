@@ -1,0 +1,37 @@
+/* The dark look of the approved mockups. Colours live only here; everything else uses the roles. */
+:root {
+    color-scheme: dark;
+
+    --font: "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+    --background: #121214;
+    --dots: #46464c;
+    --surface: #1c1c20;
+    --surface-raised: #25252a;
+    --surface-active: #41414d;
+    --border: #41414d;
+    --border-soft: #2f2f38;
+    --text: #ededf0;
+    --text-strong: #fff;
+    --text-secondary: #a3a3ae;
+    --accent: #9a8cff;
+    --accent-text: #c4bbff;
+    --accent-surface: #2c2850;
+    --accent-glow: rgb(154 140 255 / 22%);
+    --good: #4fd18b;
+    --good-surface: #1d3328;
+    --warn: #ffc977;
+    --warn-surface: #403527;
+    --bad: #ffa39c;
+    --bad-surface: #402b2d;
+    --line-off: #7c7c88;
+    --shadow: 0 1px 0 rgb(255 255 255 / 7%) inset, 0 10px 30px rgb(0 0 0 / 50%);
+    --app-surface: #fff;
+    --app-text: #20222e;
+    --app-own: #6c5cff;
+    --app-selected: #e9e6ff;
+    --brand-body: #3a3848;
+    --brand-button: #ff9f1c;
+    --brand-red: #ff5d73;
+    --brand-violet: #9a8cff;
+}

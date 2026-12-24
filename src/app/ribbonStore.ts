@@ -10,7 +10,7 @@ import type { BarLocation } from "../core/ribbon/location";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
 
-type Loadable<T> =
+export type Loadable<T> =
     { status: "idle" } | { status: "loading" } | { status: "ready"; value: T } | { status: "failed"; reason: "timeLimit" | "error"; message: string };
 
 /** Everything the store loads. */
@@ -29,7 +29,7 @@ export interface RibbonState extends Slots {
     loadSolutions(): Promise<void>;
     selectSolution(solution: Solution): Promise<void>;
     /** Opening the open table again reads it afresh. */
-    openTable(table: Table): Promise<void>;
+    openTable(table: Table, location: BarLocation): Promise<void>;
     selectLocation(location: BarLocation): Promise<void>;
 }
 
@@ -112,9 +112,8 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 set({ solution, tables: LOADING, table: null, own: IDLE, bar: IDLE });
                 return fill("tables", () => loadTables(client, solution.id));
             },
-            async openTable(table) {
-                const { location } = get();
-                set({ table, own: LOADING, bar: seenBar(table, location) });
+            async openTable(table, location) {
+                set({ table, location, own: LOADING, bar: seenBar(table, location) });
                 await Promise.all([fill("own", () => loadOwnRibbon(client, table.name)), fillBar(table, location)]);
             },
             async selectLocation(location) {

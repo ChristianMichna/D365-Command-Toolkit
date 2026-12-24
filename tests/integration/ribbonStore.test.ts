@@ -41,7 +41,7 @@ describe("opening a table", () => {
         const { solutions } = state();
         if (solutions.status !== "ready") throw new Error("solutions did not load");
         const release = hold("GetClientMetadata");
-        const opened = state().openTable(LAB);
+        const opened = state().openTable(LAB, "form");
         await state().selectSolution(solutions.value[1]!);
         release();
         await opened;
@@ -51,7 +51,7 @@ describe("opening a table", () => {
     it("shows the own buttons while the bar of the app is still on its way", async () => {
         const { state, hold } = setup();
         const release = hold("GetClientMetadata");
-        const opened = state().openTable(LAB);
+        const opened = state().openTable(LAB, "form");
         await vi.waitFor(() => expect(state().own).toMatchObject(ready));
         const { own } = state();
         if (own.status !== "ready") throw new Error("own ribbon did not load");
@@ -68,7 +68,7 @@ describe("opening a table", () => {
 
     it("loads only the bar the user looks at", async () => {
         const { state, barRequests } = setup();
-        await state().openTable(LAB);
+        await state().openTable(LAB, "form");
         expect(barRequests()).toHaveLength(1);
         expect(decodeURIComponent(barRequests()[0]!)).toContain('"MetadataNames":["Form"]');
         await state().selectLocation("view");
@@ -78,10 +78,10 @@ describe("opening a table", () => {
 
     it("shows a bar it has seen before at once and replaces it with the current one", async () => {
         const { state, world, hold } = setup();
-        await state().openTable(LAB);
-        await state().openTable(ACCOUNT);
+        await state().openTable(LAB, "form");
+        await state().openTable(ACCOUNT, "form");
         const release = hold("GetClientMetadata");
-        const opened = state().openTable(LAB);
+        const opened = state().openTable(LAB, "form");
         expect(state().bar).toMatchObject({ status: "ready", value: { table: "cmdkit_lab" } });
         world.bars.Form = { Ribbons: [{ Layout: { Tabs: { Tab: [] } } }] };
         release();
@@ -102,34 +102,34 @@ describe("opening a table", () => {
                 },
             },
         });
-        const older = store.getState().openTable(LAB);
+        const older = store.getState().openTable(LAB, "form");
         await vi.waitFor(() => expect(answers).toHaveLength(1));
         world.bars.Form = { Ribbons: [{ Layout: { Tabs: { Tab: [] } } }] };
-        const newer = store.getState().openTable(LAB);
+        const newer = store.getState().openTable(LAB, "form");
         await vi.waitFor(() => expect(answers).toHaveLength(2));
         answers[1]!();
         await newer;
         answers[0]!();
         await older;
-        void store.getState().openTable(LAB);
+        void store.getState().openTable(LAB, "form");
         expect(store.getState().bar).toMatchObject({ status: "ready", value: { groups: [] } });
     });
 
     it("never shows the new table together with the ribbon of the old one", async () => {
         const { state, store } = setup();
-        await state().openTable(LAB);
+        await state().openTable(LAB, "form");
         store.subscribe(({ table, own, bar }) => {
             if (own.status === "ready") expect(own.value.table).toBe(table?.name);
             if (bar.status === "ready") expect(bar.value.table).toBe(table?.name);
         });
-        await state().openTable(ACCOUNT);
+        await state().openTable(ACCOUNT, "form");
         expect(state().own).toMatchObject(ready);
     });
 
     it("takes only what somebody customized here, not what installed solutions bring", async () => {
         const { state, world } = setup();
         expect(world.tables.ribbondiffs!.map((row) => row.diffid)).toContain("installed.lab");
-        await state().openTable(LAB);
+        await state().openTable(LAB, "form");
         const { own } = state();
         if (own.status !== "ready") throw new Error("own ribbon did not load");
         expect(own.value.parts.map((part) => part.id)).not.toContain("installed.lab");
@@ -140,7 +140,7 @@ describe("when Dataverse is slow or fails", () => {
     it("gives up on the bar after the time limit and keeps the own buttons", async () => {
         const { state, hold } = setup(undefined, 20);
         hold("GetClientMetadata");
-        await state().openTable(LAB);
+        await state().openTable(LAB, "form");
         expect(state().bar).toEqual({ status: "failed", reason: "timeLimit", message: expect.any(String) as string });
         expect(state().own).toMatchObject(ready);
     });
@@ -149,8 +149,8 @@ describe("when Dataverse is slow or fails", () => {
         const { state, hold } = setup();
         const releaseOwn = hold("entity eq 'cmdkit_lab'");
         const releaseBar = hold('"EntityLogicalName":"cmdkit_lab"');
-        const first = state().openTable(LAB);
-        await state().openTable(ACCOUNT);
+        const first = state().openTable(LAB, "form");
+        await state().openTable(ACCOUNT, "form");
         releaseOwn();
         releaseBar();
         await first;
@@ -162,7 +162,7 @@ describe("when Dataverse is slow or fails", () => {
     it("ignores the late bar of a location the user has left", async () => {
         const { state, hold } = setup();
         const release = hold('"MetadataNames":["Form"]');
-        const first = state().openTable(LAB);
+        const first = state().openTable(LAB, "form");
         await vi.waitFor(() => expect(state().own).toMatchObject(ready));
         await state().selectLocation("view");
         release();
@@ -172,9 +172,9 @@ describe("when Dataverse is slow or fails", () => {
 
     it("does not offer the bar of an earlier table while the next one loads", async () => {
         const { state, hold } = setup();
-        await state().openTable(LAB);
+        await state().openTable(LAB, "form");
         const release = hold("account");
-        const next = state().openTable(ACCOUNT);
+        const next = state().openTable(ACCOUNT, "form");
         expect(state()).toMatchObject({ own: { status: "loading" }, bar: { status: "loading" } });
         release();
         await next;
@@ -186,7 +186,7 @@ describe("when Dataverse is slow or fails", () => {
         ["a part without an id", "<CustomAction/>", /bad\.part.*Id/],
     ])("refuses a ribbon with %s instead of dropping the part", async (_what, rdx, message) => {
         const { state } = setup((world) => world.tables.ribbondiffs!.push({ ...OWN, diffid: "bad.part", rdx }));
-        await state().openTable(LAB);
+        await state().openTable(LAB, "form");
         expect(state().own).toEqual({ status: "failed", reason: "error", message: expect.stringMatching(message) as string });
         expect(state().bar).toMatchObject(ready);
     });
@@ -200,7 +200,7 @@ describe("when Dataverse is slow or fails", () => {
                 ruledefinition: '<TabDisplayRule TabCommand="a.tab"><PageRule Address="/x" /></TabDisplayRule>',
             });
         });
-        await state().openTable(LAB);
+        await state().openTable(LAB, "form");
         const { own } = state();
         if (own.status !== "ready") throw new Error("own ribbon did not load");
         expect(own.value.parts.map((part) => part.id)).toEqual(expect.arrayContaining(["a.template", "a.tab"]));
@@ -208,13 +208,20 @@ describe("when Dataverse is slow or fails", () => {
 
     it("refuses an answer Dataverse has cut into pages, because parts would be missing", async () => {
         const { state } = setup((world) => (world.pageSize = 2));
-        await state().openTable(LAB);
+        await state().openTable(LAB, "form");
         expect(state().own).toMatchObject({ status: "failed", message: expect.stringContaining("incomplete") as string });
+    });
+
+    it("refuses an empty answer instead of taking it as a table without buttons", async () => {
+        const store = createRibbonStore({ client: { getJson: () => Promise.resolve({}) } });
+        await store.getState().openTable(LAB, "form");
+        expect(store.getState().own).toMatchObject({ status: "failed", reason: "error" });
+        expect(store.getState().bar).toMatchObject({ status: "failed", reason: "error" });
     });
 
     it("reports a bar the app data does not hold", async () => {
         const { state } = setup((world) => (world.bars.Form = {}));
-        await state().openTable(LAB);
+        await state().openTable(LAB, "form");
         expect(state().bar).toMatchObject({ status: "failed", reason: "error" });
     });
 });
@@ -222,7 +229,7 @@ describe("when Dataverse is slow or fails", () => {
 describe("names of tables", () => {
     it("puts the table's name into Microsoft's texts to the letter", async () => {
         const { state } = setup();
-        await state().openTable({ ...LAB, displayName: "Cost $& Rate" });
+        await state().openTable({ ...LAB, displayName: "Cost $& Rate" }, "form");
         expect(JSON.stringify(state().bar)).toContain("Close Cost $& Rate");
     });
 
@@ -249,7 +256,7 @@ describe("own buttons", () => {
     });
     const buttonsWith = async (...rows: Array<ReturnType<typeof added>>) => {
         const { state } = setup((world) => (world.tables.ribbondiffs = rows));
-        await state().openTable(LAB);
+        await state().openTable(LAB, "form");
         const { own } = state();
         if (own.status !== "ready") throw new Error("own ribbon did not load");
         return ownButtons(own.value);

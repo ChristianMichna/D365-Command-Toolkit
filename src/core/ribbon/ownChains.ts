@@ -1,16 +1,16 @@
 /** An own button as a chain: the button, what must hold for it to appear, and what a click does. */
 import { elementsOf, type XmlElement } from "../xml/xml";
-import type { AppBar, BarControl } from "./appBar";
+import { everyControl, type AppBar } from "./appBar";
 import { checksOfXml, conditionKey, plainLibrary, unknownRule, type Condition } from "./conditions";
 import { ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
 
-type Action = { kind: "javascript"; library: string; functionName: string } | { kind: "url"; address: string } | { kind: "other"; name: string };
+export type Action = { kind: "javascript"; library: string; functionName: string } | { kind: "url"; address: string } | { kind: "other"; name: string };
 
 export interface Chain {
     button: OwnButton;
     /** The button runs a command this ribbon does not define. */
-    fromMicrosoft: boolean;
+    foreignCommand: boolean;
     /** `usedBy` holds the ids of the other own buttons with the same condition. */
     conditions: Array<Condition & { usedBy: string[] }>;
     actions: Action[];
@@ -57,15 +57,14 @@ export function ownCommands(ribbon: OwnRibbon, known = new Map<string, Condition
 
 /** The own buttons with their chains. The bar explains what comes from Microsoft; without it, those rules are only named. */
 export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
-    const everyControl = (control: BarControl): BarControl[] => [control, ...control.children.flatMap(everyControl)];
-    const controls = bar?.groups.flatMap((group) => group.controls).flatMap(everyControl) ?? [];
+    const controls = bar ? everyControl(bar) : [];
     const known = new Map(controls.flatMap((control) => control.conditions).map((condition) => [conditionKey(condition), condition]));
     const commands = ownCommands(ribbon, known);
 
     const chains = ownButtons(ribbon).map((button) => {
         const own = commands.get(button.command ?? "");
         const conditions = own?.conditions ?? controls.find((control) => control.command === button.command)?.conditions ?? [];
-        return { button, fromMicrosoft: button.command !== null && !own, conditions, actions: own?.actions ?? [] };
+        return { button, foreignCommand: button.command !== null && !own, conditions, actions: own?.actions ?? [] };
     });
     const users = (condition: Condition) =>
         chains.filter((chain) => chain.conditions.some((other) => conditionKey(other) === conditionKey(condition))).map((chain) => chain.button.id);

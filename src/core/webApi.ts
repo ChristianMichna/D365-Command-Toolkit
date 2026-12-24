@@ -16,7 +16,8 @@ export function collectionUrl(set: string, query: { select: string[]; filter?: s
  * Working with a part of a ribbon could destroy the rest, so a cut answer is an error.
  */
 export async function getRows<T>(client: DataverseClient, url: string): Promise<T[]> {
-    const answer = (await client.getJson(url)) as { value: T[]; "@odata.nextLink"?: string };
-    if (answer["@odata.nextLink"]) throw new Error(`The answer of Dataverse is incomplete: ${url}`);
+    const answer = (await client.getJson(url)) as { value?: T[]; "@odata.nextLink"?: string };
+    // PPTB turns an answer it cannot read into an empty object.
+    if (!answer.value || answer["@odata.nextLink"]) throw new Error(`The answer of Dataverse is incomplete: ${url}`);
     return answer.value;
 }

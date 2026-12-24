@@ -10,3 +10,10 @@
 export interface DataverseClient {
     getJson(relativeUrl: string): Promise<unknown>;
 }
+
+/** What the window says about where the user works. */
+export interface Environment {
+    name: string;
+    /** e.g. "Dev" or "Production". */
+    stage: string;
+}

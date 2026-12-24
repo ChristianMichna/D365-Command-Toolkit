@@ -1,7 +1,7 @@
 {
     "compilerOptions": {
         "target": "ES2022",
-        "lib": ["ES2022"],
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
         "module": "ESNext",
         "moduleResolution": "bundler",
         "strict": true,
@@ -13,8 +13,9 @@
         "isolatedModules": true,
         "resolveJsonModule": true,
         "noEmit": true,
-        "types": ["node"],
-        "allowJs": true
+        "types": ["@pptb/types", "vite/client", "node"],
+        "allowJs": true,
+        "jsx": "react-jsx"
     },
-    "include": ["src", "tests", "*.config.ts", "*.config.js"]
+    "include": ["src", "tests", "scripts", "*.config.ts", "*.config.js"]
 }

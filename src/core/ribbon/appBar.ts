@@ -34,6 +34,12 @@ export interface BarControl {
     children: BarControl[];
 }
 
+/** The buttons of a bar with the entries of their menus. */
+export function everyControl(bar: AppBar): BarControl[] {
+    const withEntries = (control: BarControl): BarControl[] => [control, ...control.children.flatMap(withEntries)];
+    return bar.groups.flatMap((group) => group.controls).flatMap(withEntries);
+}
+
 /** The part of the answer the tool reads. */
 interface RawControl {
     Id: string;

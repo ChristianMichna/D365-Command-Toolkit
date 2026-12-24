@@ -8,14 +8,17 @@ German): https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr. Read it before large
 ## Layers (enforced by eslint-plugin-boundaries)
 
 - `src/core/` pure TypeScript: XML, ribbon model, loading. No DOM, no host globals, no `fetch`. Reaches the outside only through `src/core/ports.ts`.
-- `src/adapters/` port implementations. `fake/` is an in-memory Dataverse for tests. May import `core`.
+- `src/adapters/` port implementations. `pptb/` is the host, `fake/` an in-memory Dataverse for tests and `npm run dev`. May import `core`.
 - `src/app/` framework-free stores (zustand vanilla). May import `core`.
+- `src/ui/` React window, texts (`i18n/`) and look (`theme/`, the only place for colours). May import `core` and `app`, never `adapters`.
+- `src/main.tsx` wires the adapters into the window: PPTB in the build, demo data in `npm run dev`.
 
 ## How we work
 
 - **Test first, meaningful tests only.** Write the failing test before the code. Prefer integration tests through public entry points (`createRibbonStore`)
   against the fake, property tests where the input space is large, and the contract suite, which runs the same assertions against the fake and a live
-  environment. No tests that restate the implementation or mock internals. Every new Web API query gets a contract assertion.
+  environment. `tests/fixtures/realApp.json` holds what the real app showed; the preview must match it. UI tests use roles and visible text (German), never
+  CSS classes. No tests that restate the implementation or mock internals. Every new Web API query gets a contract assertion.
 - **KISS and clean code.** Nothing "for later". Code, comments and docs are English; UI texts come in German and English.
 - Larger changes are planned in the concept first, UI changes as mockups. Every PR is reviewed by a fresh `code-reviewer` agent, which only reports.
 - Checks run in the cloud and never take over the owner's screen.

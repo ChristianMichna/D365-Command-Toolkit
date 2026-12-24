@@ -11,6 +11,10 @@ export default defineConfig({
                 },
             },
             {
+                extends: "./vite.config.ts",
+                test: { name: "ui", include: ["tests/ui/**/*.test.tsx"], environment: "jsdom", setupFiles: ["tests/support/uiSetup.ts"] },
+            },
+            {
                 test: { name: "live", include: ["tests/contract/live.contract.test.ts"], environment: "node", testTimeout: 60_000 },
             },
         ],

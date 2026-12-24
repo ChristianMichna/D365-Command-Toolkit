@@ -1,0 +1,252 @@
+import type { Check, Condition } from "../../core/ribbon/conditions";
+import type { BarLocation } from "../../core/ribbon/location";
+import type { Situation } from "../../core/ribbon/preview";
+
+type AppQuestion = Extract<Check, { kind: "app" }>["asks"];
+type RecordState = Extract<Situation, { location: "form" }>["record"];
+type Named = Record<string, string>;
+
+export interface Messages {
+    start: {
+        title: string;
+        solutions: string;
+        findSolution: string;
+        tables: string;
+        findTable: string;
+        pickSolution: string;
+        nothingFound: string;
+        noTables: string;
+        place: string;
+        placeHint: string;
+        pickTable: string;
+    };
+    header: { changeTable: string };
+    places: Record<BarLocation, { name: string; hint: string }>;
+    list: {
+        place: string;
+        own: string;
+        ownCount: (count: number) => string;
+        none: string;
+        elsewhere: string;
+        others: string;
+        hiddenToo: (count: number) => string;
+    };
+    chain: {
+        button: string;
+        appearsWhen: string;
+        onClick: string;
+        onlySelected: string;
+        visible: string;
+        hidden: string;
+        notInBar: string;
+        barLoading: string;
+        noConditions: string;
+        allMet: string;
+        met: (met: number, all: number) => string;
+        noAction: string;
+        foreignCommand: string;
+        empty: string;
+    };
+    conditionGroups: Record<Condition["type"], { title: string; term: string; hint: string }>;
+    preview: {
+        title: string;
+        hint: string;
+        records: Record<RecordState, string>;
+        rows: (count: number) => string;
+        more: (count: number) => string;
+        less: string;
+        notVisible: string;
+        nothingHidden: string;
+        hiddenOthers: (count: number) => string;
+    };
+    details: {
+        title: string;
+        otherButton: string;
+        conditionOf: (button: string) => string;
+        assume: string;
+        yes: string;
+        no: string;
+        assumeHint: string;
+        sharedWith: (buttons: string) => string;
+        id: string;
+        command: string;
+        library: string;
+        functionName: string;
+        address: string;
+        notInBarHint: string;
+        hiddenBecause: string;
+        ignoresSelectionHint: string;
+        visibleNow: string;
+        allConditions: string;
+    };
+    reasons: { unmet: (condition: string) => string; ignoresSelection: string };
+    load: { loading: string; timeLimit: string; retry: string };
+    checks: {
+        not: (text: string) => string;
+        and: string;
+        or: string;
+        always: string;
+        assumed: string;
+        formStates: Named;
+        formState: string;
+        selection: (minimum: number, maximum: number | null) => string;
+        selectionKind: string;
+        value: (column: string, value: string) => string;
+        valueKind: string;
+        script: string;
+        privileges: Named;
+        privilege: (name: string) => string;
+        privilegeKind: (table: string | null) => string;
+        tableProperty: (property: string, expected: boolean) => string;
+        tableName: (name: string) => string;
+        tableKind: string;
+        relationships: Named;
+        app: Record<AppQuestion, string>;
+        appKind: string;
+        feature: (name: string, on: boolean) => string;
+        anyOf: string;
+        other: string;
+    };
+}
+
+export const en: Messages = {
+    start: {
+        title: "Which buttons do you want to look at?",
+        solutions: "Solution",
+        findSolution: "Find a solution",
+        tables: "Table",
+        findTable: "Find a table",
+        pickSolution: "Pick a solution first.",
+        nothingFound: "Nothing found.",
+        noTables: "This solution has no tables.",
+        place: "Place",
+        placeHint: "Your buttons are there at once. The others follow a moment later.",
+        pickTable: "Pick a table first.",
+    },
+    header: { changeTable: "Change table" },
+    places: {
+        form: { name: "Form", hint: "Bar above a record" },
+        view: { name: "View", hint: "Bar above the list" },
+        subgrid: { name: "Subgrid", hint: "Bar of a list inside a form" },
+    },
+    list: {
+        place: "Place",
+        own: "Own buttons",
+        ownCount: (count) => `${count} own`,
+        none: "No own buttons here",
+        elsewhere: "Outside form, view and subgrid",
+        others: "Other buttons",
+        hiddenToo: (count) => `${count} not visible`,
+    },
+    chain: {
+        button: "Button",
+        appearsWhen: "Appears when",
+        onClick: "On click",
+        onlySelected: "Selected button only",
+        visible: "visible now",
+        hidden: "not visible now",
+        notInBar: "missing in the app",
+        barLoading: "bar is loading",
+        noConditions: "Always visible",
+        allMet: "All are met",
+        met: (met, all) => `${met} of ${all}`,
+        noAction: "Does nothing",
+        foreignCommand: "Existing command",
+        empty: "This place has no own buttons yet.",
+    },
+    conditionGroups: {
+        display: { title: "Belongs here", term: "(Display Rule)", hint: "If it is not met, the button does not belong in this bar." },
+        enable: {
+            title: "Possible right now",
+            term: "(Enable Rule)",
+            hint: "If it is not met, the action is not possible at the moment. The button is missing then, too.",
+        },
+    },
+    preview: {
+        title: "Preview",
+        hint: "Without modern commands. Click a button to select it.",
+        records: { existing: "Existing record", new: "New record", inactive: "Inactive record" },
+        rows: (count) => (count === 0 ? "Nothing selected" : count === 1 ? "1 row" : `${count} rows`),
+        more: (count) => `${count} more`,
+        less: "Show less",
+        notVisible: "Not visible:",
+        nothingHidden: "none of your buttons",
+        hiddenOthers: (count) => (count === 1 ? "and 1 other" : `and ${count} others`),
+    },
+    details: {
+        title: "Details",
+        otherButton: "From Microsoft or an installed solution",
+        conditionOf: (button) => `Condition of ${button}`,
+        assume: "Assume in the preview",
+        yes: "Met",
+        no: "Not met",
+        assumeHint: "The tool cannot know this. It depends on the user, the record or a script.",
+        sharedWith: (buttons) => `Also used by ${buttons}.`,
+        id: "Id",
+        command: "Command",
+        library: "File",
+        functionName: "Function",
+        address: "Address",
+        notInBarHint: "The button is saved in Dataverse, but the app does not have it. It may be hidden, or the app has not picked up the change.",
+        hiddenBecause: "Not visible because",
+        ignoresSelectionHint:
+            "As soon as a row is selected, the app hides every button without a rule about the selection. A rule “any number of rows” keeps it visible.",
+        visibleNow: "Visible in this situation",
+        allConditions: "Conditions",
+    },
+    reasons: {
+        unmet: (condition) => `not met: ${condition}`,
+        ignoresSelection: "no rule about the selection",
+    },
+    load: { loading: "Loading …", timeLimit: "No answer within 30 seconds.", retry: "Try again" },
+    checks: {
+        not: (text) => `Not: ${text}`,
+        and: " and ",
+        or: " or ",
+        always: "Always met",
+        assumed: "assumed",
+        formStates: { Create: "Record is new", Existing: "Record is saved and editable", ReadOnly: "Record is read-only", Disabled: "Record is inactive" },
+        formState: "Form state",
+        selection: (minimum, maximum) => {
+            if (minimum === maximum) return minimum === 1 ? "Exactly 1 row selected" : `Exactly ${minimum} rows selected`;
+            if (maximum === null) return minimum === 0 ? "Any number of rows selected" : `At least ${minimum} ${minimum === 1 ? "row" : "rows"} selected`;
+            return `${minimum} to ${maximum} rows selected`;
+        },
+        selectionKind: "Selection",
+        value: (column, value) => `${column} is “${value}”`,
+        valueKind: "Column value",
+        script: "JavaScript",
+        privileges: {
+            Create: "create",
+            Read: "read",
+            Write: "edit",
+            Delete: "delete",
+            Assign: "assign",
+            Share: "share",
+            Append: "append",
+            AppendTo: "append to",
+        },
+        privilege: (name) => `User may ${name}`,
+        privilegeKind: (table) => (table ? `Privilege on ${table}` : "Privilege"),
+        tableProperty: (property, expected) => `${property} is ${expected ? "on" : "off"}`,
+        tableName: (name) => `Table is ${name}`,
+        tableKind: "Table",
+        relationships: { NoRelationship: "List without a relationship", OneToMany: "List of a 1:N relationship", ManyToMany: "List of an N:N relationship" },
+        app: {
+            modernApp: "Runs in the modern app",
+            oldClient: "Runs in the old web client",
+            browser: "Runs in the browser",
+            outlook: "Runs in Outlook",
+            online: "Is online",
+            offline: "Is offline",
+            phone: "Runs on a phone",
+            notTablet: "Does not run on a tablet",
+            quickAction: "Is a quick action in a row",
+            oldPage: "Is a page of the old web client",
+        },
+        appKind: "App",
+        feature: (name, on) => `Switch ${name} is ${on ? "on" : "off"}`,
+        anyOf: "One is enough",
+        other: "Rule",
+    },
+};

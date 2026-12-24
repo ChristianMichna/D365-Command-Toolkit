@@ -10,12 +10,12 @@ import type { BarLocation } from "./location";
 export type Situation =
     { location: Extract<BarLocation, "form">; record: "new" | "existing" | "inactive" } | { location: Exclude<BarLocation, "form">; selectedRows: number };
 
-type HiddenReason =
+export type HiddenReason =
     | { kind: "condition"; condition: Condition }
     /** With a selected row, the app hides every command that has no rule about the selection. */
     | { kind: "ignoresSelection" };
 
-type Visibility = { visible: true; /** The conditions the tool cannot check. */ assumed: Condition[] } | { visible: false; reason: HiddenReason };
+export type Visibility = { visible: true; /** The conditions the tool cannot check. */ assumed: Condition[] } | { visible: false; reason: HiddenReason };
 
 export interface PreviewButton {
     control: BarControl;
@@ -23,7 +23,7 @@ export interface PreviewButton {
 }
 
 /** "assumed": it depends on the user, the record or a script, so the tool takes it as met. */
-type Answer = "yes" | "no" | "assumed";
+export type Answer = "yes" | "no" | "assumed";
 const known = (holds: boolean): Answer => (holds ? "yes" : "no");
 
 const FORM_STATE = { new: "Create", existing: "Existing", inactive: "Disabled" };
@@ -110,21 +110,29 @@ function plainAnswer(check: Check, situation: Situation, table: Table): Answer {
 const asksForSelection = (check: Check): boolean =>
     check.kind === "selection" || (check.kind === "anyOf" && check.groups.some((group) => group.some(asksForSelection)));
 
-function visibilityOf(control: BarControl, table: Table, situation: Situation, answeredNo: ReadonlySet<string>): Visibility {
-    const assumed: Condition[] = [];
-    for (const condition of control.conditions) {
-        const result = allOf(condition.checks.map((check) => answer(check, situation, table)));
-        if (result === "no" || (result === "assumed" && answeredNo.has(conditionKey(condition))))
-            return { visible: false, reason: { kind: "condition", condition } };
-        if (result === "assumed") assumed.push(condition);
-    }
-    const hasSelection = situation.location !== "form" && situation.selectedRows > 0;
-    const minds = control.command === EMAIL_A_LINK || control.conditions.some((condition) => condition.checks.some(asksForSelection));
-    return hasSelection && !minds ? { visible: false, reason: { kind: "ignoresSelection" } } : { visible: true, assumed };
+/** `answeredNo` holds the keys of the assumed conditions the user takes as not met. It never overrules what the tool knows. */
+export function answerTo(condition: Condition, table: Table, situation: Situation, answeredNo: ReadonlySet<string>): Answer {
+    const result = allOf(condition.checks.map((check) => answer(check, situation, table)));
+    return result === "assumed" && answeredNo.has(conditionKey(condition)) ? "no" : result;
 }
 
-/** Every button of the bar in the order of the app. `answeredNo` holds the keys of assumed conditions the user takes as not met. */
-export function previewBar(bar: AppBar, table: Table, situation: Situation, answeredNo: ReadonlySet<string> = new Set()): PreviewButton[] {
+export function visibilityOf(
+    { command, conditions }: { command: string | null; conditions: Condition[] },
+    table: Table,
+    situation: Situation,
+    answeredNo: ReadonlySet<string>,
+): Visibility {
+    const answers = conditions.map((condition) => ({ condition, answer: answerTo(condition, table, situation, answeredNo) }));
+    const unmet = answers.find((each) => each.answer === "no");
+    if (unmet) return { visible: false, reason: { kind: "condition", condition: unmet.condition } };
+    const hasSelection = situation.location !== "form" && situation.selectedRows > 0;
+    const minds = command === EMAIL_A_LINK || conditions.some((condition) => condition.checks.some(asksForSelection));
+    if (hasSelection && !minds) return { visible: false, reason: { kind: "ignoresSelection" } };
+    return { visible: true, assumed: answers.filter((each) => each.answer === "assumed").map((each) => each.condition) };
+}
+
+/** Every button of the bar in the order of the app. */
+export function previewBar(bar: AppBar, table: Table, situation: Situation, answeredNo: ReadonlySet<string>): PreviewButton[] {
     const controls = bar.groups.flatMap((group) => group.controls);
     return controls.map((control) => ({ control, visibility: visibilityOf(control, table, situation, answeredNo) }));
 }
