@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { checkRibbon } from "../../src/core/ribbon/check";
-import { loadOwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import { loadOwnRibbon, loadSharedParts } from "../../src/core/ribbon/ownRibbon";
 import { referenceKey } from "../../src/core/ribbon/references";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownCommands } from "../../src/core/ribbon/ownChains";
@@ -115,7 +115,11 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
 
         it("shows every own part in the data of the app, so a published change can be proven there", async () => {
             const own = await loadOwnRibbon(client, lab.name);
-            const { missing, unseen } = await proveInApp(client, [{ table: lab.name, parts: [] }], own, null);
+            const { missing, unseen } = await proveInApp(client, own, {
+                mayShow: [{ table: lab.name, parts: [] }],
+                oldBars: null,
+                sharedParts: await loadSharedParts(client),
+            });
             expect(missing).toEqual([]);
             expect(unseen).toEqual([]);
         });

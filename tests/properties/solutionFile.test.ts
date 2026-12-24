@@ -32,3 +32,8 @@ it("puts every part of a ribbon into the import file, whatever is in it", () => 
         }),
     );
 });
+
+it("gives no file for a ribbon it cannot hold, because an import deletes what is missing", () => {
+    const parts = [{ id: "x", xml: element("Unknown", { Id: "x" }) }];
+    expect(() => ribbonFile({ table: "cmdkit_lab", parts })).toThrow("does not hold exactly the ribbon");
+});

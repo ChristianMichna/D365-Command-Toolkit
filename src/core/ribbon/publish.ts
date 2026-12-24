@@ -6,10 +6,10 @@
 import { messageOf } from "../errors";
 import type { DataverseActions, DataverseClient } from "../ports";
 import { loadTables } from "../solutions";
-import { loadBars, proveInApp, type AppProof, type Bar } from "./appProof";
+import { loadBars, proveInApp, type AppProof, type Before } from "./appProof";
 import { checkRibbon, type Finding } from "./check";
 import type { History } from "./history";
-import { loadOwnRibbon, type OwnRibbon } from "./ownRibbon";
+import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "./ownRibbon";
 import { changesBetween, type PartName } from "./ribbonChanges";
 import { emptyFile, ribbonFile } from "./solutionFile";
 import { loadSurroundings } from "./surroundings";
@@ -68,9 +68,9 @@ const PAUSES = [2_000, 4_000, 8_000, 16_000];
 
 const isSame = (a: OwnRibbon, b: OwnRibbon) => !changesBetween(a, b).length;
 
-async function prove(client: DataverseClient, draft: OwnRibbon, mayShow: OwnRibbon[], oldBars: Bar[] | null): Promise<PublishProof> {
+async function prove(client: DataverseClient, draft: OwnRibbon, before: Before): Promise<PublishProof> {
     // A look that fails proves nothing. It must not hide what the other one found.
-    const [stored, app] = await Promise.allSettled([loadOwnRibbon(client, draft.table), proveInApp(client, mayShow, draft, oldBars)]);
+    const [stored, app] = await Promise.allSettled([loadOwnRibbon(client, draft.table), proveInApp(client, draft, before)]);
     return {
         environment: stored.status === "fulfilled" ? changesBetween(draft, stored.value).map((change) => change.part) : null,
         app: app.status === "fulfilled" ? app.value : null,
@@ -99,9 +99,10 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
     try {
         begin("check");
         if (base.table !== table) throw new Error(`The draft is for ${table}, but was made from ${base.table}.`);
-        const [surroundings, tables, bars] = await Promise.all([
+        const [surroundings, tables, sharedParts, bars] = await Promise.all([
             loadSurroundings(client, draft),
             loadTables(client, solutionId),
+            loadSharedParts(client),
             loadBars(client, table).catch(() => null),
         ]);
         const findings = checkRibbon(draft, surroundings).filter((finding) => finding.blocks);
@@ -115,7 +116,7 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         if (![base, draft, ...(between ? [between] : [])].some((known) => isSame(current, known))) return { kind: "conflict", current };
 
         begin("backup");
-        const { number, mayShow, isAfterFailure } = await history.begin(table, { base, current: isSame(current, draft) ? draft : base, draft });
+        const { number, mayShow, isAfterFailure } = await history.begin(table, { base, current: isSame(current, draft) ? draft : base, between, draft });
         // The bars from the start only tell what was there before when the draft was never sent and nothing before it got lost.
         const oldBars = isSame(current, base) && !isSame(base, draft) && !isAfterFailure ? bars : null;
 
@@ -132,7 +133,7 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         await importFile(emptyFile(table));
 
         begin("prove");
-        const look = () => prove(client, draft, between ? [...mayShow, between] : mayShow, oldBars);
+        const look = () => prove(client, draft, { mayShow, oldBars, sharedParts });
         let proof = await look();
         for (const pause of PAUSES) {
             if (verdictOf(proof) !== "missing") break;

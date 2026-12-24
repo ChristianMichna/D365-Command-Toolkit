@@ -23,6 +23,8 @@ export interface Version {
     state: VersionState;
     /** The import file of the state, in Base64. */
     file: string;
+    /** The file that was sent before it, when it took two (see `translations.ts`). */
+    between?: string;
 }
 
 /** The app is known to show them, or was before the tool changed anything. */
@@ -32,13 +34,19 @@ const SETTLED = new Set<VersionState>(["original", "proven", "notVisible"]);
 const KEPT_VERSIONS = 100;
 
 const isVersion = (value: unknown): value is Version => {
-    const { number, savedAt, state, file } = (value ?? {}) as Partial<Version>;
-    return typeof number === "number" && typeof savedAt === "string" && STATES.some((known) => known === state) && typeof file === "string";
+    const { number, savedAt, state, file, between = "" } = (value ?? {}) as Partial<Version>;
+    return (
+        typeof number === "number" &&
+        typeof savedAt === "string" &&
+        STATES.some((known) => known === state) &&
+        typeof file === "string" &&
+        typeof between === "string"
+    );
 };
 
-export function ribbonOf({ file, number }: Version): OwnRibbon {
+export function ribbonOf({ file }: Pick<Version, "file">): OwnRibbon {
     const { ribbon } = readFile(file);
-    if (!ribbon) throw new ProblemError("unreadable", `Version ${number} of the history holds no ribbon.`);
+    if (!ribbon) throw new ProblemError("unreadable", "A version of the history holds no ribbon.");
     return ribbon;
 }
 
@@ -46,6 +54,13 @@ export function ribbonOf({ file, number }: Version): OwnRibbon {
 const sinceLast = (versions: Version[], isIt: (version: Version) => boolean) => versions.slice(Math.max(versions.map(isIt).lastIndexOf(true), 0));
 
 const holds = (version: Version, ribbon: OwnRibbon) => !changesBetween(ribbonOf(version), ribbon).length;
+
+interface PublishStates {
+    base: OwnRibbon;
+    current: OwnRibbon;
+    between: OwnRibbon | null;
+    draft: OwnRibbon;
+}
 
 export interface PublishBegun {
     /** The version of the draft. */
@@ -72,9 +87,15 @@ export function createHistory(store: LocalStore, environment: string) {
         const [original, ...others] = versions;
         return store.set(keyOf(table), original ? [original, ...others.slice(-KEPT_VERSIONS)] : []);
     };
-    const add = (versions: Version[], state: VersionState, ribbon: OwnRibbon): Version[] => [
+    const add = (versions: Version[], state: VersionState, ribbon: OwnRibbon, between: OwnRibbon | null = null): Version[] => [
         ...versions,
-        { number: (versions.at(-1)?.number ?? 0) + 1, savedAt: new Date().toISOString(), state, file: ribbonFile(ribbon) },
+        {
+            number: (versions.at(-1)?.number ?? 0) + 1,
+            savedAt: new Date().toISOString(),
+            state,
+            file: ribbonFile(ribbon),
+            ...(between && { between: ribbonFile(between) }),
+        },
     ];
 
     return {
@@ -82,19 +103,21 @@ export function createHistory(store: LocalStore, environment: string) {
         /**
          * Keeps what the environment holds and the draft, before anything is sent.
          * @param base The state the draft was made from.
+         * @param between The step that is published before the draft, if there is one.
          * @param current What the environment holds: the base, or the draft when an earlier publish of it broke off.
          */
-        async begin(table: string, { base, current, draft }: Record<"base" | "current" | "draft", OwnRibbon>): Promise<PublishBegun> {
+        async begin(table: string, { base, current, between, draft }: PublishStates): Promise<PublishBegun> {
             let versions = await load(table);
             if (!versions.length) versions = add(versions, "original", base);
             if (!sinceLast(versions, ({ state }) => state !== "open").some((version) => holds(version, current))) versions = add(versions, "found", current);
-            if (!versions.slice(-1).some((newest) => holds(newest, draft))) versions = add(versions, "open", draft);
+            if (!versions.slice(-1).some((newest) => holds(newest, draft))) versions = add(versions, "open", draft, between);
             await save(table, versions);
 
             const inDoubt = sinceLast(versions, ({ state }) => SETTLED.has(state));
+            const files = inDoubt.flatMap(({ between: step, file }) => (step ? [step, file] : [file]));
             return {
                 number: versions.at(-1)?.number ?? 0,
-                mayShow: inDoubt.map(ribbonOf),
+                mayShow: files.map((file) => ribbonOf({ file })),
                 isAfterFailure: inDoubt.slice(0, -1).some(({ state }) => state === "open" || state === "missing"),
             };
         },

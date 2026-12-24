@@ -9,7 +9,7 @@ import { loadAppData, placesOf, rawControls, ribbonId, type RawControl } from ".
 import { factsOfCommand, factsOfRule, factsOfXml, type Facts } from "./facts";
 import { BAR_LOCATIONS, sameBar, type BarLocation } from "./location";
 import { CONTROLS, locationFinder } from "./ownButtons";
-import { loadSharedParts, type OwnRibbon, type RibbonPart } from "./ownRibbon";
+import { type OwnRibbon, type RibbonPart } from "./ownRibbon";
 import { definitionsIn, placeOf, referenceKey, TABLE_NAME } from "./references";
 import { changesBetween, type PartName, type RibbonChange } from "./ribbonChanges";
 
@@ -100,11 +100,14 @@ const isInside = (action: XmlElement) => placeOf(action) !== action.attributes.L
 
 /**
  * Tells what of a ribbon the app has to show, as far as the ribbon and the bars themselves tell.
- * @param sharedHides The places the ribbon for all tables hides.
+ * @param shared The parts of the ribbon for all tables.
  */
-function expectations(ribbon: OwnRibbon, bars: Bar[], sharedHides: string[]) {
-    const of = (kind: string) => ribbon.parts.map(({ xml }) => xml).filter((xml) => xml.name === kind);
-    const hidden = new Set([...of("HideCustomAction").map(placeOf), ...sharedHides, ...bars.flatMap((bar) => bar.hiddenByOthers)]);
+function expectations(ribbon: OwnRibbon, bars: Bar[], shared: RibbonPart[]) {
+    const of = (kind: string) => [...shared, ...ribbon.parts].map(({ xml }) => xml).filter((xml) => xml.name === kind);
+    const hidden = new Set([
+        ...of("HideCustomAction").map((hide) => placeOf(hide).replaceAll(TABLE_NAME, ribbon.table)),
+        ...bars.flatMap((bar) => bar.hiddenByOthers),
+    ]);
     const needsOldClient = (command: XmlElement) =>
         withDescendants(command).some(({ name, attributes }) => name === "DisplayRule" && OLD_CLIENT_RULES.has(attributes.Id ?? ""));
     const old = new Set(
@@ -156,8 +159,8 @@ function expectations(ribbon: OwnRibbon, bars: Bar[], sharedHides: string[]) {
     return { barAt, isOut, hasPlace };
 }
 
-function controlsOf(ribbon: OwnRibbon, bars: Bar[], sharedHides: string[]): OwnControl[] {
-    const { barAt, isOut, hasPlace } = expectations(ribbon, bars, sharedHides);
+function controlsOf(ribbon: OwnRibbon, bars: Bar[], shared: RibbonPart[]): OwnControl[] {
+    const { barAt, isOut, hasPlace } = expectations(ribbon, bars, shared);
 
     return actionsOf(ribbon).flatMap((action) => {
         const { Id: id = "", Location: location = "" } = action.attributes;
@@ -233,20 +236,25 @@ function actionLookup(bars: Bar[], before: OwnControl[], after: OwnControl[], is
 export const loadBars = (client: DataverseClient, table: string): Promise<Bar[]> =>
     Promise.all(BAR_LOCATIONS.map((location) => loadBar(client, table, location)));
 
-/**
- * @param mayShow The states the app may have shown until now. Nothing of any of them may be left.
- * @param oldBars What the app had when it still showed the state from before, or null when nobody knows.
- */
-export async function proveInApp(client: DataverseClient, mayShow: OwnRibbon[], after: OwnRibbon, oldBars: Bar[] | null): Promise<AppProof> {
+/** What is known from before the publish. */
+export interface Before {
+    /** The states the app may have shown until now. Nothing of any of them may be left. */
+    mayShow: OwnRibbon[];
+    /** What the app had when it still showed the state from before, or null when nobody knows. */
+    oldBars: Bar[] | null;
+    /** The ribbon for all tables. */
+    sharedParts: RibbonPart[];
+}
+
+export async function proveInApp(client: DataverseClient, after: OwnRibbon, { mayShow, oldBars, sharedParts }: Before): Promise<AppProof> {
     const { table, parts } = after;
-    const [bars, sharedParts] = await Promise.all([loadBars(client, table), loadSharedParts(client, table)]);
+    const bars = await loadBars(client, table);
     // What the ribbon for all tables defines is in the app as well, and looks as if it came from this table.
     const keysOf = (ribbon: RibbonPart[]) =>
         ribbon.flatMap(({ id, xml }) => definitionsIn(id, xml).map((definition) => referenceKey(definition).replaceAll(TABLE_NAME, table)));
     const shared = new Set(keysOf(sharedParts));
     const isSharedPlace = (id: string) => shared.has(referenceKey({ what: "place", id }));
-    const sharedHides = sharedParts.filter(({ xml }) => xml.name === "HideCustomAction").map(({ xml }) => placeOf(xml).replaceAll(TABLE_NAME, table));
-    const controls = controlsOf(after, bars, sharedHides);
+    const controls = controlsOf(after, bars, sharedParts);
 
     // A button in the app brings its command along, and that one its rules.
     const commands = new Set(controls.filter(({ isExpected }) => isExpected).map(({ command }) => command));
@@ -323,7 +331,7 @@ export async function proveInApp(client: DataverseClient, mayShow: OwnRibbon[], 
     function absentControls(): Proof[] {
         const isIn = (some: Bar[], { id, bar }: OwnControl) =>
             some.some(({ location, controls: shown }) => sameBar(bar, location) && shown.some((control) => control.own && control.id === id));
-        return [...controls, ...(oldBars ? controlsOf(after, oldBars, sharedHides) : [])]
+        return [...controls, ...(oldBars ? controlsOf(after, oldBars, sharedParts) : [])]
             .filter((control) => !isIn(bars, control) && (!oldBars || (control.isExpected && isIn(oldBars, control))))
             .map(({ action, isExpected }) => ({ part: { kind: "CustomAction", id: action }, evidence: isExpected ? "missing" : "unseen" }));
     }
@@ -357,7 +365,7 @@ export async function proveInApp(client: DataverseClient, mayShow: OwnRibbon[], 
     // Without a change nobody knows what the app has, so everything is looked up.
     const everything = parts.map(({ id, xml }) => ({ part: { kind: xml.name, id }, before: null, after: xml }));
     const proofs = [
-        ...others.flatMap(({ before, changes }) => proofsOf(changes, controlsOf(before, bars, sharedHides))),
+        ...others.flatMap(({ before, changes }) => proofsOf(changes, controlsOf(before, bars, sharedParts))),
         ...(others.length ? [] : [...proofsOf(everything, []), ...leftovers()]),
         ...absentControls(),
     ];

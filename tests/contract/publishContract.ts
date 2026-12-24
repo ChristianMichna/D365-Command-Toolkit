@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { DataverseActions, DataverseClient } from "../../src/core/ports";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { createHistory, ribbonOf } from "../../src/core/ribbon/history";
-import { loadOwnRibbon, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { publishRibbon } from "../../src/core/ribbon/publish";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { loadSolutions } from "../../src/core/solutions";
@@ -73,7 +73,9 @@ export function describePublishContract(name: string, client: DataverseClient, a
             await publish(() => ribbonOf(first!));
             expect(changesBetween(original, await loadOwnRibbon(client, table))).toEqual([]);
             // Without a change everything is looked up, and the app must hold nothing own beyond that.
-            expect((await proveInApp(client, [original], original, null)).missing).toEqual([]);
+            expect((await proveInApp(client, original, { mayShow: [original], oldBars: null, sharedParts: await loadSharedParts(client) })).missing).toEqual(
+                [],
+            );
         }, 180_000);
     });
 }

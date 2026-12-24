@@ -184,6 +184,19 @@ describe("a change that did not reach the app is not forgotten", () => {
         expect(await first.run(second, first.draft)).toEqual(PROVEN);
     });
 
+    it("when the app stopped at the step before a text without a language", async () => {
+        const german = '<Title description="Eins" languagecode="1031" />';
+        const first = await publish((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", german, ""), {
+            earlier: (ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", `${german}</Titles>`),
+            wrapActions: breakingAt(5),
+        });
+        expect(first.result).toMatchObject({ kind: "failed", step: "refresh" });
+        first.world.appRefreshes = false;
+        expect(proofOf({ result: await first.run(first.draft, first.draft) }).app?.missing).toEqual([action("cmdkit.lab.R1")]);
+        first.world.appRefreshes = true;
+        expect(proofOf({ result: await first.run(first.draft, first.draft) }).app?.missing).toEqual([]);
+    });
+
     it("but does not turn a proven version into a doubtful one when it is published again", async () => {
         const first = await publish(titled("Uno"));
         expect(proofOf({ result: await first.run(first.draft, first.draft) }).verdict).toBe("notVisible");
@@ -233,6 +246,26 @@ describe("what other ribbons do is not taken for a change that did not arrive", 
         const unseen = [action("own.New"), { kind: "HideCustomAction", id: "own.Hide" }, { kind: "CommandDefinition", id: "own.New.Command" }];
         expect(proofOf(moved)).toMatchObject({ verdict: "notVisible", app: { missing: [], unseen: expect.arrayContaining(unseen) as unknown } });
         expect(await moved.run(moved.draft, titled("Uno")(moved.draft))).toEqual(PROVEN);
+    });
+
+    it("when an own button has a command of all tables that Dataverse keeps from the app", async () => {
+        const [shownAction, command] = button("own.Old", "Old") as [string, string];
+        const hiddenCommand = command.replace("<DisplayRules />", '<DisplayRules><DisplayRule Id="Mscrm.HideOnModern" /></DisplayRules>');
+        const published = await publish((ribbon) => withParts(ribbon, shownAction.replace("$LocLabels:own.Old.Label", "Old")), {
+            meddle: ({ tables }) =>
+                void tables.ribboncommands!.push({ ismanaged: false, entity: null, command: "own.Old.Command", commanddefinition: hiddenCommand }),
+            wrapClient: withOthers((_form, groups) => {
+                for (const { Controls } of groups.Group) Controls.Items = Controls.Items.filter((item) => !JSON.stringify(item).includes("own.Old.Button"));
+            }),
+        });
+        expect(proofOf(published)).toMatchObject({ verdict: "notVisible", app: { missing: [], unseen: [action("own.Old")] } });
+    });
+
+    it("but a part of the ribbon for all tables that cannot be read stops the publish before anything is sent", async () => {
+        const { result, sent } = await publish(titled("Uno"), { meddle: ({ tables }) => void tables.ribbondiffs!.push(inShared("odd", '<Odd Id="odd" />')) });
+        const message = 'The ribbon part "odd" of all tables cannot be read: <Odd> is not known.';
+        expect(result).toEqual({ kind: "failed", step: "check", message });
+        expect(sent).toEqual([]);
     });
 
     it.each(["Microsoft", "the ribbon for all tables"])("when %s hides a group with own buttons in it", async (who) => {
