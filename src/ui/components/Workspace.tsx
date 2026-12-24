@@ -2,10 +2,11 @@
 import { useMemo, useState } from "react";
 import type { RibbonState } from "../../app/ribbonStore";
 import { conditionKey } from "../../core/ribbon/conditions";
-import { ownChains } from "../../core/ribbon/ownChains";
-import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
+import { otherChanges, ownChains } from "../../core/ribbon/ownChains";
+import { ownButtons } from "../../core/ribbon/ownButtons";
 import { previewBar, type Situation } from "../../core/ribbon/preview";
 import type { Table } from "../../core/solutions";
+import { useMessages } from "../i18n";
 import { chainStates, conditionStates, withAnswer, type Selection } from "../workspace";
 import { ChainBoard } from "./ChainBoard";
 import { ConditionDetails, OtherButtonDetails, OwnButtonDetails } from "./Details";
@@ -16,6 +17,7 @@ import { SideList } from "./SideList";
 const NONE: ReadonlySet<string> = new Set();
 
 export function Workspace({ state, table }: { state: RibbonState; table: Table }) {
+    const m = useMessages();
     const { own, bar, location } = state;
     const [situation, setSituation] = useState<Situation>(situationsAt(location)[0]);
     const [answeredNo, setAnsweredNo] = useState(NONE);
@@ -23,17 +25,19 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
 
     const ribbon = own.status === "ready" ? own.value : null;
     const appBar = bar.status === "ready" ? bar.value : null;
-    const buttons = useMemo((): OwnButton[] => (ribbon ? ownButtons(ribbon) : []), [ribbon]);
+    const buttons = useMemo(() => ribbon && ownButtons(ribbon), [ribbon]);
     const everyChain = useMemo(() => (ribbon ? ownChains(ribbon, appBar) : []), [ribbon, appBar]);
+    const changes = useMemo(() => (ribbon ? otherChanges(ribbon, everyChain) : []), [ribbon, everyChain]);
     const assumptions = { table, situation, answeredNo };
     const chains = chainStates(
         everyChain.filter((chain) => chain.button.location === location),
-        appBar,
+        bar,
         assumptions,
     );
     const preview = useMemo(() => (appBar ? previewBar(appBar, table, situation, answeredNo) : []), [appBar, table, situation, answeredNo]);
 
-    const ownIds = new Set(buttons.map((button) => button.id));
+    const barLoading = bar.status === "loading" || (bar.status === "ready" && Boolean(bar.outdated));
+    const ownIds = buttons && new Set(buttons.map((button) => button.id));
     // Until the user picks something, the first own button is open.
     const first = chains[0]?.chain.button.id;
     const selection = picked ?? (first === undefined ? null : { button: first });
@@ -42,7 +46,15 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
         const chain = chains.find((each) => each.chain.button.id === selection?.button);
         if (!chain) {
             const button = preview.find((each) => each.control.id === selection?.button);
-            return button && <OtherButtonDetails button={button} conditions={conditionStates(button.control.conditions, assumptions)} />;
+            return (
+                button && (
+                    <OtherButtonDetails
+                        kicker={ownIds ? m.details.otherButton : m.chain.button}
+                        button={button}
+                        conditions={conditionStates(button.control.conditions, assumptions)}
+                    />
+                )
+            );
         }
         const condition = chain.conditions.find((each) => conditionKey(each.condition) === selection?.condition);
         if (!condition) return <OwnButtonDetails state={chain} />;
@@ -51,7 +63,10 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
             <ConditionDetails
                 button={chain.chain.button.label}
                 state={condition}
-                sharedWith={buttons.filter((button) => usedBy.includes(button.id)).map((button) => button.label)}
+                sharedWith={everyChain
+                    .map((each) => each.button)
+                    .filter((button) => usedBy.includes(button.id))
+                    .map((button) => button.label)}
                 onAnswer={(met) => setAnsweredNo(withAnswer(answeredNo, condition.condition, met))}
             />
         );
@@ -61,20 +76,18 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
         <main className="workspace">
             <SideList
                 location={location}
-                buttons={buttons}
-                chains={chains}
-                others={preview.filter((button) => !ownIds.has(button.control.id))}
+                own={buttons && { buttons, chains, changes, others: preview.filter((button) => !ownIds?.has(button.control.id)) }}
                 selection={selection}
                 onLocation={(next) => void state.selectLocation(next)}
                 onSelect={setPicked}
             />
             <div className="center">
                 <LoadState of={own} onRetry={() => void state.openTable(table, location)} />
-                {ribbon && <ChainBoard chains={chains} barLoading={bar.status === "loading"} selection={selection} onSelect={setPicked} />}
+                {ribbon && <ChainBoard chains={chains} barLoading={barLoading} selection={selection} onSelect={setPicked} />}
                 <PreviewDock
                     loading={bar}
                     buttons={preview}
-                    isOwn={(id) => ownIds.has(id)}
+                    ownIds={ownIds}
                     situation={situation}
                     selection={selection}
                     onSituation={setSituation}

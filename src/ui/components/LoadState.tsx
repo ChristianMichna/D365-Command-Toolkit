@@ -1,13 +1,14 @@
 import type { Loadable } from "../../app/ribbonStore";
 import { useMessages } from "../i18n";
 
-/** Says that something is loading or why it failed. Shows nothing once it is there. */
+/** Says that something is loading or why it failed. Shows nothing once the current answer is there. */
 export function LoadState({ of, onRetry }: { of: Loadable<unknown>; onRetry: () => void }) {
     const m = useMessages().load;
-    if (of.status === "loading")
+    const outdated = of.status === "ready" && of.outdated;
+    if (of.status === "loading" || outdated)
         return (
             <p className="hint" role="status">
-                {m.loading}
+                {outdated ? m.refreshing : m.loading}
             </p>
         );
     if (of.status !== "failed") return null;

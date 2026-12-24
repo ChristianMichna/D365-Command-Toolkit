@@ -71,6 +71,23 @@ describe("why a button is missing", () => {
         expect(await reasonFor("V3", rows(1))).toBe("visible");
     });
 
+    it("does not claim that a rule it does not know ignores the selection", async () => {
+        const { preview } = await open(rows(1), ({ bars }) => {
+            const view = bars.HomePageGrid as { Ribbons: Array<{ EnableRules: Record<string, Record<string, unknown>> }> };
+            delete view.Ribbons[0]!.EnableRules.cmdkit_lab!["cmdkit.lab.V2.Enable"];
+        });
+        expect(preview().find((button) => button.control.id === "cmdkit.lab.V2.Button")!.visibility).toEqual({ visible: true });
+    });
+
+    it("does not take a command the app data lacks for one without conditions", async () => {
+        const { chain } = await open(rows(0), ({ tables, bars }) => {
+            tables.ribboncommands = tables.ribboncommands!.filter((row) => row.command !== "cmdkit.lab.V1.Command");
+            const view = bars.HomePageGrid as { Ribbons: Array<{ Commands: Record<string, Record<string, unknown>> }> };
+            delete view.Ribbons[0]!.Commands.cmdkit_lab!["cmdkit.lab.V1.Command"];
+        });
+        expect(chain("V1")).toMatchObject({ foreignCommand: true, explained: false });
+    });
+
     it("lets the user answer what the tool cannot know", async () => {
         expect(await reasonFor("R1", EXISTING)).toBe("visible");
         expect(await reasonFor("R1", EXISTING, enable("R1"))).toMatchObject({ kind: "condition", condition: { id: "cmdkit.lab.R1.Enable" } });

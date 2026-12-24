@@ -28,6 +28,9 @@ export interface Messages {
         ownCount: (count: number) => string;
         none: string;
         elsewhere: string;
+        changes: string;
+        withoutButton: (count: number) => string;
+        kinds: Named;
         others: string;
         hiddenToo: (count: number) => string;
     };
@@ -42,6 +45,8 @@ export interface Messages {
         barLoading: string;
         unknown: string;
         needsBar: string;
+        notInBarBrief: string;
+        needsUnknown: string;
         opensMenu: string;
         noConditions: string;
         allMet: string;
@@ -72,6 +77,7 @@ export interface Messages {
         yes: string;
         no: string;
         assumeHint: string;
+        unexplainedHint: string;
         sharedWith: (buttons: string) => string;
         id: string;
         command: string;
@@ -85,12 +91,13 @@ export interface Messages {
         allConditions: string;
     };
     reasons: { unmet: (condition: string) => string; ignoresSelection: string };
-    load: { loading: string; timeLimit: string; retry: string };
+    load: { loading: string; refreshing: string; timeLimit: string; retry: string };
     checks: {
         not: (text: string) => string;
         and: string;
         or: string;
         always: string;
+        never: string;
         assumed: string;
         formStates: Named;
         formState: string;
@@ -141,6 +148,9 @@ export const en: Messages = {
         ownCount: (count) => `${count} own`,
         none: "No own buttons here",
         elsewhere: "Outside form, view and subgrid",
+        changes: "More changes",
+        withoutButton: (count) => `${count} without an own button`,
+        kinds: { HideCustomAction: "Hides", CommandDefinition: "Command", DisplayRule: "Display Rule", EnableRule: "Enable Rule" },
         others: "Other buttons",
         hiddenToo: (count) => `${count} not visible`,
     },
@@ -154,13 +164,15 @@ export const en: Messages = {
         notInBar: "missing in the app",
         barLoading: "bar is loading",
         unknown: "not known",
-        needsBar: "Depends on rules that come with the bar of the app",
+        needsBar: "Known as soon as the bar of the app is there",
+        notInBarBrief: "The app does not have this button",
+        needsUnknown: "Depends on something the tool does not know",
         opensMenu: "Opens a menu",
         noConditions: "Always visible",
         allMet: "All are met",
         met: (met, all) => `${met} of ${all}`,
         noAction: "Does nothing",
-        foreignCommand: "Existing command",
+        foreignCommand: "Command from elsewhere",
         empty: "This place has no own buttons yet.",
     },
     conditionGroups: {
@@ -186,19 +198,21 @@ export const en: Messages = {
     },
     details: {
         title: "Details",
-        otherButton: "From Microsoft or an installed solution",
+        otherButton: "Not in the own ribbon of this table",
         conditionOf: (button) => `Condition of ${button}`,
         assume: "Assume in the preview",
         yes: "Met",
         no: "Not met",
         assumeHint: "The tool cannot know this. It depends on the user, the record or a script.",
+        unexplainedHint: "What this rule asks for is not in the data the tool has at the moment.",
         sharedWith: (buttons) => `Also used by ${buttons}.`,
         id: "Id",
         command: "Command",
         library: "File",
         functionName: "Function",
         address: "Address",
-        notInBarHint: "The button is saved in Dataverse, but the app does not have it. It may be hidden, or the app has not picked up the change.",
+        notInBarHint:
+            "The button is saved in Dataverse, but the app does not have it. It may be hidden, its command may be missing, or the app has not picked up the change.",
         hiddenBecause: "Not visible because",
         ignoresSelectionHint:
             "As soon as a row is selected, the app hides every button without a rule about the selection. A rule “any number of rows” keeps it visible.",
@@ -209,12 +223,13 @@ export const en: Messages = {
         unmet: (condition) => `not met: ${condition}`,
         ignoresSelection: "no rule about the selection",
     },
-    load: { loading: "Loading …", timeLimit: "No answer within 30 seconds.", retry: "Try again" },
+    load: { loading: "Loading …", refreshing: "Updating …", timeLimit: "No answer within 30 seconds.", retry: "Try again" },
     checks: {
         not: (text) => `Not: ${text}`,
         and: " and ",
         or: " or ",
         always: "Always met",
+        never: "Never met",
         assumed: "assumed",
         formStates: { Create: "Record is new", Existing: "Record is saved and editable", ReadOnly: "Record is read-only", Disabled: "Record is inactive" },
         formState: "Form state",
@@ -259,6 +274,6 @@ export const en: Messages = {
         feature: (name, on) => `Switch ${name} is ${on ? "on" : "off"}`,
         anyOf: "One is enough",
         other: "Rule",
-        unexplained: "Rule not known here",
+        unexplained: "Not known here",
     },
 };

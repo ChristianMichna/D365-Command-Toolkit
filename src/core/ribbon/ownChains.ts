@@ -2,7 +2,7 @@
 import { elementsOf, type XmlElement } from "../xml/xml";
 import { everyControl, type AppBar } from "./appBar";
 import { checksOfXml, conditionKey, plainLibrary, unknownRule, type Condition } from "./conditions";
-import { ownButtons, type OwnButton } from "./ownButtons";
+import { controlsIn, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
 
 export type Action = { kind: "javascript"; library: string; functionName: string } | { kind: "url"; address: string } | { kind: "other"; name: string };
@@ -30,11 +30,13 @@ function actionOf({ name, attributes }: XmlElement): Action {
     return { kind: "other", name };
 }
 
+const RULE_TYPES: Record<string, Condition["type"]> = { DisplayRule: "display", EnableRule: "enable" };
+
 /** The commands a ribbon defines, by id. Rules it only names, such as Microsoft's, come from `known`. */
 export function ownCommands(ribbon: OwnRibbon, known = new Map<string, Condition>()): Map<string, OwnCommand> {
     const rules = new Map<string, Condition>();
     for (const { id, xml } of ribbon.parts) {
-        const type = xml.name === "DisplayRule" ? "display" : xml.name === "EnableRule" ? "enable" : null;
+        const type = RULE_TYPES[xml.name];
         if (type) rules.set(conditionKey({ type, id }), { type, id, checks: checksOfXml(xml) });
     }
     const conditionOf = (type: Condition["type"], id: string): Condition => {
@@ -65,12 +67,17 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
 
     const chains = ownButtons(ribbon).map((button) => {
         const own = commands.get(button.command ?? "");
-        const foreignCommand = button.command !== null && !own;
-        const command = own ?? controls.find((control) => control.command === button.command);
-        const conditions = command?.conditions ?? [];
+        // Dataverse keeps a button without a command, or with one nobody defines, out of the app. So only finding it there explains it.
+        const found = own ?? controls.find((control) => (button.command === null ? control.id === button.id : control.command === button.command));
+        const conditions = found?.conditions ?? [];
         const onlyNamed = conditions.some((condition) => condition.checks.some((check) => check.kind === "unexplained"));
-        const explained = !onlyNamed && (!foreignCommand || command !== undefined);
-        return { button, foreignCommand, explained, conditions, actions: own?.actions ?? [] };
+        return {
+            button,
+            foreignCommand: button.command !== null && !own,
+            explained: found !== undefined && !onlyNamed,
+            conditions,
+            actions: own?.actions ?? [],
+        };
     });
     const users = (condition: Condition) =>
         chains.filter((chain) => chain.conditions.some((other) => conditionKey(other) === conditionKey(condition))).map((chain) => chain.button.id);
@@ -78,4 +85,17 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
         ...chain,
         conditions: chain.conditions.map((condition) => ({ ...condition, usedBy: users(condition).filter((id) => id !== chain.button.id) })),
     }));
+}
+
+/** The changes no chain shows, such as hidden buttons and replaced commands of Microsoft. Labels are texts of other parts. */
+export function otherChanges({ parts }: OwnRibbon, chains: Chain[]) {
+    const commands = new Set(chains.map((chain) => chain.button.command));
+    const conditions = new Set(chains.flatMap((chain) => chain.conditions).map(conditionKey));
+    return parts.filter(({ id, xml }) => {
+        const type = RULE_TYPES[xml.name];
+        if (type) return !conditions.has(conditionKey({ type, id }));
+        if (xml.name === "CommandDefinition") return !commands.has(id);
+        if (xml.name === "CustomAction") return !controlsIn(xml).length;
+        return xml.name !== "LocLabel";
+    });
 }

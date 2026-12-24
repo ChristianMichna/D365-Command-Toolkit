@@ -9,10 +9,16 @@ export interface ConditionText {
     kind: string;
 }
 
+interface Phrase {
+    text: string;
+    /** The word that holds its parts together. */
+    by?: "and" | "or" | "not";
+}
+
 /** The last part of a function's name says what it does; the full name stands in the details. */
 export const shortFunction = (name: string) => name.slice(name.lastIndexOf(".") + 1);
 
-function plainText(check: Check, m: Messages["checks"]): ConditionText {
+function plainText(check: Check, m: Messages["checks"]): ConditionText & Phrase {
     switch (check.kind) {
         case "formState":
             return { text: m.formStates[check.state] ?? check.state, kind: m.formState };
@@ -35,7 +41,7 @@ function plainText(check: Check, m: Messages["checks"]): ConditionText {
         case "feature":
             return { text: m.feature(check.name, check.expected), kind: m.appKind };
         case "anyOf":
-            return { text: check.groups.map((group) => textOf(group, m)).join(m.or), kind: m.anyOf };
+            return { ...eitherOr(check.groups, m), kind: m.anyOf };
         case "other":
             return { text: check.name, kind: m.other };
         case "unexplained":
@@ -43,12 +49,30 @@ function plainText(check: Check, m: Messages["checks"]): ConditionText {
     }
 }
 
-const textOf = (checks: Check[], m: Messages["checks"]): string =>
-    checks.map((check) => (check.inverted ? m.not(plainText(check, m).text) : plainText(check, m).text)).join(m.and) || m.always;
+/** Several parts as one sentence. Brackets keep "and", "or" and "not" apart. */
+function join(parts: Phrase[], by: "and" | "or", m: Messages["checks"]): Phrase {
+    const [first, ...others] = parts;
+    if (first && !others.length) return first;
+    return { text: parts.map((part) => (part.by && part.by !== by ? `(${part.text})` : part.text)).join(m[by]), by };
+}
+
+function phraseOf(check: Check, m: Messages["checks"]): Phrase {
+    const { text, by } = plainText(check, m);
+    return check.inverted ? { text: m.not(by ? `(${text})` : text), by: "not" } : { text, by };
+}
+
+const allOf = (checks: Check[], m: Messages["checks"]): Phrase => {
+    const parts = checks.map((check) => phraseOf(check, m));
+    return parts.length ? join(parts, "and", m) : { text: m.always };
+};
+const eitherOr = (groups: Check[][], m: Messages["checks"]): Phrase => {
+    const parts = groups.map((group) => allOf(group, m));
+    return parts.length ? join(parts, "or", m) : { text: m.never };
+};
 
 export function conditionText({ checks }: Condition, { checks: m }: Messages): ConditionText {
     const [first, ...others] = checks;
-    return { text: textOf(checks, m), kind: first && !others.length ? plainText(first, m).kind : m.other };
+    return { text: allOf(checks, m).text, kind: first && !others.length ? plainText(first, m).kind : m.other };
 }
 
 export const reasonText = (reason: HiddenReason, m: Messages): string =>

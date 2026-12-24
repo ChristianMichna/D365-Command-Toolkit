@@ -152,6 +152,14 @@ describe("the preview", () => {
         expect(barLabels()).toContain("Eins & <Zwei>");
     });
 
+    it("says which other own buttons a condition also decides about", async () => {
+        const client = world((changed) => replaceIn(changed, "ribboncommands", "cmdkit.lab.R2.Command", "cmdkit.lab.R2.Enable", "cmdkit.lab.R1.Enable"));
+        const user = await open(/^Formular/, client);
+        await screen.findByRole("article", { name: "Zwei" });
+        await user.click(chain("Eins & <Zwei>").getByRole("button", { name: /^canRun/ }));
+        expect(details().getByText("Wird auch von Zwei benutzt.")).toBeVisible();
+    });
+
     it("keeps every assumption the user has changed", async () => {
         const user = await open(/^Formular/);
         await findBar();
@@ -167,6 +175,7 @@ describe("the preview", () => {
     it("explains a button nobody here made, too", async () => {
         const user = await open(/^Formular/);
         const others = await screen.findByRole("region", { name: "Andere Buttons" });
+        expect(within(others).queryByRole("button", { name: "Zwei" })).toBeNull();
         await user.click(within(others).getByText(/nicht zu sehen$/));
         await user.click(within(others).getByRole("button", { name: "Activate" }));
         expect(details().getByText("Nicht zu sehen, weil: trifft nicht zu: Datensatz ist inaktiv")).toBeVisible();
@@ -220,6 +229,44 @@ describe("rules and commands only the bar explains", () => {
         expect(chain("V3").getByText("gerade zu sehen")).toBeVisible();
     });
 
+    it("names a command it does not find in the own ribbon", async () => {
+        await open(/^Hauptansicht/, foreign);
+        await screen.findByRole("article", { name: "V1" });
+        expect(chain("V1").getByText("Befehl von außerhalb")).toBeVisible();
+        expect(chain("V1").getByText("Mscrm.DeleteSelectedRecord")).toBeVisible();
+        expect(chain("V1").queryByText("Macht nichts")).toBeNull();
+    });
+
+    it("lets one condition that is not met settle it", async () => {
+        const client = world((changed) =>
+            replaceIn(changed, "ribboncommands", "cmdkit.lab.F1.Command", "</EnableRules>", '<EnableRule Id="Mscrm.Unheard" /></EnableRules>'),
+        );
+        await open(/^Formular/, client);
+        await screen.findByRole("article", { name: "F1" });
+        expect(chain("F1").getByText("gerade nicht zu sehen")).toBeVisible();
+    });
+
+    it("does not blame the user or a script for a rule nobody knows", async () => {
+        const client = world((changed) => replaceIn(changed, "ribboncommands", "cmdkit.lab.F2.Command", "cmdkit.lab.F2.Enable", "Mscrm.Unheard"));
+        const user = await open(/^Formular/, client);
+        await findBar();
+        expect(chain("F2").getByRole("button", { name: /Hängt von etwas ab, das das Tool nicht kennt/ })).toBeVisible();
+        await user.click(chain("F2").getByRole("button", { name: /^F2/ }));
+        await user.click(chain("F2").getByRole("button", { name: /^Mscrm.Unheard/ }));
+        expect(details().getByText(/Was diese Regel verlangt/)).toBeVisible();
+        expect(details().queryByText(/von einem Skript/)).toBeNull();
+    });
+
+    it("waits for the bar with a button that has no command, because the app does not take it", async () => {
+        const changed = demoWorld();
+        replaceIn(changed, "ribbondiffs", "cmdkit.lab.V1.CustomAction", 'Command="cmdkit.lab.V1.Command"', "");
+        const { client, hold } = createGatedClient(createFakeDataverseClient(changed));
+        hold("GetClientMetadata");
+        await open(/^Hauptansicht/, client);
+        await screen.findByRole("article", { name: "V1" });
+        expect(chain("V1").getByText("Leiste lädt")).toBeVisible();
+    });
+
     it("explains them once the bar is there", async () => {
         const user = await open(/^Hauptansicht/, foreign);
         await findBar();
@@ -229,7 +276,81 @@ describe("rules and commands only the bar explains", () => {
     });
 });
 
+describe("everything else the own ribbon changes", () => {
+    it("lists hidden buttons and replaced commands of Microsoft", async () => {
+        const client = world(({ tables }) =>
+            tables.ribboncommands!.push({
+                ismanaged: false,
+                entity: "cmdkit_lab",
+                command: "Mscrm.SavePrimary",
+                commanddefinition:
+                    '<CommandDefinition Id="Mscrm.SavePrimary"><Actions><JavaScriptFunction FunctionName="mySave" Library="x.js" /></Actions></CommandDefinition>',
+            }),
+        );
+        const user = await open(/^Formular/, client);
+        const changes = within(await screen.findByRole("region", { name: "Weitere Änderungen" }));
+        await user.click(changes.getByText("2 ohne eigenen Button"));
+        expect(changes.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+            "Mscrm.Form.cmdkit_lab.SaveAndCloseBlendet aus",
+            "Mscrm.SavePrimaryCommand",
+        ]);
+    });
+});
+
+describe("a condition made of several rules", () => {
+    const form = (state: string) => `<FormStateRule State="${state}" />`;
+    const either = (...groups: string[]) => `<OrRule>${groups.map((group) => `<Or>${group}</Or>`).join("")}</OrRule>`;
+    const name = '<ValueRule Field="x" Value="1" />';
+    const nested = `<OrRule InvertResult="true"><Or>${form("Create")}</Or><Or>${name}</Or></OrRule>`;
+
+    it.each([
+        ["an either-or among others", either(form("Create"), name) + form("Disabled"), "(Datensatz ist neu oder x ist „1“) und Datensatz ist inaktiv"],
+        ["several inside an either-or", either(form("Create"), name + form("Disabled")), "Datensatz ist neu oder (x ist „1“ und Datensatz ist inaktiv)"],
+        ["the opposite of an either-or", nested, "Nicht: (Datensatz ist neu oder x ist „1“)"],
+        ["the opposite among others", '<FormStateRule State="Create" InvertResult="true" />' + name, "(Nicht: Datensatz ist neu) und x ist „1“"],
+        ["an either-or without a choice", "<OrRule />", "Trifft nie zu"],
+    ])("reads without doubt: %s", async (_what, rules, text) => {
+        const client = world(({ tables }) => {
+            tables.ribbonrules!.find((row) => row.ruleid === "cmdkit.lab.F1.Enable")!.ruledefinition =
+                `<EnableRule Id="cmdkit.lab.F1.Enable">${rules}</EnableRule>`;
+        });
+        const user = await open(/^Formular/, client);
+        await screen.findByRole("article", { name: "F1" });
+        await user.click(chain("F1").getByRole("button", { name: /^F1/ }));
+        expect(chain("F1").getByText(text)).toBeVisible();
+    });
+});
+
 describe("while loading and when something fails", () => {
+    it.each(["loads", "has failed"])("says nothing about own buttons while the own ribbon %s", async (when) => {
+        const { client, hold } = createGatedClient(createFakeDataverseClient());
+        if (when === "loads") hold("ribbonrules");
+        const user = await open(/^Formular/, {
+            getJson: (url) => (when === "has failed" && url.startsWith("ribbonrules") ? Promise.reject(new Error("503")) : client.getJson(url)),
+        });
+        await findBar();
+        expect(screen.queryByText(/eigene|deiner Buttons|Andere Buttons/i)).toBeNull();
+        await user.click(bar().getByRole("button", { name: "Zwei" }));
+        expect(details().queryByText(/Ribbon dieser Tabelle/)).toBeNull();
+    });
+
+    it("does not call a button missing while a remembered bar is read again", async () => {
+        const changed = demoWorld();
+        const { client, hold } = createGatedClient(createFakeDataverseClient(changed));
+        const user = await open(/^Formular/, client);
+        await findBar();
+        replaceIn(changed, "ribbondiffs", "cmdkit.lab.R2.CustomAction", "cmdkit.lab.R2.Button", "cmdkit.lab.Late.Button");
+        const release = hold("GetClientMetadata");
+        await user.click(screen.getByRole("button", { name: /^Command Labcmdkit_lab/ }));
+        await user.click(screen.getByRole("button", { name: /^Formular/ }));
+        await screen.findByRole("article", { name: "Zwei" });
+        expect(preview().getByRole("status")).toHaveTextContent("Wird aktualisiert …");
+        expect(chain("Zwei").getByText("Leiste lädt")).toBeVisible();
+        release();
+        expect(await chain("Zwei").findByText("fehlt in der App")).toBeVisible();
+        expect(chain("Zwei").queryByText(/Immer zu sehen|Alle treffen zu/)).toBeNull();
+    });
+
     it("works without the name of the environment", async () => {
         render(<App client={createFakeDataverseClient()} loadEnvironment={() => Promise.reject(new Error("no connection"))} locale="de" />);
         expect(await screen.findByRole("button", { name: /^cmdkit_lab/ })).toBeVisible();

@@ -1,4 +1,5 @@
 /** What the workspace shows, worked out from the loaded ribbon, the situation and the user's assumptions. */
+import type { Loadable } from "../app/ribbonStore";
 import { everyControl, type AppBar } from "../core/ribbon/appBar";
 import { conditionKey, type Condition } from "../core/ribbon/conditions";
 import type { Chain } from "../core/ribbon/ownChains";
@@ -22,7 +23,7 @@ export interface ChainState {
     chain: Chain;
     conditions: ConditionState[];
     visibility: Visibility;
-    /** "missing": saved in Dataverse, but the app does not have the button. "unknown": it depends on rules only the bar explains. */
+    /** "missing": saved in Dataverse, but the app does not have the button. "unknown": it depends on something the tool does not know, or not before the bar is there. */
     status: "visible" | "hidden" | "missing" | "unknown";
 }
 
@@ -41,16 +42,17 @@ export const conditionStates = (conditions: Condition[], { table, situation, ans
         assumed: answerTo(condition, table, situation, NOTHING) === "assumed",
     }));
 
-function statusOf(chain: Chain, visibility: Visibility, inApp: ReadonlySet<string> | null): ChainState["status"] {
-    if (inApp && !inApp.has(chain.button.id)) return "missing";
+function statusOf(chain: Chain, visibility: Visibility, bar: { outdated?: true; ids: ReadonlySet<string> } | null): ChainState["status"] {
+    // An earlier bar cannot tell that a button is missing: it may just have arrived.
+    if (bar && !bar.ids.has(chain.button.id)) return bar.outdated ? "unknown" : "missing";
     // One condition that is certainly not met settles it, whatever the unexplained ones ask for.
     if (!visibility.visible && visibility.reason.kind === "condition") return "hidden";
     if (!chain.explained) return "unknown";
     return visibility.visible ? "visible" : "hidden";
 }
 
-export function chainStates(chains: Chain[], bar: AppBar | null, assumptions: Assumptions): ChainState[] {
-    const inApp = bar && new Set(everyControl(bar).map((control) => control.id));
+export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions: Assumptions): ChainState[] {
+    const inApp = bar.status === "ready" ? { outdated: bar.outdated, ids: new Set(everyControl(bar.value).map((control) => control.id)) } : null;
     const { table, situation, answeredNo } = assumptions;
     return chains.map((chain) => {
         const visibility = visibilityOf({ command: chain.button.command, conditions: chain.conditions }, table, situation, answeredNo);

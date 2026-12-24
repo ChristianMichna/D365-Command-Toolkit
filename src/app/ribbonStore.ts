@@ -11,7 +11,11 @@ import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
 
 export type Loadable<T> =
-    { status: "idle" } | { status: "loading" } | { status: "ready"; value: T } | { status: "failed"; reason: "timeLimit" | "error"; message: string };
+    | { status: "idle" }
+    | { status: "loading" }
+    /** `outdated`: an earlier answer, shown while the current one loads. */
+    | { status: "ready"; value: T; outdated?: true }
+    | { status: "failed"; reason: "timeLimit" | "error"; message: string };
 
 /** Everything the store loads. */
 interface Loaded {
@@ -63,7 +67,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
     let barRequests = 0;
     const seenBar = (table: Table, location: BarLocation): Loadable<AppBar> => {
         const seen = seenBars.get(`${table.name}|${location}`);
-        return seen ? { status: "ready", value: seen.bar } : LOADING;
+        return seen ? { status: "ready", value: seen.bar, outdated: true } : LOADING;
     };
 
     /** The latest load of each slot. An older one that answers later is dropped. */

@@ -40,7 +40,7 @@ const LABEL_REFERENCE = "$LocLabels:";
 const withDescendants = (element: XmlElement): XmlElement[] => [element, ...elementsOf(element).flatMap(withDescendants)];
 
 /** The controls of an added element, which may be a whole group. The entries of a menu belong to their button. */
-const controlsIn = (element: XmlElement): XmlElement[] => (CONTROLS.has(element.name) ? [element] : elementsOf(element).flatMap(controlsIn));
+export const controlsIn = (element: XmlElement): XmlElement[] => (CONTROLS.has(element.name) ? [element] : elementsOf(element).flatMap(controlsIn));
 
 /** The first title of every label. */
 function labelTexts(ribbon: OwnRibbon): Map<string, string> {

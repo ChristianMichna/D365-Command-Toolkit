@@ -58,7 +58,7 @@ export function ConditionDetails({ button, state: { condition, answer, assumed }
                             {m.details.no}
                         </button>
                     </div>
-                    <p className="hint">{m.details.assumeHint}</p>
+                    <p className="hint">{condition.checks.some((check) => check.kind === "unexplained") ? m.details.unexplainedHint : m.details.assumeHint}</p>
                 </div>
             )}
             {sharedWith.length > 0 && <p className="hint">{m.details.sharedWith(sharedWith.join(", "))}</p>}
@@ -108,10 +108,18 @@ export function OwnButtonDetails({ state: { chain, status, visibility } }: { sta
     );
 }
 
-export function OtherButtonDetails({ button: { control, visibility }, conditions }: { button: PreviewButton; conditions: ConditionState[] }) {
+export function OtherButtonDetails({
+    kicker,
+    button: { control, visibility },
+    conditions,
+}: {
+    kicker: string;
+    button: PreviewButton;
+    conditions: ConditionState[];
+}) {
     const m = useMessages();
     return (
-        <Panel kicker={m.details.otherButton} title={control.label}>
+        <Panel kicker={kicker} title={control.label}>
             {visibility.visible ? <p className="hint">{m.details.visibleNow}</p> : <HiddenNotice visibility={visibility} />}
             {conditions.length > 0 && <span className="label">{m.details.allConditions}</span>}
             <ul className="plain conditions-list">

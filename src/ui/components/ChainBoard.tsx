@@ -13,9 +13,9 @@ function statusText(status: ChainState["status"], barLoading: boolean, m: Messag
     return { visible: m.visible, hidden: m.hidden, missing: m.notInBar, unknown: barLoading ? m.barLoading : m.unknown }[status];
 }
 
-function actionText(action: Action): { title: string; hint: string } {
+function actionText(action: Action, m: Messages["details"]): { title: string; hint: string } {
     if (action.kind === "javascript") return { title: shortFunction(action.functionName), hint: action.library };
-    if (action.kind === "url") return { title: action.address, hint: "URL" };
+    if (action.kind === "url") return { title: action.address, hint: m.address };
     return { title: action.name, hint: "" };
 }
 
@@ -36,19 +36,22 @@ function ConditionButton({ state, selected, onSelect }: { state: ConditionState;
 }
 
 /** What a closed chain says about its conditions. */
-function briefText({ status, visibility, conditions }: ChainState, m: Messages): string {
-    if (status === "unknown") return m.chain.needsBar;
+function briefText({ status, visibility, conditions }: ChainState, barLoading: boolean, m: Messages): string {
+    if (status === "missing") return m.chain.notInBarBrief;
+    if (status === "unknown") return barLoading ? m.chain.needsBar : m.chain.needsUnknown;
     if (!visibility.visible) return reasonText(visibility.reason, m);
     return conditions.length ? m.chain.allMet : m.chain.noConditions;
 }
 
 function Conditions({
     chain,
+    barLoading,
     open,
     selection,
     onSelect,
 }: {
     chain: ChainState;
+    barLoading: boolean;
     open: boolean;
     selection: Selection | null;
     onSelect: (selection: Selection) => void;
@@ -58,7 +61,7 @@ function Conditions({
     const id = chain.chain.button.id;
     const met = conditions.filter((each) => each.answer !== "no").length;
     if (!open || !conditions.length) {
-        const brief = briefText(chain, m);
+        const brief = briefText(chain, barLoading, m);
         return (
             <button type="button" className="card brief" aria-label={`${m.chain.appearsWhen}: ${brief}`} onClick={() => onSelect({ button: id })}>
                 <span>{brief}</span>
@@ -102,9 +105,9 @@ function Conditions({
 }
 
 function ActionCard({ chain }: { chain: ChainState["chain"] }) {
-    const m = useMessages().chain;
+    const { chain: m, details } = useMessages();
     const { menu, command } = chain.button;
-    const actions = chain.foreignCommand ? [{ title: m.foreignCommand, hint: command ?? "" }] : chain.actions.map(actionText);
+    const actions = chain.foreignCommand ? [{ title: m.foreignCommand, hint: command ?? "" }] : chain.actions.map((action) => actionText(action, details));
     if (menu) actions.push({ title: m.opensMenu, hint: menu.join(", ") });
     return (
         <div className="card action">
@@ -174,7 +177,7 @@ export function ChainBoard({
                                 <span className={`pill ${each.status}`}>{statusText(each.status, barLoading, m.chain)}</span>
                             </button>
                             <Connector broken={false} />
-                            <Conditions chain={each} open={open} selection={selection} onSelect={onSelect} />
+                            <Conditions chain={each} barLoading={barLoading} open={open} selection={selection} onSelect={onSelect} />
                             <Connector broken={off} />
                             <ActionCard chain={each.chain} />
                         </article>

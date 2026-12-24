@@ -28,7 +28,8 @@ const situationName = (situation: Situation, m: Messages["preview"]) =>
 interface Props {
     loading: Loadable<unknown>;
     buttons: PreviewButton[];
-    isOwn: (id: string) => boolean;
+    /** Null until the own ribbon is there. */
+    ownIds: ReadonlySet<string> | null;
     situation: Situation;
     selection: Selection | null;
     onSituation: (situation: Situation) => void;
@@ -36,13 +37,13 @@ interface Props {
     onRetry: () => void;
 }
 
-export function PreviewDock({ loading, buttons, isOwn, situation, selection, onSituation, onSelect, onRetry }: Props) {
+export function PreviewDock({ loading, buttons, ownIds, situation, selection, onSituation, onSelect, onRetry }: Props) {
     const m = useMessages();
     const [expanded, setExpanded] = useState(false);
     const { ref, hidden: overflow } = useMeasuredOverflow<HTMLDivElement>(buttons);
     const visible = buttons.filter((button) => button.visibility.visible);
     const missing = buttons.filter((button) => !button.visibility.visible);
-    const ownMissing = missing.filter((button) => isOwn(button.control.id));
+    const ownMissing = missing.filter((button) => ownIds?.has(button.control.id));
     const others = missing.length - ownMissing.length;
     return (
         <section className="panel dock" aria-label={m.preview.title}>
@@ -69,7 +70,7 @@ export function PreviewDock({ loading, buttons, isOwn, situation, selection, onS
                                 <button
                                     key={id}
                                     type="button"
-                                    className={isOwn(id) ? "own" : undefined}
+                                    className={ownIds?.has(id) ? "own" : undefined}
                                     aria-pressed={selection?.button === id}
                                     onClick={() => onSelect({ button: id })}
                                 >
@@ -83,20 +84,22 @@ export function PreviewDock({ loading, buttons, isOwn, situation, selection, onS
                             </button>
                         )}
                     </div>
-                    <div className="not-visible">
-                        <span className="secondary">
-                            {m.preview.notVisible} {!ownMissing.length && m.preview.nothingHidden}
-                        </span>
-                        {ownMissing.map(({ control: { id, label }, visibility }) => {
-                            const reason = visibility.visible ? "" : reasonText(visibility.reason, m);
-                            return (
-                                <button key={id} type="button" className="chip" title={reason} onClick={() => onSelect({ button: id })}>
-                                    <strong>{label}</strong> <span>{reason}</span>
-                                </button>
-                            );
-                        })}
-                        {others > 0 && <span className="secondary">{m.preview.hiddenOthers(others)}</span>}
-                    </div>
+                    {ownIds && (
+                        <div className="not-visible">
+                            <span className="secondary">
+                                {m.preview.notVisible} {!ownMissing.length && m.preview.nothingHidden}
+                            </span>
+                            {ownMissing.map(({ control: { id, label }, visibility }) => {
+                                const reason = visibility.visible ? "" : reasonText(visibility.reason, m);
+                                return (
+                                    <button key={id} type="button" className="chip" title={reason} onClick={() => onSelect({ button: id })}>
+                                        <strong>{label}</strong> <span>{reason}</span>
+                                    </button>
+                                );
+                            })}
+                            {others > 0 && <span className="secondary">{m.preview.hiddenOthers(others)}</span>}
+                        </div>
+                    )}
                 </>
             )}
         </section>

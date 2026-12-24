@@ -85,8 +85,10 @@ function conditionReader(ribbon: RawRibbon, table: string): (command: string) =>
         return { type, id, checks: rule ? checksOfApp(rule.Rules) : [unknownRule(id)] };
     };
     return (command) => {
-        const { DisplayRules = [], EnableRules = [] } = ribbon.Commands?.[table]?.[command] ?? {};
-        return [...DisplayRules.map(read("display", ribbon.DisplayRules)), ...EnableRules.map(read("enable", ribbon.EnableRules))];
+        const found = ribbon.Commands?.[table]?.[command];
+        // Not the same as a command without rules: nobody knows what it asks for.
+        if (!found) return [{ type: "enable", id: command, checks: [unknownRule(command)] }];
+        return [...found.DisplayRules.map(read("display", ribbon.DisplayRules)), ...found.EnableRules.map(read("enable", ribbon.EnableRules))];
     };
 }
 

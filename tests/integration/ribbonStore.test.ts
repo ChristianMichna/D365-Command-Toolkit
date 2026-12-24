@@ -82,11 +82,12 @@ describe("opening a table", () => {
         await state().openTable(ACCOUNT, "form");
         const release = hold("GetClientMetadata");
         const opened = state().openTable(LAB, "form");
-        expect(state().bar).toMatchObject({ status: "ready", value: { table: "cmdkit_lab" } });
+        expect(state().bar).toMatchObject({ status: "ready", outdated: true, value: { table: "cmdkit_lab" } });
         world.bars.Form = { Ribbons: [{ Layout: { Tabs: { Tab: [] } } }] };
         release();
         await opened;
         expect(state().bar).toMatchObject({ status: "ready", value: { table: "cmdkit_lab", groups: [] } });
+        expect(state().bar).not.toHaveProperty("outdated");
     });
 
     it("remembers the bar it asked for last, even when an older answer comes in later", async () => {
