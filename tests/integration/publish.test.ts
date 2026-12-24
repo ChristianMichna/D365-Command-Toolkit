@@ -1,29 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDataverseActions";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import type { DataverseActions, DataverseClient } from "../../src/core/ports";
-import { everyControl, loadAppBar, type AppMetadata } from "../../src/core/ribbon/appBar";
+import type { AppMetadata } from "../../src/core/ribbon/appBar";
 import { checkRibbon } from "../../src/core/ribbon/check";
-import { loadOwnRibbon, partOf, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
-import { publishRibbon, verdictOf, type PublishStep } from "../../src/core/ribbon/publish";
+import { partOf, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import { verdictOf } from "../../src/core/ribbon/publish";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { readFile, ribbonFile } from "../../src/core/ribbon/solutionFile";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { parseXml, writeXml } from "../../src/core/xml/xml";
+import {
+    action,
+    CLOSE,
+    inExportMenu,
+    movingMenu,
+    ownExportMenu,
+    DELETE_MENU,
+    EXPORT_MENU,
+    LAB,
+    OLD_PLACE,
+    PROVEN,
+    proofOf,
+    publish,
+    replacingMenu,
+    type Change,
+} from "../support/publishing";
 import { button, edited, hiddenGroup, menu, moved, overrides, ownGroup, withParts, without } from "../support/drafts";
 
-const LAB = { name: "cmdkit_lab", displayName: "Command Lab", traits: [] };
-/** A place only the old client has. */
-const OLD_PLACE = { ismanaged: true, entity: null, controlid: "Mscrm.BasicHomeTab.Tools.Controls" };
-/** A button of Microsoft on the form, in another group than the own ones. */
-const CLOSE = { ismanaged: true, entity: null, controlid: "Mscrm.Form.cmdkit_lab.Close" };
-/** A menu of Microsoft in the view. */
-const EXPORT_MENU = { ismanaged: true, entity: null, controlid: "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel.Controls" };
-const inExportMenu = button("own.Export", "Export")[0]!
-    .replace("Mscrm.Form.cmdkit_lab.MainTab.Save.Controls", EXPORT_MENU.controlid)
-    .replace("own.Export.Command", "cmdkit.lab.V1.Command")
-    .replace("$LocLabels:own.Export.Label", "Export");
-const DELETE_MENU = { ismanaged: true, entity: null, controlid: "Mscrm.HomepageGrid.cmdkit_lab.DeleteMenu" };
 const ownDeleteMenu = menu("own.Delete", "A", "B")
     .replace(/Location="[^"]*"/, `Location="${DELETE_MENU.controlid}"`)
     .replace("own.Delete.Menu", DELETE_MENU.controlid)
@@ -32,14 +35,6 @@ const inOwnDeleteMenu = inExportMenu
     .replaceAll("own.Export", "own.Entry")
     .replace(EXPORT_MENU.controlid, "own.Delete.Controls")
     .replace(/^(.*?)Sequence="\d+"/, '$1Sequence="95"');
-const hiddenExportMenu = '<HideCustomAction HideActionId="own.HideMenu" Location="Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel" />';
-/** Microsoft's menu, added again in another group with the same ids. */
-const ownExportMenu = (list: string) =>
-    menu("own.Moved", "A")
-        .replace(/Location="[^"]*"/, 'Location="Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management.Controls._children"')
-        .replace("own.Moved.Menu", list.replace(".Controls", ""))
-        .replace("own.Moved.Controls", list)
-        .replaceAll("cmdkit.lab.R1.Command", "cmdkit.lab.V1.Command");
 const SAME_RULE = '<DisplayRule Id="Mscrm.OutlookRenderTypeWeb"><OutlookRenderTypeRule Type="Web" /></DisplayRule>';
 /** An own text in the place of one of Microsoft. */
 const ownPdfText = '<LocLabel Id="AppCommon.PDF"><Titles><Title description="Mine" languagecode="1033" /></Titles></LocLabel>';
@@ -50,63 +45,6 @@ const oldCommand = (id: string) =>
     button(id, "Old")[1]!
         .replace(`${id}.Command`, id)
         .replace(/<EnableRules>.*<DisplayRules \/>/, '<EnableRules /><DisplayRules><DisplayRule Id="Mscrm.HideOnModern" /></DisplayRules>');
-const action = (id: string) => ({ kind: "CustomAction", id: `${id}.CustomAction` });
-type Change = (ribbon: OwnRibbon) => OwnRibbon;
-
-interface Circumstances {
-    /** What was published before, when the app still made new copies. */
-    earlier?: Change;
-    /** What happens after the draft was made. */
-    meddle?: (world: FakeWorld) => void;
-    wrapActions?: (actions: DataverseActions) => DataverseActions;
-    wrapClient?: (client: DataverseClient) => DataverseClient;
-}
-
-/** Publishes a changed copy of the lab ribbon. */
-async function publish(change: Change, { earlier, meddle, wrapActions = (each) => each, wrapClient = (each) => each }: Circumstances = {}) {
-    const world = demoWorld();
-    world.tables.ribbontabtocommandmaps!.push(
-        OLD_PLACE,
-        CLOSE,
-        EXPORT_MENU,
-        { ...EXPORT_MENU, controlid: EXPORT_MENU.controlid.replace(".Controls", "") },
-        DELETE_MENU,
-    );
-    const client = createFakeDataverseClient(world);
-    const fake = createFakeDataverseActions(world);
-    const sent: string[] = [];
-    const steps: PublishStep[] = [];
-    let waited = 0;
-    const solutionId = String(world.tables.solutions!.find((solution) => solution.uniquename === "cmdkit_lab")!.solutionid);
-    const run = (base: OwnRibbon, draft: OwnRibbon) => {
-        const recorded = {
-            execute: (name: string, parameters: Record<string, unknown>) => {
-                sent.push(name);
-                return fake.execute(name, parameters);
-            },
-        };
-        const wait = (ms: number) => Promise.resolve((waited += ms));
-        const tools = { client: wrapClient(client), actions: wrapActions(recorded), wait, onStep: (step: PublishStep) => void steps.push(step) };
-        return publishRibbon(tools, { solutionId, base, draft });
-    };
-    const stored = () => loadOwnRibbon(client, LAB.name);
-    if (earlier) {
-        const start = await stored();
-        const { kind } = await publishRibbon(
-            { client, actions: fake, wait: () => Promise.reject(new Error("The app did not follow.")), onStep: () => {} },
-            { solutionId, base: start, draft: earlier(start) },
-        );
-        if (kind !== "written") throw new Error(kind);
-    }
-    const base = await stored();
-    const draft = change(base);
-    meddle?.(world);
-    const result = await run(base, draft);
-    const inApp = async () => new Map(everyControl(await loadAppBar(client, LAB, "form")).map((control) => [control.id, control]));
-    return { result, base, draft, sent, steps, waited: () => waited, run, inApp, stored };
-}
-const PROVEN = { kind: "written", proof: { environment: [], app: { missing: [], unseen: [], isRepeat: false }, errors: [] } };
-
 describe("publishing a ribbon", () => {
     it("proves a new, a changed and a deleted button in the environment, the solution and the app", async () => {
         const { result, draft, steps, stored, inApp } = await publish((ribbon) =>
@@ -117,7 +55,7 @@ describe("publishing a ribbon", () => {
         );
         expect(result).toEqual(PROVEN);
         expect(result.kind === "written" && verdictOf(result.proof)).toBe("proven");
-        expect(steps).toEqual(["check", "import", "publish", "refresh", "prove"]);
+        expect(steps).toEqual(["check", "backup", "import", "publish", "refresh", "prove"]);
         expect(changesBetween(draft, await stored())).toEqual([]);
         const controls = await inApp();
         expect(controls.get("cmdkit.lab.R1.Button")?.label).toBe("Größer & „besser“ 😀");
@@ -164,11 +102,6 @@ describe("publishing a ribbon", () => {
             }),
         });
         expect(result).toMatchObject({ kind: "written", proof: { environment: [], app: { missing: [] } } });
-    });
-
-    it("goes on when the environment already holds the draft, as after a publish that broke off", async () => {
-        const first = await publish((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "Eins", "Uno"));
-        expect(await first.run(first.base, first.draft)).toEqual(PROVEN);
     });
 
     it("takes a language out of a text, over a ribbon that is as sound as the draft", async () => {
@@ -218,10 +151,6 @@ describe("what the app does not know is never taken for published", () => {
     const part = (kind: string, id: string) => ({ kind, id });
     /** An app that keeps drawing from its old data, as after an import and a publish alone. */
     const stuck = { meddle: (world: FakeWorld) => (world.appRefreshes = false) };
-    const proofOf = ({ result }: Awaited<ReturnType<typeof publish>>) => {
-        if (result.kind !== "written") throw new Error(JSON.stringify(result));
-        return { ...result.proof, verdict: verdictOf(result.proof) };
-    };
 
     it.each<[string, Change, Array<{ kind: string; id: string }>, Change?]>([
         ["a text", uno, [part("LocLabel", "cmdkit.lab.R1.Label")]],
@@ -249,7 +178,7 @@ describe("what the app does not know is never taken for published", () => {
         [
             "a button that shall come into the app",
             (ribbon) => withParts(without(ribbon, "own.Old.Command"), button("own.Old", "Old")[1]!),
-            [part("CommandDefinition", "own.Old.Command")],
+            [action("own.Old"), part("CommandDefinition", "own.Old.Command"), part("EnableRule", "own.Old.Enable")],
             (ribbon) => withParts(ribbon, ...button("own.Old", "Old").filter((xml) => !xml.startsWith("<Command")), oldCommand("own.Old.Command")),
         ],
         [
@@ -279,7 +208,7 @@ describe("what the app does not know is never taken for published", () => {
             "a new entry in a moved menu of Microsoft",
             (ribbon) => withParts(ribbon, inExportMenu),
             [action("own.Export")],
-            (ribbon) => withParts(ribbon, hiddenExportMenu, ownExportMenu(EXPORT_MENU.controlid)),
+            (ribbon) => withParts(ribbon, ownExportMenu(EXPORT_MENU.controlid)),
         ],
         [
             "a new entry in a menu with another id that has taken the place of one of Microsoft",
@@ -343,7 +272,7 @@ describe("what the app does not know is never taken for published", () => {
         expect(published.waited()).toBeLessThanOrEqual(60_000);
     });
 
-    it("looks up everything when a publish that broke off is repeated", async () => {
+    it("looks up everything when nothing has changed", async () => {
         const unchanged = await publish((ribbon) => ribbon, {
             meddle: (world) => {
                 stuck.meddle(world);
@@ -353,9 +282,10 @@ describe("what the app does not know is never taken for published", () => {
         expect(proofOf(unchanged)).toMatchObject({ verdict: "missing", app: { missing: [{ kind: "LocLabel" }] } });
     });
 
-    it("finds what the app still has of a deleted button when a publish that broke off is repeated", async () => {
+    it("finds what the app still has of a deleted button when another computer repeats the publish", async () => {
         const deleted = await publish((ribbon) => without(ribbon, "cmdkit.lab.R2."), stuck);
         const app = { missing: [part("Button", "cmdkit.lab.R2.Button"), part("CommandDefinition", "cmdkit.lab.R2.Command")] };
+        await deleted.forget();
         const repeated = await deleted.run(deleted.draft, deleted.draft);
         expect(repeated).toMatchObject({ kind: "written", proof: { environment: [], app: { missing: expect.arrayContaining(app.missing) as unknown } } });
     });
@@ -363,8 +293,9 @@ describe("what the app does not know is never taken for published", () => {
     it.each<[string, Change, Change?]>([
         ["a deleted text that had replaced one of Microsoft", (ribbon) => without(ribbon, "AppCommon.PDF"), (ribbon) => withParts(ribbon, ownPdfText)],
         ["a layout for the old client", (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", 'TemplateAlias="o1"', 'TemplateAlias="o2"')],
-    ])("never proves a repeated publish, because nobody knows what had been there: %s", async (_what, change, earlier) => {
+    ])("never proves a publish that another computer repeats, because nobody knows what had been there: %s", async (_what, change, earlier) => {
         const first = await publish(change, { ...stuck, ...(earlier && { earlier }) });
+        await first.forget();
         const repeated = await first.run(first.draft, first.draft);
         expect(repeated).toMatchObject({ proof: { app: { isRepeat: true } } });
         expect(repeated.kind === "written" && verdictOf(repeated.proof)).toBe("notVisible");
@@ -378,14 +309,16 @@ describe("what the app does not know is never taken for published", () => {
             earlier: (ribbon) => withParts(ribbon, inBar("HomepageGrid"), inBar("SubGrid")),
         });
         expect(proofOf(first)).toMatchObject({ app: { missing: [part("CustomAction", "own.SubGrid")] } });
+        await first.forget();
         expect(await first.run(first.draft, first.draft)).toMatchObject({ proof: { app: { missing: [part("Button", "own.Both")] } } });
     });
 
-    it("finds a hidden button and a rule left over when a publish that broke off is repeated", async () => {
+    it("finds a hidden button and a rule left over when another computer repeats the publish", async () => {
         const first = await publish((ribbon) => without(without(ribbon, "Mscrm."), "cmdkit.lab.HideDelete"), {
             ...stuck,
             earlier: (ribbon) => withParts(ribbon, ...overrides),
         });
+        await first.forget();
         const left = [part("HideCustomAction", "cmdkit.lab.HideDelete"), part("EnableRule", "Mscrm.CanWritePrimary")];
         const repeated = await first.run(first.draft, first.draft);
         expect(repeated).toMatchObject({ proof: { app: { missing: expect.arrayContaining(left) as unknown } } });
@@ -402,7 +335,7 @@ describe("what the app does not know is never taken for published", () => {
                 },
             }),
         });
-        expect(proofOf(published)).toMatchObject({ verdict: "missing", app: { missing: [action(CLOSE.controlid)] } });
+        expect(proofOf(published).app?.missing).toContainEqual(action(CLOSE.controlid));
     });
 
     describe("an own button that got lost with the menu it stood in", () => {
@@ -410,32 +343,32 @@ describe("what the app does not know is never taken for published", () => {
         const inSubgrid =
             '<CustomAction Id="own.SubGrid" Location="Mscrm.SubGrid.cmdkit_lab.MainTab.Management.Controls._children" Sequence="5"><CommandUIDefinition><Button Id="own.Export.Button" Command="cmdkit.lab.V1.Command" LabelText="Export" Sequence="5" /></CommandUIDefinition></CustomAction>';
         const earlier: Change = (ribbon) => withParts(ribbon, inExportMenu.replace(/Sequence="\d+"/, 'Sequence="5"'), inSubgrid);
-        const moving: Change = (ribbon) => withParts(ribbon, hiddenExportMenu, ownExportMenu(EXPORT_MENU.controlid));
-        const replacing: Change = (ribbon) =>
-            withParts(ribbon, ownExportMenu("own.List.Controls").replace(/Location="[^"]*"/, 'Location="Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel"'));
 
         it.each([
-            ["moved", moving],
-            ["replaced", replacing],
+            ["moved", movingMenu],
+            ["replaced", replacingMenu],
         ])("is noticed: %s", async (_what, change) => {
             expect(proofOf(await publish(change, { earlier }))).toMatchObject({ verdict: "missing", app: { missing: [action("own.Export")] } });
         });
 
-        it.each<[string, Change, object]>([
-            ["moved", moving, { missing: [action("own.Export")] }],
-            // Nothing tells anymore that the button belonged into the bar.
-            ["replaced", replacing, { missing: [], unseen: [action("own.Export")] }],
-        ])("is not forgotten when the same publish is repeated: %s", async (_what, change, app) => {
+        it.each([
+            ["moved", movingMenu],
+            ["replaced", replacingMenu],
+        ])("is named when the same publish is repeated, although nobody knows by then that the app had it: %s", async (_what, change) => {
             const first = await publish(change, { earlier });
+            const app = { missing: [], unseen: [action("own.Export")] };
             expect(await first.run(first.base, first.draft)).toMatchObject({ kind: "written", proof: { app } });
         });
 
-        it("is noticed although the look before the publish failed", async () => {
+        it("is named although the look before the publish failed", async () => {
             let looks = 0;
             const wrapClient = (client: DataverseClient): DataverseClient => ({
                 getJson: (url) => (url.startsWith("GetClientMetadata") && looks++ < 3 ? Promise.reject(new Error("503")) : client.getJson(url)),
             });
-            expect(proofOf(await publish(moving, { earlier, wrapClient }))).toMatchObject({ app: { missing: [action("own.Export")] } });
+            expect(proofOf(await publish(movingMenu, { earlier, wrapClient }))).toMatchObject({
+                verdict: "notVisible",
+                app: { unseen: [action("own.Export")] },
+            });
         });
     });
 
@@ -521,7 +454,8 @@ describe("what the app does not know is never taken for published", () => {
         const published = await publish(change, {
             meddle: (world) => {
                 stuck.meddle(world);
-                world.bars = JSON.parse(JSON.stringify(world.bars).replaceAll('"Vorschau 1"', '"something else"')) as FakeWorld["bars"];
+                const { EnableRules } = (world.bars.Form as AppMetadata).Ribbons![0]!;
+                Object.assign(EnableRules!.cmdkit_lab!["cmdkit.lab.F4.Enable"]!.Rules[0]!, { Value: "something else" });
             },
         });
         expect(proofOf(published)).toMatchObject({ verdict: "notVisible", app: { unseen: [part("EnableRule", "cmdkit.lab.F4.Enable")] } });
@@ -536,6 +470,21 @@ describe("what the app does not know is never taken for published", () => {
         const base = await stored();
         expect(base.parts.filter(({ id }) => id.startsWith("own."))).toHaveLength(2);
         expect(await run(base, without(base, "own."))).toMatchObject({ kind: "written", proof: { environment: [], app: { missing: [] } } });
+    });
+
+    it("notices an app that stopped at the step before a text without a language", async () => {
+        const german = '<Title description="Eins" languagecode="1031" />';
+        let imports = 0;
+        const published = await publish((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", german, ""), {
+            earlier: (ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", `${german}</Titles>`),
+            wrapActions: (actions) => ({
+                async execute(name, parameters) {
+                    if (name === "ImportSolution" && ++imports === 3) return {};
+                    return actions.execute(name, parameters);
+                },
+            }),
+        });
+        expect(proofOf(published)).toMatchObject({ verdict: "missing", app: { missing: [action("cmdkit.lab.R1")] } });
     });
 
     it("notices that the environment holds something else", async () => {
@@ -560,6 +509,11 @@ describe("a publish that worked is not reported as missing", () => {
             (ribbon) => withParts(ribbon, ownGroup("Mscrm.Form.cmdkit_lab.MainTab.Actions")[0]!.replace("MainTab.Groups._children", "MainTab.Actions")),
         ],
         ["hiding a group with own buttons in it", (ribbon) => withParts(ribbon, hiddenGroup("Save"))],
+        [
+            "hiding a group with an own entry in a menu of Microsoft in it",
+            (ribbon) => withParts(ribbon, hiddenGroup("ExportData").replace("Mscrm.Form", "Mscrm.HomepageGrid")),
+            (ribbon) => withParts(ribbon, inExportMenu),
+        ],
         ["moving a button of Microsoft", (ribbon) => withParts(ribbon, ...moved(CLOSE.controlid))],
         ["putting a button in the place of another", (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", "MainTab.Save.Controls._children", "Close")],
         [

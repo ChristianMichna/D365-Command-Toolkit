@@ -6,15 +6,16 @@
 import { messageOf } from "../errors";
 import type { DataverseActions, DataverseClient } from "../ports";
 import { loadTables } from "../solutions";
-import { loadBars, proveInApp, type AppProof, type Bar } from "./appProof";
+import { loadBars, proveInApp, type AppProof, type Before } from "./appProof";
 import { checkRibbon, type Finding } from "./check";
-import { loadOwnRibbon, type OwnRibbon } from "./ownRibbon";
+import type { History } from "./history";
+import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "./ownRibbon";
 import { changesBetween, type PartName } from "./ribbonChanges";
-import { emptyFile, readFile, ribbonFile } from "./solutionFile";
+import { emptyFile, ribbonFile } from "./solutionFile";
 import { loadSurroundings } from "./surroundings";
 import { stepBetween } from "./translations";
 
-export type PublishStep = "check" | "import" | "publish" | "refresh" | "prove";
+export type PublishStep = "check" | "backup" | "import" | "publish" | "refresh" | "prove";
 
 export interface PublishRequest {
     /** The solution the user works in. */
@@ -35,7 +36,7 @@ export interface PublishProof {
 
 /**
  * "proven": every change was found. "notVisible": nothing is missing, but the data of the app does not show some changes,
- * or there was none to look for because the environment held the ribbon before.
+ * or there was none to look for because nobody knows of another state the app may have shown.
  * "missing": a change was not found, or a place could not be read. Only the first one is a success without a remark.
  */
 export function verdictOf({ environment, app }: PublishProof): "proven" | "notVisible" | "missing" {
@@ -57,6 +58,7 @@ export type PublishResult =
 interface Tools {
     client: DataverseClient;
     actions: DataverseActions;
+    history: History;
     wait: (milliseconds: number) => Promise<unknown>;
     onStep: (step: PublishStep) => void;
 }
@@ -66,16 +68,9 @@ const PAUSES = [2_000, 4_000, 8_000, 16_000];
 
 const isSame = (a: OwnRibbon, b: OwnRibbon) => !changesBetween(a, b).length;
 
-function fileFor(ribbon: OwnRibbon): string {
-    const file = ribbonFile(ribbon);
-    const { ribbon: inFile } = readFile(file);
-    if (!inFile || !isSame(inFile, ribbon)) throw new Error("The import file does not hold exactly the draft.");
-    return file;
-}
-
-async function prove(client: DataverseClient, { base, draft }: PublishRequest, oldBars: Bar[] | null): Promise<PublishProof> {
+async function prove(client: DataverseClient, draft: OwnRibbon, before: Before): Promise<PublishProof> {
     // A look that fails proves nothing. It must not hide what the other one found.
-    const [stored, app] = await Promise.allSettled([loadOwnRibbon(client, draft.table), proveInApp(client, base, draft, oldBars)]);
+    const [stored, app] = await Promise.allSettled([loadOwnRibbon(client, draft.table), proveInApp(client, draft, before)]);
     return {
         environment: stored.status === "fulfilled" ? changesBetween(draft, stored.value).map((change) => change.part) : null,
         app: app.status === "fulfilled" ? app.value : null,
@@ -83,7 +78,7 @@ async function prove(client: DataverseClient, { base, draft }: PublishRequest, o
     };
 }
 
-export async function publishRibbon({ client, actions, wait, onStep }: Tools, request: PublishRequest): Promise<PublishResult> {
+export async function publishRibbon({ client, actions, history, wait, onStep }: Tools, request: PublishRequest): Promise<PublishResult> {
     const { solutionId, base, draft } = request;
     const { table } = draft;
     let step: PublishStep = "check";
@@ -104,23 +99,26 @@ export async function publishRibbon({ client, actions, wait, onStep }: Tools, re
     try {
         begin("check");
         if (base.table !== table) throw new Error(`The draft is for ${table}, but was made from ${base.table}.`);
-        const [surroundings, tables, bars] = await Promise.all([
+        const [surroundings, tables, sharedParts, bars] = await Promise.all([
             loadSurroundings(client, draft),
             loadTables(client, solutionId),
+            loadSharedParts(client),
             loadBars(client, table).catch(() => null),
         ]);
         const findings = checkRibbon(draft, surroundings).filter((finding) => finding.blocks);
         if (findings.length) return { kind: "blocked", findings };
         if (!tables.some(({ name }) => name === table)) return { kind: "notInSolution" };
-        const file = fileFor(draft);
+        const file = ribbonFile(draft);
         const between = stepBetween(base, draft);
-        const fileBetween = between && fileFor(between);
+        const fileBetween = between && ribbonFile(between);
         const current = await loadOwnRibbon(client, table);
         // A publish that broke off may have left the draft there already, or the step before it.
         if (![base, draft, ...(between ? [between] : [])].some((known) => isSame(current, known))) return { kind: "conflict", current };
 
-        // Once the draft was published, nobody knows what the app had before.
-        const oldBars = isSame(current, base) ? bars : null;
+        begin("backup");
+        const { number, mayShow, isAfterFailure } = await history.begin(table, { base, current: isSame(current, draft) ? draft : base, between, draft });
+        // The bars from the start only tell what was there before when the draft was never sent and nothing before it got lost.
+        const oldBars = isSame(current, base) && !isSame(base, draft) && !isAfterFailure ? bars : null;
 
         begin("import");
         if (fileBetween && isSame(current, base)) {
@@ -135,12 +133,16 @@ export async function publishRibbon({ client, actions, wait, onStep }: Tools, re
         await importFile(emptyFile(table));
 
         begin("prove");
-        let proof = await prove(client, request, oldBars);
+        const look = () => prove(client, draft, { mayShow, oldBars, sharedParts });
+        let proof = await look();
         for (const pause of PAUSES) {
             if (verdictOf(proof) !== "missing") break;
             await wait(pause);
-            proof = await prove(client, request, oldBars);
+            proof = await look();
         }
+        const verdict = verdictOf(proof);
+        // Without a note the version stays open, which is the careful side. The publish itself is done.
+        if (verdict !== "notVisible" || !proof.app?.isRepeat) await history.finish(table, number, verdict).catch(() => undefined);
         return { kind: "written", proof };
     } catch (error) {
         return { kind: "failed", step, message: messageOf(error) };

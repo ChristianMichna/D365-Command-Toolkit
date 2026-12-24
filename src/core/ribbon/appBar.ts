@@ -151,11 +151,16 @@ export function rawControls(metadata: AppMetadata, location: BarLocation): Array
     return tabs.flatMap((tab) => tab.Groups?.Group ?? []).flatMap((group) => inside(group.Controls));
 }
 
-/** The ids of the groups of a bar, and of everything a ribbon can hide or replace in it. */
-export function placesOf(metadata: AppMetadata, location: BarLocation): { groups: Set<string>; all: Set<string> } {
-    const groups = (tabsOf(metadata, location) ?? []).flatMap((tab) => tab.Groups?.Group ?? []).map((group) => ribbonId(group.Id));
-    const inGroups = rawControls(metadata, location).flatMap(({ control, list }) => [list, ribbonId(control.Id)]);
-    return { groups: new Set(groups), all: new Set([...groups, ...inGroups]) };
+/** The ids of the groups of a bar, and of everything a ribbon can hide or replace in it, each with the places around it and itself. */
+export function placesOf(metadata: AppMetadata, location: BarLocation): { groups: string[]; all: Map<string, string[]> } {
+    const inside = ({ Id = "", Items = [] }: RawControls = {}, around: string[]): string[][] => {
+        const list = [...around, ribbonId(Id)];
+        return [list, ...Items.flatMap((control) => inControl(control, [...list, ribbonId(control.Id)]))];
+    };
+    const inControl = ({ Menu }: RawControl, path: string[]) => [path, ...(Menu?.MenuSection ?? []).flatMap((section) => inside(section.Item, path))];
+    const groups = (tabsOf(metadata, location) ?? []).flatMap((tab) => tab.Groups?.Group ?? []);
+    const paths = groups.flatMap((group) => [[ribbonId(group.Id)], ...inside(group.Controls, [ribbonId(group.Id)])]);
+    return { groups: groups.map((group) => ribbonId(group.Id)), all: new Map(paths.map((path) => [path.at(-1) ?? "", path])) };
 }
 
 export async function loadAppBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {

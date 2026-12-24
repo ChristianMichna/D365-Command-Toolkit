@@ -5,6 +5,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { elementsOf, parseXml, withDescendants, writeXml, type XmlElement } from "../xml/xml";
 import { partOf, type OwnRibbon } from "./ownRibbon";
+import { changesBetween } from "./ribbonChanges";
 
 const MANIFEST = "solution.xml";
 const CONTENT = "customizations.xml";
@@ -85,8 +86,13 @@ function solutionFile(table: string, ribbon: string): string {
     return btoa(strFromU8(zip, true));
 }
 
-/** The import file for a ribbon, in Base64. */
-export const ribbonFile = (ribbon: OwnRibbon) => solutionFile(ribbon.table, ribbonDiffXml(ribbon));
+/** The import file for a ribbon, in Base64. Throws when reading it again does not give exactly the same ribbon. */
+export function ribbonFile(ribbon: OwnRibbon): string {
+    const file = solutionFile(ribbon.table, ribbonDiffXml(ribbon));
+    const { ribbon: inFile } = readFile(file);
+    if (!inFile || changesBetween(inFile, ribbon).length) throw new Error("The import file does not hold exactly the ribbon.");
+    return file;
+}
 
 /** The import file for a table without a word about its ribbon. It changes nothing. */
 export const emptyFile = (table: string) => solutionFile(table, "");

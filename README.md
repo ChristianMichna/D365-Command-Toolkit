@@ -33,9 +33,14 @@ plain words meanwhile.
 
 "Published" is only said when the ribbon tables hold exactly the draft and the data the app draws from holds every change. When something is not found,
 the parts are named, and it is no success. Some changes cannot show in the data of the app, such as a rule nobody uses, another language, or a button
-with one of Microsoft's rules `Mscrm.HideOnModern` and `Mscrm.HideOnCommandBar` or without a command. They are named too, as "not visible". Something deleted counts as arrived when the app does not have it. Publishing a
-ribbon again that is in the environment already proves nothing new, so it ends as "not visible" at best.
-A proof covers the changes of its own publish. When an earlier one was not found in the app, publish that one again first.
+with one of Microsoft's rules `Mscrm.HideOnModern` and `Mscrm.HideOnCommandBar` or without a command. They are named too, as "not visible". Something deleted counts as arrived when the app does not have it, and as "not visible" when the ribbon for all tables has the same. Publishing a
+ribbon again without any change proves nothing new, so it ends as "not visible" at best.
+Every proof looks at all own parts, not only the changed ones: an old form of any of them, or an own button that was there before and is gone, counts as
+missing too. An own button the app did not show before either is named as "not visible".
+
+Before anything is sent, the current state and the draft go into the history of the table (`src/core/ribbon/history.ts`), which stays on the user's
+computer: the original from before the first change on this computer for good, and the newest hundred versions. Any of them can be published again, through the same
+checks. The history also remembers what was not found in the app, so a later publish is no success either as long as that is missing.
 
 - Publishing a table also publishes its other open changes, e.g. of forms.
 - A publish that breaks off after the import leaves the draft in the environment, unpublished. It goes live with the next publish of the table, by
