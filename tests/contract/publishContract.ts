@@ -4,11 +4,12 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import type { DataverseActions, DataverseClient } from "../../src/core/ports";
+import { proveInApp } from "../../src/core/ribbon/appProof";
 import { loadOwnRibbon, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { publishRibbon } from "../../src/core/ribbon/publish";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { loadSolutions } from "../../src/core/solutions";
-import { button, edited, menu, overrides, withParts, without } from "../support/drafts";
+import { button, edited, menu, moved, overrides, withParts, without } from "../support/drafts";
 
 const table = "cmdkit_lab";
 
@@ -36,17 +37,26 @@ export function describePublishContract(name: string, client: DataverseClient, a
             await publish((current) => {
                 const changed = edited(without(without(current, "cmdkit.lab.R2."), "cmdkit.lab.HideFlow"), "cmdkit.lab.R1.Label", "<Title [^>]*>", label);
                 const renamed = edited(changed, "cmdkit.lab.R1.Label", 'description="[^"]*"', 'description="Größer &amp; „besser“ 😀"');
-                return withParts(renamed, ...button("cmdkit.lab.New", "Neu &lt;1&gt;"), menu("cmdkit.lab.Flyout", "A", "B"), ...overrides);
+                return withParts(
+                    renamed,
+                    ...button("cmdkit.lab.New", "Neu &lt;1&gt;"),
+                    menu("cmdkit.lab.Flyout", "A", "B"),
+                    ...moved("Mscrm.Form.cmdkit_lab.Assign"),
+                    ...overrides,
+                );
             });
         }, 180_000);
 
         it("moves a button, takes an entry out of a menu, brings back what Microsoft had and keeps a button of the old client from the app", async () => {
             const oldRule = '<DisplayRules><DisplayRule Id="Mscrm.HideOnModern" /></DisplayRules>';
-            const old = button("cmdkit.lab.Old", "Old").map((part) => part.replace("<DisplayRules />", oldRule));
+            const [action, command, rule] = button("cmdkit.lab.Old", "Old").map((part) =>
+                part.replace("<DisplayRules />", oldRule).replace("$LocLabels:cmdkit.lab.Old.Label", "Old"),
+            );
+            const old = [action!, command!, rule!];
             await publish(
                 (current) => {
-                    const moved = edited(current, "cmdkit.lab.New.CustomAction", "MainTab.Save.Controls", "MainTab.Actions.Controls");
-                    const shorter = withParts(without(moved, "cmdkit.lab.Flyout."), menu("cmdkit.lab.Flyout", "A"));
+                    const elsewhere = edited(current, "cmdkit.lab.New.CustomAction", "MainTab.Save.Controls", "MainTab.Actions.Controls");
+                    const shorter = withParts(without(elsewhere, "cmdkit.lab.Flyout."), menu("cmdkit.lab.Flyout", "A"));
                     return withParts(without(without(shorter, "cmdkit.lab.HideDelete"), "Mscrm."), ...old);
                 },
                 ["cmdkit.lab.Old.Command", "cmdkit.lab.Old.CustomAction", "cmdkit.lab.Old.Enable"],
@@ -56,6 +66,8 @@ export function describePublishContract(name: string, client: DataverseClient, a
         it("brings the state from before back to the letter", async () => {
             await publish(() => original);
             expect(changesBetween(original, await loadOwnRibbon(client, table))).toEqual([]);
+            // Without a change everything is looked up, and the app must hold nothing own beyond that.
+            expect((await proveInApp(client, original, original)).missing).toEqual([]);
         }, 180_000);
     });
 }

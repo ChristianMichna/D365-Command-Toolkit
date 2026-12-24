@@ -37,6 +37,12 @@ export const menu = (id: string, ...entries: string[]): string =>
         .map((entry, index) => `<Button Id="${id}.${entry}" Command="cmdkit.lab.R1.Command" LabelText="${entry}" Sequence="${index + 1}" />`)
         .join("")}</Controls></MenuSection></Menu></FlyoutAnchor></CommandUIDefinition></CustomAction>`;
 
+/** Moves a button of Microsoft on the form into the first group, the way the Ribbon Workbench writes it: hidden, and added again with the same id. */
+export const moved = (id: string): string[] => [
+    `<HideCustomAction HideActionId="${id}.Hide" Location="${id}" />`,
+    `<CustomAction Id="${id}.CustomAction" Location="Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children" Sequence="95"><CommandUIDefinition><Button Id="${id}" Command="cmdkit.lab.R1.Command" LabelText="Moved" TemplateAlias="o1" Sequence="95" /></CommandUIDefinition></CustomAction>`,
+];
+
 /** Changes to parts of Microsoft: a hidden button, another command and another rule behind buttons that stay. */
 export const overrides = [
     '<HideCustomAction HideActionId="cmdkit.lab.HideDelete" Location="Mscrm.Form.cmdkit_lab.Delete" />',

@@ -3,7 +3,6 @@ import { ribbonId, type AppMetadata, type RawCommand, type RawControl, type RawP
 import { labelIdOf, type RawRule } from "../../core/ribbon/conditions";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { controlsIn } from "../../core/ribbon/ownButtons";
-import { isKeptFromApp } from "../../core/ribbon/appProof";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
 import { elementsOf, withDescendants, type XmlElement } from "../../core/xml/xml";
 
@@ -53,90 +52,95 @@ const groupsOf = (bar: AppMetadata) => {
     return [layout?.Tabs, layout?.ContextualTabs].flatMap((tabs) => tabs?.Tab ?? []).flatMap((tab) => tab.Groups?.Group ?? []);
 };
 
-/**
- * Changes the data of one bar. An own command, rule or text gets there only when a button of the bar needs it. What
- * Microsoft had in the place of a deleted part comes back from `original`, the bar as it was recorded, without own texts.
- */
-export function redrawBar(bar: AppMetadata, original: AppMetadata, before: OwnRibbon, after: OwnRibbon): void {
-    const [ribbon, recorded] = [bar.Ribbons?.[0], original.Ribbons?.[0]];
-    if (!ribbon || !recorded) return;
-    const table = after.table;
-    const SECTIONS = { CommandDefinition: "Commands", EnableRule: "EnableRules", DisplayRule: "DisplayRules", HideCustomAction: "HideCustomActions" } as const;
-    /** The entries of the app for a kind of part, by id. */
-    const entriesOf = (kind: string): Record<string, unknown> => {
-        const section = Object.hasOwn(SECTIONS, kind) ? SECTIONS[kind as keyof typeof SECTIONS] : undefined;
-        return section ? ((ribbon[section] ??= {})[table] ??= {}) : {};
+const sectionsOf = (bar: AppMetadata, table: string) => {
+    const ribbon = bar.Ribbons?.[0] ?? {};
+    const entries = <T>(section: Record<string, Record<string, T>>) => (section[table] ??= {}) as Record<string, unknown>;
+    return {
+        CommandDefinition: entries((ribbon.Commands ??= {})),
+        EnableRule: entries((ribbon.EnableRules ??= {})),
+        DisplayRule: entries((ribbon.DisplayRules ??= {})),
+        HideCustomAction: entries((ribbon.HideCustomActions ??= {})),
     };
-    const microsofts = (kind: keyof typeof SECTIONS, id: string) => {
-        const entry = recorded[SECTIONS[kind]]?.[table]?.[id];
-        return isOwn(entry) ? undefined : entry;
-    };
-    const groups = groupsOf(bar);
-    const insert = (control: RawControl, list: string) => {
-        const items = groups.find((group) => ribbonId(group.Controls?.Id ?? "") === list)?.Controls?.Items;
-        const position = items?.findIndex((other) => Number(other.Sequence) > Number(control.Sequence)) ?? 0;
-        items?.splice(position < 0 ? items.length : position, 0, control);
-    };
-    const keepControls = (keep: (control: RawControl) => boolean) => {
-        for (const { Controls } of groups) if (Controls?.Items) Controls.Items = Controls.Items.filter(keep);
-    };
+};
+const listsOf = (bar: AppMetadata) =>
+    groupsOf(bar).flatMap(({ Controls }) => (Controls?.Items ? [{ id: ribbonId(Controls.Id ?? ""), items: Controls.Items }] : []));
 
-    const microsoftsLabels = new Map(original.Labels?.map((label) => [label.LabelColumnName, label.Value]));
-    const setLabel = (id: string, title: string | undefined) => {
-        const others = bar.Labels?.filter((label) => label.LabelColumnName !== id) ?? [];
-        bar.Labels = title === undefined ? others : [...others, { LabelColumnName: id, Value: title }];
-    };
+/** The recorded data of a bar without anything the own ribbon brought. */
+function withoutOwn(recorded: AppMetadata, own: OwnRibbon): AppMetadata {
+    const bar = structuredClone(recorded);
+    const ids = new Set(own.parts.map((part) => part.id));
+    bar.Labels = bar.Labels?.filter((label) => !ids.has(label.LabelColumnName));
+    for (const { items } of listsOf(bar)) items.splice(0, items.length, ...items.filter((control) => !isOwn(control)));
+    for (const entries of Object.values(sectionsOf(bar, own.table)))
+        for (const id of Object.keys(entries)) if (isOwn(entries[id])) Reflect.deleteProperty(entries, id);
+    return bar;
+}
 
-    const changes = changesBetween(before, after);
-    for (const { part, before: old } of changes) {
-        if (!old) continue;
-        const entries = entriesOf(part.kind);
-        Reflect.deleteProperty(entries, part.id);
-        if (part.kind in SECTIONS) {
-            const microsoft = microsofts(part.kind as keyof typeof SECTIONS, part.id);
-            if (microsoft) entries[part.id] = structuredClone(microsoft);
-        }
-        if (part.kind === "LocLabel") setLabel(part.id, microsoftsLabels.get(part.id));
-        if (part.kind === "CustomAction") {
-            const ids = withDescendants(old).map((element) => element.attributes.Id);
-            keepControls((control) => !isOwn(control) || !ids.includes(ribbonId(control.Id)));
-        }
-        if (part.kind === "HideCustomAction")
-            for (const { Controls } of groupsOf(original))
-                for (const control of Controls?.Items ?? [])
-                    if (ribbonId(control.Id) === old.attributes.Location) insert(structuredClone(control), ribbonId(Controls?.Id ?? ""));
+/** Rules that keep a button from the app. Measured on a real environment. */
+const NOT_FOR_THE_APP = ["Mscrm.HideOnModern", "Mscrm.HideOnCommandBar"];
+
+/** The data of a bar as it was recorded, and the ribbon it was recorded with. */
+export interface Recording {
+    bar: AppMetadata;
+    ribbon: OwnRibbon;
+}
+
+/** The data of a bar once a ribbon has arrived. An own command, rule or text gets there only when a button of the bar needs it. */
+export function redrawBar(recording: Recording, published: OwnRibbon): AppMetadata {
+    const { table, parts } = published;
+    const bar = withoutOwn(recording.bar, recording.ribbon);
+    const sections = sectionsOf(bar, table);
+    const recorded = sectionsOf(structuredClone(recording.bar), table);
+    const changed = new Set(changesBetween(recording.ribbon, published).map(({ part }) => `${part.kind}|${part.id}`));
+    /** What was recorded for a part stays as long as the part does. */
+    const write = (kind: "CommandDefinition" | "EnableRule" | "DisplayRule", id: string, entryOf: (xml: XmlElement) => object) => {
+        const xml = own(kind, id);
+        if (xml) sections[kind][id] = (!changed.has(`${kind}|${id}`) && recorded[kind][id]) || { ...entryOf(xml), ...OWN };
+    };
+    const own = (kind: string, id: string) => parts.find((part) => part.xml.name === kind && part.id === id)?.xml;
+    const lists = listsOf(bar);
+
+    for (const action of parts.filter((part) => part.xml.name === "CustomAction")) {
+        const { Location = "" } = action.xml.attributes;
+        for (const { id, items } of lists)
+            for (const control of controlsIn(action.xml).map(rawControl)) {
+                const replaced = items.findIndex((other) => ribbonId(other.Id) === Location);
+                const next = items.findIndex((other) => Number(other.Sequence) > Number(control.Sequence));
+                if (replaced >= 0) items.splice(replaced, 1, control);
+                else if (`${id}._children` === Location) items.splice(next < 0 ? items.length : next, 0, control);
+            }
     }
-    for (const { part, after: current } of changes) {
-        const { Location = "" } = current?.attributes ?? {};
-        if (current && part.kind === "HideCustomAction") entriesOf(part.kind)[part.id] = { Location, ...OWN };
-        if (current && part.kind === "CustomAction")
-            for (const control of controlsIn(current)) insert(rawControl(control), Location.replace(/\._children$/, ""));
-    }
-    const hidden = after.parts.filter((part) => part.xml.name === "HideCustomAction").map((part) => part.xml.attributes.Location);
-    keepControls((control) => !hidden.includes(ribbonId(control.Id)));
+    const hides = parts.filter((part) => part.xml.name === "HideCustomAction");
+    for (const { id, xml } of hides) sections.HideCustomAction[id] = { Location: xml.attributes.Location, ...OWN };
+    const hidden = new Set(hides.map((part) => part.xml.attributes.Location));
+    for (const tabs of [bar.Ribbons?.[0]?.Layout?.Tabs, bar.Ribbons?.[0]?.Layout?.ContextualTabs])
+        for (const { Groups } of tabs?.Tab ?? []) if (Groups?.Group) Groups.Group = Groups.Group.filter((group) => !hidden.has(ribbonId(group.Id)));
 
-    const definitionOf = (kind: string, id: string) => after.parts.find((part) => part.xml.name === kind && part.id === id)?.xml;
-    const fill = (kind: string, id: string, write: (xml: XmlElement) => object) => {
-        const xml = definitionOf(kind, id);
-        const entries = entriesOf(kind);
-        if (xml && !isOwn(entries[id])) entries[id] = { ...write(xml), ...OWN };
-    };
     const withEntries = (control: RawControl): RawControl[] => [
         control,
         ...(control.Menu?.MenuSection ?? []).flatMap((section) => section.Item?.Items ?? []).flatMap(withEntries),
     ];
-    for (const { Command = "", LabelText = "" } of groups.flatMap((group) => group.Controls?.Items ?? []).flatMap(withEntries)) {
-        const id = ribbonId(Command);
-        if (!isKeptFromApp(after, id)) fill("CommandDefinition", id, rawCommand);
-        const command = entriesOf("CommandDefinition")[id] as RawCommand | undefined;
-        for (const rule of command?.EnableRules ?? []) fill("EnableRule", rule, (xml) => ({ Rules: elementsOf(xml).map(rawRule) }));
-        for (const rule of command?.DisplayRules ?? []) fill("DisplayRule", rule, (xml) => ({ Rules: elementsOf(xml).map(rawRule) }));
-        const labelId = labelIdOf(LabelText);
-        const label = labelId === null ? undefined : definitionOf("LocLabel", labelId);
-        if (labelId === null || !label) continue;
-        const [title] = withDescendants(label).flatMap((element) => element.attributes.description ?? []);
-        setLabel(labelId, title);
+    const isLeftOut = (control: RawControl) => {
+        const { Id, Command = "" } = control;
+        const command = own("CommandDefinition", ribbonId(Command));
+        const rules = command ? childrenOf(command, "DisplayRules").map((rule) => rule.attributes.Id ?? "") : [];
+        return (hidden.has(ribbonId(Id)) && !isOwn(control)) || rules.some((rule) => NOT_FOR_THE_APP.includes(rule));
+    };
+    for (const { items } of listsOf(bar)) {
+        items.splice(0, items.length, ...items.filter((control) => !isLeftOut(control)));
+        for (const { LabelText = "" } of items.flatMap(withEntries)) {
+            const id = labelIdOf(LabelText) ?? "";
+            const label = own("LocLabel", id);
+            const [title = ""] = label ? withDescendants(label).flatMap((element) => element.attributes.description ?? []) : [];
+            if (label) bar.Labels = [...(bar.Labels ?? []).filter((each) => each.LabelColumnName !== id), { LabelColumnName: id, Value: title }];
+        }
+        for (const id of items.flatMap(withEntries).map((control) => ribbonId(control.Command ?? ""))) {
+            write("CommandDefinition", id, rawCommand);
+            const { EnableRules = [], DisplayRules = [] } = (sections.CommandDefinition[id] ?? {}) as Partial<RawCommand>;
+            const rawRules = (xml: XmlElement) => ({ Rules: elementsOf(xml).map(rawRule) });
+            for (const rule of EnableRules) write("EnableRule", rule, rawRules);
+            for (const rule of DisplayRules) write("DisplayRule", rule, rawRules);
+        }
     }
-    // Last, because the texts of such a button do get there.
-    keepControls((control) => !isKeptFromApp(after, ribbonId(control.Command ?? "")));
+    return bar;
 }

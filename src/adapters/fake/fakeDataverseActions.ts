@@ -49,23 +49,20 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseActions {
         }
     };
 
-    const original = structuredClone(world.bars) as Record<string, AppMetadata>;
-    const ownIds = new Set(world.tables.ribbondiffs?.filter((row) => !row.ismanaged).map((row) => row.diffid));
-    for (const bar of Object.values(original)) bar.Labels = bar.Labels?.filter((label) => !ownIds.has(label.LabelColumnName));
+    // The recorded data belongs to the one table of the fake that has a ribbon.
+    const recordings = Object.entries(structuredClone(world.bars)).map(([name, bar]) => ({
+        name,
+        bar: bar as AppMetadata,
+        ribbon: publishedRibbon("cmdkit_lab"),
+    }));
     const unpublished = new Map<string, OwnRibbon>();
-    /** The ribbon each table had when the app last made its copy. */
-    const inApp = new Map<string, OwnRibbon>();
 
     const actions: Record<string, (parameters: Record<string, unknown>) => void> = {
         ImportSolution({ CustomizationFile, ImportJobId }) {
             if (!ImportJobId) throw new Error("The missing parameters are: ImportJobId.");
             const { table, ribbon } = readFile(String(CustomizationFile));
             const published = publishedRibbon(table);
-            const copied = inApp.get(table) ?? published;
-            if (world.appRefreshes) {
-                for (const [name, bar] of Object.entries(world.bars)) redrawBar(bar as AppMetadata, original[name] ?? {}, copied, published);
-                inApp.set(table, published);
-            } else inApp.set(table, copied);
+            if (world.appRefreshes) for (const { name, ...recording } of recordings) world.bars[name] = redrawBar(recording, published);
             if (ribbon) unpublished.set(table, withOldTitles(ribbon, published, unpublished.get(table) ?? published));
         },
         PublishXml({ ParameterXml }) {

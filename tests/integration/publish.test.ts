@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDataverseActions";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import type { DataverseActions, DataverseClient } from "../../src/core/ports";
-import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
+import { everyControl, loadAppBar, type AppMetadata } from "../../src/core/ribbon/appBar";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import { loadOwnRibbon, partOf, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { publishRibbon, verdictOf, type PublishStep } from "../../src/core/ribbon/publish";
@@ -10,9 +10,18 @@ import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { readFile, ribbonFile } from "../../src/core/ribbon/solutionFile";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { parseXml, writeXml } from "../../src/core/xml/xml";
-import { button, edited, menu, overrides, withParts, without } from "../support/drafts";
+import { button, edited, menu, moved, overrides, withParts, without } from "../support/drafts";
 
 const LAB = { name: "cmdkit_lab", displayName: "Command Lab", traits: [] };
+/** A place only the old client has. */
+const OLD_PLACE = { ismanaged: true, entity: null, controlid: "Mscrm.BasicHomeTab.Tools.Controls" };
+/** A button of Microsoft on the form, in another group than the own ones. */
+const CLOSE = { ismanaged: true, entity: null, controlid: "Mscrm.Form.cmdkit_lab.Close" };
+/** A command whose buttons Dataverse keeps from the app. */
+const oldCommand = (id: string) =>
+    button(id, "Old")[1]!
+        .replace(`${id}.Command`, id)
+        .replace(/<EnableRules>.*<DisplayRules \/>/, '<EnableRules /><DisplayRules><DisplayRule Id="Mscrm.HideOnModern" /></DisplayRules>');
 type Change = (ribbon: OwnRibbon) => OwnRibbon;
 
 interface Circumstances {
@@ -27,6 +36,7 @@ interface Circumstances {
 /** Publishes a changed copy of the lab ribbon. */
 async function publish(change: Change, { earlier, meddle, wrapActions = (each) => each, wrapClient = (each) => each }: Circumstances = {}) {
     const world = demoWorld();
+    world.tables.ribbontabtocommandmaps!.push(OLD_PLACE, CLOSE);
     const client = createFakeDataverseClient(world);
     const fake = createFakeDataverseActions(world);
     const sent: string[] = [];
@@ -181,7 +191,47 @@ describe("what the app does not know is never taken for published", () => {
 
     it.each<[string, Change, Array<{ kind: string; id: string }>, Change?]>([
         ["a text", uno, [part("LocLabel", "cmdkit.lab.R1.Label")]],
-        ["a new button", (ribbon) => withParts(ribbon, ...button("own.New", "Neu")), [action("own.New")]],
+        [
+            "a new button",
+            (ribbon) => withParts(ribbon, ...button("own.New", "Neu")),
+            [action("own.New"), part("CommandDefinition", "own.New.Command"), part("EnableRule", "own.New.Enable")],
+        ],
+        [
+            "a button that shall take the place of another",
+            (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", "MainTab.Save.Controls._children", "Close"),
+            [action("cmdkit.lab.R1")],
+        ],
+        [
+            "a button that leaves for a place of the old client",
+            (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", "Mscrm.Form.cmdkit_lab.MainTab.Save.Controls", OLD_PLACE.controlid),
+            [action("cmdkit.lab.R1")],
+        ],
+        [
+            "a button that shall no longer be in the app",
+            (ribbon) => withParts(edited(ribbon, "cmdkit.lab.R1.CustomAction", 'Command="cmdkit.lab.R1.Command"', 'Command="own.Old"'), oldCommand("own.Old")),
+            [action("cmdkit.lab.R1")],
+        ],
+        [
+            "a button that shall come into the app",
+            (ribbon) => withParts(without(ribbon, "own.Old.Command"), button("own.Old", "Old")[1]!),
+            [part("CommandDefinition", "own.Old.Command")],
+            (ribbon) => withParts(ribbon, ...button("own.Old", "Old").filter((xml) => !xml.startsWith("<Command")), oldCommand("own.Old.Command")),
+        ],
+        [
+            "a new menu with an entry the app will not show",
+            (ribbon) =>
+                withParts(
+                    ribbon,
+                    menu("own.Flyout", "A", "B").replace('Command="cmdkit.lab.R1.Command" LabelText="B"', 'Command="own.Old" LabelText="B"'),
+                    oldCommand("own.Old"),
+                ),
+            [action("own.Flyout")],
+        ],
+        [
+            "a hidden group",
+            (ribbon) => withParts(ribbon, '<HideCustomAction HideActionId="own.Hide" Location="Mscrm.Form.cmdkit_lab.MainTab.Actions" />'),
+            [part("HideCustomAction", "own.Hide")],
+        ],
         ["a deleted button", (ribbon) => without(ribbon, "cmdkit.lab.R2.CustomAction"), [action("cmdkit.lab.R2")]],
         ["a button in another group", (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", "MainTab.Save", "MainTab.Actions"), [action("cmdkit.lab.R1")]],
         [
@@ -234,6 +284,28 @@ describe("what the app does not know is never taken for published", () => {
         expect(proofOf(unchanged)).toMatchObject({ verdict: "missing", app: { missing: [{ kind: "LocLabel" }] } });
     });
 
+    it("finds what the app still has of a deleted button when a publish that broke off is repeated", async () => {
+        const deleted = await publish((ribbon) => without(ribbon, "cmdkit.lab.R2."), stuck);
+        const app = { missing: [part("Button", "cmdkit.lab.R2.Button"), part("CommandDefinition", "cmdkit.lab.R2.Command")] };
+        const repeated = await deleted.run(deleted.draft, deleted.draft);
+        expect(repeated).toMatchObject({ kind: "written", proof: { environment: [], app: { missing: expect.arrayContaining(app.missing) as unknown } } });
+    });
+
+    it("notices a text that is new in the form but still old in the view", async () => {
+        const inView =
+            '<CustomAction Id="own.View" Location="Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management.Controls._children" Sequence="5"><CommandUIDefinition><Button Id="own.View.Button" Command="cmdkit.lab.V1.Command" LabelText="$LocLabels:cmdkit.lab.R1.Label" Sequence="5" /></CommandUIDefinition></CustomAction>';
+        let oldView = "";
+        const published = await publish(uno, {
+            earlier: (ribbon) => withParts(ribbon, inView),
+            meddle: (world) => void (oldView = JSON.stringify(world.bars.HomePageGrid)),
+            wrapClient: (client) => ({
+                getJson: (url) =>
+                    url.startsWith("GetClientMetadata") && url.includes("HomePageGrid") ? Promise.resolve({ Metadata: oldView }) : client.getJson(url),
+            }),
+        });
+        expect(proofOf(published)).toMatchObject({ verdict: "missing", app: { missing: [part("LocLabel", "cmdkit.lab.R1.Label")] } });
+    });
+
     it.each([
         ["no bars", (world: FakeWorld) => (world.bars = {})],
         [
@@ -241,7 +313,12 @@ describe("what the app does not know is never taken for published", () => {
             (world: FakeWorld) => (world.bars = { Form: { Ribbons: [] }, HomePageGrid: { Ribbons: [] }, SubGridStandard: { Ribbons: [] } }),
         ],
     ])("does not take app data with %s for a proof that a button is gone", async (_what, meddle) => {
-        const published = await publish((ribbon) => without(ribbon, "cmdkit.lab.R2.CustomAction"), { meddle });
+        const published = await publish((ribbon) => without(ribbon, "cmdkit.lab.R2.CustomAction"), {
+            meddle: (world) => {
+                stuck.meddle(world);
+                meddle(world);
+            },
+        });
         expect(proofOf(published)).toEqual({ environment: [], app: null, verdict: "missing" });
     });
 
@@ -275,6 +352,12 @@ describe("what the app does not know is never taken for published", () => {
         expect(proofOf(published)).toEqual({ environment: [], app: { missing: [], unseen: [unseen] }, verdict: "notVisible" });
     });
 
+    it("does not take a place that was empty before for one a button has taken", async () => {
+        // The lab hides the other button, so it says nothing that the app does not show it.
+        const change: Change = (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", "MainTab.Save.Controls._children", "SaveAndClose");
+        expect(proofOf(await publish(change, stuck)).verdict).toBe("notVisible");
+    });
+
     it("notices that the environment holds something else", async () => {
         // Takes the import without a word and does nothing, like Dataverse did with some broken ribbons.
         const forgetful = (actions: DataverseActions): DataverseActions => ({
@@ -289,9 +372,12 @@ describe("what the app does not know is never taken for published", () => {
 
 describe("a publish that worked is not reported as missing", () => {
     it.each<[string, Change, Change?]>([
+        ["moving a button of Microsoft", (ribbon) => withParts(ribbon, ...moved(CLOSE.controlid))],
+        ["putting a button in the place of another", (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", "MainTab.Save.Controls._children", "Close")],
         [
-            "renaming an action whose button stays",
-            (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", 'Id="cmdkit.lab.R1.CustomAction"', 'Id="own.Renamed"'),
+            "putting that button back among the others",
+            (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", "Mscrm.Form.cmdkit_lab.Close", "Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children"),
+            (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", "MainTab.Save.Controls._children", "Close"),
         ],
         [
             "deleting an own text that had replaced one of Microsoft",
@@ -306,6 +392,28 @@ describe("a publish that worked is not reported as missing", () => {
     ])("%s", async (_what, change, earlier) => {
         const { result } = await publish(change, earlier && { earlier });
         expect(result).toEqual(PROVEN);
+    });
+
+    it("repeating a publish when the ribbon for all tables has an own button too", async () => {
+        const shared = button("own.Shared", "Shared")[0]!.replaceAll("cmdkit_lab", "{!EntityLogicalName}");
+        const inApp = { Id: "own.Shared.Button", Command: "Mscrm.SavePrimary", SolutionUniqueName: "Active" };
+        const { result } = await publish((ribbon) => ribbon, {
+            meddle: (world) => {
+                world.tables.ribbondiffs!.push({ ismanaged: false, entity: null, diffid: "own.Shared.CustomAction", rdx: shared });
+                world.appRefreshes = false;
+                (world.bars.Form as AppMetadata).Ribbons?.[0]?.Layout?.Tabs?.Tab?.[0]?.Groups?.Group?.[0]?.Controls?.Items?.push(inApp);
+            },
+        });
+        expect(result).toMatchObject({ proof: { app: { missing: [] } } });
+    });
+
+    it("another id for an action, which the app does not know at all", async () => {
+        const { result } = await publish((ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", 'Id="cmdkit.lab.R1.CustomAction"', 'Id="own.Renamed"'));
+        const unseen = [
+            { kind: "CustomAction", id: "cmdkit.lab.R1.CustomAction" },
+            { kind: "CustomAction", id: "own.Renamed" },
+        ];
+        expect(result).toEqual({ kind: "written", proof: { environment: [], app: { missing: [], unseen } } });
     });
 
     // Tried on a real environment, and none of Microsoft's own buttons with these rules is in the data of the app.
@@ -323,14 +431,10 @@ describe("a publish that worked is not reported as missing", () => {
     });
 
     it("a button in a place of the old client, which the app never shows", async () => {
-        const place = { ismanaged: true, entity: null, controlid: "Mscrm.BasicHomeTab.Tools.Controls" };
-        const { result } = await publish(
-            (ribbon) => {
-                const [created, ...others] = button("own.Old", "Old");
-                return withParts(ribbon, created!.replace("Mscrm.Form.cmdkit_lab.MainTab.Save.Controls", place.controlid), ...others);
-            },
-            { meddle: (world) => world.tables.ribbontabtocommandmaps!.push(place) },
-        );
+        const { result } = await publish((ribbon) => {
+            const [created, ...others] = button("own.Old", "Old");
+            return withParts(ribbon, created!.replace("Mscrm.Form.cmdkit_lab.MainTab.Save.Controls", OLD_PLACE.controlid), ...others);
+        });
         expect(result).toMatchObject({
             proof: { environment: [], app: { missing: [], unseen: expect.arrayContaining([{ kind: "CustomAction", id: "own.Old.CustomAction" }]) as unknown } },
         });

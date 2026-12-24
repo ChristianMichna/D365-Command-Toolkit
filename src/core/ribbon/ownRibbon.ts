@@ -48,9 +48,9 @@ function readPart(table: string, storedId: string, text: string): RibbonPart {
     }
 }
 
-export async function loadOwnRibbon(client: DataverseClient, table: string): Promise<OwnRibbon> {
+async function loadParts(client: DataverseClient, table: string, entity: string): Promise<RibbonPart[]> {
     const read = async (set: string, idColumn: string, xmlColumn: string) => {
-        const url = collectionUrl(set, { select: [idColumn, xmlColumn], filter: `ismanaged eq false and entity eq ${textLiteral(table)}` });
+        const url = collectionUrl(set, { select: [idColumn, xmlColumn], filter: `ismanaged eq false and entity eq ${entity}` });
         const rows = await getRows<Record<string, string>>(client, url);
         return rows.map((row) => readPart(table, row[idColumn] ?? "", row[xmlColumn] ?? ""));
     };
@@ -59,5 +59,13 @@ export async function loadOwnRibbon(client: DataverseClient, table: string): Pro
         read("ribboncommands", "command", "commanddefinition"),
         read("ribbonrules", "ruleid", "ruledefinition"),
     ]);
-    return { table, parts: parts.flat() };
+    return parts.flat();
 }
+
+export const loadOwnRibbon = async (client: DataverseClient, table: string): Promise<OwnRibbon> => ({
+    table,
+    parts: await loadParts(client, table, textLiteral(table)),
+});
+
+/** What somebody customized in the ribbon for all tables. This table gets it too. */
+export const loadSharedParts = (client: DataverseClient, table: string) => loadParts(client, table, "null");

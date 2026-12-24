@@ -19,6 +19,9 @@ interface Definition {
  */
 const ANY_CASE = new Set<Definition["what"]>(["command", "webResource"]);
 
+/** Stands for the name of the table in parts that belong to every table. */
+export const TABLE_NAME = "{!EntityLogicalName}";
+
 /** Two references with the same key mean the same. */
 export const referenceKey = ({ what, id }: Definition) => `${what}|${ANY_CASE.has(what) ? id.toLowerCase() : id}`;
 

@@ -53,6 +53,8 @@ export const everyControl = (bar: AppBar): BarControl[] => everyPlace(bar).map((
 /** The part of the answer the tool reads. */
 export interface RawControl {
     Id: string;
+    /** The element it was written as, e.g. "Button". */
+    ControlType?: string;
     Command?: string;
     LabelText?: string;
     ModernImage?: string;
@@ -147,6 +149,13 @@ export function rawControls(metadata: AppMetadata, location: BarLocation): Array
     const tabs = tabsOf(metadata, location);
     if (!tabs) throw new ProblemError("noBar", `The app data holds no ${location} command bar.`);
     return tabs.flatMap((tab) => tab.Groups?.Group ?? []).flatMap((group) => inside(group.Controls));
+}
+
+/** The ids of the groups of a bar, and of everything a ribbon can hide or replace in it. */
+export function placesOf(metadata: AppMetadata, location: BarLocation): { groups: Set<string>; all: Set<string> } {
+    const groups = (tabsOf(metadata, location) ?? []).flatMap((tab) => tab.Groups?.Group ?? []).map((group) => ribbonId(group.Id));
+    const inGroups = rawControls(metadata, location).flatMap(({ control, list }) => [list, ribbonId(control.Id)]);
+    return { groups: new Set(groups), all: new Set([...groups, ...inGroups]) };
 }
 
 export async function loadAppBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
