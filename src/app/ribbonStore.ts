@@ -7,10 +7,13 @@ import { messageOf, ProblemError, type Problem } from "../core/errors";
 import type { DataverseClient } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
 import { loadAppBar, type AppBar } from "../core/ribbon/appBar";
+import { draftBar } from "../core/ribbon/draftBar";
+import { deleteButton, moveButton, setText, type ButtonName, type Place, type TextAttribute } from "../core/ribbon/editing";
 import type { BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
-import { loadSurroundings } from "../core/ribbon/surroundings";
+import { changesBetween } from "../core/ribbon/ribbonChanges";
+import { loadSurroundings, type Surroundings } from "../core/ribbon/surroundings";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
 import { loadPictures, type Pictures } from "../core/webResources";
 
@@ -38,12 +41,22 @@ export interface RibbonState extends Slots {
     location: BarLocation;
     /** The icons that are web resources. One that is not in here yet is on its way. */
     pictures: Pictures;
+    /** What the user has changed at the own ribbon, or null. The oldest state comes first; the published one is `own`. */
+    edits: { draft: OwnRibbon; past: OwnRibbon[] } | null;
     loadSolutions(): Promise<unknown>;
     selectSolution(solution: Solution): Promise<unknown>;
     /** Opening the open table again reads it afresh. */
     openTable(table: Table, location: BarLocation): Promise<void>;
     selectLocation(location: BarLocation): Promise<void>;
+    setText(button: ButtonName, text: { attribute: TextAttribute; language: string | null }, value: string): void;
+    /** Next to another button of the open bar. */
+    moveButton(button: ButtonName, place: Place): void;
+    deleteButton(button: ButtonName): void;
+    undo(): void;
 }
+
+/** The own ribbon with what the user has changed. Null while there is none. */
+export const draftOf = ({ own, edits }: Pick<RibbonState, "own" | "edits">) => edits?.draft ?? (own.status === "ready" ? own.value : null);
 
 /** The owner's rule: nobody waits longer than this for a query. */
 const TIME_LIMIT_MS = 30_000;
@@ -123,16 +136,43 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             }
         }
 
+        /** The tables with changes nobody has published yet. They stay on the state they were made from; publishing compares it with the current one. */
+        const open = new Map<string, { own: OwnRibbon; edits: RibbonState["edits"] }>();
+
         const fillOwn = async (table: Table) => {
-            if (!(await fill("own", () => loadOwnRibbon(client, table.name)))) return;
+            const kept = open.get(table.name);
+            if (!(await fill("own", () => (kept ? Promise.resolve(kept.own) : loadOwnRibbon(client, table.name))))) return;
             await Promise.all([showPictures(), checkOwn()]);
         };
+
+        /** What is around the ribbon of the open table, once it is known. */
+        let surroundings: Surroundings | null = null;
 
         async function checkOwn(): Promise<void> {
             const { own } = get();
             if (own.status !== "ready") return;
             set({ findings: LOADING });
-            await fill("findings", async () => checkRibbon(own.value, await loadSurroundings(client, own.value)));
+            await fill("findings", async () => {
+                const loaded = await loadSurroundings(client, own.value);
+                surroundings = loaded;
+                return checkRibbon(draftOf(get()) ?? own.value, loaded);
+            });
+        }
+
+        function showDraft(edits: RibbonState["edits"]) {
+            const { table, own, findings } = get();
+            if (!table || own.status !== "ready") return;
+            if (edits) open.set(table.name, { own: own.value, edits });
+            else open.delete(table.name);
+            const isChecked = surroundings && findings.status === "ready";
+            set({ edits, ...(isChecked && surroundings && { findings: { status: "ready", value: checkRibbon(edits?.draft ?? own.value, surroundings) } }) });
+        }
+
+        function edit(change: (draft: OwnRibbon) => OwnRibbon) {
+            const { edits } = get();
+            const before = draftOf(get());
+            const draft = before && change(before);
+            if (draft && changesBetween(before, draft).length) showDraft({ draft, past: [...(edits?.past ?? []), before] });
         }
 
         const fillBar = async (table: Table, location: BarLocation) => {
@@ -157,6 +197,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             own: IDLE,
             findings: IDLE,
             bar: IDLE,
+            edits: null,
             loadSolutions() {
                 set({ solutions: LOADING });
                 return fill("solutions", () => loadSolutions(client));
@@ -166,19 +207,32 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 latest.delete("own");
                 latest.delete("findings");
                 latest.delete("bar");
-                set({ solution, tables: LOADING, table: null, own: IDLE, findings: IDLE, bar: IDLE });
+                set({ solution, tables: LOADING, table: null, own: IDLE, findings: IDLE, bar: IDLE, edits: null });
                 return fill("tables", () => loadTables(client, solution.id));
             },
             async openTable(table, location) {
                 asked = new Set();
                 latest.delete("findings");
-                set({ table, location, own: LOADING, findings: IDLE, bar: seenBar(table, location) });
+                surroundings = null;
+                const edits = open.get(table.name)?.edits ?? null;
+                set({ table, location, own: LOADING, findings: IDLE, bar: seenBar(table, location), edits });
                 await Promise.all([fillOwn(table), fillBar(table, location)]);
             },
             async selectLocation(location) {
                 const { table } = get();
                 set({ location, bar: table ? seenBar(table, location) : IDLE });
                 if (table) await Promise.all([showPictures(), fillBar(table, location)]);
+            },
+            setText: (button, text, value) => edit((draft) => setText(draft, button, text, value, surroundings)),
+            moveButton(button, place) {
+                const { own, bar } = get();
+                if (own.status === "ready" && bar.status === "ready") edit((draft) => moveButton(draft, draftBar(bar.value, own.value, draft), button, place));
+            },
+            deleteButton: (button) => edit((draft) => deleteButton(draft, button, surroundings)),
+            undo() {
+                const past = get().edits?.past ?? [];
+                const draft = past.at(-1);
+                if (draft) showDraft(past.length > 1 ? { draft, past: past.slice(0, -1) } : null);
             },
         };
     });

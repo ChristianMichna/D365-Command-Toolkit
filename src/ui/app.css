@@ -463,10 +463,35 @@ summary {
     background: var(--accent-surface);
 }
 
-.assume {
+.assume,
+.editor,
+.editor label {
     display: flex;
     flex-direction: column;
     gap: 6px;
+}
+
+.editor {
+    gap: 14px;
+}
+
+.place {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.place span {
+    flex: 1;
+    text-align: center;
+}
+
+.place .button {
+    padding: 0 9px;
+}
+
+.details > .button {
+    align-self: flex-start;
 }
 
 .assume button {
@@ -483,12 +508,9 @@ summary {
     min-height: 0;
 }
 
-.board-empty {
-    flex: 1;
-}
-
-.toggle {
-    align-self: flex-start;
+.board-tools {
+    display: flex;
+    gap: 8px;
 }
 
 .chains {

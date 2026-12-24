@@ -1,5 +1,6 @@
 import type { Problem } from "../../core/errors";
 import type { Check, Condition } from "../../core/ribbon/conditions";
+import type { TextAttribute } from "../../core/ribbon/editing";
 import type { BarLocation } from "../../core/ribbon/location";
 import type { Reference } from "../../core/ribbon/references";
 import type { Situation } from "../../core/ribbon/preview";
@@ -41,6 +42,7 @@ export interface Messages {
         appearsWhen: string;
         onClick: string;
         onlySelected: string;
+        undo: string;
         visible: string;
         hidden: string;
         inMenu: (label: string) => string;
@@ -94,6 +96,14 @@ export interface Messages {
         ignoresSelectionHint: string;
         visibleNow: string;
         allConditions: string;
+        texts: Record<TextAttribute, string>;
+        inLanguage: (field: string, language: string) => string;
+        place: string;
+        placeAfter: (position: number, before: string) => string;
+        placeFirst: string;
+        toTheLeft: string;
+        toTheRight: string;
+        delete: string;
     };
     reasons: { unmet: (condition: string) => string; ignoresSelection: string; menu: (label: string) => string };
     findings: {
@@ -179,6 +189,7 @@ export const en: Messages = {
         appearsWhen: "Appears when",
         onClick: "On click",
         onlySelected: "Selected button only",
+        undo: "Undo",
         visible: "visible now",
         hidden: "not visible now",
         inMenu: (label) => `in the menu “${label}”`,
@@ -241,6 +252,14 @@ export const en: Messages = {
             "As soon as a row is selected, the app hides every button without a rule about the selection. A rule “any number of rows” keeps it visible.",
         visibleNow: "Visible in this situation",
         allConditions: "Conditions",
+        texts: { LabelText: "Label", ToolTipTitle: "Tooltip", ToolTipDescription: "More text in the tooltip" },
+        inLanguage: (field, language) => `${field} (${language})`,
+        place: "Place in the bar",
+        placeAfter: (position, before) => `Place ${position}, after “${before}”`,
+        placeFirst: "Place 1, at the start",
+        toTheLeft: "To the left",
+        toTheRight: "To the right",
+        delete: "Delete button",
     },
     reasons: {
         unmet: (condition) => `not met: ${condition}`,

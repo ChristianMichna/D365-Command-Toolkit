@@ -24,9 +24,13 @@ check is in the window; the way to publish is built and tested, but not in the w
 - a check of the own ribbon, because Dataverse takes most broken ones without an error: every part against Microsoft's schema, and every name it
   points to (commands, rules, places, texts, web resources and the functions in them) against the environment. A function counts as there when a script
   of the ribbon, or one that such a script depends on, contains its name.
+- changes to own buttons (`src/core/ribbon/editing.ts`): label and tooltips in each language they have, the place in the bar, and deleting a button with
+  everything only it used. Each change can be undone, and all of them stay as a draft until the window is closed. The preview shows the bar the way the app
+  will have it, which the contract suite compares with a real environment. The bar is ordered by the numbers of the buttons (`barOrder.ts`). Where two of
+  Microsoft's buttons leave no number between them, a button goes on to the next free place.
 
-Publishing (`src/core/ribbon/publish.ts`) sends nothing when the check finds an error, when the table is not part of the solution, or when somebody else
-has published since. Otherwise it imports a tiny helper solution (`cmdkit_transport`) with nothing but the ribbon of the table, publishes the table, and
+Publishing is not in the window yet (`src/core/ribbon/publish.ts`). It sends nothing when the check finds an error, when the table is not
+part of the solution, or when somebody else has published since. Otherwise it imports a tiny helper solution (`cmdkit_transport`) with nothing but the ribbon of the table, publishes the table, and
 imports the bare table once more, because the app keeps its old copy of the ribbon until then. On the CDX test environment this takes 20 to 30 seconds.
 When a text loses a language it takes about 40: an import never removes a language, so the text has to go first and come back. The buttons carry it as
 plain words meanwhile.
@@ -52,7 +56,7 @@ The window opens in German on a German system and in English everywhere else, un
 
 Changes without an own button, such as hidden or replaced buttons of Microsoft, are listed by name only.
 
-Not included yet: chains for the entries of an own menu (the menu names them), modern commands, editing and publishing in the window, the "related" variant of a subgrid,
+Not included yet: chains for the entries of an own menu (the menu names them), modern commands, new buttons, other icons, conditions and functions, publishing in the window, the "related" variant of a subgrid,
 and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. A label with texts in several
 languages shows its first one.
 

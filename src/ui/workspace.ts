@@ -4,7 +4,7 @@ import { everyControl, type AppBar } from "../core/ribbon/appBar";
 import type { Finding } from "../core/ribbon/check";
 import { conditionKey, type Condition } from "../core/ribbon/conditions";
 import type { Chain } from "../core/ribbon/ownChains";
-import { answerTo, visibilityOf, type Answer, type Situation, type Visibility } from "../core/ribbon/preview";
+import { answerTo, visibilityOf, type Answer, type PreviewButton, type Situation, type Visibility } from "../core/ribbon/preview";
 import type { Table } from "../core/solutions";
 
 /** A button, or one condition of it. */
@@ -61,6 +61,15 @@ export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions:
         const visibility: Visibility = menu ? { visible: false, reason: { kind: "menu", label: menu.label } } : own;
         return { chain, conditions: conditionStates(chain.conditions, assumptions), visibility, status: statusOf(chain, visibility, inApp) };
     });
+}
+
+/** Where a button stands among the ones the user sees, whether it is to be seen itself or not. Null when the bar does not have it. */
+export function placeIn(bar: PreviewButton[], id: string) {
+    const index = bar.findIndex(({ control }) => control.id === id);
+    if (index < 0) return null;
+    const seen = (buttons: PreviewButton[]) => buttons.flatMap(({ control, visibility }) => (visibility.visible ? [control] : []));
+    const before = seen(bar.slice(0, index));
+    return { position: before.length + 1, before: before.at(-1), after: seen(bar.slice(index + 1))[0] };
 }
 
 const RULE_ELEMENTS = { display: "DisplayRule", enable: "EnableRule" };
