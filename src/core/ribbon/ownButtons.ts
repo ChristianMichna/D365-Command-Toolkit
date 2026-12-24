@@ -1,5 +1,5 @@
 /** The buttons inside a table's own ribbon, the way a user thinks of them. */
-import type { XmlElement } from "../xml/xml";
+import { elementsOf, type XmlElement } from "../xml/xml";
 import { locationOf, type BarLocation } from "./location";
 import type { OwnRibbon } from "./ownRibbon";
 
@@ -23,7 +23,6 @@ const CONTROLS = new Set([
 
 const LABEL_REFERENCE = "$LocLabels:";
 
-const elementsOf = (element: XmlElement) => element.children.filter((child) => child.kind === "element");
 const withDescendants = (element: XmlElement): XmlElement[] => [element, ...elementsOf(element).flatMap(withDescendants)];
 
 /** The controls of an added element, which may be a whole group. The entries of a menu belong to their button. */

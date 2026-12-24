@@ -4,8 +4,12 @@ import { createRibbonStore } from "../../src/app/ribbonStore";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { createGatedClient } from "../support/gatedClient";
 
-const LAB = { name: "cmdkit_lab", displayName: "Command Lab" };
-const ACCOUNT = { name: "account", displayName: "Account" };
+const LAB = { name: "cmdkit_lab", displayName: "Command Lab", traits: [] };
+const ACCOUNT = {
+    name: "account",
+    displayName: "Account",
+    traits: ["HasActivities" as const, "IsBusinessProcessEnabled" as const, "IsConnectionsEnabled" as const],
+};
 
 function setup(change: (world: FakeWorld) => void = () => {}, timeLimitMs?: number) {
     const world = demoWorld();
@@ -51,7 +55,11 @@ describe("opening a table", () => {
         await vi.waitFor(() => expect(state().own).toMatchObject(ready));
         const { own } = state();
         if (own.status !== "ready") throw new Error("own ribbon did not load");
-        expect(ownButtons(own.value).map((button) => button.label)).toEqual(["Eins & <Zwei>", "Zwei", "Drei"]);
+        expect(
+            ownButtons(own.value)
+                .map((button) => button.label)
+                .slice(0, 3),
+        ).toEqual(["Eins & <Zwei>", "Zwei", "Drei"]);
         expect(state().bar).toEqual({ status: "loading" });
         release();
         await opened;
@@ -228,7 +236,7 @@ describe("names of tables", () => {
         if (solutions.status !== "ready") throw new Error("solutions did not load");
         await state().selectSolution(solutions.value[0]!);
         expect(state().tables).toMatchObject({
-            value: [{ name: "adx_invitation_invitecontacts", displayName: "adx_invitation_invitecontacts" }, LAB],
+            value: [{ name: "adx_invitation_invitecontacts", displayName: "adx_invitation_invitecontacts", traits: [] }, LAB],
         });
     });
 });

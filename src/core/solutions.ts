@@ -12,7 +12,22 @@ export interface Table {
     /** The logical name, e.g. "contact". */
     name: string;
     displayName: string;
+    /** What the table can do, as far as the rules of buttons ask for it. */
+    traits: TableTrait[];
 }
+
+/** The yes/no columns of a table definition. Some are wrapped, because a solution can lock them. */
+const TRAITS = ["HasActivities", "IsActivity", "IsBPFEntity", "IsBusinessProcessEnabled", "IsConnectionsEnabled", "IsValidForQueue"] as const;
+export type TableTrait = (typeof TRAITS)[number];
+type TableRow = Record<TableTrait, boolean | { Value: boolean }> & {
+    MetadataId: string;
+    LogicalName: string;
+    DisplayName: { UserLocalizedLabel: { Label: string } | null };
+};
+const hasTrait = (row: TableRow) => (trait: TableTrait) => {
+    const value = row[trait];
+    return typeof value === "object" ? value.Value : value;
+};
 
 const byDisplayName = (a: { displayName: string }, b: { displayName: string }) => a.displayName.localeCompare(b.displayName);
 
@@ -41,14 +56,15 @@ export async function loadTables(client: DataverseClient, solutionId: string): P
                 filter: `_solutionid_value eq ${solutionId} and componenttype eq ${TABLE_COMPONENT}`,
             }),
         ),
-        getRows<{ MetadataId: string; LogicalName: string; DisplayName: { UserLocalizedLabel: { Label: string } | null } }>(
-            client,
-            collectionUrl("EntityDefinitions", { select: ["MetadataId", "LogicalName", "DisplayName"] }),
-        ),
+        getRows<TableRow>(client, collectionUrl("EntityDefinitions", { select: ["MetadataId", "LogicalName", "DisplayName", ...TRAITS] })),
     ]);
     const inSolution = new Set(components.map((component) => component.objectid));
     return definitions
         .filter((table) => inSolution.has(table.MetadataId))
-        .map((table) => ({ name: table.LogicalName, displayName: table.DisplayName.UserLocalizedLabel?.Label ?? table.LogicalName }))
+        .map((table) => ({
+            name: table.LogicalName,
+            displayName: table.DisplayName.UserLocalizedLabel?.Label ?? table.LogicalName,
+            traits: TRAITS.filter(hasTrait(table)),
+        }))
         .sort(byDisplayName);
 }

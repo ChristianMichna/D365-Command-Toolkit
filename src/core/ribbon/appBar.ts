@@ -8,6 +8,7 @@
  */
 import type { DataverseClient } from "../ports";
 import type { Table } from "../solutions";
+import { checksOfApp, unknownRule, type Condition, type RawRule } from "./conditions";
 import { APP_CONTEXT, type BarLocation } from "./location";
 
 export interface AppBar {
@@ -27,6 +28,8 @@ export interface BarControl {
     label: string;
     /** Null for a control that runs nothing itself. */
     command: string | null;
+    /** What must hold for the app to offer it, display rules first. */
+    conditions: Condition[];
     /** The entries of a menu; empty for a plain button. */
     children: BarControl[];
 }
@@ -41,8 +44,16 @@ interface RawControl {
 interface RawTabs {
     Tab?: Array<{ Groups?: { Group?: Array<{ Id: string; Title?: string; Controls?: { Items?: RawControl[] } }> } }>;
 }
+type RawRules = Record<string, Record<string, { Rules: RawRule[] }>>;
+interface RawRibbon {
+    Layout?: { Tabs?: RawTabs; ContextualTabs?: RawTabs };
+    /** Commands and rules by table and id. */
+    Commands?: Record<string, Record<string, { DisplayRules: string[]; EnableRules: string[] }>>;
+    DisplayRules?: RawRules;
+    EnableRules?: RawRules;
+}
 interface AppMetadata {
-    Ribbons?: Array<{ Layout?: { Tabs?: RawTabs; ContextualTabs?: RawTabs } }>;
+    Ribbons?: RawRibbon[];
     Labels?: Array<{ LabelColumnName: string; Value: string }>;
     ResourceStrings?: Array<Array<{ Key: string; Value: string }>>;
 }
@@ -61,23 +72,41 @@ function textReader(metadata: AppMetadata, table: Table): (text: string) => stri
     };
 }
 
+/** The conditions of a command. A rule the data does not explain stays visible by its name. */
+function conditionReader(ribbon: RawRibbon, table: string): (command: string) => Condition[] {
+    const read = (type: Condition["type"], rules: RawRules | undefined) => (id: string) => {
+        const rule = rules?.[table]?.[id];
+        return { type, id, checks: rule ? checksOfApp(rule.Rules) : [unknownRule(id)] };
+    };
+    return (command) => {
+        const { DisplayRules = [], EnableRules = [] } = ribbon.Commands?.[table]?.[command] ?? {};
+        return [...DisplayRules.map(read("display", ribbon.DisplayRules)), ...EnableRules.map(read("enable", ribbon.EnableRules))];
+    };
+}
+
 export async function loadAppBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
     const context = APP_CONTEXT[location];
     const query = JSON.stringify({ MetadataType: "ribbon", EntityLogicalName: table.name, MetadataNames: [context], GetDefault: false });
     const answer = (await client.getJson(`GetClientMetadata(ClientMetadataQuery=@q)?@q=${encodeURIComponent(query)}`)) as { Metadata: string };
     const metadata = JSON.parse(answer.Metadata) as AppMetadata;
-    const layout = metadata.Ribbons?.[0]?.Layout;
+    const ribbon = metadata.Ribbons?.[0] ?? {};
+    const layout = ribbon.Layout;
     // The app fills a subgrid from the contextual tabs. A view has some too, but those belong to its chart area.
     const tabs = location === "subgrid" ? layout?.ContextualTabs : layout?.Tabs;
     if (!tabs?.Tab) throw new Error(`The app data holds no ${location} command bar for ${table.name}.`);
 
     const readable = textReader(metadata, table);
-    const control = (raw: RawControl): BarControl => ({
-        id: ribbonId(raw.Id),
-        label: readable(raw.LabelText ?? ribbonId(raw.Id)),
-        command: raw.Command === undefined ? null : ribbonId(raw.Command),
-        children: (raw.Menu?.MenuSection ?? []).flatMap((section) => section.Item?.Items ?? []).map(control),
-    });
+    const conditionsOf = conditionReader(ribbon, table.name);
+    const control = (raw: RawControl): BarControl => {
+        const command = raw.Command === undefined ? null : ribbonId(raw.Command);
+        return {
+            id: ribbonId(raw.Id),
+            label: readable(raw.LabelText ?? ribbonId(raw.Id)),
+            command,
+            conditions: command === null ? [] : conditionsOf(command),
+            children: (raw.Menu?.MenuSection ?? []).flatMap((section) => section.Item?.Items ?? []).map(control),
+        };
+    };
     const groups = tabs.Tab.flatMap((tab) => tab.Groups?.Group ?? []).map((group) => ({
         id: ribbonId(group.Id),
         label: readable(group.Title ?? ""),

@@ -1,12 +1,13 @@
 /**
  * What every DataverseClient must answer, whether it is the in-memory fake or a live environment. The same suite runs
  * against both, so the fake cannot drift from Dataverse. It reads the lab table `cmdkit_lab`: three published buttons
- * R1 to R3 on the form and a hidden "Save & Close".
+ * R1 to R3 on the form, a hidden "Save & Close", and one button per kind of rule on the form (F…) and in the view (V…).
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadAppBar, type BarControl } from "../../src/core/ribbon/appBar";
 import { loadOwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
+import { ownCommands } from "../../src/core/ribbon/ownChains";
 import { loadSolutions, loadTables, type Table } from "../../src/core/solutions";
 import { collectionUrl, getRows } from "../../src/core/webApi";
 import type { DataverseClient } from "../../src/core/ports";
@@ -20,39 +21,47 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
         beforeAll(async () => {
             const solution = (await loadSolutions(client)).find((s) => s.name === "cmdkit_lab");
             const tables = await loadTables(client, solution!.id);
-            expect(tables).toEqual([{ name: "cmdkit_lab", displayName: "Command Lab" }]);
+            expect(tables).toEqual([{ name: "cmdkit_lab", displayName: "Command Lab", traits: [] }]);
             lab = tables[0]!;
         });
 
         it("returns the table's own buttons with label, command and place", async () => {
-            const own = await loadOwnRibbon(client, lab.name);
-            expect(ownButtons(own)).toEqual(
-                [
-                    ["R1", "Eins & <Zwei>", 50],
-                    ["R2", "Zwei", 60],
-                    ["R3", "Drei", 70],
-                ].map(([key, label, sequence]) => ({
-                    id: `cmdkit.lab.${String(key)}.Button`,
-                    label,
-                    command: `cmdkit.lab.${String(key)}.Command`,
-                    location: "form",
-                    sequence,
-                })),
-            );
+            const buttons = ownButtons(await loadOwnRibbon(client, lab.name));
+            const button = (key: string, label: string, location: string, sequence: number) => ({
+                id: `cmdkit.lab.${key}.Button`,
+                label,
+                command: `cmdkit.lab.${key}.Command`,
+                location,
+                sequence,
+            });
+            expect(buttons.slice(0, 4)).toEqual([
+                button("R1", "Eins & <Zwei>", "form", 50),
+                button("R2", "Zwei", "form", 60),
+                button("R3", "Drei", "form", 70),
+                button("V1", "V1", "view", 101),
+            ]);
+            expect(buttons).toHaveLength(27);
         });
 
         it("returns every part of the ribbon, also the ones that are no button", async () => {
             const { parts } = await loadOwnRibbon(client, lab.name);
-            const ids = parts.map((part) => `${part.xml.name} ${part.id}`).sort();
-            const each = (kind: string, suffix: string) => ["R1", "R2", "R3"].map((key) => `${kind} cmdkit.lab.${key}.${suffix}`);
-            expect(ids).toEqual([
-                ...each("CommandDefinition", "Command"),
-                ...each("CustomAction", "CustomAction"),
-                "DisplayRule cmdkit.lab.NurAdmin",
-                ...each("EnableRule", "Enable"),
-                "HideCustomAction cmdkit.lab.HideFlow",
-                ...each("LocLabel", "Label"),
-            ]);
+            const count = (kind: string) => parts.filter((part) => part.xml.name === kind).length;
+            const kinds = ["CustomAction", "CommandDefinition", "HideCustomAction", "LocLabel", "DisplayRule", "EnableRule"];
+            expect(kinds.map(count)).toEqual([27, 27, 1, 3, 5, 21]);
+            expect(parts).toHaveLength(84);
+        });
+
+        it.each(["form", "view"] as const)("means the same by a rule in the own ribbon and in the data of the app: %s", async (location) => {
+            const own = ownCommands(await loadOwnRibbon(client, lab.name));
+            const bar = await loadAppBar(client, lab, location);
+            const published = bar.groups.flatMap((group) => group.controls).filter((control) => control.id.startsWith("cmdkit.lab."));
+            expect(published.length).toBeGreaterThan(8);
+            for (const control of published) {
+                // The app adds one rule of its own and brings the bodies of Microsoft's rules; the own ribbon only names them.
+                const conditions = control.conditions.filter((condition) => condition.id.startsWith("cmdkit."));
+                const inRibbon = own.get(control.command ?? "")?.conditions.filter((condition) => condition.id.startsWith("cmdkit."));
+                expect(conditions).toEqual(inRibbon);
+            }
         });
 
         it("leaves out what installed solutions bring", async () => {

@@ -12,6 +12,8 @@ export interface XmlElement {
 }
 export type XmlNode = XmlElement | { kind: "text"; text: string } | { kind: "comment"; text: string };
 
+export const elementsOf = (element: XmlElement) => element.children.filter((child) => child.kind === "element");
+
 /** Reads one element. Throws when the text is not well-formed XML or holds more than elements, texts and comments. */
 export function parseXml(text: string): XmlElement {
     const parser = new SaxesParser();
