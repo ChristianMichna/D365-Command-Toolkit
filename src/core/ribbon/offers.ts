@@ -1,7 +1,7 @@
 /** The conditions a button can take over from the other ones in its bar. */
 import { elementsOf } from "../xml/xml";
 import { everyControl, type AppBar } from "./appBar";
-import { conditionKey, type Check, type Condition } from "./conditions";
+import { conditionKey, isOldClientRule, type Check, type Condition } from "./conditions";
 import { RULE_TYPES, type Chain } from "./ownChains";
 import type { OwnRibbon } from "./ownRibbon";
 
@@ -32,7 +32,9 @@ function offersFrom(conditions: Condition[], keyOf: (condition: Condition) => st
 
 /** @param ribbon The ribbon of the chains. */
 export function offersFor({ button, conditions }: Chain, chains: Chain[], ribbon: OwnRibbon, bar: AppBar | null): { own: Offer[]; microsofts: Offer[] } {
-    const ofOwnButtons = chains.filter((chain) => chain.button.location === button.location).flatMap((chain) => chain.conditions);
+    const ofOwnButtons = chains
+        .filter((chain) => chain.button.location === button.location)
+        .flatMap((chain) => chain.conditions.filter((condition) => !isOldClientRule(condition)));
     // Many ribbons have the same rule once for every button. The meaning alone does not tell what a script gets.
     const bodies = new Map(
         ribbon.parts.flatMap(({ id, xml }) => {

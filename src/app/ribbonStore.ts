@@ -276,7 +276,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 const { own, bar, location, solution, surroundings } = get();
                 const draft = draftOf(get());
                 if (own.status !== "ready" || !draft || !surroundings) return null;
-                const { ribbon, button } = addButton(draft, { location, prefix: solution?.prefix ?? "", label }, surroundings);
+                const { ribbon, button } = addButton(draft, own.value, { location, prefix: solution?.prefix ?? "", label }, surroundings);
                 const isPlaceable = beside !== null && bar.status === "ready";
                 edit(() => (isPlaceable ? moveButton(ribbon, draftBar(bar.value, own.value, ribbon), button, { beside, side: "after" }) : ribbon));
                 return button.id;

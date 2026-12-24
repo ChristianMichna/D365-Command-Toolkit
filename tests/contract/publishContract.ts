@@ -100,7 +100,7 @@ export function describePublishContract(name: string, client: DataverseClient, a
                 [view, "SelectedControlSelectedItemIds", "Mscrm.SelectionCountExactlyOne", buttonOf("V3").id],
             ] as const) {
                 const { location } = bar;
-                const { ribbon, button: added } = addButton(draft, { location, prefix: "cmdkit", label: `Neu & <${location}>` }, surroundings);
+                const { ribbon, button: added } = addButton(draft, base, { location, prefix: "cmdkit", label: `Neu & <${location}>` }, surroundings);
                 draft = moveButton(ribbon, draftBar(bar, base, ribbon), added, { beside, side: "after" });
                 draft = setFunction(draft, added, { library: "cmdkit_/lab.js", functionName: "cmdkit.hello", passes }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);

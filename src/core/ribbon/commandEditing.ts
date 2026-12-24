@@ -23,16 +23,21 @@ const LISTS: Record<BarLocation, (table: string) => string> = {
 /** Behind most buttons of Microsoft. */
 const NEW_SEQUENCE = "100";
 
-/** Adds a button with a command that does nothing yet. */
+/**
+ * Adds a button with a command that does nothing yet.
+ * @param published Its ids are taken too: the same one again would look like the old button with changes.
+ */
 export function addButton(
     ribbon: OwnRibbon,
+    published: OwnRibbon,
     { location, prefix, label }: { location: BarLocation; prefix: string; label: string },
     surroundings: Surroundings,
 ): { ribbon: OwnRibbon; button: ButtonName } {
     const start = [prefix, ribbon.table, "Button"].filter(Boolean).join(".");
     let count = 1;
     const idOf = (part: string) => `${start}${count}.${part}`;
-    while (!["Button", "CustomAction", "Command"].every((part) => isFree(ribbon, idOf(part), surroundings))) count++;
+    const isUnused = (part: string) => [ribbon, published].every((each) => isFree(each, idOf(part), surroundings));
+    while (!["Button", "CustomAction", "Command"].every(isUnused)) count++;
     const [button, action, command] = [idOf("Button"), idOf("CustomAction"), idOf("Command")];
     const control = element("Button", { Id: button, Command: command, LabelText: label, TemplateAlias: "o1", Sequence: NEW_SEQUENCE });
     const place = { Id: action, Location: `${LISTS[location](ribbon.table)}._children`, Sequence: NEW_SEQUENCE };

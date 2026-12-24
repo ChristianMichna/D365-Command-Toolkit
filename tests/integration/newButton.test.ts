@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
-import { loadAppBar } from "../../src/core/ribbon/appBar";
+import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
 import { offersFor } from "../../src/core/ribbon/offers";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import { withoutAddedRule } from "../support/bars";
@@ -13,6 +13,8 @@ const NEW = "cmdkit.cmdkit_lab.Button1";
 const newButton = { id: `${NEW}.Button`, action: `${NEW}.CustomAction` };
 const HELLO = { library: "cmdkit_/lab.js", functionName: "cmdkit.hello" };
 const CLEAN = { status: "ready", value: [] };
+
+const keptBy = (rule: string) => `<DisplayRules><DisplayRule Id="${rule}" /></DisplayRules>`;
 
 const addScript = (world: FakeWorld, name: string, script: string) =>
     world.tables.webresourceset!.push({ name, webresourcetype: 3, content: Buffer.from(script).toString("base64"), dependencyxml: null });
@@ -53,6 +55,12 @@ describe("a new button", () => {
         const { state } = await openLab((ribbon) => edited(ribbon, R1.action, 'Id="cmdkit.lab.R1.Button"', `Id="${newButton.id.toUpperCase()}"`));
         expect(state().addButton("Freigeben", null)).toBe("cmdkit.cmdkit_lab.Button2.Button");
         expect(state().findings).toEqual(CLEAN);
+    });
+
+    it("does not take the id of one that is deleted, but still published", async () => {
+        const { state } = await openLab((ribbon) => withParts(ribbon, ...button(NEW, "First")));
+        state().deleteButton(newButton);
+        expect(state().addButton("Freigeben", null)).toBe("cmdkit.cmdkit_lab.Button2.Button");
     });
 
     it.each([
@@ -162,6 +170,33 @@ describe("the conditions of a button", () => {
             { kind: "CommandDefinition", id: "cmdkit.lab.R1.Command" },
         ]);
         expect(state().findings).toEqual(CLEAN);
+    });
+
+    it("are not offered when they keep a button from the app", async () => {
+        const rule = "Mscrm.HideOnModern";
+        const { draft, shown } = await openLab((ribbon) => edited(ribbon, "cmdkit.lab.R2.Command", "<DisplayRules */>", keptBy(rule)));
+        const chains = ownChains(draft(), shown());
+        const { own } = offersFor(
+            chains.find(({ button: { id } }) => id === R1.id)!,
+            chains,
+            draft(),
+            shown(),
+        );
+        expect(own.map(({ condition }) => condition.id)).not.toContain(rule);
+    });
+
+    it("bring a button into the preview or out of it when Dataverse goes by them", async () => {
+        const hidden = { type: "display", id: "Mscrm.HideOnModern" } as const;
+        const { state, world, own, draft, shown, run } = await openLab((ribbon) =>
+            edited(ribbon, "cmdkit.lab.R2.Command", "<DisplayRules */>", keptBy(hidden.id)),
+        );
+        state().removeCondition(R2, hidden);
+        state().addCondition(R1, hidden);
+        const preview = shown();
+        const ids = everyControl(preview).map(({ id }) => id);
+        expect([ids.includes(R1.id), ids.includes(R2.id)]).toEqual([false, true]);
+        expect(await run(own(), draft())).toMatchObject({ kind: "written", proof: { environment: [], app: { missing: [] } } });
+        expect(withoutAddedRule(await loadAppBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(withoutAddedRule(preview));
     });
 
     it("are offered from the same bar only", async () => {

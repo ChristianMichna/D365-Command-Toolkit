@@ -58,6 +58,23 @@ const STYLES: Array<[style: string, script: string, functions: string[]]> = [
             return __toCommonJS(index_exports); })();`,
         ["Contoso.Order.close", "Contoso.approve"],
     ],
+    [
+        "a bundle of webpack for old browsers",
+        `var Contoso; (function () { var r = { d: function (e, all) {} }, x = {};
+            r.d(x, { VERSION: function () { return v; }, Order: function () { return o; }, approve: function () { return a; } });
+            var v = "1", o = { close: function () {} }; function a() {} Contoso = x; })();`,
+        ["Contoso.Order.close", "Contoso.approve"],
+    ],
+    [
+        "a module that checks its namespace again",
+        "(function (ns) { var ns = ns || {}; ns.approve = function () {}; })(window.Contoso = {});",
+        ["Contoso.approve"],
+    ],
+    [
+        "values that are worked out when somebody asks",
+        "var Contoso = { get version() { return 1; } }; class Order { static get status() { return 1; } } window.Order = Order;",
+        [],
+    ],
     ["functions that are added to a namespace", "Object.assign(window.Contoso = {}, { form: () => form });", ["Contoso.form"]],
     [
         "a minified module",

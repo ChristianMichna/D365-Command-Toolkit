@@ -14,6 +14,10 @@ export interface Condition {
 /** A display and an enable rule may have the same id. */
 export const conditionKey = ({ type, id }: Pick<Condition, "type" | "id">) => `${type}:${id}`;
 
+/** Rules of the old client. Dataverse keeps every button with one of them from the app; an own rule that asks for the same does not. */
+const OLD_CLIENT_RULES = new Set(["Mscrm.HideOnModern", "Mscrm.HideOnCommandBar"]);
+export const isOldClientRule = ({ type, id }: Pick<Condition, "type" | "id">) => type === "display" && OLD_CLIENT_RULES.has(id);
+
 /** Stands in for a rule that is named but not explained, so it never disappears silently. */
 export const unknownRule = (name: string): Check => ({ kind: "unexplained", name, inverted: false });
 

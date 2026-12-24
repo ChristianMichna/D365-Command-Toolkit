@@ -67,7 +67,7 @@ const isFunction = (node: Node): node is FunctionNode => /^(ArrowFunction|Functi
 /** The members an object is written with. */
 const entriesOf = ({ properties }: ObjectExpression) =>
     properties.flatMap((property) => {
-        const name = property.type === "Property" && !property.computed && nameOf(property.key);
+        const name = property.type === "Property" && property.kind === "init" && !property.computed && nameOf(property.key);
         return name ? [{ name, content: property.value }] : [];
     });
 
@@ -79,9 +79,13 @@ const nameOf = (node: Node): string | null => {
     return expression.type === "MemberExpression" && !expression.computed ? nameOf(expression.property) : null;
 };
 
-/** What `() => name` returns. */
-const returnedBy = (node: Node): Node | null =>
-    isFunction(node) && node.type === "ArrowFunctionExpression" && node.body.type === "Identifier" ? node.body : null;
+/** What `() => name` and `function () { return name; }` return. */
+function returnedBy(node: Node): Node | null {
+    if (!isFunction(node)) return null;
+    const [first] = node.body.type === "BlockStatement" ? node.body.body : [];
+    const returned = first?.type === "ReturnStatement" ? first.argument : node.body;
+    return returned?.type === "Identifier" ? returned : null;
+}
 
 export function functionsIn(script: string): string[] {
     const page = newValue();
@@ -115,7 +119,8 @@ export function functionsIn(script: string): string[] {
     /** Only the static methods can be called without an object of the class. */
     function addMethods(value: Value | null, { body }: Class) {
         for (const member of body.body)
-            if (value && member.type === "MethodDefinition" && member.static && member.key.type === "Identifier") addFunction(memberOf(value, member.key.name));
+            if (value && member.type === "MethodDefinition" && member.kind === "method" && member.static && member.key.type === "Identifier")
+                addFunction(memberOf(value, member.key.name));
     }
 
     /** Notes what a value consists of. */
@@ -155,7 +160,9 @@ export function functionsIn(script: string): string[] {
             if (given) fill(value, given, scope);
         });
         if (callee.body.type !== "BlockStatement") return fill(result, callee.body, inner);
-        callee.body.body.flatMap(namesIn).forEach((name) => inner.set(name, newValue()));
+        const parameters = new Set(callee.params.flatMap((parameter) => (parameter.type === "Identifier" ? [parameter.name] : [])));
+        const declared = callee.body.body.flatMap(namesIn).filter((name) => !parameters.has(name));
+        declared.forEach((name) => inner.set(name, newValue()));
         blockNamesIn(callee.body.body).forEach((name) => inner.set(name, newValue()));
         for (const statement of callee.body.body) {
             if (statement.type !== "ReturnStatement") visit(statement, inner);
@@ -210,7 +217,7 @@ export function functionsIn(script: string): string[] {
         const scope = new Map(blockNamesIn(body).map((name) => [name, newValue()]));
         body.forEach((statement) => visit(statement, scope));
     } catch {
-        // The app cannot run it either, so there is nothing to offer.
+        // Usually the app cannot run it either. The user can still type the name of a function.
         return [];
     }
     return reachable(page);

@@ -1,5 +1,5 @@
 /** The bar as the app will show it once a draft is published. */
-import { conditionKey, type Condition } from "./conditions";
+import { conditionKey, isOldClientRule, type Condition } from "./conditions";
 import { everyControl, type AppBar, type BarControl } from "./appBar";
 import { placeFor } from "./barOrder";
 import { placedButtons, textsOf } from "./editing";
@@ -50,6 +50,7 @@ export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar
     const changed = (control: BarControl): BarControl[] => {
         const [was, is] = [old.get(control.id), current.get(control.id)];
         if (was && !is) return [];
+        if (is && newConditions(is).some(isOldClientRule)) return [];
         const own = was && is && { label: labelFor(control.label, was, is), command: is.command, conditions: conditionsFor(control, was, is) };
         return [{ ...control, ...own, children: control.children.flatMap(changed) }];
     };
@@ -64,11 +65,12 @@ export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar
     const oldLists = listsIn(base);
     // Another bar may have a button with the same id.
     const placed = placedButtons(draft).filter(({ list }) => bar.groups.some((group) => group.list === list));
-    /** What the app does not have of the published ribbon it will not have now either, unless the button goes elsewhere. */
+    /** What the app does not have of the published ribbon it will not have now either, unless the button goes elsewhere or Dataverse kept it back. */
     const controlOf = ({ id, action, list }: (typeof placed)[number]): BarControl | undefined => {
-        const button = current.get(id);
-        const isNew = button && button.command !== null && oldLists.get(`${action}|${id}`) !== list;
-        return inApp.get(id) ?? (isNew ? newControl(button) : undefined);
+        const [was, is] = [old.get(id), current.get(id)];
+        if (inApp.has(id) || !is || is.command === null || newConditions(is).some(isOldClientRule)) return inApp.get(id);
+        const wasKeptBack = was && oldConditions(was).some(isOldClientRule);
+        return wasKeptBack || oldLists.get(`${action}|${id}`) !== list ? newControl(is) : undefined;
     };
     const isPlaced = new Set(placed.map(({ id }) => id));
     return {
