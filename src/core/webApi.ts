@@ -5,10 +5,9 @@ import type { DataverseClient } from "./ports";
 export const textLiteral = (value: string): string => `'${value.replaceAll("'", "''")}'`;
 
 /** The URL of a collection. Every query names its columns, so an answer holds only what the tool reads. */
-export function collectionUrl(set: string, query: { select: string[]; filter?: string; orderBy?: string }): string {
+export function collectionUrl(set: string, query: { select: string[]; filter?: string }): string {
     const parts = [`$select=${query.select.join(",")}`];
     if (query.filter) parts.push(`$filter=${encodeURIComponent(query.filter)}`);
-    if (query.orderBy) parts.push(`$orderby=${query.orderBy}`);
     return `${set}?${parts.join("&")}`;
 }
 

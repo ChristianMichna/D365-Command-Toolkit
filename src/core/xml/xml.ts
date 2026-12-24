@@ -33,7 +33,13 @@ export function parseXml(text: string): XmlElement {
     parser.on("closetag", () => open.pop());
     parser.on("text", addText);
     parser.on("cdata", addText);
-    parser.on("comment", (comment) => add({ kind: "comment", text: comment }));
+    parser.on("comment", (comment) => {
+        if (!open.length) throw new Error("A comment outside the element is not allowed.");
+        add({ kind: "comment", text: comment });
+    });
+    parser.on("xmldecl", () => {
+        throw new Error("An XML declaration is not allowed.");
+    });
     parser.on("doctype", () => {
         throw new Error("A document type is not allowed.");
     });

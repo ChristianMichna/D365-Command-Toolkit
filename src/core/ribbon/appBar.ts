@@ -57,7 +57,7 @@ function textReader(metadata: AppMetadata, table: Table): (text: string) => stri
     return (text) => {
         const [, source, key = ""] = /^\$(LocLabels|Resources)(?:\([^)]*\))?:(.*)$/.exec(text) ?? [];
         const found = source === "LocLabels" ? labels.get(key) : resources.get(key);
-        return (found ?? text).replace("{0}", table.displayName);
+        return (found ?? text).replaceAll("{0}", () => table.displayName);
     };
 }
 

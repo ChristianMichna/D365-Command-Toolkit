@@ -47,6 +47,8 @@ describe("XML", () => {
         ["an unknown entity", "<A>&nbsp;</A>"],
         ["a document type", '<!DOCTYPE A [<!ENTITY x "y">]><A>&x;</A>'],
         ["a processing instruction", "<A><?do it?></A>"],
+        ["a comment outside the element", "<!-- a --><A/>"],
+        ["an XML declaration", '<?xml version="1.0"?><A/>'],
         ["no element", "  "],
     ])("refuses %s", (_what, text) => {
         expect(() => parseXml(text)).toThrow();

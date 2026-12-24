@@ -5,17 +5,26 @@ import type { OwnRibbon } from "./ownRibbon";
 
 export interface OwnButton {
     id: string;
+    /** The first title of its label. A text of Microsoft ("$Resources:…") stays as it is stored. */
     label: string;
-    command: string;
-    /** Null for a place this tool has no bar for. */
+    /** Null for a control that runs nothing itself, e.g. one that only opens a menu. */
+    command: string | null;
+    /** Null when its place does not lead to a form, view or subgrid. */
     location: BarLocation | null;
     /** The position among its neighbours; smaller numbers come first. Null when the ribbon names none. */
     sequence: number | null;
 }
 
-const CONTROLS = new Set(["Button", "ToggleButton", "FlyoutAnchor", "SplitButton"]);
+/** Every control the ribbon schema knows. */
+const CONTROLS = new Set([
+    ...["Button", "ToggleButton", "FlyoutAnchor", "SplitButton", "MRUSplitButton", "GalleryButton", "CheckBox"],
+    ...["ColorPicker", "ComboBox", "DropDown", "InsertTable", "Label", "Spinner", "TextBox"],
+]);
+
+const LABEL_REFERENCE = "$LocLabels:";
 
 const elementsOf = (element: XmlElement) => element.children.filter((child) => child.kind === "element");
+const withDescendants = (element: XmlElement): XmlElement[] => [element, ...elementsOf(element).flatMap(withDescendants)];
 
 /** The controls of an added element, which may be a whole group. The entries of a menu belong to their button. */
 const controlsIn = (element: XmlElement): XmlElement[] => (CONTROLS.has(element.name) ? [element] : elementsOf(element).flatMap(controlsIn));
@@ -26,17 +35,34 @@ function labelTexts(ribbon: OwnRibbon): Map<string, string> {
     return new Map(ribbon.parts.filter((part) => part.xml.name === "LocLabel").map((part) => [part.id, titleOf(part.xml) ?? part.id]));
 }
 
+/** Finds the bar of a place. A button may sit in an own group, whose id says nothing; then the place of that group counts. */
+function locationFinder(actions: XmlElement[]): (place: string) => BarLocation | null {
+    const placeOf = new Map(
+        actions.flatMap((action) =>
+            withDescendants(action).flatMap(({ attributes }) => (attributes.Id ? [[attributes.Id, action.attributes.Location ?? ""]] : [])),
+        ),
+    );
+    const find = (place: string, seen: string[]): BarLocation | null => {
+        const known = locationOf(place);
+        const parent = placeOf.get(place.replace(/\._children$/, ""));
+        if (known || parent === undefined || seen.includes(parent)) return known;
+        return find(parent, [...seen, parent]);
+    };
+    return (place) => find(place, [place]);
+}
+
 export function ownButtons(ribbon: OwnRibbon): OwnButton[] {
     const labels = labelTexts(ribbon);
-    const readable = (text: string) => labels.get(text.replace(/^\$LocLabels:/, "")) ?? text;
-    return ribbon.parts
-        .filter((part) => part.xml.name === "CustomAction")
-        .flatMap(({ xml }) =>
-            controlsIn(xml).map(({ attributes }) => ({
+    const readable = (text: string) => (text.startsWith(LABEL_REFERENCE) ? (labels.get(text.slice(LABEL_REFERENCE.length)) ?? text) : text);
+    const actions = ribbon.parts.map((part) => part.xml).filter((xml) => xml.name === "CustomAction");
+    const locationAt = locationFinder(actions);
+    return actions
+        .flatMap((action) =>
+            controlsIn(action).map(({ attributes }) => ({
                 id: attributes.Id ?? "",
                 label: readable(attributes.LabelText ?? attributes.Id ?? ""),
-                command: attributes.Command ?? "",
-                location: locationOf(xml.attributes.Location ?? ""),
+                command: attributes.Command ?? null,
+                location: locationAt(action.attributes.Location ?? ""),
                 sequence: attributes.Sequence === undefined ? null : Number(attributes.Sequence),
             })),
         )

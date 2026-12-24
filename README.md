@@ -12,10 +12,11 @@ Step 1 of 6. There is no window yet, only the part that reads:
 
 - solutions and their tables,
 - the own buttons, commands, rules and labels of a table, in a fraction of a second,
-- the command bar of a form, view or subgrid as the app draws it, in the background and from memory while nobody publishes,
+- the command bar of a form, view or subgrid as the app draws it, in the background; a bar seen before shows at once and is read again,
 - a time limit of 30 seconds for every query.
 
-Not included yet: modern commands, writing of any kind, the "related" variant of a subgrid.
+Not included yet: modern commands, writing of any kind, the "related" variant of a subgrid, and the texts of own buttons that point to a
+text of Microsoft (`$Resources:…`), which show as they are stored.
 
 ## Development
 
@@ -23,7 +24,7 @@ Needs Node 22.12 or newer.
 
 | Task                                         | Command                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------ |
-| Everything CI runs                           | `npm run check`                                                          |
+| Everything CI runs, except the audit         | `npm run check`                                                          |
 | Tests                                        | `npm test`, `npm run test:watch`                                         |
 | The same contract against a real environment | `DATAVERSE_URL=https://org.crm4.dynamics.com npm run test:contract:live` |
 | Format                                       | `npm run format`                                                         |

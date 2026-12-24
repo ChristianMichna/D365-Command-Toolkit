@@ -7,26 +7,30 @@ import { messageOf } from "../core/errors";
 import type { DataverseClient } from "../core/ports";
 import { loadAppBar, type AppBar } from "../core/ribbon/appBar";
 import type { BarLocation } from "../core/ribbon/location";
-import { loadOwnRibbon, loadRibbonStamp, type OwnRibbon } from "../core/ribbon/ownRibbon";
+import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
 
 type Loadable<T> =
     { status: "idle" } | { status: "loading" } | { status: "ready"; value: T } | { status: "failed"; reason: "timeLimit" | "error"; message: string };
 
-export interface RibbonState {
-    solutions: Loadable<Solution[]>;
+/** Everything the store loads. */
+interface Loaded {
+    solutions: Solution[];
+    tables: Table[];
+    own: OwnRibbon;
+    bar: AppBar;
+}
+type Slots = { [Slot in keyof Loaded]: Loadable<Loaded[Slot]> };
+
+export interface RibbonState extends Slots {
     solution: Solution | null;
-    tables: Loadable<Table[]>;
     table: Table | null;
     location: BarLocation;
-    own: Loadable<OwnRibbon>;
-    bar: Loadable<AppBar>;
     loadSolutions(): Promise<void>;
     selectSolution(solution: Solution): Promise<void>;
+    /** Opening the open table again reads it afresh. */
     openTable(table: Table): Promise<void>;
     selectLocation(location: BarLocation): Promise<void>;
-    /** Reads the open table again, also what is in memory. */
-    refresh(): Promise<void>;
 }
 
 /** The owner's rule: nobody waits longer than this for a query. */
@@ -47,72 +51,72 @@ async function within<T>(limitMs: number, work: Promise<T>): Promise<T> {
     }
 }
 
-type Slot = "solutions" | "tables" | "own" | "bar";
+const IDLE = { status: "idle" } as const;
+const LOADING = { status: "loading" } as const;
 
 export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { client: DataverseClient; timeLimitMs?: number }): StoreApi<RibbonState> {
-    /** Bars already read, each with the stamp of the ribbon it was made from. */
-    const bars = new Map<string, { stamp: string; bar: AppBar }>();
+    /**
+     * Bars seen before, shown at once while the current one loads. They are always read again: nothing Dataverse
+     * offers tells whether the app has a newer bar (its version number also rises while the content stays old).
+     */
+    const seenBars = new Map<string, AppBar>();
+    const seenBar = (table: Table, location: BarLocation): Loadable<AppBar> => {
+        const value = seenBars.get(`${table.name}|${location}`);
+        return value ? { status: "ready", value } : LOADING;
+    };
+
     /** The latest load of each slot. An older one that answers later is dropped. */
-    const latest = new Map<Slot, symbol>();
+    const latest = new Map<keyof Loaded, symbol>();
 
     return createStore<RibbonState>((set, get) => {
-        async function fill<T>(slot: Slot, load: () => Promise<T>): Promise<void> {
+        /** Loads into a slot; the caller has set what the slot shows until then. */
+        async function fill<Slot extends keyof Loaded>(slot: Slot, load: () => Promise<Loaded[Slot]>): Promise<void> {
             const ticket = Symbol(slot);
             latest.set(slot, ticket);
-            const show = (value: Loadable<T>) => {
-                if (latest.get(slot) === ticket) set({ [slot]: value });
-            };
-            show({ status: "loading" });
+            let result: Loadable<Loaded[Slot]>;
             try {
-                show({ status: "ready", value: await within(timeLimitMs, load()) });
+                result = { status: "ready", value: await within(timeLimitMs, load()) };
             } catch (error) {
-                show({ status: "failed", reason: error instanceof TimeLimitError ? "timeLimit" : "error", message: messageOf(error) });
+                result = { status: "failed", reason: error instanceof TimeLimitError ? "timeLimit" : "error", message: messageOf(error) };
             }
+            if (latest.get(slot) === ticket) set({ [slot]: result } as Pick<Slots, Slot>);
         }
 
-        /** The stamp is read before the bar: a publish in between makes the copy look old, never new. */
-        async function currentBar(table: Table, location: BarLocation): Promise<AppBar> {
-            const key = `${table.name}|${location}`;
-            const stamp = await loadRibbonStamp(client, table.name);
-            const known = bars.get(key);
-            if (known?.stamp === stamp) return known.bar;
-            const bar = await loadAppBar(client, table, location);
-            bars.set(key, { stamp, bar });
-            return bar;
-        }
-
-        const fillOwn = (table: Table) => fill("own", () => loadOwnRibbon(client, table.name));
-        const fillBar = (table: Table) => fill("bar", () => currentBar(table, get().location));
+        const fillBar = (table: Table, location: BarLocation) =>
+            fill("bar", async () => {
+                const bar = await loadAppBar(client, table, location);
+                seenBars.set(`${table.name}|${location}`, bar);
+                return bar;
+            });
 
         return {
-            solutions: { status: "idle" },
+            solutions: IDLE,
             solution: null,
-            tables: { status: "idle" },
+            tables: IDLE,
             table: null,
             location: "form",
-            own: { status: "idle" },
-            bar: { status: "idle" },
-            loadSolutions: () => fill("solutions", () => loadSolutions(client)),
+            own: IDLE,
+            bar: IDLE,
+            loadSolutions() {
+                set({ solutions: LOADING });
+                return fill("solutions", () => loadSolutions(client));
+            },
             selectSolution(solution) {
                 // The open table belongs to the old solution. Its answers that are still on their way no longer count.
                 latest.delete("own");
                 latest.delete("bar");
-                set({ solution, table: null, own: { status: "idle" }, bar: { status: "idle" } });
+                set({ solution, tables: LOADING, table: null, own: IDLE, bar: IDLE });
                 return fill("tables", () => loadTables(client, solution.id));
             },
             async openTable(table) {
-                set({ table });
-                await Promise.all([fillOwn(table), fillBar(table)]);
+                const { location } = get();
+                set({ table, own: LOADING, bar: seenBar(table, location) });
+                await Promise.all([fill("own", () => loadOwnRibbon(client, table.name)), fillBar(table, location)]);
             },
             async selectLocation(location) {
-                set({ location });
                 const { table } = get();
-                if (table) await fillBar(table);
-            },
-            async refresh() {
-                bars.clear();
-                const { table } = get();
-                if (table) await Promise.all([fillOwn(table), fillBar(table)]);
+                set({ location, bar: table ? seenBar(table, location) : IDLE });
+                if (table) await fillBar(table, location);
             },
         };
     });

@@ -15,6 +15,9 @@ function setup(change: (world: FakeWorld) => void = () => {}, timeLimitMs?: numb
     return { ...gated, world, store, state: store.getState };
 }
 
+/** The columns every row of an own ribbon part of the lab table has. */
+const OWN = { ismanaged: false, entity: "cmdkit_lab" };
+
 const ready = { status: "ready" };
 
 describe("opening a table", () => {
@@ -65,23 +68,37 @@ describe("opening a table", () => {
         expect(decodeURIComponent(barRequests()[1]!)).toContain('"MetadataNames":["HomePageGrid"]');
     });
 
-    it("takes a bar it already has from memory, until somebody publishes the ribbon", async () => {
-        const { state, world, barRequests } = setup();
+    it("shows a bar it has seen before at once and replaces it with the current one", async () => {
+        const { state, world, hold } = setup();
         await state().openTable(LAB);
         await state().openTable(ACCOUNT);
-        await state().openTable(LAB);
-        expect(barRequests()).toHaveLength(2);
-        world.customizations[0]!.versionnumber += 1;
-        await state().openTable(LAB);
-        expect(barRequests()).toHaveLength(3);
+        const release = hold("GetClientMetadata");
+        const opened = state().openTable(LAB);
+        expect(state().bar).toMatchObject({ status: "ready", value: { table: "cmdkit_lab" } });
+        world.bars.Form = { Ribbons: [{ Layout: { Tabs: { Tab: [] } } }] };
+        release();
+        await opened;
+        expect(state().bar).toMatchObject({ status: "ready", value: { table: "cmdkit_lab", groups: [] } });
     });
 
-    it("reads everything again on refresh", async () => {
-        const { state, barRequests } = setup();
+    it("never shows the new table together with the ribbon of the old one", async () => {
+        const { state, store } = setup();
         await state().openTable(LAB);
-        await state().refresh();
-        expect(barRequests()).toHaveLength(2);
-        expect(state().bar).toMatchObject(ready);
+        store.subscribe(({ table, own, bar }) => {
+            if (own.status === "ready") expect(own.value.table).toBe(table?.name);
+            if (bar.status === "ready") expect(bar.value.table).toBe(table?.name);
+        });
+        await state().openTable(ACCOUNT);
+        expect(state().own).toMatchObject(ready);
+    });
+
+    it("takes only what somebody customized here, not what installed solutions bring", async () => {
+        const { state, world } = setup();
+        expect(world.tables.ribbondiffs!.map((row) => row.diffid)).toContain("installed.lab");
+        await state().openTable(LAB);
+        const { own } = state();
+        if (own.status !== "ready") throw new Error("own ribbon did not load");
+        expect(own.value.parts.map((part) => part.id)).not.toContain("installed.lab");
     });
 });
 
@@ -134,7 +151,7 @@ describe("when Dataverse is slow or fails", () => {
         ["a kind of part this tool does not know", '<SurpriseAction Id="x"/>', /SurpriseAction/],
         ["a part without an id", "<CustomAction/>", /bad\.part.*Id/],
     ])("refuses a ribbon with %s instead of dropping the part", async (_what, rdx, message) => {
-        const { state } = setup((world) => world.diffs.push({ diffid: "bad.part", rdx, entity: "cmdkit_lab" }));
+        const { state } = setup((world) => world.tables.ribbondiffs!.push({ ...OWN, diffid: "bad.part", rdx }));
         await state().openTable(LAB);
         expect(state().own).toEqual({ status: "failed", reason: "error", message: expect.stringMatching(message) as string });
         expect(state().bar).toMatchObject(ready);
@@ -142,11 +159,11 @@ describe("when Dataverse is slow or fails", () => {
 
     it("keeps the rarer kinds of parts too", async () => {
         const { state } = setup((world) => {
-            world.diffs.push({ diffid: "a.template", rdx: '<GroupTemplate Id="a.template"><Layout Title="L" /></GroupTemplate>', entity: "cmdkit_lab" });
-            world.rules.push({
+            world.tables.ribbondiffs!.push({ ...OWN, diffid: "a.template", rdx: '<GroupTemplate Id="a.template"><Layout Title="L" /></GroupTemplate>' });
+            world.tables.ribbonrules!.push({
+                ...OWN,
                 ruleid: "a.tab",
                 ruledefinition: '<TabDisplayRule TabCommand="a.tab"><PageRule Address="/x" /></TabDisplayRule>',
-                entity: "cmdkit_lab",
             });
         });
         await state().openTable(LAB);
@@ -168,9 +185,18 @@ describe("when Dataverse is slow or fails", () => {
     });
 });
 
-describe("texts of a bar", () => {
+describe("names of tables", () => {
+    it("puts the table's name into Microsoft's texts to the letter", async () => {
+        const { state } = setup();
+        await state().openTable({ ...LAB, displayName: "Cost $& Rate" });
+        expect(JSON.stringify(state().bar)).toContain("Close Cost $& Rate");
+    });
+
     it("uses the logical name of a table without a display name", async () => {
-        const { state } = setup((world) => world.components.push({ solution: "cmdkit_lab", table: "adx_invitation_invitecontacts" }));
+        const { state } = setup(({ tables }) => {
+            const unnamed = tables.EntityDefinitions!.find((table) => table.LogicalName === "adx_invitation_invitecontacts")!;
+            tables.solutioncomponents!.push({ ...tables.solutioncomponents![0], objectid: unnamed.MetadataId });
+        });
         await state().loadSolutions();
         const { solutions } = state();
         if (solutions.status !== "ready") throw new Error("solutions did not load");
@@ -178,5 +204,50 @@ describe("texts of a bar", () => {
         expect(state().tables).toMatchObject({
             value: [{ name: "adx_invitation_invitecontacts", displayName: "adx_invitation_invitecontacts" }, LAB],
         });
+    });
+});
+
+describe("own buttons", () => {
+    const added = (id: string, location: string, content: string) => ({
+        ...OWN,
+        diffid: id,
+        rdx: `<CustomAction Id="${id}" Location="${location}" Sequence="5"><CommandUIDefinition>${content}</CommandUIDefinition></CustomAction>`,
+    });
+    const buttonsWith = async (...rows: Array<ReturnType<typeof added>>) => {
+        const { state } = setup((world) => (world.tables.ribbondiffs = rows));
+        await state().openTable(LAB);
+        const { own } = state();
+        if (own.status !== "ready") throw new Error("own ribbon did not load");
+        return ownButtons(own.value);
+    };
+
+    it("finds a button inside an own group on the form", async () => {
+        const buttons = await buttonsWith(
+            added("a.group", "Mscrm.Form.cmdkit_lab.MainTab.Groups._children", '<Group Id="a.Group" Command="c"><Controls Id="a.Group.Controls" /></Group>'),
+            added("a.button", "a.Group.Controls._children", '<Button Id="a.Button" Command="c" LabelText="Hello" />'),
+        );
+        expect(buttons).toEqual([{ id: "a.Button", label: "Hello", command: "c", location: "form", sequence: null }]);
+    });
+
+    it("lists a menu as one button, and every other kind of control", async () => {
+        const buttons = await buttonsWith(
+            added(
+                "a.menu",
+                "Mscrm.SubGrid.cmdkit_lab.MainTab.Actions.Controls._children",
+                '<FlyoutAnchor Id="a.Menu" Sequence="1"><Menu Id="m"><MenuSection Id="s"><Controls Id="k"><Button Id="a.Entry" Command="c" /></Controls></MenuSection></Menu></FlyoutAnchor>',
+            ),
+            added("a.check", "Mscrm.HomepageGrid.cmdkit_lab.MainTab.Actions.Controls._children", '<CheckBox Id="a.Check" Command="c" Sequence="2" />'),
+        );
+        expect(buttons.map(({ id, location, command }) => [id, location, command])).toEqual([
+            ["a.Menu", "subgrid", null],
+            ["a.Check", "view", "c"],
+        ]);
+    });
+
+    it("does not hang on a group that names itself as its place", async () => {
+        const buttons = await buttonsWith(
+            added("a.loop", "a.Loop._children", '<Group Id="a.Loop"><Controls Id="x"><Button Id="a.Button" /></Controls></Group>'),
+        );
+        expect(buttons).toMatchObject([{ id: "a.Button", location: null }]);
     });
 });

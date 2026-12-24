@@ -5,9 +5,10 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadAppBar, type BarControl } from "../../src/core/ribbon/appBar";
-import { loadOwnRibbon, loadRibbonStamp } from "../../src/core/ribbon/ownRibbon";
+import { loadOwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { loadSolutions, loadTables, type Table } from "../../src/core/solutions";
+import { collectionUrl, getRows } from "../../src/core/webApi";
 import type { DataverseClient } from "../../src/core/ports";
 
 const allControls = (controls: BarControl[]): BarControl[] => controls.flatMap((control) => [control, ...allControls(control.children)]);
@@ -54,13 +55,10 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             ]);
         });
 
-        it("returns an empty ribbon for a table nobody customized", async () => {
+        it("leaves out what installed solutions bring", async () => {
+            const installed = await getRows(client, collectionUrl("ribbondiffs", { select: ["diffid"], filter: "ismanaged eq true and entity eq 'account'" }));
+            expect(installed.length).toBeGreaterThan(0);
             expect((await loadOwnRibbon(client, "account")).parts).toEqual([]);
-        });
-
-        it("keeps the stamp of a table as long as nobody publishes", async () => {
-            expect(await loadRibbonStamp(client, lab.name)).toBe(await loadRibbonStamp(client, lab.name));
-            expect(await loadRibbonStamp(client, lab.name)).not.toBe(await loadRibbonStamp(client, "account"));
         });
 
         it("returns the form's bar in the order of the app, with own and standard buttons and without the hidden one", async () => {

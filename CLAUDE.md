@@ -3,7 +3,7 @@
 A Power Platform ToolBox (PPTB) tool that replaces the Ribbon Workbench. Plan, measurements and decisions live in the architecture concept (Claude Doc,
 German): https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr. Read it before larger changes.
 
-`npm run check` runs everything CI runs. `DATAVERSE_URL=… npm run test:contract:live` runs the contract against a real environment.
+`npm run check` runs everything CI runs except `npm run audit:prod`. `DATAVERSE_URL=… npm run test:contract:live` runs the contract against a real environment.
 
 ## Layers (enforced by eslint-plugin-boundaries)
 

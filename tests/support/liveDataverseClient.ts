@@ -39,7 +39,8 @@ async function signIn(environmentUrl: string): Promise<string> {
         const token = keep(await post<TokenAnswer>("token", { grant_type: "refresh_token", refresh_token, scope }));
         if (token) return token;
     }
-    const start = await post<{ device_code: string; message: string; interval: number; expires_in: number }>("devicecode", { scope });
+    const start = await post<{ device_code: string; message: string; interval: number; expires_in: number; error?: string }>("devicecode", { scope });
+    if (start.error) throw new Error(`No device code: ${start.error}`);
     console.warn(`\n${start.message}\n`);
     const deadline = Date.now() + start.expires_in * 1000;
     while (Date.now() < deadline) {
@@ -61,7 +62,7 @@ export async function createLiveDataverseClient(url: string): Promise<DataverseC
                 headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "OData-Version": "4.0", "OData-MaxVersion": "4.0" },
             });
             if (!response.ok) throw new Error(`HTTP ${response.status} for ${relativeUrl}: ${await response.text()}`);
-            return (await response.json()) as unknown;
+            return (await response.json());
         },
     };
 }

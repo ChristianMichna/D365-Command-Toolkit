@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { loadOwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import { collectionUrl, getRows } from "../../src/core/webApi";
 import { parseXml, writeXml } from "../../src/core/xml/xml";
 import { createLiveDataverseClient } from "../support/liveDataverseClient";
 import { describeRibbonContract } from "./ribbonContract";
@@ -19,7 +20,7 @@ if (url) {
     describe("every ribbon of the environment, Microsoft's included", () => {
         it("survives reading and writing", async () => {
             const read = async (set: string, column: string) =>
-                ((await client.getJson(`${set}?$select=${column}`)) as { value: Array<Record<string, string>> }).value.map((row) => row[column]!);
+                (await getRows<Record<string, string>>(client, collectionUrl(set, { select: [column] }))).map((row) => row[column]!);
             const parts = [
                 ...(await read("ribbondiffs", "rdx")),
                 ...(await read("ribboncommands", "commanddefinition")),

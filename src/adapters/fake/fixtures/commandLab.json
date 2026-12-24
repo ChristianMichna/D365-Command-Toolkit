@@ -1,144 +1,182 @@
 {
- "solutions": [
-  {
-   "solutionid": "8184b0df-acff-f111-a2cd-7c1e52064f96",
-   "uniquename": "cmdkit_lab",
-   "friendlyname": "cmdkit_lab"
-  },
-  {
-   "solutionid": "fd140aaf-4df4-11dd-bd17-0019b9312238",
-   "uniquename": "Default",
-   "friendlyname": "Default Solution"
-  }
- ],
- "components": [
-  {
-   "solution": "cmdkit_lab",
-   "table": "cmdkit_lab"
-  }
- ],
- "definitions": [
-  {
-   "MetadataId": "70816501-edb9-4740-a16c-6a5efbc05d84",
-   "LogicalName": "account",
-   "DisplayName": {
-    "UserLocalizedLabel": {
-     "Label": "Account",
-     "LanguageCode": 1033
+ "tables": {
+  "solutions": [
+   {
+    "solutionid": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "uniquename": "cmdkit_lab",
+    "friendlyname": "cmdkit_lab",
+    "isvisible": true,
+    "ismanaged": false
+   },
+   {
+    "solutionid": "fd140aaf-4df4-11dd-bd17-0019b9312238",
+    "uniquename": "Default",
+    "friendlyname": "Default Solution",
+    "isvisible": true,
+    "ismanaged": false
+   },
+   {
+    "solutionid": "11111111-1111-1111-1111-111111111111",
+    "uniquename": "installed",
+    "friendlyname": "An installed solution",
+    "isvisible": true,
+    "ismanaged": true
+   }
+  ],
+  "solutioncomponents": [
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 1,
+    "objectid": "84a117ed-cb61-4ba7-b913-4a4d4c99e3d6"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 61,
+    "objectid": "8384b0df-acff-f111-a2cd-7c1e52064f96"
+   }
+  ],
+  "EntityDefinitions": [
+   {
+    "MetadataId": "70816501-edb9-4740-a16c-6a5efbc05d84",
+    "LogicalName": "account",
+    "DisplayName": {
+     "UserLocalizedLabel": {
+      "Label": "Account",
+      "LanguageCode": 1033
+     }
+    }
+   },
+   {
+    "MetadataId": "608861bc-50a4-4c5f-a02c-21fe1943e2cf",
+    "LogicalName": "contact",
+    "DisplayName": {
+     "UserLocalizedLabel": {
+      "Label": "Contact",
+      "LanguageCode": 1033
+     }
+    }
+   },
+   {
+    "MetadataId": "84a117ed-cb61-4ba7-b913-4a4d4c99e3d6",
+    "LogicalName": "cmdkit_lab",
+    "DisplayName": {
+     "UserLocalizedLabel": {
+      "Label": "Command Lab",
+      "LanguageCode": 1033
+     }
+    }
+   },
+   {
+    "MetadataId": "e3bd700e-31e0-f111-84e8-6045bdf971ce",
+    "LogicalName": "adx_invitation_invitecontacts",
+    "DisplayName": {
+     "UserLocalizedLabel": null
     }
    }
-  },
-  {
-   "MetadataId": "608861bc-50a4-4c5f-a02c-21fe1943e2cf",
-   "LogicalName": "contact",
-   "DisplayName": {
-    "UserLocalizedLabel": {
-     "Label": "Contact",
-     "LanguageCode": 1033
-    }
+  ],
+  "ribbondiffs": [
+   {
+    "ismanaged": false,
+    "diffid": "cmdkit.lab.R1.Label",
+    "rdx": "<LocLabel Id=\"cmdkit.lab.R1.Label\"><Titles><Title description=\"Eins &amp; &lt;Zwei&gt;\" languagecode=\"1033\" /></Titles></LocLabel>",
+    "entity": "cmdkit_lab"
+   },
+   {
+    "ismanaged": false,
+    "diffid": "cmdkit.lab.R2.Label",
+    "rdx": "<LocLabel Id=\"cmdkit.lab.R2.Label\"><Titles><Title description=\"Zwei\" languagecode=\"1033\" /></Titles></LocLabel>",
+    "entity": "cmdkit_lab"
+   },
+   {
+    "ismanaged": false,
+    "diffid": "cmdkit.lab.R3.Label",
+    "rdx": "<LocLabel Id=\"cmdkit.lab.R3.Label\"><Titles><Title description=\"Drei\" languagecode=\"1033\" /></Titles></LocLabel>",
+    "entity": "cmdkit_lab"
+   },
+   {
+    "ismanaged": false,
+    "diffid": "cmdkit.lab.HideFlow",
+    "rdx": "<HideCustomAction HideActionId=\"cmdkit.lab.HideFlow\" Location=\"Mscrm.Form.cmdkit_lab.SaveAndClose\" />",
+    "entity": "cmdkit_lab"
+   },
+   {
+    "ismanaged": false,
+    "diffid": "cmdkit.lab.R1.CustomAction",
+    "rdx": "<CustomAction Id=\"cmdkit.lab.R1.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"50\"><CommandUIDefinition><Button Id=\"cmdkit.lab.R1.Button\" Command=\"cmdkit.lab.R1.Command\" LabelText=\"$LocLabels:cmdkit.lab.R1.Label\" ToolTipTitle=\"Eins &amp; &lt;Zwei&gt;\" ToolTipDescription=\"Eins &amp; &lt;Zwei&gt;\" TemplateAlias=\"o1\" Sequence=\"50\" ModernImage=\"Save\" /></CommandUIDefinition></CustomAction>",
+    "entity": "cmdkit_lab"
+   },
+   {
+    "ismanaged": false,
+    "diffid": "cmdkit.lab.R2.CustomAction",
+    "rdx": "<CustomAction Id=\"cmdkit.lab.R2.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"60\"><CommandUIDefinition><Button Id=\"cmdkit.lab.R2.Button\" Command=\"cmdkit.lab.R2.Command\" LabelText=\"$LocLabels:cmdkit.lab.R2.Label\" ToolTipTitle=\"Zwei\" ToolTipDescription=\"Zwei\" TemplateAlias=\"o1\" Sequence=\"60\" ModernImage=\"Save\" /></CommandUIDefinition></CustomAction>",
+    "entity": "cmdkit_lab"
+   },
+   {
+    "ismanaged": false,
+    "diffid": "cmdkit.lab.R3.CustomAction",
+    "rdx": "<CustomAction Id=\"cmdkit.lab.R3.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"70\"><CommandUIDefinition><Button Id=\"cmdkit.lab.R3.Button\" Command=\"cmdkit.lab.R3.Command\" LabelText=\"$LocLabels:cmdkit.lab.R3.Label\" ToolTipTitle=\"Drei\" ToolTipDescription=\"Drei\" TemplateAlias=\"o1\" Sequence=\"70\" ModernImage=\"Save\" /></CommandUIDefinition></CustomAction>",
+    "entity": "cmdkit_lab"
+   },
+   {
+    "ismanaged": true,
+    "diffid": "Mscrm.account.Installed",
+    "rdx": "<HideCustomAction HideActionId=\"Mscrm.account.Installed\" Location=\"Mscrm.Form.account.Save\" />",
+    "entity": "account"
+   },
+   {
+    "ismanaged": true,
+    "diffid": "installed.lab",
+    "rdx": "<HideCustomAction HideActionId=\"installed.lab\" Location=\"Mscrm.Form.cmdkit_lab.Save\" />",
+    "entity": "cmdkit_lab"
    }
-  },
-  {
-   "MetadataId": "84a117ed-cb61-4ba7-b913-4a4d4c99e3d6",
-   "LogicalName": "cmdkit_lab",
-   "DisplayName": {
-    "UserLocalizedLabel": {
-     "Label": "Command Lab",
-     "LanguageCode": 1033
-    }
+  ],
+  "ribboncommands": [
+   {
+    "ismanaged": false,
+    "command": "cmdkit.lab.R1.Command",
+    "commanddefinition": "<CommandDefinition Id=\"cmdkit.lab.R1.Command\"><EnableRules><EnableRule Id=\"cmdkit.lab.R1.Enable\" /></EnableRules><DisplayRules><DisplayRule Id=\"cmdkit.lab.NurAdmin\" /></DisplayRules><Actions><JavaScriptFunction Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.hello\"><CrmParameter Value=\"PrimaryControl\" /></JavaScriptFunction></Actions></CommandDefinition>",
+    "entity": "cmdkit_lab"
+   },
+   {
+    "ismanaged": false,
+    "command": "cmdkit.lab.R2.Command",
+    "commanddefinition": "<CommandDefinition Id=\"cmdkit.lab.R2.Command\"><EnableRules><EnableRule Id=\"cmdkit.lab.R2.Enable\" /></EnableRules><DisplayRules /><Actions><JavaScriptFunction Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.hello\"><CrmParameter Value=\"PrimaryControl\" /></JavaScriptFunction></Actions></CommandDefinition>",
+    "entity": "cmdkit_lab"
+   },
+   {
+    "ismanaged": false,
+    "command": "cmdkit.lab.R3.Command",
+    "commanddefinition": "<CommandDefinition Id=\"cmdkit.lab.R3.Command\"><EnableRules><EnableRule Id=\"cmdkit.lab.R3.Enable\" /></EnableRules><DisplayRules /><Actions><JavaScriptFunction Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.hello\"><CrmParameter Value=\"PrimaryControl\" /></JavaScriptFunction></Actions></CommandDefinition>",
+    "entity": "cmdkit_lab"
    }
-  },
-  {
-   "MetadataId": "e3bd700e-31e0-f111-84e8-6045bdf971ce",
-   "LogicalName": "adx_invitation_invitecontacts",
-   "DisplayName": {
-    "UserLocalizedLabel": null
+  ],
+  "ribbonrules": [
+   {
+    "ismanaged": false,
+    "ruleid": "cmdkit.lab.NurAdmin",
+    "ruledefinition": "<DisplayRule Id=\"cmdkit.lab.NurAdmin\"><EntityPrivilegeRule PrivilegeType=\"Write\" PrivilegeDepth=\"Basic\" EntityName=\"cmdkit_lab\" /></DisplayRule>",
+    "entity": "cmdkit_lab"
+   },
+   {
+    "ismanaged": false,
+    "ruleid": "cmdkit.lab.R1.Enable",
+    "ruledefinition": "<EnableRule Id=\"cmdkit.lab.R1.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\"><CrmParameter Value=\"PrimaryControl\" /></CustomRule></EnableRule>",
+    "entity": "cmdkit_lab"
+   },
+   {
+    "ismanaged": false,
+    "ruleid": "cmdkit.lab.R2.Enable",
+    "ruledefinition": "<EnableRule Id=\"cmdkit.lab.R2.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\"><CrmParameter Value=\"PrimaryControl\" /></CustomRule></EnableRule>",
+    "entity": "cmdkit_lab"
+   },
+   {
+    "ismanaged": false,
+    "ruleid": "cmdkit.lab.R3.Enable",
+    "ruledefinition": "<EnableRule Id=\"cmdkit.lab.R3.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\"><CrmParameter Value=\"PrimaryControl\" /></CustomRule></EnableRule>",
+    "entity": "cmdkit_lab"
    }
-  }
- ],
- "customizations": [
-  {
-   "versionnumber": 3992242,
-   "ribboncustomizationid": "64d07bff-acff-f111-a2cf-002248d54d91",
-   "entity": "cmdkit_lab"
-  }
- ],
- "diffs": [
-  {
-   "diffid": "cmdkit.lab.R1.Label",
-   "rdx": "<LocLabel Id=\"cmdkit.lab.R1.Label\"><Titles><Title description=\"Eins &amp; &lt;Zwei&gt;\" languagecode=\"1033\" /></Titles></LocLabel>",
-   "entity": "cmdkit_lab"
-  },
-  {
-   "diffid": "cmdkit.lab.R2.Label",
-   "rdx": "<LocLabel Id=\"cmdkit.lab.R2.Label\"><Titles><Title description=\"Zwei\" languagecode=\"1033\" /></Titles></LocLabel>",
-   "entity": "cmdkit_lab"
-  },
-  {
-   "diffid": "cmdkit.lab.R3.Label",
-   "rdx": "<LocLabel Id=\"cmdkit.lab.R3.Label\"><Titles><Title description=\"Drei\" languagecode=\"1033\" /></Titles></LocLabel>",
-   "entity": "cmdkit_lab"
-  },
-  {
-   "diffid": "cmdkit.lab.HideFlow",
-   "rdx": "<HideCustomAction HideActionId=\"cmdkit.lab.HideFlow\" Location=\"Mscrm.Form.cmdkit_lab.SaveAndClose\" />",
-   "entity": "cmdkit_lab"
-  },
-  {
-   "diffid": "cmdkit.lab.R1.CustomAction",
-   "rdx": "<CustomAction Id=\"cmdkit.lab.R1.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"50\"><CommandUIDefinition><Button Id=\"cmdkit.lab.R1.Button\" Command=\"cmdkit.lab.R1.Command\" LabelText=\"$LocLabels:cmdkit.lab.R1.Label\" ToolTipTitle=\"Eins &amp; &lt;Zwei&gt;\" ToolTipDescription=\"Eins &amp; &lt;Zwei&gt;\" TemplateAlias=\"o1\" Sequence=\"50\" ModernImage=\"Save\" /></CommandUIDefinition></CustomAction>",
-   "entity": "cmdkit_lab"
-  },
-  {
-   "diffid": "cmdkit.lab.R2.CustomAction",
-   "rdx": "<CustomAction Id=\"cmdkit.lab.R2.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"60\"><CommandUIDefinition><Button Id=\"cmdkit.lab.R2.Button\" Command=\"cmdkit.lab.R2.Command\" LabelText=\"$LocLabels:cmdkit.lab.R2.Label\" ToolTipTitle=\"Zwei\" ToolTipDescription=\"Zwei\" TemplateAlias=\"o1\" Sequence=\"60\" ModernImage=\"Save\" /></CommandUIDefinition></CustomAction>",
-   "entity": "cmdkit_lab"
-  },
-  {
-   "diffid": "cmdkit.lab.R3.CustomAction",
-   "rdx": "<CustomAction Id=\"cmdkit.lab.R3.CustomAction\" Location=\"Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children\" Sequence=\"70\"><CommandUIDefinition><Button Id=\"cmdkit.lab.R3.Button\" Command=\"cmdkit.lab.R3.Command\" LabelText=\"$LocLabels:cmdkit.lab.R3.Label\" ToolTipTitle=\"Drei\" ToolTipDescription=\"Drei\" TemplateAlias=\"o1\" Sequence=\"70\" ModernImage=\"Save\" /></CommandUIDefinition></CustomAction>",
-   "entity": "cmdkit_lab"
-  }
- ],
- "commands": [
-  {
-   "command": "cmdkit.lab.R1.Command",
-   "commanddefinition": "<CommandDefinition Id=\"cmdkit.lab.R1.Command\"><EnableRules><EnableRule Id=\"cmdkit.lab.R1.Enable\" /></EnableRules><DisplayRules><DisplayRule Id=\"cmdkit.lab.NurAdmin\" /></DisplayRules><Actions><JavaScriptFunction Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.hello\"><CrmParameter Value=\"PrimaryControl\" /></JavaScriptFunction></Actions></CommandDefinition>",
-   "entity": "cmdkit_lab"
-  },
-  {
-   "command": "cmdkit.lab.R2.Command",
-   "commanddefinition": "<CommandDefinition Id=\"cmdkit.lab.R2.Command\"><EnableRules><EnableRule Id=\"cmdkit.lab.R2.Enable\" /></EnableRules><DisplayRules /><Actions><JavaScriptFunction Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.hello\"><CrmParameter Value=\"PrimaryControl\" /></JavaScriptFunction></Actions></CommandDefinition>",
-   "entity": "cmdkit_lab"
-  },
-  {
-   "command": "cmdkit.lab.R3.Command",
-   "commanddefinition": "<CommandDefinition Id=\"cmdkit.lab.R3.Command\"><EnableRules><EnableRule Id=\"cmdkit.lab.R3.Enable\" /></EnableRules><DisplayRules /><Actions><JavaScriptFunction Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.hello\"><CrmParameter Value=\"PrimaryControl\" /></JavaScriptFunction></Actions></CommandDefinition>",
-   "entity": "cmdkit_lab"
-  }
- ],
- "rules": [
-  {
-   "ruleid": "cmdkit.lab.NurAdmin",
-   "ruledefinition": "<DisplayRule Id=\"cmdkit.lab.NurAdmin\"><EntityPrivilegeRule PrivilegeType=\"Write\" PrivilegeDepth=\"Basic\" EntityName=\"cmdkit_lab\" /></DisplayRule>",
-   "entity": "cmdkit_lab"
-  },
-  {
-   "ruleid": "cmdkit.lab.R1.Enable",
-   "ruledefinition": "<EnableRule Id=\"cmdkit.lab.R1.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\"><CrmParameter Value=\"PrimaryControl\" /></CustomRule></EnableRule>",
-   "entity": "cmdkit_lab"
-  },
-  {
-   "ruleid": "cmdkit.lab.R2.Enable",
-   "ruledefinition": "<EnableRule Id=\"cmdkit.lab.R2.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\"><CrmParameter Value=\"PrimaryControl\" /></CustomRule></EnableRule>",
-   "entity": "cmdkit_lab"
-  },
-  {
-   "ruleid": "cmdkit.lab.R3.Enable",
-   "ruledefinition": "<EnableRule Id=\"cmdkit.lab.R3.Enable\"><CustomRule Library=\"$webresource:cmdkit_/lab.js\" FunctionName=\"cmdkit.canRun\" Default=\"false\" InvertResult=\"false\"><CrmParameter Value=\"PrimaryControl\" /></CustomRule></EnableRule>",
-   "entity": "cmdkit_lab"
-  }
- ],
+  ]
+ },
  "bars": {
   "Form": {
    "Labels": [

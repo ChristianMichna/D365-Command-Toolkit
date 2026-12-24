@@ -59,19 +59,3 @@ export async function loadOwnRibbon(client: DataverseClient, table: string): Pro
     ]);
     return { table, parts: parts.flat() };
 }
-
-/**
- * Changes whenever anybody publishes the ribbon of the table or installs a solution that brings one. The rows without
- * a table belong to the ribbon of the whole app, which every table inherits.
- */
-export async function loadRibbonStamp(client: DataverseClient, table: string): Promise<string> {
-    const url = collectionUrl("ribboncustomizations", {
-        select: ["ribboncustomizationid", "versionnumber"],
-        filter: `entity eq ${textLiteral(table)} or entity eq null`,
-    });
-    const rows = await getRows<{ ribboncustomizationid: string; versionnumber: number }>(client, url);
-    return rows
-        .map((row) => `${row.ribboncustomizationid}:${row.versionnumber}`)
-        .sort()
-        .join();
-}
