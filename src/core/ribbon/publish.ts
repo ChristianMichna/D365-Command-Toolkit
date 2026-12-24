@@ -1,42 +1,52 @@
 /**
  * Brings a ribbon into the environment and proves that it is there. Dataverse reports success for broken ribbons and for
- * changes the app never gets to see, so nothing it reports counts here: "published" means found in all three places.
+ * changes the app never gets to see, so nothing it reports counts here: "published" means found in the solution, the environment and the app.
  */
 import { messageOf } from "../errors";
 import type { DataverseActions, DataverseClient } from "../ports";
-import { loadTables, type Table } from "../solutions";
+import { loadTables } from "../solutions";
 import { proveInApp, type AppProof } from "./appProof";
 import { checkRibbon, type Finding } from "./check";
 import { loadOwnRibbon, type OwnRibbon } from "./ownRibbon";
 import { changesBetween, type PartName } from "./ribbonChanges";
 import { emptyFile, readFile, ribbonFile } from "./solutionFile";
 import { loadSurroundings } from "./surroundings";
+import { stepBetween } from "./translations";
 
 export type PublishStep = "check" | "import" | "publish" | "refresh" | "prove";
 
 export interface PublishRequest {
     /** The solution the user works in. */
     solutionId: string;
-    table: Table;
     /** The state the draft was made from. */
     base: OwnRibbon;
     draft: OwnRibbon;
 }
 
+/** What was found after everything was sent. Null stands for a place that could not be read. */
 export interface PublishProof {
     /** The parts that differ between the draft and what the environment holds now. */
-    environment: PartName[];
-    /** Whether the table, which carries the ribbon, is part of the solution. */
-    solution: boolean;
-    app: AppProof;
+    environment: PartName[] | null;
+    app: AppProof | null;
 }
-export const isProven = ({ environment, solution, app }: PublishProof) => !environment.length && solution && !app.missing.length;
+
+/**
+ * "proven": every change was found. "notVisible": nothing is missing, but the data of the app does not show some changes.
+ * "missing": a change was not found, or a place could not be read. Only the first one is a success without a remark.
+ */
+export function verdictOf({ environment, app }: PublishProof): "proven" | "notVisible" | "missing" {
+    if (!environment || environment.length || !app || app.missing.length) return "missing";
+    return app.unseen.length ? "notVisible" : "proven";
+}
 
 export type PublishResult =
     /** The draft has errors. Nothing was sent. */
     | { kind: "blocked"; findings: Finding[] }
+    /** The table, which carries the ribbon, is not part of the solution. Nothing was sent. */
+    | { kind: "notInSolution" }
     /** Somebody else has published since the draft was begun. Nothing was sent. */
     | { kind: "conflict"; current: OwnRibbon }
+    /** Before the import nothing has changed. After it, the environment may hold a part of the way. */
     | { kind: "failed"; step: PublishStep; message: string }
     | { kind: "written"; proof: PublishProof };
 
@@ -52,14 +62,25 @@ const PAUSES = [2_000, 4_000, 8_000, 16_000];
 
 const isSame = (a: OwnRibbon, b: OwnRibbon) => !changesBetween(a, b).length;
 
-async function prove(client: DataverseClient, { solutionId, table, draft }: PublishRequest, before: OwnRibbon): Promise<PublishProof> {
-    const [stored, tables, app] = await Promise.all([loadOwnRibbon(client, table.name), loadTables(client, solutionId), proveInApp(client, before, draft)]);
-    return { environment: changesBetween(draft, stored).map((change) => change.part), solution: tables.some(({ name }) => name === table.name), app };
+function fileFor(ribbon: OwnRibbon): string {
+    const file = ribbonFile(ribbon);
+    const { ribbon: inFile } = readFile(file);
+    if (!inFile || !isSame(inFile, ribbon)) throw new Error("The import file does not hold exactly the draft.");
+    return file;
+}
+
+async function prove(client: DataverseClient, { base, draft }: PublishRequest): Promise<PublishProof> {
+    // A look that fails proves nothing. It must not hide what the other one found.
+    const [stored, app] = await Promise.allSettled([loadOwnRibbon(client, draft.table), proveInApp(client, base, draft)]);
+    return {
+        environment: stored.status === "fulfilled" ? changesBetween(draft, stored.value).map((change) => change.part) : null,
+        app: app.status === "fulfilled" ? app.value : null,
+    };
 }
 
 export async function publishRibbon({ client, actions, wait, onStep }: Tools, request: PublishRequest): Promise<PublishResult> {
-    const { base, draft } = request;
-    const table = draft.table;
+    const { solutionId, base, draft } = request;
+    const { table } = draft;
     let step: PublishStep = "check";
     const begin = (next: PublishStep) => {
         step = next;
@@ -72,32 +93,41 @@ export async function publishRibbon({ client, actions, wait, onStep }: Tools, re
             OverwriteUnmanagedCustomizations: false,
             PublishWorkflows: false,
         });
+    const publishTable = () =>
+        actions.execute("PublishXml", { ParameterXml: `<importexportxml><entities><entity>${table}</entity></entities></importexportxml>` });
 
     try {
         begin("check");
-        const findings = checkRibbon(draft, await loadSurroundings(client, draft)).filter((finding) => finding.blocks);
+        if (base.table !== table) throw new Error(`The draft is for ${table}, but was made from ${base.table}.`);
+        const [surroundings, tables] = await Promise.all([loadSurroundings(client, draft), loadTables(client, solutionId)]);
+        const findings = checkRibbon(draft, surroundings).filter((finding) => finding.blocks);
         if (findings.length) return { kind: "blocked", findings };
-        const file = ribbonFile(draft);
-        const { ribbon } = readFile(file);
-        if (!ribbon || !isSame(ribbon, draft)) throw new Error("The import file does not hold exactly the draft.");
+        if (!tables.some(({ name }) => name === table)) return { kind: "notInSolution" };
+        const file = fileFor(draft);
+        const between = stepBetween(base, draft);
+        const fileBetween = between && fileFor(between);
         const current = await loadOwnRibbon(client, table);
-        // The draft itself may be there already, from a publish that broke off on its way to the app.
-        if (!isSame(current, base) && !isSame(current, draft)) return { kind: "conflict", current };
+        // A publish that broke off may have left the draft there already, or the step before it.
+        if (![base, draft, ...(between ? [between] : [])].some((known) => isSame(current, known))) return { kind: "conflict", current };
 
         begin("import");
+        if (fileBetween && isSame(current, base)) {
+            await importFile(fileBetween);
+            await publishTable();
+        }
         await importFile(file);
         begin("publish");
-        await actions.execute("PublishXml", { ParameterXml: `<importexportxml><entities><entity>${table}</entity></entities></importexportxml>` });
+        await publishTable();
         // The app keeps its old copy until the next import. This one holds no ribbon, so it changes nothing else.
         begin("refresh");
         await importFile(emptyFile(table));
 
         begin("prove");
-        let proof = await prove(client, request, base);
+        let proof = await prove(client, request);
         for (const pause of PAUSES) {
-            if (isProven(proof)) break;
+            if (verdictOf(proof) !== "missing") break;
             await wait(pause);
-            proof = await prove(client, request, base);
+            proof = await prove(client, request);
         }
         return { kind: "written", proof };
     } catch (error) {

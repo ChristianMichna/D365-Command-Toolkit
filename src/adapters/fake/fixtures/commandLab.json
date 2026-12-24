@@ -790,6 +790,13 @@
    },
    {
     "ismanaged": true,
+    "ruleid": "Mscrm.HideOnModern",
+    "ruledefinition": "<DisplayRule Id=\"Mscrm.HideOnModern\"><CommandClientTypeRule Type=\"Modern\" InvertResult=\"true\" /></DisplayRule>",
+    "entity": null,
+    "ruletype": 2
+   },
+   {
+    "ismanaged": true,
     "ruleid": "Mscrm.OutlookRenderTypeWeb",
     "ruledefinition": "<DisplayRule Id=\"Mscrm.OutlookRenderTypeWeb\"><OutlookRenderTypeRule Type=\"Web\" /></DisplayRule>",
     "entity": null,

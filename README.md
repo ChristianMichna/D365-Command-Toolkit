@@ -25,11 +25,20 @@ check is in the window; the way to publish is built and tested, but not in the w
   points to (commands, rules, places, texts, web resources and the functions in them) against the environment. A function counts as there when a script
   of the ribbon, or one that such a script depends on, contains its name.
 
-Publishing (`src/core/ribbon/publish.ts`) imports a tiny helper solution (`cmdkit_transport`) with nothing but the ribbon of the table, publishes the
-table, and imports the bare table once more, because the app keeps its old copy of the ribbon until then. "Published" is only said after three proofs: the
-ribbon tables hold exactly the draft, the table is part of the solution, and the data the app draws from holds every change. It sends nothing when the
-check finds an error or when somebody else has published since. On the CDX test environment a publish takes 20 to 30 seconds. Publishing a table also
-publishes its other open changes, e.g. of forms.
+Publishing (`src/core/ribbon/publish.ts`) sends nothing when the check finds an error, when the table is not part of the solution, or when somebody else
+has published since. Otherwise it imports a tiny helper solution (`cmdkit_transport`) with nothing but the ribbon of the table, publishes the table, and
+imports the bare table once more, because the app keeps its old copy of the ribbon until then. On the CDX test environment this takes 20 to 30 seconds.
+When a text loses a language it takes about 40: an import never removes a language, so the text has to go first and come back. The buttons carry it as
+plain words meanwhile.
+
+"Published" is only said when the ribbon tables hold exactly the draft and the data the app draws from holds every change. When something is not found,
+the parts are named, and it is no success. Some changes cannot show in the data of the app, such as a rule nobody uses, another language, or a button
+with one of Microsoft's rules `Mscrm.HideOnModern` and `Mscrm.HideOnCommandBar`. They are named too, as "not visible".
+
+- Publishing a table also publishes its other open changes, e.g. of forms.
+- A publish that breaks off after the import leaves the draft in the environment, unpublished. It goes live with the next publish of the table, by
+  whomever. Publishing the same draft again finishes it. Until then an import of another state can fail with "The component that you are trying to update
+  has been deleted".
 
 The window opens in German on a German system and in English everywhere else, until the tool has settings.
 

@@ -312,6 +312,27 @@ describe("checking the ribbon of a table", () => {
         expect(findings).toEqual(isFine ? ready() : ready({ part: { kind: "CustomAction", id: "own.late" }, blocks: true, problem }));
     });
 
+    it("asks for the sequence of a button in an own group", async () => {
+        const inGroup = action("own.late", "own.Group.Controls._children", `<Button Id="own.late.Button" Command="${COMMAND}" LabelText="Late" />`);
+        const findings = await findingsAfter((world) => addParts(world, inGroup.replace('Sequence="5"', ""), group("Mscrm.Templates.Flexible2")));
+        const problem = { kind: "missingAttribute", element: "CustomAction", attribute: "Sequence" };
+        expect(findings).toEqual(ready({ part: { kind: "CustomAction", id: "own.late" }, blocks: true, problem }));
+    });
+
+    it("does not take an action for the one that creates its own place", async () => {
+        const findings = await findingsAfter((world) =>
+            addParts(world, group("Mscrm.Templates.Flexible2").replace(/Location="[^"]*"/, 'Location="own.Group.Controls._children"')),
+        );
+        expect(findings).toMatchObject(ready({ problem: { kind: "missing", what: "place", id: "own.Group.Controls" } }));
+    });
+
+    it("finds two display rules for the same tab", async () => {
+        const rule = `<TabDisplayRule TabCommand="Mscrm.Form.cmdkit_lab.MainTab"><EntityRule AppliesTo="PrimaryEntity" Context="Form" /></TabDisplayRule>`;
+        const problem = { kind: "duplicate", id: "Mscrm.Form.cmdkit_lab.MainTab" };
+        const finding = { part: { kind: "TabDisplayRule", id: "Mscrm.Form.cmdkit_lab.MainTab" }, blocks: true, problem };
+        expect(await findingsAfter((world) => addParts(world, rule, rule))).toEqual(ready(finding, finding));
+    });
+
     it("does not take a place Dataverse still lists for an own action that is gone", async () => {
         const findings = await findingsAfter((world) => {
             world.tables.ribbontabtocommandmaps!.push({ ismanaged: false, controlid: "own.Old.Controls", entity: "cmdkit_lab" });

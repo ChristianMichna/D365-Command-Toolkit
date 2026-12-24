@@ -62,10 +62,14 @@ export interface RawControl {
     Sequence?: string;
     /** "Active" for what somebody customized in this environment, like in everything else that has it. */
     SolutionUniqueName?: string;
-    Menu?: { MenuSection?: Array<{ Item?: { Items?: RawControl[] } }> };
+    Menu?: { MenuSection?: Array<{ Item?: RawControls }> };
+}
+interface RawControls {
+    Id?: string;
+    Items?: RawControl[];
 }
 interface RawTabs {
-    Tab?: Array<{ Groups?: { Group?: Array<{ Id: string; Title?: string; Controls?: { Id?: string; Items?: RawControl[] } }> } }>;
+    Tab?: Array<{ Groups?: { Group?: Array<{ Id: string; Title?: string; Controls?: RawControls }> } }>;
 }
 export interface RawParameter {
     ParameterType: number;
@@ -136,11 +140,13 @@ const tabsOf = ({ Ribbons }: AppMetadata, location: BarLocation) =>
 
 const entriesOf = (control: RawControl) => (control.Menu?.MenuSection ?? []).flatMap((section) => section.Item?.Items ?? []);
 
-/** Every control of a bar, with those inside of menus. */
-export function rawControls(metadata: AppMetadata, location: BarLocation): RawControl[] {
-    const inside = (control: RawControl): RawControl[] => [control, ...entriesOf(control).flatMap(inside)];
-    const groups = (tabsOf(metadata, location) ?? []).flatMap((tab) => tab.Groups?.Group ?? []);
-    return groups.flatMap((group) => group.Controls?.Items ?? []).flatMap(inside);
+/** Every control of a bar, also those inside of menus, with the id of the list it stands in. */
+export function rawControls(metadata: AppMetadata, location: BarLocation): Array<{ control: RawControl; list: string }> {
+    const inside = ({ Id = "", Items = [] }: RawControls = {}): Array<{ control: RawControl; list: string }> =>
+        Items.flatMap((control) => [{ control, list: ribbonId(Id) }, ...(control.Menu?.MenuSection ?? []).flatMap((section) => inside(section.Item))]);
+    const tabs = tabsOf(metadata, location);
+    if (!tabs) throw new ProblemError("noBar", `The app data holds no ${location} command bar.`);
+    return tabs.flatMap((tab) => tab.Groups?.Group ?? []).flatMap((group) => inside(group.Controls));
 }
 
 export async function loadAppBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {

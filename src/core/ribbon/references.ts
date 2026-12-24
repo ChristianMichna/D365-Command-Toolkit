@@ -7,9 +7,9 @@ export interface Reference {
     id: string;
 }
 
-/** What a part defines. Nothing points to an action, but there may be only one of each id. */
+/** What a part defines. Nothing points to an action or a rule for tabs, but there may be only one of each id. */
 interface Definition {
-    what: Reference["what"] | "action";
+    what: Reference["what"] | "action" | "tabRule";
     id: string;
 }
 
@@ -34,6 +34,7 @@ const PART_KINDS = {
     DisplayRule: "displayRule",
     LocLabel: "label",
     GroupTemplate: "template",
+    TabDisplayRule: "tabRule",
 } as const;
 
 /** What other parts can point to in this one. */
