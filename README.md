@@ -35,7 +35,8 @@ plain words meanwhile.
 the parts are named, and it is no success. Some changes cannot show in the data of the app, such as a rule nobody uses, another language, or a button
 with one of Microsoft's rules `Mscrm.HideOnModern` and `Mscrm.HideOnCommandBar` or without a command. They are named too, as "not visible". Something deleted counts as arrived when the app does not have it, and as "not visible" when the ribbon for all tables has the same. Publishing a
 ribbon again without any change proves nothing new, so it ends as "not visible" at best.
-Own buttons nobody changed, but that are gone from the app afterwards, count as missing too.
+Every proof looks at all own parts, not only the changed ones: an old form of any of them, or an own button that was there before and is gone, counts as
+missing too. An own button the app did not show before either is named as "not visible".
 
 Before anything is sent, the current state and the draft go into the history of the table (`src/core/ribbon/history.ts`), which stays on the user's
 computer: the original from before the first change on this computer for good, and the newest hundred versions. Any of them can be published again, through the same

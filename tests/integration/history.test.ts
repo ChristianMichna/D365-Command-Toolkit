@@ -8,17 +8,16 @@ import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { button, edited, withParts, without } from "../support/drafts";
 import {
     action,
-    EXPORT_MENU,
-    hiddenExportMenu,
     historyKey,
     inExportMenu,
-    ownExportMenu,
     type Circumstances,
     LAB,
     memoryStore,
+    movingMenu,
     proofOf,
     publish,
     PROVEN,
+    replacingMenu,
     type Change,
 } from "../support/publishing";
 
@@ -46,6 +45,26 @@ function breakingAt(lost: number, when: "before" | "after" = "before") {
 }
 /** An app with a title nobody published. */
 const showOldTitle = (world: FakeWorld) => void ((world.bars.Form as { Labels: Array<{ Value: string }> }).Labels[0]!.Value = "Old");
+
+const FORM = "Mscrm.Form.cmdkit_lab";
+type Entries = Record<string, Record<string, object>>;
+interface RawForm {
+    Commands: Entries;
+    HideCustomActions: Entries;
+    Layout: { Tabs: { Tab: [{ Groups: { Group: Array<{ Id: string; Controls: { Items: object[] } }> } }] } };
+}
+/** Changes what the app gets for the form, such as things from other ribbons, which the fake does not know. */
+const withForm =
+    (change: (form: RawForm, groups: RawForm["Layout"]["Tabs"]["Tab"][0]["Groups"]) => void) =>
+    (client: DataverseClient): DataverseClient => ({
+        async getJson(url) {
+            const answer = await client.getJson(url);
+            if (!url.startsWith("GetClientMetadata") || !decodeURIComponent(url).includes('["Form"]')) return answer;
+            const data = JSON.parse((answer as { Metadata: string }).Metadata) as { Ribbons: [RawForm] };
+            change(data.Ribbons[0], data.Ribbons[0].Layout.Tabs.Tab[0].Groups);
+            return { Metadata: JSON.stringify(data) };
+        },
+    });
 
 describe("the history of a ribbon", () => {
     it("keeps the original and every published state", async () => {
@@ -174,13 +193,15 @@ describe("a change that did not reach the app is not forgotten", () => {
         ["another change follows", {}, titled("Uno")],
         ["another change follows and the answer to the last import was lost", { wrapActions: breakingAt(3, "after") }, titled("Uno")],
         ["the same follows and the answer to the last import was lost", { wrapActions: breakingAt(3, "after") }, (ribbon) => ribbon],
-    ])("when it is a button that got lost by the way: %s", async (_what, circumstances, change) => {
-        const first = await publish((ribbon) => withParts(ribbon, hiddenExportMenu, ownExportMenu(EXPORT_MENU.controlid)), {
+    ])("when it is a button that got lost by the way, which every publish names: %s", async (_what, circumstances, change) => {
+        const first = await publish(movingMenu, {
             ...circumstances,
             earlier: (ribbon) => withParts(ribbon, inExportMenu.replace(/Sequence="\d+"/, 'Sequence="5"')),
         });
-        const next = { result: await first.run(first.draft, change(first.draft)) };
-        expect(proofOf(next)).toMatchObject({ verdict: "missing", app: { missing: [action("own.Export")] } });
+        const second = change(first.draft);
+        const named = { verdict: "notVisible", app: { missing: [], unseen: [action("own.Export")] } };
+        expect(proofOf({ result: await first.run(first.draft, second) })).toMatchObject(named);
+        expect(proofOf({ result: await first.run(second, titled("Dos")(second)) })).toMatchObject(named);
     });
 
     it("when the state before comes back, and nothing of the change may be left then", async () => {
@@ -190,6 +211,34 @@ describe("a change that did not reach the app is not forgotten", () => {
         expect(proofOf({ result: await first.run(first.draft, second) }).app?.missing).toContainEqual(action("own.New"));
         // The app has never changed, so it shows the right thing again.
         expect(await first.run(second, first.draft)).toEqual(PROVEN);
+    });
+
+    it("when a button got lost with a menu that another one has replaced", async () => {
+        const first = await publish(replacingMenu, { earlier: (ribbon) => withParts(ribbon, inExportMenu.replace(/Sequence="\d+"/, 'Sequence="5"')) });
+        expect(proofOf({ result: await first.run(first.draft, titled("Uno")(first.draft)) }).app?.unseen).toEqual([action("own.Export")]);
+    });
+
+    it.each<[string, Change, object]>([
+        ["is named when something else changes", titled("Uno"), { missing: [], unseen: [action("cmdkit.lab.R2")] }],
+        [
+            "is missing when it changes itself",
+            (ribbon) => edited(ribbon, "cmdkit.lab.R2.CustomAction", 'LabelText="[^"]*"', 'LabelText="Other"'),
+            { missing: [action("cmdkit.lab.R2")] },
+        ],
+    ])("but a button the app has never shown %s", async (_what, change, app) => {
+        const published = await publish(change, {
+            wrapClient: withForm((_form, groups) => {
+                for (const { Controls } of groups.Group)
+                    Controls.Items = Controls.Items.filter((item) => !JSON.stringify(item).includes("cmdkit.lab.R2.Button"));
+            }),
+        });
+        expect(proofOf(published)).toMatchObject({ app });
+    });
+
+    it("when the app has an old button without its command", async () => {
+        const wrapClient = withForm((form) => delete form.Commands[LAB.name]!["cmdkit.lab.R2.Command"]);
+        const missing = [{ kind: "CommandDefinition", id: "cmdkit.lab.R2.Command" }];
+        expect(proofOf(await publish(titled("Uno"), { wrapClient })).app).toMatchObject({ missing });
     });
 
     it("when the app stopped at the step before a text without a language", async () => {
@@ -227,6 +276,26 @@ describe("a change that did not reach the app is not forgotten", () => {
             expect(proofOf({ result: await first.run(first.draft, titled("Dos")(first.draft)) }).app?.missing).toContainEqual(R2);
         });
 
+        it("a computer without a history names it with every change", async () => {
+            const first = await publish(titled("Uno"));
+            withOldText(first);
+            await first.forget();
+            await first.run(first.draft, first.draft);
+            const second = titled("Dos")(first.draft);
+            expect(proofOf({ result: await first.run(first.draft, second) }).app?.missing).toContainEqual(R2);
+            // The app still has the first title, so this change shows nothing new.
+            expect(proofOf({ result: await first.run(second, first.draft) }).app?.missing).toEqual([R2]);
+        });
+
+        it("a change somebody else has made and taken back does not hide it", async () => {
+            const first = await publish(titled("Uno"));
+            withOldText(first);
+            const row = first.world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.HideFlow")!;
+            first.world.tables.ribbondiffs!.splice(first.world.tables.ribbondiffs!.indexOf(row), 1);
+            const theirs = await first.stored();
+            expect(proofOf({ result: await first.run(theirs, first.draft) }).app?.missing).toEqual([R2]);
+        });
+
         it("a publish in two steps before it does not hide it", async () => {
             const first = await publish((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", german, ""), {
                 earlier: (ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", `${german}</Titles>`),
@@ -245,25 +314,6 @@ describe("a change that did not reach the app is not forgotten", () => {
 });
 
 describe("what other ribbons do is not taken for a change that did not arrive", () => {
-    const FORM = "Mscrm.Form.cmdkit_lab";
-    type Entries = Record<string, Record<string, object>>;
-    interface RawForm {
-        Commands: Entries;
-        HideCustomActions: Entries;
-        Layout: { Tabs: { Tab: [{ Groups: { Group: Array<{ Id: string; Controls: { Items: object[] } }> } }] } };
-    }
-    /** The fake only knows the own ribbon of the table, so this adds to the bar of the form what other ribbons do there. */
-    const withOthers =
-        (add: (form: RawForm, groups: RawForm["Layout"]["Tabs"]["Tab"][0]["Groups"]) => void) =>
-        (client: DataverseClient): DataverseClient => ({
-            async getJson(url) {
-                const answer = await client.getJson(url);
-                if (!url.startsWith("GetClientMetadata") || !decodeURIComponent(url).includes('["Form"]')) return answer;
-                const data = JSON.parse((answer as { Metadata: string }).Metadata) as { Ribbons: [RawForm] };
-                add(data.Ribbons[0], data.Ribbons[0].Layout.Tabs.Tab[0].Groups);
-                return { Metadata: JSON.stringify(data) };
-            },
-        });
     const inShared = (diffid: string, rdx: string) => ({ ismanaged: false, entity: null, diffid, rdx: rdx.replaceAll("cmdkit_lab", "{!EntityLogicalName}") });
 
     it("when parts of the table move to the ribbon for all tables", async () => {
@@ -276,7 +326,7 @@ describe("what other ribbons do is not taken for a change that did not arrive", 
                 tables.ribboncommands!.push({ ismanaged: false, entity: null, command: "own.New.Command", commanddefinition: command });
             },
             // The app marks what all tables have like the own parts of the table.
-            wrapClient: withOthers((form, groups) => {
+            wrapClient: withForm((form, groups) => {
                 const own = { SolutionUniqueName: "Active" };
                 (form.Commands[LAB.name] ??= {})["own.New.Command"] = { EnableRules: [], DisplayRules: [], Actions: [], ...own };
                 (form.HideCustomActions[LAB.name] ??= {})["own.Hide"] = { Location: `${FORM}.Delete`, ...own };
@@ -297,7 +347,7 @@ describe("what other ribbons do is not taken for a change that did not arrive", 
         const published = await publish((ribbon) => change(withParts(ribbon, shownAction.replace("$LocLabels:own.Old.Label", "Old"))), {
             meddle: ({ tables }) =>
                 void tables.ribboncommands!.push({ ismanaged: false, entity: null, command: "own.Old.Command", commanddefinition: hiddenCommand }),
-            wrapClient: withOthers((_form, groups) => {
+            wrapClient: withForm((_form, groups) => {
                 for (const { Controls } of groups.Group) Controls.Items = Controls.Items.filter((item) => !JSON.stringify(item).includes("own.Old.Button"));
             }),
         });
@@ -318,7 +368,7 @@ describe("what other ribbons do is not taken for a change that did not arrive", 
             meddle({ tables }) {
                 if (who !== "Microsoft") tables.ribbondiffs!.push(inShared("x", `<HideCustomAction HideActionId="x" Location="${Location}" />`));
             },
-            wrapClient: withOthers((form, groups) => {
+            wrapClient: withForm((form, groups) => {
                 groups.Group = groups.Group.filter(({ Id }) => !Id.endsWith(Location));
                 if (who === "Microsoft") (form.HideCustomActions[LAB.name] ??= {}).x = { Location, SolutionUniqueName: "System" };
             }),

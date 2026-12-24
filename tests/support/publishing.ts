@@ -5,7 +5,7 @@ import type { DataverseActions, DataverseClient, LocalStore } from "../../src/co
 import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
 import { createHistory } from "../../src/core/ribbon/history";
 import { loadOwnRibbon, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
-import { button, menu } from "./drafts";
+import { button, menu, withParts } from "./drafts";
 import { publishRibbon, verdictOf, type PublishResult, type PublishStep } from "../../src/core/ribbon/publish";
 
 export const LAB = { name: "cmdkit_lab", displayName: "Command Lab", traits: [] };
@@ -19,7 +19,7 @@ export const inExportMenu = button("own.Export", "Export")[0]!
     .replace("Mscrm.Form.cmdkit_lab.MainTab.Save.Controls", EXPORT_MENU.controlid)
     .replace("own.Export.Command", "cmdkit.lab.V1.Command")
     .replace("$LocLabels:own.Export.Label", "Export");
-export const hiddenExportMenu = '<HideCustomAction HideActionId="own.HideMenu" Location="Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel" />';
+const hiddenExportMenu = '<HideCustomAction HideActionId="own.HideMenu" Location="Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel" />';
 /** Microsoft's menu, added again in another group with the same ids. */
 export const ownExportMenu = (list: string) =>
     menu("own.Moved", "A")
@@ -30,6 +30,11 @@ export const ownExportMenu = (list: string) =>
 export const DELETE_MENU = { ismanaged: true, entity: null, controlid: "Mscrm.HomepageGrid.cmdkit_lab.DeleteMenu" };
 
 export type Change = (ribbon: OwnRibbon) => OwnRibbon;
+
+/** Moves Microsoft's menu, or puts one with other ids in its place. */
+export const movingMenu: Change = (ribbon) => withParts(ribbon, hiddenExportMenu, ownExportMenu(EXPORT_MENU.controlid));
+export const replacingMenu: Change = (ribbon) =>
+    withParts(ribbon, ownExportMenu("own.List.Controls").replace(/Location="[^"]*"/, 'Location="Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel"'));
 
 /** Names the action of a button from `drafts.ts`. */
 export const action = (id: string) => ({ kind: "CustomAction", id: `${id}.CustomAction` });

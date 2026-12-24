@@ -1,7 +1,7 @@
 /**
  * The proof that a published ribbon has reached the app. The app does not draw from the ribbon tables but from a copy of
- * its own, which may stay old without a word. So every changed part has to be found in that copy, and its old form must be
- * gone from it. A change it cannot show is named as such. Without a change the whole ribbon is looked up.
+ * its own, which may stay old without a word. So every changed part has to be found in that copy, its old form must be gone
+ * from it, and nothing else of the own ribbon may be old. What the app cannot show is named as such.
  */
 import type { DataverseClient } from "../ports";
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
@@ -184,12 +184,11 @@ function controlsOf(ribbon: OwnRibbon, bars: Bar[], shared: RibbonPart[]): OwnCo
 
 const sameList = (a: string | null, b: string | null) => a === null || b === null || a === b;
 
+const isAlike = (a: OwnControl, b: OwnControl) => a.id === b.id && a.look === b.look && sameBar(a.bar, b.bar) && sameList(a.list, b.list);
+
 /** Whether two states of the same controls would look different in the app. */
 function differ(before: OwnControl[], after: OwnControl[]): boolean {
-    const isAmong = (controls: OwnControl[]) => (control: OwnControl) =>
-        controls.some(
-            (other) => other.id === control.id && other.look === control.look && sameBar(other.bar, control.bar) && sameList(other.list, control.list),
-        );
+    const isAmong = (controls: OwnControl[]) => (control: OwnControl) => controls.some((other) => isAlike(other, control));
     return !before.every(isAmong(after)) || !after.every(isAmong(before));
 }
 
@@ -251,7 +250,19 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
         ribbon.flatMap(({ id, xml }) => definitionsIn(id, xml).map((definition) => referenceKey(definition).replaceAll(TABLE_NAME, table)));
     const shared = new Set(keysOf(sharedParts));
     const isSharedPlace = (id: string) => shared.has(referenceKey({ what: "place", id }));
-    const controls = controlsOf(after, bars, sharedParts);
+
+    const others = mayShow.map((before) => ({ before, changes: changesBetween(before, after) })).filter(({ changes }) => changes.length);
+    const states = others.length ? others.map(({ before }) => controlsOf(before, bars, sharedParts)) : [controlsOf(after, bars, sharedParts)];
+    const isIn = (some: Bar[], { id, bar }: OwnControl) =>
+        some.some(({ location, controls: shown }) => sameBar(bar, location) && shown.some((control) => control.own && control.id === id));
+    /**
+     * Whether nobody knows if the app would ever show a control it does not have: every state from before had it already, and the app
+     * did not show it then either. Old ribbons are full of such buttons.
+     */
+    const isDoubtful = (control: OwnControl) => !isIn(bars, control) && states.every((state) => state.some((old) => old.isExpected && isAlike(old, control)));
+    const planned = controlsOf(after, bars, sharedParts);
+    const doubtful = planned.filter((control) => control.isExpected && isDoubtful(control));
+    const controls = planned.map((control) => (doubtful.includes(control) ? { ...control, isExpected: false } : control));
 
     // A button in the app brings its command along, and that one its rules.
     const commands = new Set(controls.filter(({ isExpected }) => isExpected).map(({ command }) => command));
@@ -322,24 +333,25 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
     }
 
     /**
-     * Every own control the app does not have, changed or not. A menu in the place of an old one can take along what others had
-     * put into it. Whether something belonged into the old one is only told by the old bars.
+     * Own controls the app does not have, changed or not. A menu in the place of an old one can take along what others had put into
+     * it. Whether something belonged into the old one is only told by the old bars. Without them every absent control is named.
      */
     function absentControls(): Proof[] {
-        const isIn = (some: Bar[], { id, bar }: OwnControl) =>
-            some.some(({ location, controls: shown }) => sameBar(bar, location) && shown.some((control) => control.own && control.id === id));
-        return [...controls, ...(oldBars ? controlsOf(after, oldBars, sharedParts) : [])]
-            .filter((control) => !isIn(bars, control) && (!oldBars || (control.isExpected && isIn(oldBars, control))))
-            .map(({ action, isExpected }) => ({ part: { kind: "CustomAction", id: action }, evidence: isExpected ? "missing" : "unseen" }));
+        const lost = oldBars ? controlsOf(after, oldBars, sharedParts).filter((control) => control.isExpected && isIn(oldBars, control)) : [];
+        const toProof = (evidence: Evidence) => (control: OwnControl) => ({ part: { kind: "CustomAction", id: control.action }, evidence });
+        const isAbsent = (control: OwnControl) => !isIn(bars, control);
+        const unexpected = oldBars ? doubtful : controls.filter(({ isExpected }) => !isExpected);
+        return [...lost.filter(isAbsent).map(toProof("missing")), ...unexpected.filter(isAbsent).map(toProof("unseen"))];
     }
 
-    /** Own things the app still has although no own ribbon does. The one for all tables shows up in every table. */
+    /** Own things in the app that no known state of the ribbon has. The one for all tables shows up in every table. */
     function leftovers(): Proof[] {
         const known = new Set([...shared, ...keysOf(parts)]);
+        const everKnown = [...controls, ...states.flat()];
         const found = bars.flatMap(({ location, controls: drawn, hidden, definitions }) => {
             // The same button may be in the view and in the subgrid.
             const isLeft = ({ id, own }: (typeof drawn)[number]) =>
-                own && !isSharedPlace(id) && !controls.some((control) => control.id === id && sameBar(control.bar, location));
+                own && !isSharedPlace(id) && !everKnown.some((control) => control.id === id && sameBar(control.bar, location));
             const own = (kind: keyof typeof definitions, what: "command" | "enableRule" | "displayRule") =>
                 [...definitions[kind]].filter(([id, entry]) => entry.own && !known.has(referenceKey({ what, id }))).map(([id]) => ({ kind, id }));
             return [
@@ -358,12 +370,12 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
         return changes.map((change) => ({ part: change.part, evidence: evidenceFor(change, forAction) }));
     }
 
-    const others = mayShow.map((before) => ({ before, changes: changesBetween(before, after) })).filter(({ changes }) => changes.length);
-    // When nobody knows what the app had before, a change may be old, or something else may be. So everything is looked up as well.
     const everything = parts.map(({ id, xml }) => ({ part: { kind: xml.name, id }, before: null, after: xml }));
     const proofs = [
-        ...others.flatMap(({ before, changes }) => proofsOf(changes, controlsOf(before, bars, sharedParts))),
-        ...(oldBars ? [] : [...proofsOf(everything, []).filter(({ evidence }) => evidence === "missing" || !others.length), ...leftovers()]),
+        ...others.flatMap(({ changes }, index) => proofsOf(changes, states[index] ?? [])),
+        // What nobody has changed counts when it is wrong. That the app never shows it only matters when there is nothing else to say.
+        ...proofsOf(everything, []).filter(({ evidence }) => evidence === "missing" || !others.length),
+        ...leftovers(),
         ...absentControls(),
     ];
     const having = (evidence: Evidence) => {
