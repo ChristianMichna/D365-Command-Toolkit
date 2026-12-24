@@ -20,16 +20,35 @@ export type Surroundings = ReadonlySet<string>;
 /** What every browser offers. Calling one of these is the usual way to load a script without doing anything else. */
 const BUILT_IN = ["isNaN", "isFinite", "parseInt", "parseFloat"];
 
+interface WebResource {
+    name: string;
+    webresourcetype: number;
+    content: string | null;
+    dependencyxml: string | null;
+}
+const SCRIPT = 3;
+
+async function readWebResources(client: DataverseClient, names: string[]): Promise<WebResource[]> {
+    if (!names.length) return [];
+    const select = ["name", "webresourcetype", "content", "dependencyxml"];
+    return getRows(client, collectionUrl("webresourceset", { select, filter: names.map((name) => `name eq ${textLiteral(name)}`).join(" or ") }));
+}
+
+/** The web resources a script names as its dependencies. The app loads its scripts along with it. Translated texts (.resx) are none. */
+const dependenciesOf = ({ dependencyxml }: WebResource) =>
+    [...(dependencyxml ?? "").matchAll(/<Library\s[^>]*?\bname="([^"]+)"/g)].map(([, name = ""]) => name).filter((name) => !/\.resx$/i.test(name));
+
 async function loadWebResources(client: DataverseClient, wanted: Reference[]): Promise<Reference[]> {
     const names = [...new Set(wanted.flatMap((reference) => (reference.what === "webResource" ? [reference.id] : [])))];
-    if (!names.length) return [];
-    const filter = names.map((name) => `name eq ${textLiteral(name)}`).join(" or ");
-    const rows = await getRows<{ name: string; content: string | null }>(client, collectionUrl("webresourceset", { select: ["name", "content"], filter }));
+    const named = await readWebResources(client, names);
+    const isScript = ({ webresourcetype }: WebResource) => webresourcetype === SCRIPT;
+    const scripts = named.filter(isScript);
+    const alongWith = await readWebResources(client, [...new Set(scripts.flatMap(dependenciesOf))]);
     // A function may come from any script of the ribbon, because the app keeps them all loaded. A script that does not
     // contain the name cannot offer it.
-    const words = new Set([...BUILT_IN, ...rows.flatMap(({ content }) => atob(content ?? "").split(/[^\w$]+/))]);
+    const words = new Set([...BUILT_IN, ...[...scripts, ...alongWith.filter(isScript)].flatMap(({ content }) => atob(content ?? "").split(/[^\w$]+/))]);
     const functions = wanted.filter((each) => each.what === "function" && words.has(each.id.split(".").at(-1) ?? ""));
-    return [...rows.map(({ name }) => ({ what: "webResource" as const, id: name })), ...functions];
+    return [...named.map(({ name }) => ({ what: "webResource" as const, id: name })), ...functions];
 }
 
 export async function loadSurroundings(client: DataverseClient, { table, parts }: OwnRibbon): Promise<Surroundings> {

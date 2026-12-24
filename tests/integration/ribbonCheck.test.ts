@@ -152,6 +152,36 @@ describe("checking the ribbon of a table", () => {
         );
     });
 
+    // Microsoft does this itself: the app finds "open record" by its fixed id, in the view as well as in the subgrid.
+    it("lets a view and a subgrid have a button with the same id", async () => {
+        const button = `<Button Id="Mscrm.OpenRecordItem" Command="${COMMAND}" LabelText="Open" />`;
+        const inBar = (bar: string) => action(`own.${bar}`, `Mscrm.${bar}.cmdkit_lab.MainTab.Management.Controls._children`, button);
+        expect(await findingsAfter((world) => addParts(world, inBar("HomepageGrid"), inBar("SubGrid")))).toEqual(ready());
+    });
+
+    it("finds two actions with the same id, wherever they are", async () => {
+        const inBar = (bar: string) =>
+            action(
+                "own.same",
+                `Mscrm.${bar}.cmdkit_lab.MainTab.Management.Controls._children`,
+                `<Button Id="own.${bar}" Command="${COMMAND}" LabelText="X" />`,
+            );
+        const finding = { part: { kind: "CustomAction", id: "own.same" }, blocks: true, problem: { kind: "duplicate", id: "own.same" } };
+        expect(await findingsAfter((world) => addParts(world, inBar("HomepageGrid"), inBar("SubGrid")))).toEqual(ready(finding, finding));
+    });
+
+    it("finds a doubled button also when nothing tells the bar of one of them", async () => {
+        const findings = await findingsAfter((world) => {
+            world.tables.ribbontabtocommandmaps!.push({ ismanaged: true, controlid: "vendor.Group.Controls", entity: "cmdkit_lab" });
+            addParts(
+                world,
+                action("own.unknown", "vendor.Group.Controls._children", `<Button Id="cmdkit.lab.R1.Button" Command="${COMMAND}" LabelText="R1" />`),
+            );
+        });
+        const problem = { kind: "duplicate", id: "cmdkit.lab.R1.Button" };
+        expect(findings).toEqual(ready(...[ACTION, "own.unknown"].map((id) => ({ part: { kind: "CustomAction", id }, blocks: true, problem }))));
+    });
+
     it("lets an action and its button have the same id, as some of Microsoft's do", async () => {
         expect(await findingsAfter(edit("ribbondiffs", ACTION, 'Button Id="cmdkit.lab.R1.Button"', `Button Id="${ACTION}"`))).toEqual(ready());
     });
@@ -178,7 +208,7 @@ describe("checking the ribbon of a table", () => {
         );
     });
 
-    it("accepts an own group with everything Microsoft offers for it: template, text, command of its tab, script files and the page", async () => {
+    it("accepts an own group with everything Microsoft offers for it: template, text, command of its tab and the page", async () => {
         const findings = await findingsAfter((world) => {
             addParts(
                 world,
@@ -191,9 +221,16 @@ describe("checking the ribbon of a table", () => {
                 ),
                 `<TabDisplayRule TabCommand="Mscrm.Form.cmdkit_lab.MainTab"><EntityRule AppliesTo="PrimaryEntity" Context="Form" /></TabDisplayRule>`,
             );
-            edit("ribboncommands", COMMAND, "$webresource:cmdkit_/lab.js", "/_static/_common/scripts/RibbonActions.js")(world);
         });
         expect(findings).toEqual(ready());
+    });
+
+    it.each([
+        ["a file of the old client only warns, because copies of Microsoft's commands still name some", "/_static/_common/scripts/RibbonActions.js", false],
+        ["any other path blocks", "/cmdkit_/lab.js", true],
+    ])("finds a script that is no web resource, which the app refuses to run: %s", async (_what, file, blocks) => {
+        const findings = await findingsAfter(edit("ribboncommands", COMMAND, "$webresource:cmdkit_/lab.js", file));
+        expect(findings).toEqual(ready({ part: { kind: "CommandDefinition", id: COMMAND }, blocks, problem: { kind: "missing", what: "file", id: file } }));
     });
 
     it("accepts a function every browser has, which loads a script without doing anything", async () => {
@@ -206,6 +243,24 @@ describe("checking the ribbon of a table", () => {
             edit("ribboncommands", COMMAND, "cmdkit_/lab.js", "cmdkit_/more.js")(world);
         });
         expect(findings).toEqual(ready());
+    });
+
+    it("accepts a function from a script its own script depends on, because the app loads that one too", async () => {
+        const findings = await findingsAfter((world) => {
+            const dependencyxml = `<Dependencies><Dependency componentType="WebResource"><Library name="cmdkit_/base.js" /></Dependency></Dependencies>`;
+            world.tables.webresourceset!.push(
+                { name: "cmdkit_/base.js", webresourcetype: 3, content: btoa("base.start = 1;"), dependencyxml: null },
+                { name: "cmdkit_/more.js", webresourcetype: 3, content: btoa("var more = {};"), dependencyxml },
+            );
+            edit("ribboncommands", COMMAND, "cmdkit_/lab.js", "cmdkit_/more.js")(world);
+            edit("ribboncommands", COMMAND, "cmdkit.hello", "base.start")(world);
+        });
+        expect(findings).toEqual(ready());
+    });
+
+    it("finds a missing text, however the reference to it is spelled", async () => {
+        const findings = await findingsAfter(edit("ribbondiffs", ACTION, "$LocLabels:cmdkit.lab.R1.Label", "$locLabels:gone"));
+        expect(findings).toMatchObject(ready({ problem: { kind: "missing", what: "label", id: "gone" } }));
     });
 
     // Tried in the real app: a command and a file are found whatever their case. A rule is not, and then the app ignores it.
@@ -228,6 +283,14 @@ describe("checking the ribbon of a table", () => {
             edit("ribbondiffs", "cmdkit.lab.R2.CustomAction", /Location="[^"]*"/, 'Location="cmdkit.lab.R1.Button"')(world);
         });
         expect(findings).toEqual(ready());
+    });
+
+    it("does not take a place Dataverse still lists for an own action that is gone", async () => {
+        const findings = await findingsAfter((world) => {
+            world.tables.ribbontabtocommandmaps!.push({ ismanaged: false, controlid: "own.Old.Controls", entity: "cmdkit_lab" });
+            edit("ribbondiffs", ACTION, /Location="[^"]*"/, 'Location="own.Old.Controls._children"')(world);
+        });
+        expect(findings).toMatchObject(ready({ problem: { kind: "missing", what: "place", id: "own.Old.Controls" } }));
     });
 
     it("does not take what only another table defines", async () => {

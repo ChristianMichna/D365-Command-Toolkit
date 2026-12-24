@@ -1,5 +1,6 @@
 /** The buttons inside a table's own ribbon, the way a user thinks of them. */
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
+import { labelIdOf } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
 import { locationOf, type BarLocation } from "./location";
 import type { OwnRibbon } from "./ownRibbon";
@@ -39,8 +40,6 @@ const CONTROLS = new Set([
     "TextBox",
 ]);
 
-const LABEL_REFERENCE = "$LocLabels:";
-
 /** The controls of an added element, which may be a whole group. The entries of a menu belong to their button. */
 export const controlsIn = (element: XmlElement): XmlElement[] => (CONTROLS.has(element.name) ? [element] : elementsOf(element).flatMap(controlsIn));
 
@@ -51,7 +50,7 @@ function labelTexts(ribbon: OwnRibbon): Map<string, string> {
 }
 
 /** Finds the bar of a place. A button may sit in an own group, whose id says nothing; then the place of that group counts. */
-function locationFinder(actions: XmlElement[]): (place: string) => BarLocation | null {
+export function locationFinder(actions: XmlElement[]): (place: string) => BarLocation | null {
     const placeOf = new Map(
         actions.flatMap((action) =>
             withDescendants(action).flatMap(({ attributes }) => (attributes.Id ? [[attributes.Id, action.attributes.Location ?? ""]] : [])),
@@ -68,10 +67,13 @@ function locationFinder(actions: XmlElement[]): (place: string) => BarLocation |
 
 export function ownButtons(ribbon: OwnRibbon): OwnButton[] {
     const labels = labelTexts(ribbon);
-    const readable = (text: string) => (text.startsWith(LABEL_REFERENCE) ? (labels.get(text.slice(LABEL_REFERENCE.length)) ?? text) : text);
+    const readable = (text: string) => labels.get(labelIdOf(text) ?? "") ?? text;
     const labelOf = ({ attributes }: XmlElement) => readable(attributes.LabelText ?? attributes.Id ?? "");
     const actions = ribbon.parts.map((part) => part.xml).filter((xml) => xml.name === "CustomAction");
     const locationAt = locationFinder(actions);
+    // The app finds a command whatever its case. From here on it has the spelling of its definition.
+    const definedCommands = new Map(ribbon.parts.flatMap(({ id, xml }) => (xml.name === "CommandDefinition" ? [[id.toLowerCase(), id]] : [])));
+    const commandOf = ({ Command: name }: XmlElement["attributes"]) => (name === undefined ? null : (definedCommands.get(name.toLowerCase()) ?? name));
     return actions
         .flatMap((action) =>
             controlsIn(action).map((control) => {
@@ -82,7 +84,7 @@ export function ownButtons(ribbon: OwnRibbon): OwnButton[] {
                     action: action.attributes.Id ?? "",
                     label: labelOf(control),
                     icon: iconOf(attributes.ModernImage),
-                    command: attributes.Command ?? null,
+                    command: commandOf(attributes),
                     location: locationAt(action.attributes.Location ?? ""),
                     sequence: attributes.Sequence === undefined ? null : Number(attributes.Sequence),
                     menu: entries.length || control.name === "FlyoutAnchor" ? entries.map(labelOf) : null,

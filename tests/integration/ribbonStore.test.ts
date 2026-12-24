@@ -242,6 +242,20 @@ describe("the check of the own ribbon", () => {
         expect(seen.filter((status, index) => status !== seen[index - 1])).toEqual(["idle", "loading", "ready"]);
         expect(requests.filter((url) => url.startsWith("ribbontabtocommandmaps"))).toHaveLength(1);
     });
+
+    it("never shows what it found in a table the user has left", async () => {
+        const { state, requests, hold } = setup();
+        const release = hold("ribbontabtocommandmaps");
+        const checking = state().openTable(LAB, "form");
+        await vi.waitFor(() => expect(requests.some((url) => url.startsWith("ribbontabtocommandmaps"))).toBe(true));
+        const releaseNext = hold("entity eq 'account'");
+        const next = state().openTable(ACCOUNT, "form");
+        release();
+        await checking;
+        expect(state().findings).toEqual({ status: "idle" });
+        releaseNext();
+        await next;
+    });
 });
 
 describe("names of tables", () => {
@@ -333,7 +347,9 @@ describe("own buttons", () => {
 describe("the pictures of the buttons", () => {
     const STAR = "cmdkit_/star.svg";
     /** The check of the ribbon also asks for web resources, but not for their type. */
-    const asksFor = (requests: string[], name: string) => requests.filter((url) => url.includes("webresourcetype") && decodeURIComponent(url).includes(name));
+    // The check asks for web resources too, with what they depend on.
+    const isForPictures = (url: string) => url.startsWith("webresourceset") && !url.includes("dependencyxml");
+    const asksFor = (requests: string[], name: string) => requests.filter((url) => isForPictures(url) && decodeURIComponent(url).includes(name));
 
     it("are read only for the open place, and once", async () => {
         const { state, requests } = setup();

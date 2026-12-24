@@ -21,8 +21,8 @@ Step 1 of 6 is done: a window that reads and explains, without changing anything
   rows) with the reason for every missing button. The preview is tested against what the real app showed for a table with one button per kind of rule. What
   depends on the user, a record's values or a script is assumed to be met and marked as such. For a subgrid and for own buttons inside a menu this is not yet compared with the real app,
 - a check of the own ribbon, because Dataverse takes most broken ones without an error: every part against Microsoft's schema, and every name it
-  points to (commands, rules, places, texts, web resources and the functions in them) against the environment. A function counts as there when its
-  script contains its name.
+  points to (commands, rules, places, texts, web resources and the functions in them) against the environment. A function counts as there when a script
+  of the ribbon, or one that such a script depends on, contains its name.
 
 The window opens in German on a German system and in English everywhere else, until the tool has settings.
 

@@ -14,6 +14,7 @@ import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { loadSolutions, loadTables, type Table } from "../../src/core/solutions";
 import { loadPictures } from "../../src/core/webResources";
 import { collectionUrl, getRows } from "../../src/core/webApi";
+import { parseXml } from "../../src/core/xml/xml";
 import type { DataverseClient } from "../../src/core/ports";
 
 export function describeRibbonContract(name: string, client: DataverseClient): void {
@@ -102,6 +103,13 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             // Without them, the same ribbon points nowhere. So they are really there and not just not looked for.
             const missing = checkRibbon(own, new Set()).map(({ problem }) => (problem.kind === "missing" ? problem.what : problem.kind));
             expect(new Set(missing)).toEqual(new Set(["place", "enableRule", "webResource"]));
+        });
+
+        it("tells which scripts a script depends on", async () => {
+            // Microsoft's own pair: only the second script has the function.
+            const command = `<CommandDefinition Id="c"><EnableRules /><DisplayRules /><Actions><JavaScriptFunction Library="$webresource:AppCommon/Telemetry/TelemetryLibrary.js" FunctionName="ClientUtility.ClientUtil.isUCI" /></Actions></CommandDefinition>`;
+            const ribbon = { table: lab.name, parts: [{ id: "c", xml: parseXml(command) }] };
+            expect(checkRibbon(ribbon, await loadSurroundings(client, ribbon))).toEqual([]);
         });
 
         it("leaves out what installed solutions bring", async () => {

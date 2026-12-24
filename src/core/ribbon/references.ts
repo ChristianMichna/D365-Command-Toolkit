@@ -1,9 +1,15 @@
 /** What the parts of a ribbon define and what they point to. A name that points nowhere is how most ribbons break. */
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
-import { webResourceName } from "./conditions";
+import { labelIdOf, webResourceName } from "./conditions";
 
 export interface Reference {
-    what: "command" | "enableRule" | "displayRule" | "label" | "template" | "place" | "action" | "webResource" | "file" | "function";
+    what: "command" | "enableRule" | "displayRule" | "label" | "template" | "place" | "webResource" | "file" | "function";
+    id: string;
+}
+
+/** What a part defines. Nothing points to an action, but there may be only one of each id. */
+interface Definition {
+    what: Reference["what"] | "action";
     id: string;
 }
 
@@ -11,14 +17,13 @@ export interface Reference {
  * Tried in the real app: it finds commands and web resources whatever their case. Rules, places and texts must match to
  * the letter; a rule that does not is ignored without a word.
  */
-const ANY_CASE = new Set<Reference["what"]>(["command", "webResource"]);
+const ANY_CASE = new Set<Definition["what"]>(["command", "webResource"]);
 
 /** Two references with the same key mean the same. */
-export const referenceKey = ({ what, id }: Reference) => `${what}|${ANY_CASE.has(what) ? id.toLowerCase() : id}`;
+export const referenceKey = ({ what, id }: Definition) => `${what}|${ANY_CASE.has(what) ? id.toLowerCase() : id}`;
 
 const COMMAND_ATTRIBUTES = new Set(["Command", "QueryCommand", "PopulateQueryCommand", "TabCommand"]);
 const WEB_RESOURCE = /^\$webresource:/i;
-const LABEL = "$LocLabels:";
 
 /** The place an action names, without the ending that says "inside of it". */
 const placeOf = (action: XmlElement) => (action.attributes.Location ?? "").replace(/\._children$/, "");
@@ -32,7 +37,7 @@ const PART_KINDS = {
 } as const;
 
 /** What other parts can point to in this one. */
-export function definitionsIn(id: string, xml: XmlElement): Reference[] {
+export function definitionsIn(id: string, xml: XmlElement): Definition[] {
     if (xml.name === "CustomAction" || xml.name === "HideCustomAction") {
         const added = elementsOf(xml).flatMap(withDescendants);
         return [{ what: "action", id }, ...added.flatMap(({ attributes }) => (attributes.Id ? [{ what: "place" as const, id: attributes.Id }] : []))];
@@ -44,17 +49,18 @@ export function definitionsIn(id: string, xml: XmlElement): Reference[] {
 function fromAttributes({ attributes }: XmlElement): Reference[] {
     const found: Reference[] = [];
     for (const [name, value] of Object.entries(attributes)) {
+        const label = labelIdOf(value);
         if (COMMAND_ATTRIBUTES.has(name) && value) found.push({ what: "command", id: value });
         else if (name === "Template") found.push({ what: "template", id: value });
-        else if (value.startsWith(LABEL)) found.push({ what: "label", id: value.slice(LABEL.length) });
+        else if (label !== null) found.push({ what: "label", id: label });
         else if (WEB_RESOURCE.test(value)) found.push({ what: "webResource", id: webResourceName(value) });
     }
     const { Library: library = "", FunctionName: id } = attributes;
     if (WEB_RESOURCE.test(library)) {
         if (id) found.push({ what: "function", id });
     }
-    // Microsoft's own scripts are files of the app, named from its root. Nobody can look into them.
-    else if (library && !library.startsWith("/")) found.push({ what: "file", id: library });
+    // The app runs nothing but web resources.
+    else if (library) found.push({ what: "file", id: library });
     return found;
 }
 

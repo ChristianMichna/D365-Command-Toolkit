@@ -1,4 +1,7 @@
 /** Finds everything that would break a ribbon. Dataverse itself takes most broken ribbons without an error. */
+import type { XmlElement } from "../xml/xml";
+import type { BarLocation } from "./location";
+import { locationFinder } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
 import { definitionsIn, referenceKey, referencesIn, type Reference } from "./references";
 import { schemaProblems, type SchemaProblem } from "./schema";
@@ -14,21 +17,48 @@ export interface Finding {
     blocks: boolean;
 }
 
-export function checkRibbon({ parts }: OwnRibbon, surroundings: Surroundings): Finding[] {
-    const definitions = parts.flatMap(({ id, xml }) => definitionsIn(id, xml).map(referenceKey));
-    const defined = new Set(definitions);
-    const doubled = new Set(definitions.filter((key, index) => definitions.indexOf(key) !== index));
+/** Files of the old client. */
+const OLD_FILE = /^\/_(static|common)\//i;
 
-    return parts.flatMap(({ id, xml }) => {
+function blocks(part: XmlElement, problem: RibbonProblem): boolean {
+    if (problem.kind !== "missing") return true;
+    // Hiding something that is not there changes nothing.
+    if (part.name === "HideCustomAction") return false;
+    // Many of Microsoft's commands still name such a file, so every customized copy of them does. The app never runs it.
+    return !(problem.what === "file" && OLD_FILE.test(problem.id));
+}
+
+/**
+ * The ids each part shares with another one. The same button may sit in the view and in the subgrid, as some of Microsoft's
+ * do, but not twice in one bar. Where nothing tells the bar, it counts as the same one.
+ */
+function doubledIds(parts: OwnRibbon["parts"]): string[][] {
+    const barAt = locationFinder(parts.map(({ xml }) => xml).filter((xml) => xml.name === "CustomAction"));
+    const definitions = parts.map(({ id, xml }) => {
+        const bar = barAt(xml.attributes.Location ?? "");
+        return definitionsIn(id, xml).map((definition) => ({
+            key: referenceKey(definition),
+            id: definition.id,
+            bar: definition.what === "place" ? bar : null,
+        }));
+    });
+    const all = definitions.flat();
+    const sameBar = (a: BarLocation | null, b: BarLocation | null) => a === null || b === null || a === b;
+    const isDoubled = ({ key, bar }: (typeof all)[number]) => all.filter((other) => other.key === key && sameBar(other.bar, bar)).length > 1;
+    return definitions.map((own) => [...new Set(own.filter(isDoubled).map(({ id }) => id))]);
+}
+
+export function checkRibbon({ parts }: OwnRibbon, surroundings: Surroundings): Finding[] {
+    const defined = new Set(parts.flatMap(({ id, xml }) => definitionsIn(id, xml).map(referenceKey)));
+    const doubled = doubledIds(parts);
+
+    return parts.flatMap(({ id, xml }, index) => {
         const problems: RibbonProblem[] = schemaProblems(xml);
-        const twice = definitionsIn(id, xml).filter((definition) => doubled.has(referenceKey(definition)));
-        for (const each of new Set(twice.map((definition) => definition.id))) problems.push({ kind: "duplicate", id: each });
+        for (const each of doubled[index] ?? []) problems.push({ kind: "duplicate", id: each });
         const missing = referencesIn(xml).filter((reference) => !defined.has(referenceKey(reference)) && !surroundings.has(referenceKey(reference)));
         // Without its script a function is missing too; the script is the news.
         const noScript = missing.some((reference) => reference.what === "webResource");
         for (const { what, id: name } of missing) if (!(noScript && what === "function")) problems.push({ kind: "missing", what, id: name });
-        // Everything else blocks, also what Microsoft itself ships here and there, such as a command without its lists:
-        // nothing says what Dataverse makes of it. Hiding something that is not there changes nothing.
-        return problems.map((problem) => ({ part: { kind: xml.name, id }, problem, blocks: !(xml.name === "HideCustomAction" && problem.kind === "missing") }));
+        return problems.map((problem) => ({ part: { kind: xml.name, id }, problem, blocks: blocks(xml, problem) }));
     });
 }

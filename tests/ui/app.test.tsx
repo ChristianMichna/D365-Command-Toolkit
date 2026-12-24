@@ -355,8 +355,19 @@ describe("what is wrong with a ribbon", () => {
         );
         await user.click(await list().findByRole("button", { name: /^Zwei\s*2 Probleme$/ }));
         expect(details().getByText("Das Attribut „Nonsense“ gibt es bei <Button> nicht.")).toBeVisible();
-        expect(details().getByText("Die Funktion „cmdkit.goodbye“ steht nicht in ihrer Datei.")).toBeVisible();
+        expect(details().getByText("Die Funktion „cmdkit.goodbye“ gibt es in keinem Skript dieses Ribbons.")).toBeVisible();
         expect(list().getByRole("button", { name: "Eins & <Zwei>" })).toBeVisible();
+    });
+
+    it("marks a button that spells its command in another case, as the app allows", async () => {
+        await open(
+            /^Formular/,
+            world((changed) => {
+                replaceIn(changed, "ribbondiffs", "cmdkit.lab.R2.CustomAction", 'Command="cmdkit.lab.R2.Command"', 'Command="CMDKIT.lab.r2.command"');
+                replaceIn(changed, "ribboncommands", "cmdkit.lab.R2.Command", "cmdkit.hello", "cmdkit.goodbye");
+            }),
+        );
+        expect(await list().findByRole("button", { name: /^Zwei\s*1 Problem$/ })).toBeVisible();
     });
 
     it("marks every button that uses a broken rule", async () => {
