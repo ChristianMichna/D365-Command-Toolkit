@@ -65,7 +65,13 @@ interface Circumstances {
 /** Publishes a changed copy of the lab ribbon. */
 async function publish(change: Change, { earlier, meddle, wrapActions = (each) => each, wrapClient = (each) => each }: Circumstances = {}) {
     const world = demoWorld();
-    world.tables.ribbontabtocommandmaps!.push(OLD_PLACE, CLOSE, EXPORT_MENU, DELETE_MENU);
+    world.tables.ribbontabtocommandmaps!.push(
+        OLD_PLACE,
+        CLOSE,
+        EXPORT_MENU,
+        { ...EXPORT_MENU, controlid: EXPORT_MENU.controlid.replace(".Controls", "") },
+        DELETE_MENU,
+    );
     const client = createFakeDataverseClient(world);
     const fake = createFakeDataverseActions(world);
     const sent: string[] = [];
@@ -399,26 +405,38 @@ describe("what the app does not know is never taken for published", () => {
         expect(proofOf(published)).toMatchObject({ verdict: "missing", app: { missing: [action(CLOSE.controlid)] } });
     });
 
-    it.each<[string, Partial<Circumstances>]>([
-        ["seen before", {}],
-        [
-            "perhaps there before",
-            {
-                wrapClient: (client) => {
-                    let looks = 0;
-                    return { getJson: (url) => (url.startsWith("GetClientMetadata") && looks++ < 3 ? Promise.reject(new Error("503")) : client.getJson(url)) };
-                },
-            },
-        ],
-    ])("notices an own button that got lost with the menu it stood in, %s", async (_what, circumstances) => {
+    describe("an own button that got lost with the menu it stood in", () => {
         // It is still in the subgrid, which must not hide the loss.
         const inSubgrid =
             '<CustomAction Id="own.SubGrid" Location="Mscrm.SubGrid.cmdkit_lab.MainTab.Management.Controls._children" Sequence="5"><CommandUIDefinition><Button Id="own.Export.Button" Command="cmdkit.lab.V1.Command" LabelText="Export" Sequence="5" /></CommandUIDefinition></CustomAction>';
-        const published = await publish((ribbon) => withParts(ribbon, hiddenExportMenu, ownExportMenu(EXPORT_MENU.controlid)), {
-            earlier: (ribbon) => withParts(ribbon, inExportMenu.replace(/Sequence="\d+"/, 'Sequence="5"'), inSubgrid),
-            ...circumstances,
+        const earlier: Change = (ribbon) => withParts(ribbon, inExportMenu.replace(/Sequence="\d+"/, 'Sequence="5"'), inSubgrid);
+        const moving: Change = (ribbon) => withParts(ribbon, hiddenExportMenu, ownExportMenu(EXPORT_MENU.controlid));
+        const replacing: Change = (ribbon) =>
+            withParts(ribbon, ownExportMenu("own.List.Controls").replace(/Location="[^"]*"/, 'Location="Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel"'));
+
+        it.each([
+            ["moved", moving],
+            ["replaced", replacing],
+        ])("is noticed: %s", async (_what, change) => {
+            expect(proofOf(await publish(change, { earlier }))).toMatchObject({ verdict: "missing", app: { missing: [action("own.Export")] } });
         });
-        expect(proofOf(published)).toMatchObject({ verdict: "missing", app: { missing: [action("own.Export")] } });
+
+        it.each<[string, Change, object]>([
+            ["moved", moving, { missing: [action("own.Export")] }],
+            // Nothing tells anymore that the button belonged into the bar.
+            ["replaced", replacing, { missing: [], unseen: [action("own.Export")] }],
+        ])("is not forgotten when the same publish is repeated: %s", async (_what, change, app) => {
+            const first = await publish(change, { earlier });
+            expect(await first.run(first.base, first.draft)).toMatchObject({ kind: "written", proof: { app } });
+        });
+
+        it("is noticed although the look before the publish failed", async () => {
+            let looks = 0;
+            const wrapClient = (client: DataverseClient): DataverseClient => ({
+                getJson: (url) => (url.startsWith("GetClientMetadata") && looks++ < 3 ? Promise.reject(new Error("503")) : client.getJson(url)),
+            });
+            expect(proofOf(await publish(moving, { earlier, wrapClient }))).toMatchObject({ app: { missing: [action("own.Export")] } });
+        });
     });
 
     it("does not take an own button for the one of Microsoft it had replaced", async () => {

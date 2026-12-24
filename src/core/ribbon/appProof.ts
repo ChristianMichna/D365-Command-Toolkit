@@ -25,6 +25,10 @@ export interface AppProof {
     isRepeat: boolean;
 }
 type Evidence = "arrived" | "missing" | "unseen";
+interface Proof {
+    part: PartName;
+    evidence: Evidence;
+}
 
 /** The attributes of a control that reach the app as they are. */
 const CONTROL_ATTRIBUTES = ["LabelText", "ToolTipTitle", "ToolTipDescription", "Alt", "ModernImage", "Sequence"] as const;
@@ -221,7 +225,7 @@ function actionLookup(bars: Bar[], before: OwnControl[], after: OwnControl[]) {
 export const loadBars = (client: DataverseClient, table: string): Promise<Bar[]> =>
     Promise.all(BAR_LOCATIONS.map((location) => loadBar(client, table, location)));
 
-/** @param oldBars What the app had before the publish, or null when nobody knows. */
+/** @param oldBars What the app had when the environment still held the ribbon from before, or null when nobody knows. */
 export async function proveInApp(client: DataverseClient, before: OwnRibbon, after: OwnRibbon, oldBars: Bar[] | null): Promise<AppProof> {
     const { table, parts } = after;
     const bars = await loadBars(client, table);
@@ -293,17 +297,20 @@ export async function proveInApp(client: DataverseClient, before: OwnRibbon, aft
         }
     }
 
-    /** Own controls that nobody changed, but that got lost on the way. A new menu in the place of an old one takes its entries along. */
-    function lost(): PartName[] {
+    /**
+     * Every own control the app does not have, changed or not. A menu in the place of an old one can take along what others had
+     * put into it. Whether something belonged into the old one is only told by the old bars.
+     */
+    function absentControls(): Proof[] {
         const isIn = (some: Bar[], { id, bar }: OwnControl) =>
             some.some(({ location, controls: shown }) => sameBar(bar, location) && shown.some((control) => control.own && control.id === id));
-        return controls
-            .filter((control) => control.isExpected && (!oldBars || isIn(oldBars, control)) && !isIn(bars, control))
-            .map(({ action }) => ({ kind: "CustomAction", id: action }));
+        return [...controls, ...(oldBars ? controlsOf(after, oldBars) : [])]
+            .filter((control) => !isIn(bars, control) && (!oldBars || (control.isExpected && isIn(oldBars, control))))
+            .map(({ action, isExpected }) => ({ part: { kind: "CustomAction", id: action }, evidence: isExpected ? "missing" : "unseen" }));
     }
 
     /** Own things the app still has although no own ribbon does. The one for all tables shows up in every table. */
-    async function leftovers(): Promise<PartName[]> {
+    async function leftovers(): Promise<Proof[]> {
         const keysOf = (ribbon: RibbonPart[]) =>
             ribbon.flatMap(({ id, xml }) => definitionsIn(id, xml).map((definition) => referenceKey(definition).replaceAll(TABLE_NAME, table)));
         const shared = new Set(keysOf(await loadSharedParts(client, table)));
@@ -322,14 +329,20 @@ export async function proveInApp(client: DataverseClient, before: OwnRibbon, aft
                 ...own("DisplayRule", "displayRule"),
             ];
         });
-        return found;
+        return found.map((part) => ({ part, evidence: "missing" }));
     }
 
     const wanted = changes.length ? changes : parts.map(({ id, xml }) => ({ part: { kind: xml.name, id }, before: null, after: xml }));
-    const proofs = wanted.map((change) => ({ part: change.part, evidence: evidenceFor(change.part, change.before, change.after) }));
-    const having = (evidence: Evidence) => proofs.filter((proof) => proof.evidence === evidence).map((proof) => proof.part);
-    const found = [...having("missing"), ...lost(), ...(changes.length ? [] : await leftovers())];
-    const missing = [...new Map(found.map((part) => [`${part.kind}|${part.id}`, part])).values()];
+    const proofs = [
+        ...wanted.map((change): Proof => ({ part: change.part, evidence: evidenceFor(change.part, change.before, change.after) })),
+        ...absentControls(),
+        ...(changes.length ? [] : await leftovers()),
+    ];
+    const having = (evidence: Evidence) => {
+        const found = proofs.filter((proof) => proof.evidence === evidence);
+        return [...new Map(found.map(({ part }) => [`${part.kind}|${part.id}`, part])).values()];
+    };
+    const missing = having("missing");
     // Parts are only in the data when a button needs them. While a button is missing, their absence says nothing.
     return { missing, unseen: missing.length ? [] : having("unseen"), isRepeat: !changes.length };
 }

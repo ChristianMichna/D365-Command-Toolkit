@@ -104,7 +104,7 @@ export async function publishRibbon({ client, actions, wait, onStep }: Tools, re
     try {
         begin("check");
         if (base.table !== table) throw new Error(`The draft is for ${table}, but was made from ${base.table}.`);
-        const [surroundings, tables, oldBars] = await Promise.all([
+        const [surroundings, tables, bars] = await Promise.all([
             loadSurroundings(client, draft),
             loadTables(client, solutionId),
             loadBars(client, table).catch(() => null),
@@ -118,6 +118,9 @@ export async function publishRibbon({ client, actions, wait, onStep }: Tools, re
         const current = await loadOwnRibbon(client, table);
         // A publish that broke off may have left the draft there already, or the step before it.
         if (![base, draft, ...(between ? [between] : [])].some((known) => isSame(current, known))) return { kind: "conflict", current };
+
+        // Once the draft was published, nobody knows what the app had before.
+        const oldBars = isSame(current, base) ? bars : null;
 
         begin("import");
         if (fileBetween && isSame(current, base)) {
