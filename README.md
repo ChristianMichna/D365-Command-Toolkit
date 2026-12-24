@@ -29,6 +29,10 @@ check is in the window; the way to publish is built and tested, but not in the w
   will have it, which the contract suite compares with a real environment. The bar is ordered by the numbers of the buttons (`barOrder.ts`). Where two of
   Microsoft's buttons leave no number between them, a button goes on to the next free place. The preview cannot show a button of Microsoft that comes back
   because the own one in its place is deleted.
+- new buttons (`src/core/ribbon/commandEditing.ts`): label, the script function a click calls and what it gets, and conditions taken over from other
+  buttons of the same bar. A command other buttons run too is copied first, so they keep theirs. The functions to pick from are read from the script itself
+  (`src/core/scriptFunctions.ts`). The ones it declares at the top with `const`, `let` or `class` are left out, because the app does not find them. A name can
+  also be typed. Entirely new conditions and other icons are not possible yet.
 
 Publishing is not in the window yet (`src/core/ribbon/publish.ts`). It sends nothing when the check finds an error, when the table is not
 part of the solution, or when somebody else has published since. Otherwise it imports a tiny helper solution (`cmdkit_transport`) with nothing but the ribbon of the table, publishes the table, and
