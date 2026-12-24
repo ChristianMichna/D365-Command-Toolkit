@@ -9,7 +9,7 @@ import { loadAppData, placesOf, rawControls, ribbonId, type RawControl } from ".
 import { factsOfCommand, factsOfRule, factsOfXml, type Facts } from "./facts";
 import { BAR_LOCATIONS, sameBar, type BarLocation } from "./location";
 import { CONTROLS, locationFinder } from "./ownButtons";
-import { loadSharedParts, type OwnRibbon } from "./ownRibbon";
+import { loadSharedParts, type OwnRibbon, type RibbonPart } from "./ownRibbon";
 import { definitionsIn, placeOf, referenceKey, TABLE_NAME } from "./references";
 import { changesBetween, type PartName } from "./ribbonChanges";
 
@@ -18,6 +18,11 @@ export interface AppProof {
     missing: PartName[];
     /** Changes its data does not show, such as a rule nobody uses. Nothing can be said about them. */
     unseen: PartName[];
+    /**
+     * True when the published ribbon was in the environment before. Then the app agrees with it as far as its data shows,
+     * but nobody knows what had been there, such as a deleted text. So it proves no change.
+     */
+    isRepeat: boolean;
 }
 type Evidence = "arrived" | "missing" | "unseen";
 
@@ -99,9 +104,8 @@ function controlsOf({ parts }: OwnRibbon, bars: Bar[]): OwnControl[] {
     );
     // The app shows one tab of the ribbon. The ids of the groups in it start alike, and the ids of lists like those of their group.
     const tabs = bars.flatMap(({ places }) => [...places.groups].map((group) => group.replace(/[^.]+$/, "")));
-    const isInHidden = (place: string) => [...hidden].some((id) => place === id || place.startsWith(`${id}.`));
     const isShown = (place: string, seen: string[] = []): boolean => {
-        if (isInHidden(place) || seen.includes(place)) return false;
+        if (hidden.has(place) || hidden.has(place.replace(/\.Controls$/, "")) || seen.includes(place)) return false;
         const creator = creators.get(place);
         if (creator) return isShown(placeOf(creator), [...seen, place]);
         return tabs.some((tab) => place.startsWith(tab)) || bars.some(({ places }) => places.all.has(place));
@@ -111,25 +115,28 @@ function controlsOf({ parts }: OwnRibbon, bars: Bar[]): OwnControl[] {
         const place = placeOf(action);
         const isInside = place !== action.attributes.Location;
         const inside =
-            (list: string | null, isOutside: boolean) =>
+            (list: string | null, replaces: string | null, isOutside: boolean) =>
             (element: XmlElement): OwnControl[] => {
                 const { attributes } = element;
                 const out = isOutside || isOut(element);
-                const children = elementsOf(element).flatMap(inside(element.name === "Controls" ? (attributes.Id ?? null) : list, out));
-                if (!CONTROLS.has(element.name)) return children;
+                const isControl = CONTROLS.has(element.name);
+                // The entries of a menu replace nothing. A group with the id of the old one cannot be told from it.
+                const ofChildren = isControl || attributes.Id === place ? null : replaces;
+                const children = elementsOf(element).flatMap(inside(element.name === "Controls" ? (attributes.Id ?? null) : list, ofChildren, out));
+                if (!isControl) return children;
                 const control = {
                     id: attributes.Id ?? "",
                     action: action.attributes.Id ?? "",
                     bar: barAt(action.attributes.Location ?? ""),
                     list,
-                    replaces: isInside ? null : place,
+                    replaces,
                     command: attributes.Command?.toLowerCase() ?? "",
                     look: lookOf(attributes.Command, attributes),
                     isExpected: !out && (!isInside || isShown(place)),
                 };
                 return [control, ...children];
             };
-        return elementsOf(action).flatMap(inside(isInside ? place : null, false));
+        return elementsOf(action).flatMap(isInside ? inside(place, null, false) : inside(null, place, false));
     });
 }
 
@@ -151,13 +158,13 @@ function actionLookup(bars: Bar[], before: OwnControl[], after: OwnControl[]) {
     const isSame = (control: OwnControl, shown: Shown) => control.id === shown.id && sameBar(control.bar, shown.bar);
     const isDrawn = (control: OwnControl) => (shown: Shown) =>
         shown.own && isSame(control, shown) && control.look === shown.look && sameList(control.list, shown.list);
-    const holds = (place: string, bar: BarLocation | null) => bars.some(({ location, places }) => sameBar(bar, location) && places.all.has(place));
-
-    /** Whether the control whose place this one takes is still there. It may have the same id, but then it is not an own one. */
-    const isNotReplaced = (control: OwnControl) =>
-        control.replaces === control.id
-            ? inApp.some((shown) => !shown.own && isSame(control, shown))
-            : control.replaces !== null && holds(control.replaces, control.bar);
+    /** Whether the app has what a control was meant to replace. An own control may have the same id, but it is not the replaced one. */
+    const hasReplaced = ({ replaces, bar }: OwnControl) =>
+        replaces !== null &&
+        bars.some(
+            ({ location, places, controls }) =>
+                sameBar(bar, location) && places.all.has(replaces) && !controls.some((control) => control.own && control.id === replaces),
+        );
 
     /** Whether the app would look different with the old controls. It is known to agree with the new ones. */
     function showsChange(old: OwnControl[], current: OwnControl[]): boolean {
@@ -166,8 +173,7 @@ function actionLookup(bars: Bar[], before: OwnControl[], after: OwnControl[]) {
         if (differ(same(before), same(after))) return true;
         // Taking the place of another control shows when that puts it into another list, giving it back when the other one returns.
         const isElsewhere = (control: OwnControl) => inApp.some((shown) => isSame(control, shown) && !sameList(control.list, shown.list));
-        const isBack = ({ replaces, bar }: OwnControl) =>
-            replaces !== null && !current.some((control) => control.replaces === replaces) && holds(replaces, bar);
+        const isBack = (control: OwnControl) => hasReplaced(control) && !current.some(({ replaces }) => replaces === control.replaces);
         return old.some(isElsewhere) || old.some(isBack);
     }
 
@@ -175,7 +181,7 @@ function actionLookup(bars: Bar[], before: OwnControl[], after: OwnControl[]) {
         const [old, current] = [before, after].map((controls) => controls.filter(({ action }) => action === id)) as [OwnControl[], OwnControl[]];
         const drawn = inApp.filter((shown) => shown.own && [...old, ...current].some((control) => isSame(control, shown)));
         const isOutdated = (shown: Shown) => !after.some((control) => isDrawn(control)(shown));
-        if (drawn.some(isOutdated) || current.some(isNotReplaced)) return "missing";
+        if (drawn.some(isOutdated) || current.some(hasReplaced)) return "missing";
         const absent = current.filter((control) => !inApp.some(isDrawn(control)));
         if (absent.length) return absent.some(({ isExpected }) => isExpected) ? "missing" : "unseen";
         return showsChange(old, current) ? "arrived" : "unseen";
@@ -254,20 +260,25 @@ export async function proveInApp(client: DataverseClient, before: OwnRibbon, aft
 
     /** Own things the app still has although no own ribbon does. The one for all tables shows up in every table. */
     async function leftovers(): Promise<PartName[]> {
-        const defined = [...parts, ...(await loadSharedParts(client, table))].flatMap(({ id, xml }) => definitionsIn(id, xml).map(referenceKey));
-        const known = new Set(defined.map((key) => key.replaceAll(TABLE_NAME, table)));
-        const found = bars.flatMap(({ controls: shown, hidden, definitions }) => {
-            const own = (entries: Map<string, { own: boolean }>) => [...entries].flatMap(([id, entry]) => (entry.own ? [id] : []));
+        const keysOf = (ribbon: RibbonPart[]) =>
+            ribbon.flatMap(({ id, xml }) => definitionsIn(id, xml).map((definition) => referenceKey(definition).replaceAll(TABLE_NAME, table)));
+        const shared = new Set(keysOf(await loadSharedParts(client, table)));
+        const known = new Set([...shared, ...keysOf(parts)]);
+        const found = bars.flatMap(({ location, controls: drawn, hidden, definitions }) => {
+            // The same button may be in the view and in the subgrid.
+            const isLeft = ({ id, own }: (typeof drawn)[number]) =>
+                own && !shared.has(referenceKey({ what: "place", id })) && !controls.some((control) => control.id === id && sameBar(control.bar, location));
+            const own = (kind: keyof typeof definitions, what: "command" | "enableRule" | "displayRule") =>
+                [...definitions[kind]].filter(([id, entry]) => entry.own && !known.has(referenceKey({ what, id }))).map(([id]) => ({ kind, id }));
             return [
-                ...shown.flatMap(({ own: isOwnControl, kind, id }) => (isOwnControl ? [{ kind, id, what: "place" as const }] : [])),
-                ...[...hidden.keys()].map((id) => ({ kind: "HideCustomAction", id, what: "action" as const })),
-                ...own(definitions.CommandDefinition).map((id) => ({ kind: "CommandDefinition", id, what: "command" as const })),
-                ...own(definitions.EnableRule).map((id) => ({ kind: "EnableRule", id, what: "enableRule" as const })),
-                ...own(definitions.DisplayRule).map((id) => ({ kind: "DisplayRule", id, what: "displayRule" as const })),
+                ...drawn.filter(isLeft).map(({ kind, id }) => ({ kind, id })),
+                ...[...hidden.keys()].filter((id) => !known.has(referenceKey({ what: "action", id }))).map((id) => ({ kind: "HideCustomAction", id })),
+                ...own("CommandDefinition", "command"),
+                ...own("EnableRule", "enableRule"),
+                ...own("DisplayRule", "displayRule"),
             ];
         });
-        const unknown = found.filter((each) => !known.has(referenceKey(each)));
-        return [...new Map(unknown.map((each) => [referenceKey(each), { kind: each.kind, id: each.id }])).values()];
+        return [...new Map(found.map((part) => [`${part.kind}|${part.id}`, part])).values()];
     }
 
     const wanted = changes.length ? changes : parts.map(({ id, xml }) => ({ part: { kind: xml.name, id }, before: null, after: xml }));
@@ -275,5 +286,5 @@ export async function proveInApp(client: DataverseClient, before: OwnRibbon, aft
     const having = (evidence: Evidence) => proofs.filter((proof) => proof.evidence === evidence).map((proof) => proof.part);
     const missing = [...having("missing"), ...(changes.length ? [] : await leftovers())];
     // Parts are only in the data when a button needs them. While a button is missing, their absence says nothing.
-    return { missing, unseen: missing.length ? [] : having("unseen") };
+    return { missing, unseen: missing.length ? [] : having("unseen"), isRepeat: !changes.length };
 }

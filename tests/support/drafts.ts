@@ -43,6 +43,15 @@ export const moved = (id: string): string[] => [
     `<CustomAction Id="${id}.CustomAction" Location="Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children" Sequence="95"><CommandUIDefinition><Button Id="${id}" Command="cmdkit.lab.R1.Command" LabelText="Moved" TemplateAlias="o1" Sequence="95" /></CommandUIDefinition></CustomAction>`,
 ];
 
+/** A group on the form with a button in it, and another button that gets there by an action of its own. */
+export const ownGroup = (id: string): string[] => {
+    const inGroup = (key: string) => `<Button Id="${id}.${key}" Command="cmdkit.lab.R1.Command" LabelText="${key}" Sequence="10" TemplateAlias="o1" />`;
+    return [
+        `<CustomAction Id="${id}.CustomAction" Location="Mscrm.Form.cmdkit_lab.MainTab.Groups._children" Sequence="110"><CommandUIDefinition><Group Id="${id}" Command="Mscrm.Enabled" Title="Own" Template="Mscrm.Templates.Flexible2" Sequence="110"><Controls Id="${id}.Controls">${inGroup("A")}</Controls></Group></CommandUIDefinition></CustomAction>`,
+        `<CustomAction Id="${id}.B.CustomAction" Location="${id}.Controls._children" Sequence="120"><CommandUIDefinition>${inGroup("B")}</CommandUIDefinition></CustomAction>`,
+    ];
+};
+
 /** Hides a group of Microsoft on the form. */
 export const hiddenGroup = (group: string): string =>
     `<HideCustomAction HideActionId="cmdkit.lab.Hide${group}" Location="Mscrm.Form.cmdkit_lab.MainTab.${group}" />`;

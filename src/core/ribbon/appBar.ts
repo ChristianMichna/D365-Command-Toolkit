@@ -71,7 +71,7 @@ export interface RawControls {
     Items?: RawControl[];
 }
 interface RawTabs {
-    Tab?: Array<{ Groups?: { Group?: Array<{ Id: string; Title?: string; Controls?: RawControls }> } }>;
+    Tab?: Array<{ Groups?: { Group?: Array<{ Id: string; Title?: string; Sequence?: string; Controls?: RawControls }> } }>;
 }
 export interface RawParameter {
     ParameterType: number;

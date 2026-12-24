@@ -1,6 +1,7 @@
 /**
  * Brings a ribbon into the environment and proves that it is there. Dataverse reports success for broken ribbons and for
- * changes the app never gets to see, so nothing it reports counts here: "published" means found in the solution, the environment and the app.
+ * changes the app never gets to see, so nothing it reports counts here: "published" means found in the environment and in the app. That the
+ * table belongs to the solution is checked before anything is sent.
  */
 import { messageOf } from "../errors";
 import type { DataverseActions, DataverseClient } from "../ports";
@@ -31,12 +32,13 @@ export interface PublishProof {
 }
 
 /**
- * "proven": every change was found. "notVisible": nothing is missing, but the data of the app does not show some changes.
+ * "proven": every change was found. "notVisible": nothing is missing, but the data of the app does not show some changes,
+ * or there was none to look for because the environment held the ribbon before.
  * "missing": a change was not found, or a place could not be read. Only the first one is a success without a remark.
  */
 export function verdictOf({ environment, app }: PublishProof): "proven" | "notVisible" | "missing" {
     if (!environment || environment.length || !app || app.missing.length) return "missing";
-    return app.unseen.length ? "notVisible" : "proven";
+    return app.unseen.length || app.isRepeat ? "notVisible" : "proven";
 }
 
 export type PublishResult =

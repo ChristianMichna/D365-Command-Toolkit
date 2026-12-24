@@ -2,7 +2,6 @@
 import { ribbonId, type AppMetadata, type RawCommand, type RawControl, type RawControls, type RawParameter } from "../../core/ribbon/appBar";
 import { labelIdOf, type RawRule } from "../../core/ribbon/conditions";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
-import { controlsIn } from "../../core/ribbon/ownButtons";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
 import { elementsOf, withDescendants, type XmlElement } from "../../core/xml/xml";
 
@@ -47,10 +46,11 @@ function rawControl(element: XmlElement): RawControl {
     return { ...attributes, Id, ...OWN, ...(sections.length && { Menu: { MenuSection: sections } }) };
 }
 
-const groupsOf = (bar: AppMetadata) => {
+const tabsOf = (bar: AppMetadata) => {
     const layout = bar.Ribbons?.[0]?.Layout;
-    return [layout?.Tabs, layout?.ContextualTabs].flatMap((tabs) => tabs?.Tab ?? []).flatMap((tab) => tab.Groups?.Group ?? []);
+    return [layout?.Tabs, layout?.ContextualTabs].flatMap((tabs) => tabs?.Tab ?? []);
 };
+const groupsOf = (bar: AppMetadata) => tabsOf(bar).flatMap((tab) => tab.Groups?.Group ?? []);
 
 const sectionsOf = (bar: AppMetadata, table: string) => {
     const ribbon = bar.Ribbons?.[0] ?? {};
@@ -73,6 +73,29 @@ const listsOf = (bar: AppMetadata) => {
             : [];
     return groupsOf(bar).flatMap((group) => inside(group.Controls));
 };
+
+/** Puts an element among the others by its sequence, or in the place of the one it names. */
+function insert<T extends { Id: string; Sequence?: string }>(others: T[], element: T, isInside: boolean, location: string) {
+    const replaced = others.findIndex((other) => ribbonId(other.Id) === location);
+    const next = others.findIndex((other) => Number(other.Sequence) > Number(element.Sequence));
+    if (replaced >= 0) others.splice(replaced, 1, element);
+    else if (isInside) others.splice(next < 0 ? others.length : next, 0, element);
+}
+
+/** Adds a group or a control where an action wants it. Nothing happens when the bar has no such place. */
+function place(bar: AppMetadata, element: XmlElement, location: string) {
+    if (element.name !== "Group") {
+        for (const { id, items } of listsOf(bar)) insert(items, rawControl(element), `${id}._children` === location, location);
+        return;
+    }
+    const { Id = "", Title, Sequence } = element.attributes;
+    const [list] = elementsOf(element).filter((child) => child.name === "Controls");
+    const Controls = { Id: list?.attributes.Id, Items: list ? elementsOf(list).map(rawControl) : [] };
+    for (const groups of tabsOf(bar).map((tab) => tab.Groups?.Group ?? [])) {
+        const isInside = groups.some((group) => ribbonId(group.Id).replace(/[^.]+$/, "Groups._children") === location);
+        insert(groups, { Id, Title, Sequence, Controls }, isInside, location);
+    }
+}
 
 /** The recorded data of a bar without anything the own ribbon brought. */
 function withoutOwn(recorded: AppMetadata, own: OwnRibbon): AppMetadata {
@@ -107,23 +130,14 @@ export function redrawBar(recording: Recording, published: OwnRibbon): AppMetada
         if (xml) sections[kind][id] = (!changed.has(`${kind}|${id}`) && recorded[kind][id]) || { ...entryOf(xml), ...OWN };
     };
     const own = (kind: string, id: string) => parts.find((part) => part.xml.name === kind && part.id === id)?.xml;
-    const lists = listsOf(bar);
 
-    for (const action of parts.filter((part) => part.xml.name === "CustomAction")) {
-        const { Location = "" } = action.xml.attributes;
-        for (const { id, items } of lists)
-            for (const control of controlsIn(action.xml).map(rawControl)) {
-                const replaced = items.findIndex((other) => ribbonId(other.Id) === Location);
-                const next = items.findIndex((other) => Number(other.Sequence) > Number(control.Sequence));
-                if (replaced >= 0) items.splice(replaced, 1, control);
-                else if (`${id}._children` === Location) items.splice(next < 0 ? items.length : next, 0, control);
-            }
-    }
+    const actions = parts.map((part) => part.xml).filter((xml) => xml.name === "CustomAction");
+    const inOrder = [...actions].sort((a, b) => Number(a.attributes.Sequence) - Number(b.attributes.Sequence));
+    for (const action of inOrder) for (const element of elementsOf(action).flatMap(elementsOf)) place(bar, element, action.attributes.Location ?? "");
     const hides = parts.filter((part) => part.xml.name === "HideCustomAction");
     for (const { id, xml } of hides) sections.HideCustomAction[id] = { Location: xml.attributes.Location, ...OWN };
     const hidden = new Set(hides.map((part) => part.xml.attributes.Location));
-    for (const tabs of [bar.Ribbons?.[0]?.Layout?.Tabs, bar.Ribbons?.[0]?.Layout?.ContextualTabs])
-        for (const { Groups } of tabs?.Tab ?? []) if (Groups?.Group) Groups.Group = Groups.Group.filter((group) => !hidden.has(ribbonId(group.Id)));
+    for (const { Groups } of tabsOf(bar)) if (Groups?.Group) Groups.Group = Groups.Group.filter((group) => !hidden.has(ribbonId(group.Id)));
 
     const isLeftOut = (control: RawControl) => {
         const { Id, Command = "" } = control;
