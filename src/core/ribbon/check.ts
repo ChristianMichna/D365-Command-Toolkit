@@ -1,13 +1,18 @@
 /** Finds everything that would break a ribbon. Dataverse itself takes most broken ribbons without an error. */
-import type { XmlElement } from "../xml/xml";
-import type { BarLocation } from "./location";
+import { withDescendants, type XmlElement } from "../xml/xml";
+import { sameBar } from "./location";
 import { locationFinder } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
-import { definitionsIn, referenceKey, referencesIn, type Reference } from "./references";
+import { definitionsIn, placeOf, referenceKey, referencesIn, type Reference } from "./references";
 import { schemaProblems, type SchemaProblem } from "./schema";
 import type { Surroundings } from "./surroundings";
 
-export type RibbonProblem = SchemaProblem | { kind: "missing"; what: Reference["what"]; id: string } | { kind: "duplicate"; id: string };
+export type RibbonProblem =
+    | SchemaProblem
+    | { kind: "missing"; what: Reference["what"]; id: string }
+    | { kind: "duplicate"; id: string }
+    /** The action is worked off before the own one that creates its place. */
+    | { kind: "tooEarly"; place: string; sequence: number };
 
 export interface Finding {
     /** The part with the problem: its element, e.g. "CommandDefinition", and its id. */
@@ -24,7 +29,7 @@ function blocks(part: XmlElement, problem: RibbonProblem): boolean {
     if (problem.kind !== "missing") return true;
     // Hiding something that is not there changes nothing.
     if (part.name === "HideCustomAction") return false;
-    // Many of Microsoft's commands still name such a file, so every customized copy of them does. The app never runs it.
+    // Many of Microsoft's commands and rules still name such a file, so every customized copy of them does. The app never runs it.
     return !(problem.what === "file" && OLD_FILE.test(problem.id));
 }
 
@@ -43,9 +48,25 @@ function doubledIds(parts: OwnRibbon["parts"]): string[][] {
         }));
     });
     const all = definitions.flat();
-    const sameBar = (a: BarLocation | null, b: BarLocation | null) => a === null || b === null || a === b;
     const isDoubled = ({ key, bar }: (typeof all)[number]) => all.filter((other) => other.key === key && sameBar(other.bar, bar)).length > 1;
     return definitions.map((own) => [...new Set(own.filter(isDoubled).map(({ id }) => id))]);
+}
+
+/**
+ * Dataverse works off the actions by their sequence and drops one whose place is not there yet, without a word. With the
+ * same sequence it works. Tried on a real environment. So the place must come from another action, and not later.
+ */
+function problemsOfPlace(action: XmlElement, parts: OwnRibbon["parts"], surroundings: Surroundings): RibbonProblem[] {
+    const place = { what: "place" as const, id: placeOf(action) };
+    if (action.name !== "CustomAction" || surroundings.has(referenceKey(place))) return [];
+    const creators = parts.map(({ xml }) => xml).filter((xml) => withDescendants(xml).some((element) => element !== xml && element.attributes.Id === place.id));
+    const others = creators.filter((creator) => creator !== action);
+    if (!others.length) return creators.length ? [{ kind: "missing", ...place }] : [];
+    const sequenceOf = ({ attributes }: XmlElement) => Number(attributes.Sequence);
+    // Nobody knows where Dataverse puts an action without a sequence.
+    if ([action, ...others].some((each) => Number.isNaN(sequenceOf(each)))) return [{ kind: "missingAttribute", element: action.name, attribute: "Sequence" }];
+    const sequence = Math.min(...others.map(sequenceOf));
+    return sequenceOf(action) < sequence ? [{ kind: "tooEarly", place: place.id, sequence }] : [];
 }
 
 export function checkRibbon({ parts }: OwnRibbon, surroundings: Surroundings): Finding[] {
@@ -59,6 +80,7 @@ export function checkRibbon({ parts }: OwnRibbon, surroundings: Surroundings): F
         // Without its script a function is missing too; the script is the news.
         const noScript = missing.some((reference) => reference.what === "webResource");
         for (const { what, id: name } of missing) if (!(noScript && what === "function")) problems.push({ kind: "missing", what, id: name });
+        problems.push(...problemsOfPlace(xml, parts, surroundings));
         return problems.map((problem) => ({ part: { kind: xml.name, id }, problem, blocks: blocks(xml, problem) }));
     });
 }

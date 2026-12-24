@@ -87,6 +87,8 @@ export function problemText(problem: RibbonProblem, { findings: m }: Messages): 
             return m.missing[problem.what](problem.id);
         case "duplicate":
             return m.duplicate(problem.id);
+        case "tooEarly":
+            return m.tooEarly(problem.place, problem.sequence);
         case "unknownElement":
             return m.unknownElement(problem.element, problem.parent);
         case "arrangement":

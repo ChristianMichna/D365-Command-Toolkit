@@ -1,0 +1,64 @@
+/** Changes to a ribbon, the way an editor would make them. */
+import { partOf, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import { parseXml, writeXml } from "../../src/core/xml/xml";
+
+export function edited(ribbon: OwnRibbon, id: string, from: string, to: string): OwnRibbon {
+    let count = 0;
+    const parts = ribbon.parts.map((part) => {
+        if (part.id !== id) return part;
+        const before = writeXml(part.xml);
+        const after = before.replace(new RegExp(from), to);
+        if (after !== before) count++;
+        return partOf(parseXml(after));
+    });
+    if (count !== 1) throw new Error(`${count} changes of "${from}" in ${id}`);
+    return { ...ribbon, parts };
+}
+
+/** Without every part whose id starts like this. */
+export const without = (ribbon: OwnRibbon, start: string): OwnRibbon => ({ ...ribbon, parts: ribbon.parts.filter((part) => !part.id.startsWith(start)) });
+
+export const withParts = (ribbon: OwnRibbon, ...xml: string[]): OwnRibbon => ({
+    ...ribbon,
+    parts: [...ribbon.parts, ...xml.map(parseXml).map(partOf)],
+});
+
+/** The parts of a button on the form of the lab table that calls a function of the lab. */
+export const button = (id: string, label: string): string[] => [
+    `<CustomAction Id="${id}.CustomAction" Location="Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children" Sequence="55"><CommandUIDefinition><Button Id="${id}.Button" Command="${id}.Command" LabelText="$LocLabels:${id}.Label" ToolTipTitle="${label}" TemplateAlias="o1" Sequence="55" ModernImage="Edit" /></CommandUIDefinition></CustomAction>`,
+    `<CommandDefinition Id="${id}.Command"><EnableRules><EnableRule Id="${id}.Enable" /></EnableRules><DisplayRules /><Actions><JavaScriptFunction Library="$webresource:cmdkit_/lab.js" FunctionName="cmdkit.hello"><CrmParameter Value="PrimaryControl" /><StringParameter Value="a &amp; b" /></JavaScriptFunction></Actions></CommandDefinition>`,
+    `<EnableRule Id="${id}.Enable"><CustomRule Library="$webresource:cmdkit_/lab.js" FunctionName="cmdkit.canRun" Default="false" InvertResult="false"><CrmParameter Value="PrimaryControl" /></CustomRule></EnableRule>`,
+    `<LocLabel Id="${id}.Label"><Titles><Title description="${label}" languagecode="1033" /></Titles></LocLabel>`,
+];
+
+/** A menu on the form of the lab table. Its entries run the command of the first own button. */
+export const menu = (id: string, ...entries: string[]): string =>
+    `<CustomAction Id="${id}.CustomAction" Location="Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children" Sequence="90"><CommandUIDefinition><FlyoutAnchor Id="${id}.Menu" Command="cmdkit.lab.R1.Command" LabelText="Menu" TemplateAlias="o1" Sequence="90"><Menu Id="${id}.Menu.Menu"><MenuSection Id="${id}.Section" Sequence="10"><Controls Id="${id}.Controls">${entries
+        .map((entry, index) => `<Button Id="${id}.${entry}" Command="cmdkit.lab.R1.Command" LabelText="${entry}" Sequence="${index + 1}" />`)
+        .join("")}</Controls></MenuSection></Menu></FlyoutAnchor></CommandUIDefinition></CustomAction>`;
+
+/** Moves a button of Microsoft on the form into the first group, the way the Ribbon Workbench writes it: hidden, and added again with the same id. */
+export const moved = (id: string): string[] => [
+    `<HideCustomAction HideActionId="${id}.Hide" Location="${id}" />`,
+    `<CustomAction Id="${id}.CustomAction" Location="Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children" Sequence="95"><CommandUIDefinition><Button Id="${id}" Command="cmdkit.lab.R1.Command" LabelText="Moved" TemplateAlias="o1" Sequence="95" /></CommandUIDefinition></CustomAction>`,
+];
+
+/** A group on the form with a button in it, and another button that gets there by an action of its own. */
+export const ownGroup = (id: string): string[] => {
+    const inGroup = (key: string) => `<Button Id="${id}.${key}" Command="cmdkit.lab.R1.Command" LabelText="${key}" Sequence="10" TemplateAlias="o1" />`;
+    return [
+        `<CustomAction Id="${id}.CustomAction" Location="Mscrm.Form.cmdkit_lab.MainTab.Groups._children" Sequence="110"><CommandUIDefinition><Group Id="${id}" Command="Mscrm.Enabled" Title="Own" Template="Mscrm.Templates.Flexible2" Sequence="110"><Controls Id="${id}.Controls">${inGroup("A")}</Controls></Group></CommandUIDefinition></CustomAction>`,
+        `<CustomAction Id="${id}.B.CustomAction" Location="${id}.Controls._children" Sequence="120"><CommandUIDefinition>${inGroup("B")}</CommandUIDefinition></CustomAction>`,
+    ];
+};
+
+/** Hides a group of Microsoft on the form. */
+export const hiddenGroup = (group: string): string =>
+    `<HideCustomAction HideActionId="cmdkit.lab.Hide${group}" Location="Mscrm.Form.cmdkit_lab.MainTab.${group}" />`;
+
+/** Changes to parts of Microsoft: a hidden button, another command and another rule behind buttons that stay. */
+export const overrides = [
+    '<HideCustomAction HideActionId="cmdkit.lab.HideDelete" Location="Mscrm.Form.cmdkit_lab.Delete" />',
+    '<CommandDefinition Id="Mscrm.SavePrimary"><EnableRules /><DisplayRules /><Actions><JavaScriptFunction Library="$webresource:cmdkit_/lab.js" FunctionName="cmdkit.hello" /></Actions></CommandDefinition>',
+    '<EnableRule Id="Mscrm.CanWritePrimary"><CustomRule Library="$webresource:cmdkit_/lab.js" FunctionName="cmdkit.canRun" /></EnableRule>',
+];

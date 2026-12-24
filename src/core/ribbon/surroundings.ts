@@ -5,9 +5,8 @@
 import type { DataverseClient } from "../ports";
 import { collectionUrl, getRows, textLiteral } from "../webApi";
 import type { OwnRibbon } from "./ownRibbon";
-import { referenceKey, referencesIn, type Reference } from "./references";
+import { referenceKey, referencesIn, TABLE_NAME, type Reference } from "./references";
 
-const TABLE_NAME = "{!EntityLogicalName}";
 const RULE_KINDS: Record<number, Array<Reference["what"]>> = { 1: ["enableRule"], 2: ["displayRule"] };
 /** The two roots of the page, which no table lists. */
 const ROOTS = ["Mscrm.Tabs", "Mscrm.Jewel"];
@@ -34,7 +33,7 @@ async function readWebResources(client: DataverseClient, names: string[]): Promi
     return getRows(client, collectionUrl("webresourceset", { select, filter: names.map((name) => `name eq ${textLiteral(name)}`).join(" or ") }));
 }
 
-/** The web resources a script names as its dependencies. The app loads its scripts along with it. Translated texts (.resx) are none. */
+/** The web resources a script names as its dependencies. The app loads its scripts along with it. Translated texts (.resx) are none, so there is no need to fetch them. */
 const dependenciesOf = ({ dependencyxml }: WebResource) =>
     [...(dependencyxml ?? "").matchAll(/<Library\s[^>]*?\bname="([^"]+)"/g)].map(([, name = ""]) => name).filter((name) => !/\.resx$/i.test(name));
 

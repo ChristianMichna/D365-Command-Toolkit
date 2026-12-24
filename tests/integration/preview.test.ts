@@ -216,6 +216,19 @@ describe("the chain of an own button", () => {
         expect(chain("V1").conditions.map((condition) => condition.id)).toContain("Mscrm.SelectionCountAtLeastOne");
     });
 
+    it("keeps two buttons with the same id apart, one in the view and one in the subgrid", async () => {
+        const { chains } = await open(rows(0), ({ tables }) => {
+            const action = tables.ribbondiffs!.find((row) => row.diffid === "cmdkit.lab.V1.CustomAction")!;
+            const rdx = String(action.rdx).replaceAll("HomepageGrid", "SubGrid").replace("V1.CustomAction", "V1.InSubgrid");
+            tables.ribbondiffs!.push({ ...action, diffid: "cmdkit.lab.V1.InSubgrid", rdx });
+        });
+        const same = chains.filter((chain) => chain.button.id === "cmdkit.lab.V1.Button");
+        expect(same.map((chain) => [chain.button.action, chain.button.location])).toEqual([
+            ["cmdkit.lab.V1.CustomAction", "view"],
+            ["cmdkit.lab.V1.InSubgrid", "subgrid"],
+        ]);
+    });
+
     it("shows the address a click opens", async () => {
         const { chain } = await open(EXISTING, ({ tables }) => {
             const command = tables.ribboncommands!.find((row) => row.command === "cmdkit.lab.R2.Command")!;

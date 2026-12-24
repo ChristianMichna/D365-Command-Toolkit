@@ -8,7 +8,8 @@ The [architecture concept](https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr) (G
 
 ## State
 
-Step 1 of 6 is done: a window that reads and explains, without changing anything. Step 2, safe publishing, has begun with the check.
+Step 1 of 6 is done: a window that reads and explains, without changing anything. Of step 2, safe publishing, the
+check is in the window; the way to publish is built and tested, but not in the window yet.
 
 - solutions and their tables,
 - the own buttons, commands, rules and labels of a table, in a fraction of a second,
@@ -24,11 +25,28 @@ Step 1 of 6 is done: a window that reads and explains, without changing anything
   points to (commands, rules, places, texts, web resources and the functions in them) against the environment. A function counts as there when a script
   of the ribbon, or one that such a script depends on, contains its name.
 
+Publishing (`src/core/ribbon/publish.ts`) sends nothing when the check finds an error, when the table is not part of the solution, or when somebody else
+has published since. Otherwise it imports a tiny helper solution (`cmdkit_transport`) with nothing but the ribbon of the table, publishes the table, and
+imports the bare table once more, because the app keeps its old copy of the ribbon until then. On the CDX test environment this takes 20 to 30 seconds.
+When a text loses a language it takes about 40: an import never removes a language, so the text has to go first and come back. The buttons carry it as
+plain words meanwhile.
+
+"Published" is only said when the ribbon tables hold exactly the draft and the data the app draws from holds every change. When something is not found,
+the parts are named, and it is no success. Some changes cannot show in the data of the app, such as a rule nobody uses, another language, or a button
+with one of Microsoft's rules `Mscrm.HideOnModern` and `Mscrm.HideOnCommandBar` or without a command. They are named too, as "not visible". Something deleted counts as arrived when the app does not have it. Publishing a
+ribbon again that is in the environment already proves nothing new, so it ends as "not visible" at best.
+A proof covers the changes of its own publish. When an earlier one was not found in the app, publish that one again first.
+
+- Publishing a table also publishes its other open changes, e.g. of forms.
+- A publish that breaks off after the import leaves the draft in the environment, unpublished. It goes live with the next publish of the table, by
+  whomever. Publishing the same draft again finishes it. Until then an import of another state can fail with "The component that you are trying to update
+  has been deleted".
+
 The window opens in German on a German system and in English everywhere else, until the tool has settings.
 
 Changes without an own button, such as hidden or replaced buttons of Microsoft, are listed by name only.
 
-Not included yet: chains for the entries of an own menu (the menu names them), modern commands, writing of any kind, the "related" variant of a subgrid,
+Not included yet: chains for the entries of an own menu (the menu names them), modern commands, editing and publishing in the window, the "related" variant of a subgrid,
 and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. A label with texts in several
 languages shows its first one.
 
@@ -48,6 +66,6 @@ Needs Node 22.13 or newer.
 
 The demo data is a recording of the lab table on the CDX test environment. It is not part of the build.
 
-The live contract only reads. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
+The live contract only reads, unless `DATAVERSE_PUBLISH=1` is set: then it also publishes changed buttons of the lab table and puts everything back. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
 The environment must hold the lab table `cmdkit_lab` in a solution of the same name, which is the case on the CDX test environment. Behind a proxy set
 `NODE_USE_ENV_PROXY=1`.

@@ -8,7 +8,7 @@ import { collectionUrl, getRows, textLiteral } from "../webApi";
 import { parseXml, type XmlElement } from "../xml/xml";
 
 /** One entry of a RibbonDiffXml, kept word for word. */
-interface RibbonPart {
+export interface RibbonPart {
     id: string;
     xml: XmlElement;
 }
@@ -30,25 +30,27 @@ const ID_ATTRIBUTE: Record<string, string> = {
     LocLabel: "Id",
 };
 
-/** Throws for a part the tool cannot keep safely: leaving it out would delete it with the next publish. */
-function readPart(table: string, storedId: string, text: string): RibbonPart {
-    const fail = (reason: string) => new ProblemError("unreadable", `The ribbon part "${storedId}" of ${table} cannot be read: ${reason}`);
-    let xml: XmlElement;
-    try {
-        xml = parseXml(text);
-    } catch (error) {
-        throw fail(messageOf(error));
-    }
+/** An element of a ribbon with its id. Throws when it is none the tool knows. */
+export function partOf(xml: XmlElement): RibbonPart {
     const attribute = ID_ATTRIBUTE[xml.name];
-    if (!attribute) throw fail(`<${xml.name}> is not known.`);
+    if (!attribute) throw new Error(`<${xml.name}> is not known.`);
     const id = xml.attributes[attribute];
-    if (!id) throw fail(`<${xml.name}> has no ${attribute}.`);
+    if (!id) throw new Error(`<${xml.name}> has no ${attribute}.`);
     return { id, xml };
 }
 
-export async function loadOwnRibbon(client: DataverseClient, table: string): Promise<OwnRibbon> {
+/** Throws for a part the tool cannot keep safely: leaving it out would delete it with the next publish. */
+function readPart(table: string, storedId: string, text: string): RibbonPart {
+    try {
+        return partOf(parseXml(text));
+    } catch (error) {
+        throw new ProblemError("unreadable", `The ribbon part "${storedId}" of ${table} cannot be read: ${messageOf(error)}`);
+    }
+}
+
+async function loadParts(client: DataverseClient, table: string, entity: string): Promise<RibbonPart[]> {
     const read = async (set: string, idColumn: string, xmlColumn: string) => {
-        const url = collectionUrl(set, { select: [idColumn, xmlColumn], filter: `ismanaged eq false and entity eq ${textLiteral(table)}` });
+        const url = collectionUrl(set, { select: [idColumn, xmlColumn], filter: `ismanaged eq false and entity eq ${entity}` });
         const rows = await getRows<Record<string, string>>(client, url);
         return rows.map((row) => readPart(table, row[idColumn] ?? "", row[xmlColumn] ?? ""));
     };
@@ -57,5 +59,13 @@ export async function loadOwnRibbon(client: DataverseClient, table: string): Pro
         read("ribboncommands", "command", "commanddefinition"),
         read("ribbonrules", "ruleid", "ruledefinition"),
     ]);
-    return { table, parts: parts.flat() };
+    return parts.flat();
 }
+
+export const loadOwnRibbon = async (client: DataverseClient, table: string): Promise<OwnRibbon> => ({
+    table,
+    parts: await loadParts(client, table, textLiteral(table)),
+});
+
+/** What somebody customized in the ribbon for all tables. This table gets it too. */
+export const loadSharedParts = (client: DataverseClient, table: string) => loadParts(client, table, "null");

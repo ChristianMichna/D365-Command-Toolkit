@@ -5,6 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
+import { proveInApp } from "../../src/core/ribbon/appProof";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import { loadOwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { referenceKey } from "../../src/core/ribbon/references";
@@ -110,6 +111,13 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             const command = `<CommandDefinition Id="c"><EnableRules /><DisplayRules /><Actions><JavaScriptFunction Library="$webresource:AppCommon/Telemetry/TelemetryLibrary.js" FunctionName="ClientUtility.ClientUtil.isUCI" /></Actions></CommandDefinition>`;
             const ribbon = { table: lab.name, parts: [{ id: "c", xml: parseXml(command) }] };
             expect(checkRibbon(ribbon, await loadSurroundings(client, ribbon))).toEqual([]);
+        });
+
+        it("shows every own part in the data of the app, so a published change can be proven there", async () => {
+            const own = await loadOwnRibbon(client, lab.name);
+            const { missing, unseen } = await proveInApp(client, { table: lab.name, parts: [] }, own, null);
+            expect(missing).toEqual([]);
+            expect(unseen).toEqual([]);
         });
 
         it("leaves out what installed solutions bring", async () => {

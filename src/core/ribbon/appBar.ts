@@ -51,32 +51,56 @@ export function everyPlace(bar: AppBar): Array<{ control: BarControl; menus: Bar
 export const everyControl = (bar: AppBar): BarControl[] => everyPlace(bar).map((place) => place.control);
 
 /** The part of the answer the tool reads. */
-interface RawControl {
+export interface RawControl {
     Id: string;
+    /** The element it was written as, e.g. "Button". */
+    ControlType?: string;
     Command?: string;
     LabelText?: string;
     ModernImage?: string;
-    Menu?: { MenuSection?: Array<{ Item?: { Items?: RawControl[] } }> };
+    ToolTipTitle?: string;
+    ToolTipDescription?: string;
+    Alt?: string;
+    Sequence?: string;
+    /** "Active" for what somebody customized in this environment, like in everything else that has it. */
+    SolutionUniqueName?: string;
+    Menu?: { MenuSection?: Array<{ Item?: RawControls }> };
+}
+export interface RawControls {
+    Id?: string;
+    Items?: RawControl[];
 }
 interface RawTabs {
-    Tab?: Array<{ Groups?: { Group?: Array<{ Id: string; Title?: string; Controls?: { Items?: RawControl[] } }> } }>;
+    Tab?: Array<{ Groups?: { Group?: Array<{ Id: string; Title?: string; Sequence?: string; Controls?: RawControls }> } }>;
 }
-type RawRules = Record<string, Record<string, { Rules: RawRule[] }>>;
+export interface RawParameter {
+    ParameterType: number;
+    /** Null for one Dataverse fills in. */
+    Value: string | number | boolean | null;
+}
+type ByTable<T> = Record<string, Record<string, T & { SolutionUniqueName?: string }>>;
+type RawRules = ByTable<{ Rules: RawRule[] }>;
+export interface RawCommand {
+    DisplayRules: string[];
+    EnableRules: string[];
+    Actions: Array<{ Attributes: Record<string, unknown>; Parameters: RawParameter[] }>;
+}
 interface RawRibbon {
     Layout?: { Tabs?: RawTabs; ContextualTabs?: RawTabs };
     /** Commands and rules by table and id. */
-    Commands?: Record<string, Record<string, { DisplayRules: string[]; EnableRules: string[] }>>;
+    Commands?: ByTable<RawCommand>;
     DisplayRules?: RawRules;
     EnableRules?: RawRules;
+    HideCustomActions?: ByTable<{ Location: string }>;
 }
-interface AppMetadata {
+export interface AppMetadata {
     Ribbons?: RawRibbon[];
     Labels?: Array<{ LabelColumnName: string; Value: string }>;
     ResourceStrings?: Array<Array<{ Key: string; Value: string }>>;
 }
 
 /** Ids come as "contact|NoRelationship|Form|Mscrm.SavePrimary"; only the last piece is the ribbon id. */
-const ribbonId = (id: string) => id.slice(id.lastIndexOf("|") + 1);
+export const ribbonId = (id: string) => id.slice(id.lastIndexOf("|") + 1);
 
 /** Texts are plain, or point to a label of a solution or to a text of the app, which may have a gap for the table's name. */
 function textReader(metadata: AppMetadata, table: Table): (text: string) => string {
@@ -103,17 +127,42 @@ function conditionReader(ribbon: RawRibbon, table: string): (command: string) =>
     };
 }
 
-export async function loadAppBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
+/** What the app gets for one bar, as it is. */
+export async function loadAppData(client: DataverseClient, table: string, location: BarLocation): Promise<AppMetadata> {
     const context = APP_CONTEXT[location];
-    const query = JSON.stringify({ MetadataType: "ribbon", EntityLogicalName: table.name, MetadataNames: [context], GetDefault: false });
+    const query = JSON.stringify({ MetadataType: "ribbon", EntityLogicalName: table, MetadataNames: [context], GetDefault: false });
     const answer = (await client.getJson(`GetClientMetadata(ClientMetadataQuery=@q)?@q=${encodeURIComponent(query)}`)) as { Metadata?: string };
-    if (!answer.Metadata) throw new ProblemError("incomplete", `The answer holds no app data for ${table.name}.`);
-    const metadata = JSON.parse(answer.Metadata) as AppMetadata;
+    if (!answer.Metadata) throw new ProblemError("incomplete", `The answer holds no app data for ${table}.`);
+    return JSON.parse(answer.Metadata) as AppMetadata;
+}
+
+/** The app fills a subgrid from the contextual tabs. A view has some too, but those belong to its chart area. */
+const tabsOf = ({ Ribbons }: AppMetadata, location: BarLocation) =>
+    location === "subgrid" ? Ribbons?.[0]?.Layout?.ContextualTabs?.Tab : Ribbons?.[0]?.Layout?.Tabs?.Tab;
+
+const entriesOf = (control: RawControl) => (control.Menu?.MenuSection ?? []).flatMap((section) => section.Item?.Items ?? []);
+
+/** Every control of a bar, also those inside of menus, with the id of the list it stands in. */
+export function rawControls(metadata: AppMetadata, location: BarLocation): Array<{ control: RawControl; list: string }> {
+    const inside = ({ Id = "", Items = [] }: RawControls = {}): Array<{ control: RawControl; list: string }> =>
+        Items.flatMap((control) => [{ control, list: ribbonId(Id) }, ...(control.Menu?.MenuSection ?? []).flatMap((section) => inside(section.Item))]);
+    const tabs = tabsOf(metadata, location);
+    if (!tabs) throw new ProblemError("noBar", `The app data holds no ${location} command bar.`);
+    return tabs.flatMap((tab) => tab.Groups?.Group ?? []).flatMap((group) => inside(group.Controls));
+}
+
+/** The ids of the groups of a bar, and of everything a ribbon can hide or replace in it. */
+export function placesOf(metadata: AppMetadata, location: BarLocation): { groups: Set<string>; all: Set<string> } {
+    const groups = (tabsOf(metadata, location) ?? []).flatMap((tab) => tab.Groups?.Group ?? []).map((group) => ribbonId(group.Id));
+    const inGroups = rawControls(metadata, location).flatMap(({ control, list }) => [list, ribbonId(control.Id)]);
+    return { groups: new Set(groups), all: new Set([...groups, ...inGroups]) };
+}
+
+export async function loadAppBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
+    const metadata = await loadAppData(client, table.name, location);
     const ribbon = metadata.Ribbons?.[0] ?? {};
-    const layout = ribbon.Layout;
-    // The app fills a subgrid from the contextual tabs. A view has some too, but those belong to its chart area.
-    const tabs = location === "subgrid" ? layout?.ContextualTabs : layout?.Tabs;
-    if (!tabs?.Tab) throw new ProblemError("noBar", `The app data holds no ${location} command bar for ${table.name}.`);
+    const tabs = tabsOf(metadata, location);
+    if (!tabs) throw new ProblemError("noBar", `The app data holds no ${location} command bar for ${table.name}.`);
 
     const readable = textReader(metadata, table);
     const conditionsOf = conditionReader(ribbon, table.name);
@@ -125,13 +174,15 @@ export async function loadAppBar(client: DataverseClient, table: Table, location
             icon: iconOf(raw.ModernImage),
             command,
             conditions: command === null ? [] : conditionsOf(command),
-            children: (raw.Menu?.MenuSection ?? []).flatMap((section) => section.Item?.Items ?? []).map(control),
+            children: entriesOf(raw).map(control),
         };
     };
-    const groups = tabs.Tab.flatMap((tab) => tab.Groups?.Group ?? []).map((group) => ({
-        id: ribbonId(group.Id),
-        label: readable(group.Title ?? ""),
-        controls: (group.Controls?.Items ?? []).map(control),
-    }));
+    const groups = tabs
+        .flatMap((tab) => tab.Groups?.Group ?? [])
+        .map((group) => ({
+            id: ribbonId(group.Id),
+            label: readable(group.Title ?? ""),
+            controls: (group.Controls?.Items ?? []).map(control),
+        }));
     return { table: table.name, location, groups };
 }

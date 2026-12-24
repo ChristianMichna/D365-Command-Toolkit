@@ -7,9 +7,9 @@ export interface Reference {
     id: string;
 }
 
-/** What a part defines. Nothing points to an action, but there may be only one of each id. */
+/** What a part defines. Nothing points to an action or a rule for tabs, but there may be only one of each id. */
 interface Definition {
-    what: Reference["what"] | "action";
+    what: Reference["what"] | "action" | "tabRule";
     id: string;
 }
 
@@ -19,6 +19,9 @@ interface Definition {
  */
 const ANY_CASE = new Set<Definition["what"]>(["command", "webResource"]);
 
+/** Stands for the name of the table in parts that belong to every table. */
+export const TABLE_NAME = "{!EntityLogicalName}";
+
 /** Two references with the same key mean the same. */
 export const referenceKey = ({ what, id }: Definition) => `${what}|${ANY_CASE.has(what) ? id.toLowerCase() : id}`;
 
@@ -26,7 +29,7 @@ const COMMAND_ATTRIBUTES = new Set(["Command", "QueryCommand", "PopulateQueryCom
 const WEB_RESOURCE = /^\$webresource:/i;
 
 /** The place an action names, without the ending that says "inside of it". */
-const placeOf = (action: XmlElement) => (action.attributes.Location ?? "").replace(/\._children$/, "");
+export const placeOf = (action: XmlElement) => (action.attributes.Location ?? "").replace(/\._children$/, "");
 
 const PART_KINDS = {
     CommandDefinition: "command",
@@ -34,6 +37,7 @@ const PART_KINDS = {
     DisplayRule: "displayRule",
     LocLabel: "label",
     GroupTemplate: "template",
+    TabDisplayRule: "tabRule",
 } as const;
 
 /** What other parts can point to in this one. */

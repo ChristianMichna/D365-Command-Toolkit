@@ -1,13 +1,15 @@
 /**
  * Runs the contract against a real environment. Opt-in, nothing runs in CI:
  * `DATAVERSE_URL=https://org.crm.dynamics.com npm run test:contract:live`
- * It only reads. The environment must hold the lab table `cmdkit_lab` in the solution `cmdkit_lab`.
+ * It only reads, unless `DATAVERSE_PUBLISH=1` asks for the part that publishes the lab table three times and leaves
+ * it as it was. The environment must hold the lab table `cmdkit_lab` in the solution `cmdkit_lab`.
  */
 import { describe, expect, it } from "vitest";
 import { loadOwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { collectionUrl, getRows } from "../../src/core/webApi";
 import { parseXml, writeXml } from "../../src/core/xml/xml";
 import { createLiveDataverseClient } from "../support/liveDataverseClient";
+import { describePublishContract } from "./publishContract";
 import { describeRibbonContract } from "./ribbonContract";
 
 const url = process.env.DATAVERSE_URL;
@@ -16,6 +18,7 @@ if (url) {
     // One sign-in for the whole file, before the first test asks for it.
     const client = await createLiveDataverseClient(url);
     describeRibbonContract("live", client);
+    if (process.env.DATAVERSE_PUBLISH) describePublishContract("live", client, client);
 
     describe("every ribbon of the environment, Microsoft's included", () => {
         it("survives reading and writing", async () => {
