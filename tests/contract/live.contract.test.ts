@@ -34,6 +34,12 @@ if (url) {
             expect(changed.slice(0, 3)).toEqual([]);
         });
 
+        it("comes completely when Dataverse cuts the answer into pages", async () => {
+            const rows = await getRows<{ webresourceid: string }>(client, collectionUrl("webresourceset", { select: ["webresourceid"] }));
+            expect(rows.length).toBeGreaterThan(5000);
+            expect(new Set(rows.map((row) => row.webresourceid)).size).toBe(rows.length);
+        });
+
         it("can be read as own ribbon for every table somebody customized", async () => {
             const rows = (await client.getJson("ribboncustomizations?$select=entity&$filter=ismanaged eq false and entity ne null")) as {
                 value: Array<{ entity: string }>;

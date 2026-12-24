@@ -8,7 +8,7 @@ The [architecture concept](https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr) (G
 
 ## State
 
-Step 1 of 6: a window that reads and explains, without changing anything.
+Step 1 of 6 is done: a window that reads and explains, without changing anything. Step 2, safe publishing, has begun with the check.
 
 - solutions and their tables,
 - the own buttons, commands, rules and labels of a table, in a fraction of a second,
@@ -19,7 +19,10 @@ Step 1 of 6: a window that reads and explains, without changing anything.
 - a time limit of 30 seconds for every query,
 - each own button as a chain (button, conditions, click), and a preview of the bar for a situation (new, existing or inactive record; number of selected
   rows) with the reason for every missing button. The preview is tested against what the real app showed for a table with one button per kind of rule. What
-  depends on the user, a record's values or a script is assumed to be met and marked as such. For a subgrid and for own buttons inside a menu this is not yet compared with the real app.
+  depends on the user, a record's values or a script is assumed to be met and marked as such. For a subgrid and for own buttons inside a menu this is not yet compared with the real app,
+- a check of the own ribbon, because Dataverse takes most broken ones without an error: every part against Microsoft's schema, and every name it
+  points to (commands, rules, places, texts, web resources and the functions in them) against the environment. A function counts as there when a script
+  of the ribbon, or one that such a script depends on, contains its name.
 
 The window opens in German on a German system and in English everywhere else, until the tool has settings.
 

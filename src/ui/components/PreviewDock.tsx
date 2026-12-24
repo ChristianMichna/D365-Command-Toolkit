@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { Loadable } from "../../app/ribbonStore";
 import type { BarLocation } from "../../core/ribbon/location";
 import type { PreviewButton, Situation } from "../../core/ribbon/preview";
-import { reasonText } from "../conditionText";
+import { reasonText } from "../ribbonText";
 import { useMessages, type Messages } from "../i18n";
 import { useMeasuredOverflow } from "../useMeasuredOverflow";
 import type { ChainState, Selection } from "../workspace";

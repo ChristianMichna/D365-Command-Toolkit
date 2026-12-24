@@ -21,16 +21,17 @@ export interface FakeWorld {
 /** A fresh copy, so a test can change it. */
 export const demoWorld = (): FakeWorld => ({ ...structuredClone(recorded), pageSize: 5000 });
 
-/** Reads a filter of the form `a eq 1 and b eq 'x'` or `a eq 'x' or a eq 'y'`. */
+/** Reads a filter of the form `a eq 1 and b eq 'x'` or `a eq null or a eq 'y'`. */
 function rowFilter(filter: string): (row: Row) => boolean {
     const either = filter.split(" or ");
     if (either.length > 1) return (row) => either.some((part) => rowFilter(part)(row));
     const conditions = filter.split(" and ").map((condition) => {
-        const [, column = "", literal = ""] = /^(\w+) eq (true|false|\d+|'[^']*'|[0-9a-f-]{36})$/.exec(condition) ?? [];
+        const [, column = "", literal = ""] = /^(\w+) eq (true|false|null|\d+|'[^']*'|[0-9a-f-]{36})$/.exec(condition) ?? [];
         if (!column) throw new Error(`The fake does not understand the filter: ${condition}`);
-        return { column, value: literal.replaceAll("'", "") };
+        return { column, value: literal.replaceAll("'", "").toLowerCase() };
     });
-    return (row) => conditions.every(({ column, value }) => String(row[column]) === value);
+    // Dataverse compares texts without their case.
+    return (row) => conditions.every(({ column, value }) => String(row[column]).toLowerCase() === value);
 }
 
 export function createFakeDataverseClient(world: FakeWorld = demoWorld()): DataverseClient {
@@ -45,8 +46,11 @@ export function createFakeDataverseClient(world: FakeWorld = demoWorld()): Datav
         const filter = parameters.get("$filter");
         const rows = filter === null ? table : table.filter(rowFilter(filter));
         const columns = (parameters.get("$select") ?? "").split(",");
-        const value = rows.slice(0, world.pageSize).map((row) => Object.fromEntries(columns.map((column) => [column, row[column]])));
-        return rows.length > world.pageSize ? { value, "@odata.nextLink": `https://fake.example/api/data/v9.2/${url}&$skiptoken=2` } : { value };
+        const start = Number(parameters.get("$skiptoken") ?? 0);
+        const value = rows.slice(start, start + world.pageSize).map((row) => Object.fromEntries(columns.map((column) => [column, row[column]])));
+        const next = start + world.pageSize;
+        const following = `${url.replace(/&\$skiptoken=.*/, "")}&$skiptoken=${next}`;
+        return next < rows.length ? { value, "@odata.nextLink": `https://fake.example/api/data/v9.2/${following}` } : { value };
     };
 
     return { getJson: (url) => Promise.resolve().then(() => answer(url)) };

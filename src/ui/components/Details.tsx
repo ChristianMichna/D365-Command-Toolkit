@@ -1,9 +1,10 @@
 /** Everything about the selected button or condition, with the technical names. Nothing here changes the ribbon. */
 import type { ReactNode } from "react";
+import type { Finding } from "../../core/ribbon/check";
 import { conditionKey, type Check } from "../../core/ribbon/conditions";
 import type { ButtonIcon as IconReference } from "../../core/ribbon/icon";
 import type { PreviewButton, Visibility } from "../../core/ribbon/preview";
-import { conditionText, reasonText } from "../conditionText";
+import { conditionText, problemText, reasonText } from "../ribbonText";
 import { useMessages } from "../i18n";
 import type { ChainState, ConditionState } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
@@ -92,10 +93,15 @@ function HiddenNotice({ visibility }: { visibility: Visibility }) {
     );
 }
 
-export function OwnButtonDetails({ state: { chain, status, visibility } }: { state: ChainState }) {
+export function OwnButtonDetails({ state: { chain, status, visibility }, findings }: { state: ChainState; findings: Finding[] }) {
     const m = useMessages();
     return (
         <Panel kicker={m.chain.button} title={chain.button.label} icon={chain.button.icon}>
+            {findings.map((finding, index) => (
+                <p key={index} className="notice">
+                    {problemText(finding.problem, m)}
+                </p>
+            ))}
             {status === "missing" && <p className="notice">{m.details.notInBarHint}</p>}
             {status === "hidden" && <HiddenNotice visibility={visibility} />}
             <dl>

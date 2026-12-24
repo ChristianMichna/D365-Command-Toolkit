@@ -1,10 +1,12 @@
 /** The places of the table and the buttons of the open one. */
+import type { Finding } from "../../core/ribbon/check";
 import { BAR_LOCATIONS, type BarLocation } from "../../core/ribbon/location";
 import type { otherChanges } from "../../core/ribbon/ownChains";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { PreviewButton } from "../../core/ribbon/preview";
 import { useMessages } from "../i18n";
-import type { ChainState, Selection } from "../workspace";
+import { problemText } from "../ribbonText";
+import { findingsOf, type ChainState, type Selection } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
 import { Icon } from "./Icon";
 
@@ -12,6 +14,9 @@ interface Props {
     location: BarLocation;
     /** Null until the own ribbon is there: nothing is known about own or other buttons before. */
     own: { buttons: OwnButton[]; chains: ChainState[]; changes: ReturnType<typeof otherChanges>; others: PreviewButton[] } | null;
+    /** The findings are not there yet. */
+    checking: boolean;
+    findings: Finding[];
     selection: Selection | null;
     onLocation: (location: BarLocation) => void;
     onSelect: (selection: Selection) => void;
@@ -20,18 +25,21 @@ interface Props {
 function Row({
     button: { id, label, icon },
     off,
+    problems = 0,
     ...props
-}: { button: Pick<OwnButton, "id" | "label" | "icon">; off: boolean } & Pick<Props, "selection" | "onSelect">) {
+}: { button: Pick<OwnButton, "id" | "label" | "icon">; off: boolean; problems?: number } & Pick<Props, "selection" | "onSelect">) {
+    const m = useMessages();
     return (
         <button type="button" className={off ? "row off" : "row"} aria-pressed={props.selection?.button === id} onClick={() => props.onSelect({ button: id })}>
             <ButtonIcon icon={icon} />
             <span className="row-text">{label}</span>
+            {problems > 0 && <span className="pill missing">{m.findings.count(problems)}</span>}
             {off && <Icon name="hidden" />}
         </button>
     );
 }
 
-export function SideList({ location, own, selection, onLocation, onSelect }: Props) {
+export function SideList({ location, own, checking, findings, selection, onLocation, onSelect }: Props) {
     const m = useMessages();
     return (
         <nav className="panel side">
@@ -44,12 +52,21 @@ export function SideList({ location, own, selection, onLocation, onSelect }: Pro
                     </button>
                 ))}
             </div>
-            {own && <Lists {...own} selection={selection} onSelect={onSelect} />}
+            {own && <Lists {...own} checking={checking} findings={findings} selection={selection} onSelect={onSelect} />}
         </nav>
     );
 }
 
-function Lists({ buttons, chains, changes, others, selection, onSelect }: NonNullable<Props["own"]> & Pick<Props, "selection" | "onSelect">) {
+function Lists({
+    buttons,
+    chains,
+    changes,
+    others,
+    checking,
+    findings,
+    selection,
+    onSelect,
+}: NonNullable<Props["own"]> & Pick<Props, "checking" | "findings" | "selection" | "onSelect">) {
     const m = useMessages();
     const elsewhere = buttons.filter((button) => button.location === null);
     const visible = others.filter((button) => button.visibility.visible);
@@ -59,9 +76,17 @@ function Lists({ buttons, chains, changes, others, selection, onSelect }: NonNul
         <>
             <section aria-label={m.list.own}>
                 <h2 className="list-title">{m.list.own}</h2>
+                {checking && <p className="hint">{m.findings.checking}</p>}
                 {!chains.length && <p className="hint">{m.list.none}</p>}
-                {chains.map(({ chain: { button }, status }) => (
-                    <Row key={button.id} button={button} off={status === "hidden" || status === "missing"} selection={selection} onSelect={onSelect} />
+                {chains.map(({ chain, status }) => (
+                    <Row
+                        key={chain.button.id}
+                        button={chain.button}
+                        problems={findingsOf(chain, findings).length}
+                        off={status === "hidden" || status === "missing"}
+                        selection={selection}
+                        onSelect={onSelect}
+                    />
                 ))}
             </section>
             {elsewhere.length > 0 && (
@@ -86,6 +111,13 @@ function Lists({ buttons, chains, changes, others, selection, onSelect }: NonNul
                                     <li key={`${xml.name}:${id}`} className="row-text" title={target}>
                                         <span>{target}</span>
                                         <span className="secondary">{m.list.kinds[xml.name] ?? xml.name}</span>
+                                        {findings
+                                            .filter(({ part }) => part.kind === xml.name && part.id === id)
+                                            .map(({ problem }, index) => (
+                                                <span key={index} className="secondary">
+                                                    {problemText(problem, m)}
+                                                </span>
+                                            ))}
                                     </li>
                                 );
                             })}

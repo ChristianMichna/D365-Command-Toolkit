@@ -14,7 +14,7 @@ export async function loadPictures(client: DataverseClient, names: string[]): Pr
     const rows = await getRows<{ name: string; webresourcetype: number; content: string | null }>(client, url);
     return Object.fromEntries(
         names.map((name) => {
-            const row = rows.find((each) => each.name === name);
+            const row = rows.find((each) => each.name.toLowerCase() === name.toLowerCase());
             const type = row && MEDIA_TYPES[row.webresourcetype];
             return [name, type && row.content ? `data:${type};base64,${row.content}` : null];
         }),

@@ -45,6 +45,9 @@ type Question = Check extends infer Each ? (Each extends Check ? Omit<Each, "inv
 /** The name behind "$webresource:". */
 export const webResourceName = (reference: string) => reference.replace(/^\$webresource:/i, "");
 
+/** The id behind "$LocLabels:", or null for any other text. The app takes this prefix in any case. */
+export const labelIdOf = (text: string) => /^\$LocLabels:(.*)$/is.exec(text)?.[1] ?? null;
+
 /** Rules about the client, by what they ask for. */
 const CLIENTS: Record<string, AppQuestion> = { Modern: "modernApp", Refresh: "oldClient", Legacy: "oldClient", Web: "browser", Outlook: "outlook" };
 
