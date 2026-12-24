@@ -34,7 +34,7 @@ check is in the window; the way to publish is built and tested, but not in the w
   (`src/core/scriptFunctions.ts`). The ones it declares at the top with `const`, `let` or `class` are left out, because the app does not find them. A name can
   also be typed. Entirely new conditions and other icons are not possible yet.
 - menus (flyouts): a new one takes in buttons of the bar and gets new entries, which change places, go back into the bar and are deleted like any button.
-  Menus of Microsoft take own entries too. A menu opens in the preview. The app shows no menu without entries, sorts the entries written inside a menu by
+  Menus of Microsoft take own entries too. A menu opens in the preview. Own buttons can be dragged there, inside the bar and in and out of an open menu. The app shows no menu without entries, sorts the entries written inside a menu by
   their order and those added from outside by their number, and hides a menu for selected rows when nothing in it is made for them. The contract suite
   compares all of this with the real app.
 

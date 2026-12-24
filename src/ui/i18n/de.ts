@@ -105,7 +105,7 @@ export const de: Messages = {
         title: "Vorschau",
         situation: "Situation",
         bar: "Leiste",
-        hint: "Ohne moderne Befehle. Klick auf einen Button wählt ihn aus, ein Menü klappt dabei auf.",
+        hint: "Ohne moderne Befehle. Klick auf einen Button wählt ihn aus, ein Menü klappt dabei auf. Deine Buttons kannst du an ihren Platz ziehen.",
         records: { existing: "Vorhandener Datensatz", new: "Neuer Datensatz", inactive: "Inaktiver Datensatz" },
         rows: (count) => (count === 0 ? "Nichts ausgewählt" : count === 1 ? "1 Zeile" : `${count} Zeilen`),
         more: (count) => (count === 1 ? "1 weiterer" : `${count} weitere`),
@@ -163,7 +163,7 @@ export const de: Messages = {
         unmet: (condition) => `trifft nicht zu: ${condition}`,
         ignoresSelection: "keine Regel zur Auswahl",
         menu: (label) => `das Menü „${label}“ ist nicht zu sehen`,
-        emptyMenu: "es hat noch keine Einträge",
+        emptyMenu: "die App hat keinen Eintrag darin",
     },
     findings: {
         count: (count) => (count === 1 ? "1 Problem" : `${count} Probleme`),

@@ -847,6 +847,46 @@ summary {
     color: var(--app-own);
 }
 
+/* An own button on its way to another place */
+.dock button[draggable="true"] {
+    cursor: grab;
+}
+
+.dock .button-icon {
+    /* Otherwise the user would drag the picture. */
+    pointer-events: none;
+}
+
+.dock .drop-before,
+.dock .drop-after {
+    position: relative;
+}
+
+.dock .drop-before::before,
+.dock .drop-after::after {
+    position: absolute;
+    inset: 2px auto 2px -3px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--app-own);
+    content: "";
+}
+
+.dock .drop-after::after {
+    inset: 2px -3px 2px auto;
+}
+
+.open-menu > .drop-before::before,
+.open-menu > .drop-after::after {
+    inset: -3px 2px auto;
+    width: auto;
+    height: 3px;
+}
+
+.open-menu > .drop-after::after {
+    inset: auto 2px -3px;
+}
+
 /* The menus the user has opened in the preview */
 .open-menus {
     display: flex;
