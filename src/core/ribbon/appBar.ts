@@ -42,7 +42,7 @@ interface RawTabs {
     Tab?: Array<{ Groups?: { Group?: Array<{ Id: string; Title?: string; Controls?: { Items?: RawControl[] } }> } }>;
 }
 interface AppMetadata {
-    Ribbons?: Array<{ EntityLogicalName: string; Context: string; Layout?: { Tabs?: RawTabs; ContextualTabs?: RawTabs } }>;
+    Ribbons?: Array<{ Layout?: { Tabs?: RawTabs; ContextualTabs?: RawTabs } }>;
     Labels?: Array<{ LabelColumnName: string; Value: string }>;
     ResourceStrings?: Array<Array<{ Key: string; Value: string }>>;
 }

@@ -81,6 +81,32 @@ describe("opening a table", () => {
         expect(state().bar).toMatchObject({ status: "ready", value: { table: "cmdkit_lab", groups: [] } });
     });
 
+    it("remembers the bar it asked for last, even when an older answer comes in later", async () => {
+        const world = demoWorld();
+        const fake = createFakeDataverseClient(world);
+        const answers: Array<() => void> = [];
+        const store = createRibbonStore({
+            client: {
+                async getJson(url) {
+                    const answer = await fake.getJson(url);
+                    if (url.startsWith("GetClientMetadata")) await new Promise<void>((resolve) => answers.push(resolve));
+                    return answer;
+                },
+            },
+        });
+        const older = store.getState().openTable(LAB);
+        await vi.waitFor(() => expect(answers).toHaveLength(1));
+        world.bars.Form = { Ribbons: [{ Layout: { Tabs: { Tab: [] } } }] };
+        const newer = store.getState().openTable(LAB);
+        await vi.waitFor(() => expect(answers).toHaveLength(2));
+        answers[1]!();
+        await newer;
+        answers[0]!();
+        await older;
+        void store.getState().openTable(LAB);
+        expect(store.getState().bar).toMatchObject({ status: "ready", value: { groups: [] } });
+    });
+
     it("never shows the new table together with the ribbon of the old one", async () => {
         const { state, store } = setup();
         await state().openTable(LAB);
@@ -242,6 +268,14 @@ describe("own buttons", () => {
             ["a.Menu", "subgrid", null],
             ["a.Check", "view", "c"],
         ]);
+    });
+
+    it("names a button after its label when the label has no text", async () => {
+        const buttons = await buttonsWith(
+            added("a.button", "Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children", '<Button Id="a.Button" LabelText="$LocLabels:a.Label" />'),
+            { ...OWN, diffid: "a.Label", rdx: '<LocLabel Id="a.Label"><Titles /></LocLabel>' },
+        );
+        expect(buttons).toMatchObject([{ label: "a.Label" }]);
     });
 
     it("does not hang on a group that names itself as its place", async () => {

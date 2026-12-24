@@ -20,7 +20,7 @@ text of Microsoft (`$Resources:…`), which show as they are stored.
 
 ## Development
 
-Needs Node 22.12 or newer.
+Needs Node 22.13 or newer.
 
 | Task                                         | Command                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------ |

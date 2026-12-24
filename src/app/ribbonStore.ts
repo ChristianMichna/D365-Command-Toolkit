@@ -59,10 +59,11 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
      * Bars seen before, shown at once while the current one loads. They are always read again: nothing Dataverse
      * offers tells whether the app has a newer bar (its version number also rises while the content stays old).
      */
-    const seenBars = new Map<string, AppBar>();
+    const seenBars = new Map<string, { bar: AppBar; request: number }>();
+    let barRequests = 0;
     const seenBar = (table: Table, location: BarLocation): Loadable<AppBar> => {
-        const value = seenBars.get(`${table.name}|${location}`);
-        return value ? { status: "ready", value } : LOADING;
+        const seen = seenBars.get(`${table.name}|${location}`);
+        return seen ? { status: "ready", value: seen.bar } : LOADING;
     };
 
     /** The latest load of each slot. An older one that answers later is dropped. */
@@ -84,8 +85,11 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
 
         const fillBar = (table: Table, location: BarLocation) =>
             fill("bar", async () => {
+                const key = `${table.name}|${location}`;
+                const request = ++barRequests;
                 const bar = await loadAppBar(client, table, location);
-                seenBars.set(`${table.name}|${location}`, bar);
+                // Answers may overtake each other; the one asked for last counts.
+                if (request > (seenBars.get(key)?.request ?? 0)) seenBars.set(key, { bar, request });
                 return bar;
             });
 

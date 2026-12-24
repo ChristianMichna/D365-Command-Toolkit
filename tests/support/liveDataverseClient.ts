@@ -62,7 +62,7 @@ export async function createLiveDataverseClient(url: string): Promise<DataverseC
                 headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "OData-Version": "4.0", "OData-MaxVersion": "4.0" },
             });
             if (!response.ok) throw new Error(`HTTP ${response.status} for ${relativeUrl}: ${await response.text()}`);
-            return (await response.json());
+            return await response.json();
         },
     };
 }
