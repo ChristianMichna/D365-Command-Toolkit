@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import type { DataverseActions, DataverseClient, LocalStore } from "../../src/core/ports";
+import type { AppMetadata } from "../../src/core/ribbon/appBar";
 import { ribbonOf } from "../../src/core/ribbon/history";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
@@ -162,6 +163,13 @@ describe("a change that did not reach the app is not forgotten", () => {
         expect(await versionsOf(first)).toEqual(["1 original", "2 proven"]);
     });
 
+    it("and a retry does not complain about old parts the app never shows", async () => {
+        const unused = '<EnableRule Id="own.Unused"><FormStateRule State="Create" /></EnableRule>';
+        const first = await publish(withNew, { ...stuck, earlier: (ribbon) => withParts(ribbon, unused) });
+        first.world.appRefreshes = true;
+        expect(await first.run(first.draft, first.draft)).toEqual(PROVEN);
+    });
+
     it.each<[string, Pick<Circumstances, "wrapActions">, Change]>([
         ["another change follows", {}, titled("Uno")],
         ["another change follows and the answer to the last import was lost", { wrapActions: breakingAt(3, "after") }, titled("Uno")],
@@ -195,6 +203,38 @@ describe("a change that did not reach the app is not forgotten", () => {
         expect(proofOf({ result: await first.run(first.draft, first.draft) }).app?.missing).toEqual([action("cmdkit.lab.R1")]);
         first.world.appRefreshes = true;
         expect(proofOf({ result: await first.run(first.draft, first.draft) }).app?.missing).toEqual([]);
+    });
+
+    describe("when something is wrong in the app that nobody has just changed", () => {
+        const R2 = { kind: "LocLabel", id: "cmdkit.lab.R2.Label" };
+        const german = '<Title description="Eins" languagecode="1031" />';
+        const withOldText = ({ world }: Published) => {
+            world.appRefreshes = false;
+            (world.bars.Form as AppMetadata).Labels!.find((label) => label.LabelColumnName === R2.id)!.Value = "Old";
+        };
+
+        it("the same publish says so every time", async () => {
+            const first = await publish(titled("Uno"));
+            withOldText(first);
+            for (let time = 1; time <= 3; time++)
+                expect(proofOf({ result: await first.run(first.draft, first.draft) }), `${time}`).toMatchObject({ app: { missing: [R2] } });
+        });
+
+        it("the next change does not hide it", async () => {
+            const first = await publish(titled("Uno"));
+            withOldText(first);
+            await first.run(first.draft, first.draft);
+            expect(proofOf({ result: await first.run(first.draft, titled("Dos")(first.draft)) }).app?.missing).toContainEqual(R2);
+        });
+
+        it("a publish in two steps before it does not hide it", async () => {
+            const first = await publish((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", german, ""), {
+                earlier: (ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", `${german}</Titles>`),
+            });
+            expect(proofOf({ result: await first.run(first.draft, first.draft) })).toMatchObject({ verdict: "notVisible", app: { isRepeat: true } });
+            withOldText(first);
+            expect(proofOf({ result: await first.run(first.draft, first.draft) }).app?.missing).toEqual([R2]);
+        });
     });
 
     it("but does not turn a proven version into a doubtful one when it is published again", async () => {
@@ -248,17 +288,20 @@ describe("what other ribbons do is not taken for a change that did not arrive", 
         expect(await moved.run(moved.draft, titled("Uno")(moved.draft))).toEqual(PROVEN);
     });
 
-    it("when an own button has a command of all tables that Dataverse keeps from the app", async () => {
+    it.each<[string, Change, string]>([
+        ["a command of all tables that Dataverse keeps from the app", (ribbon) => ribbon, "notVisible"],
+        ["its own command in the place of such a one", (ribbon) => withParts(ribbon, ...button("own.Old", "Old").slice(1)), "missing"],
+    ])("when an own button that is not in the app has %s", async (_what, change, verdict) => {
         const [shownAction, command] = button("own.Old", "Old") as [string, string];
         const hiddenCommand = command.replace("<DisplayRules />", '<DisplayRules><DisplayRule Id="Mscrm.HideOnModern" /></DisplayRules>');
-        const published = await publish((ribbon) => withParts(ribbon, shownAction.replace("$LocLabels:own.Old.Label", "Old")), {
+        const published = await publish((ribbon) => change(withParts(ribbon, shownAction.replace("$LocLabels:own.Old.Label", "Old"))), {
             meddle: ({ tables }) =>
                 void tables.ribboncommands!.push({ ismanaged: false, entity: null, command: "own.Old.Command", commanddefinition: hiddenCommand }),
             wrapClient: withOthers((_form, groups) => {
                 for (const { Controls } of groups.Group) Controls.Items = Controls.Items.filter((item) => !JSON.stringify(item).includes("own.Old.Button"));
             }),
         });
-        expect(proofOf(published)).toMatchObject({ verdict: "notVisible", app: { missing: [], unseen: [action("own.Old")] } });
+        expect(proofOf(published)).toMatchObject({ verdict, app: { [verdict === "missing" ? "missing" : "unseen"]: [action("own.Old")] } });
     });
 
     it("but a part of the ribbon for all tables that cannot be read stops the publish before anything is sent", async () => {

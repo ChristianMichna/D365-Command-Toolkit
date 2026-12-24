@@ -9,7 +9,7 @@ import { loadAppData, placesOf, rawControls, ribbonId, type RawControl } from ".
 import { factsOfCommand, factsOfRule, factsOfXml, type Facts } from "./facts";
 import { BAR_LOCATIONS, sameBar, type BarLocation } from "./location";
 import { CONTROLS, locationFinder } from "./ownButtons";
-import { type OwnRibbon, type RibbonPart } from "./ownRibbon";
+import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { definitionsIn, placeOf, referenceKey, TABLE_NAME } from "./references";
 import { changesBetween, type PartName, type RibbonChange } from "./ribbonChanges";
 
@@ -110,17 +110,14 @@ function expectations(ribbon: OwnRibbon, bars: Bar[], shared: RibbonPart[]) {
     ]);
     const needsOldClient = (command: XmlElement) =>
         withDescendants(command).some(({ name, attributes }) => name === "DisplayRule" && OLD_CLIENT_RULES.has(attributes.Id ?? ""));
-    const old = new Set(
-        of("CommandDefinition")
-            .filter(needsOldClient)
-            .map((command) => command.attributes.Id?.toLowerCase()),
-    );
+    // The table's own command takes the place of the one for all tables.
+    const isOld = new Map(of("CommandDefinition").map((command) => [command.attributes.Id?.toLowerCase(), needsOldClient(command)]));
     /**
      * Whether the app never gets an element, nor anything inside: a hidden group, a control of the old client, or one without a
      * command. Hiding an own control has no effect. That is how a button of Microsoft is moved: hidden, and added with the same id.
      */
     const isOut = ({ name, attributes: { Id = "", Command } }: XmlElement): boolean => {
-        if (Command && old.has(Command.toLowerCase())) return true;
+        if (isOld.get(Command?.toLowerCase())) return true;
         return CONTROLS.has(name) ? !Command : hidden.has(Id);
     };
 
@@ -362,11 +359,11 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
     }
 
     const others = mayShow.map((before) => ({ before, changes: changesBetween(before, after) })).filter(({ changes }) => changes.length);
-    // Without a change nobody knows what the app has, so everything is looked up.
+    // When nobody knows what the app had before, a change may be old, or something else may be. So everything is looked up as well.
     const everything = parts.map(({ id, xml }) => ({ part: { kind: xml.name, id }, before: null, after: xml }));
     const proofs = [
         ...others.flatMap(({ before, changes }) => proofsOf(changes, controlsOf(before, bars, sharedParts))),
-        ...(others.length ? [] : [...proofsOf(everything, []), ...leftovers()]),
+        ...(oldBars ? [] : [...proofsOf(everything, []).filter(({ evidence }) => evidence === "missing" || !others.length), ...leftovers()]),
         ...absentControls(),
     ];
     const having = (evidence: Evidence) => {

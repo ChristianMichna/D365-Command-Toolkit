@@ -114,7 +114,7 @@ export function createHistory(store: LocalStore, environment: string) {
             await save(table, versions);
 
             const inDoubt = sinceLast(versions, ({ state }) => SETTLED.has(state));
-            const files = inDoubt.flatMap(({ between: step, file }) => (step ? [step, file] : [file]));
+            const files = inDoubt.flatMap(({ state, between: step, file }) => (step && !SETTLED.has(state) ? [step, file] : [file]));
             return {
                 number: versions.at(-1)?.number ?? 0,
                 mayShow: files.map((file) => ribbonOf({ file })),
