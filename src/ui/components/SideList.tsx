@@ -1,5 +1,5 @@
 /** The places of the table and the buttons of the open one. */
-import type { BarLocation } from "../../core/ribbon/location";
+import { BAR_LOCATIONS, type BarLocation } from "../../core/ribbon/location";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { PreviewButton } from "../../core/ribbon/preview";
 import { useMessages } from "../i18n";
@@ -15,8 +15,6 @@ interface Props {
     onLocation: (location: BarLocation) => void;
     onSelect: (selection: Selection) => void;
 }
-
-const LOCATIONS: BarLocation[] = ["form", "view", "subgrid"];
 
 function Row({ id, label, off, ...props }: { id: string; label: string; off: boolean } & Pick<Props, "selection" | "onSelect">) {
     return (
@@ -39,7 +37,7 @@ export function SideList({ location, buttons, chains, others, selection, onLocat
     return (
         <nav className="panel side">
             <div className="segments vertical" role="group" aria-label={m.list.place}>
-                {LOCATIONS.map((each) => (
+                {BAR_LOCATIONS.map((each) => (
                     <button key={each} type="button" aria-pressed={each === location} onClick={() => onLocation(each)}>
                         <Icon name={each} />
                         <span className="row-text">{m.places[each].name}</span>

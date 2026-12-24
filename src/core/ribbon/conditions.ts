@@ -15,7 +15,7 @@ export interface Condition {
 export const conditionKey = ({ type, id }: Pick<Condition, "type" | "id">) => `${type}:${id}`;
 
 /** Stands in for a rule that is named but not explained, so it never disappears silently. */
-export const unknownRule = (name: string): Check => ({ kind: "other", name, inverted: false });
+export const unknownRule = (name: string): Check => ({ kind: "unexplained", name, inverted: false });
 
 /** What a rule asks about the app itself. The answer is the same for everybody who works in a browser. */
 type AppQuestion = "modernApp" | "oldClient" | "browser" | "outlook" | "online" | "offline" | "phone" | "notTablet" | "quickAction" | "oldPage";
@@ -35,8 +35,10 @@ export type Check = { inverted: boolean } & (
     | { kind: "app"; asks: AppQuestion }
     | { kind: "feature"; name: string; expected: boolean }
     | { kind: "anyOf"; groups: Check[][] }
-    /** A rule the tool knows only by name. */
+    /** A kind of rule the tool cannot judge. */
     | { kind: "other"; name: string }
+    /** A rule that is only named; what it asks for is not known here. */
+    | { kind: "unexplained"; name: string }
 );
 type Question = Check extends infer Each ? (Each extends Check ? Omit<Each, "inverted"> : never) : never;
 
@@ -45,15 +47,19 @@ export const plainLibrary = (library: string) => library.replace(/^\$webresource
 /** Rules about the client, by what they ask for. */
 const CLIENTS: Record<string, AppQuestion> = { Modern: "modernApp", Refresh: "oldClient", Legacy: "oldClient", Web: "browser", Outlook: "outlook" };
 
+/** XML writes a yes as "true" or "1". */
+const isOn = (value: string | undefined, otherwise: boolean) => (value === undefined ? otherwise : value === "true" || value === "1");
+
 function questionOfXml(rule: XmlElement): Question {
     const { name, attributes: a } = rule;
     const of = a.AppliesTo === "SelectedEntity" ? "selected" : "primary";
-    const app = (asks: AppQuestion | undefined): Question => (asks ? { kind: "app", asks } : { kind: "other", name });
+    const other: Question = { kind: "other", name };
+    const app = (asks: AppQuestion | undefined): Question => (asks ? { kind: "app", asks } : other);
     switch (name) {
         case "OrRule":
             return { kind: "anyOf", groups: elementsOf(rule).map(checksOfXml) };
         case "FormStateRule":
-            return { kind: "formState", state: a.State ?? "" };
+            return a.State ? { kind: "formState", state: a.State } : other;
         case "SelectionCountRule":
             return { kind: "selection", minimum: Number(a.Minimum ?? 0), maximum: a.Maximum === undefined ? null : Number(a.Maximum) };
         case "ValueRule":
@@ -61,16 +67,16 @@ function questionOfXml(rule: XmlElement): Question {
         case "CustomRule":
             return { kind: "javascript", library: plainLibrary(a.Library ?? ""), functionName: a.FunctionName ?? "" };
         case "EntityPropertyRule":
-            return { kind: "tableProperty", of, property: a.PropertyName ?? "", expected: a.PropertyValue !== "false" };
+            return { kind: "tableProperty", of, property: a.PropertyName ?? "", expected: isOn(a.PropertyValue, true) };
         case "EntityRule":
-            return a.EntityName ? { kind: "tableName", of, name: a.EntityName } : { kind: "other", name };
+            return a.EntityName ? { kind: "tableName", of, name: a.EntityName } : other;
         case "EntityPrivilegeRule":
         case "RecordPrivilegeRule":
-            return { kind: "privilege", privilege: a.PrivilegeType ?? "", table: a.EntityName ?? null };
+            return a.PrivilegeType ? { kind: "privilege", privilege: a.PrivilegeType, table: a.EntityName ?? null } : other;
         case "MiscellaneousPrivilegeRule":
             return { kind: "privilege", privilege: a.PrivilegeName ?? "", table: null };
         case "RelationshipTypeRule":
-            return { kind: "relationship", type: a.RelationshipType ?? "" };
+            return a.RelationshipType ? { kind: "relationship", type: a.RelationshipType } : other;
         case "CommandClientTypeRule":
         case "CrmClientTypeRule":
         case "OutlookRenderTypeRule":
@@ -80,17 +86,17 @@ function questionOfXml(rule: XmlElement): Question {
         case "HideForTabletExperienceRule":
             return app("notTablet");
         case "FeatureControlRule":
-            return { kind: "feature", name: a.FeatureControlBit ?? "", expected: a.ExpectedValue !== "false" };
+            return { kind: "feature", name: a.FeatureControlBit ?? "", expected: isOn(a.ExpectedValue, true) };
         case "PageRule":
             return app("oldPage");
         default:
-            return { kind: "other", name };
+            return other;
     }
 }
 
 /** The rules inside a DisplayRule, an EnableRule or a branch of an OrRule. */
 export const checksOfXml = (element: XmlElement): Check[] =>
-    elementsOf(element).map((rule) => ({ ...questionOfXml(rule), inverted: rule.attributes.InvertResult === "true" }));
+    elementsOf(element).map((rule) => ({ ...questionOfXml(rule), inverted: isOn(rule.attributes.InvertResult, false) }));
 
 /** A rule in the data of the app. Which fields it has depends on its type. */
 export interface RawRule {
@@ -105,7 +111,7 @@ export interface RawRule {
 const HIDE_ON_TABLETS = 27;
 
 /** The app data has numbers where the ribbon has names. The meanings were read off Microsoft's own rules. */
-const FORM_STATES = ["", "Create", "Existing", "ReadOnly", "Disabled"];
+const FORM_STATES = [undefined, "Create", "Existing", "ReadOnly", "Disabled"];
 const PRIVILEGES: Record<number, string> = { 1: "Create", 2: "Read", 4: "Write", 8: "Delete", 16: "Assign", 32: "Share", 64: "Append", 128: "AppendTo" };
 const RELATIONSHIPS = ["NoRelationship", "OneToMany", "ManyToMany"];
 const TABLE_PROPERTIES: Record<number, string> = {
@@ -139,8 +145,10 @@ function questionOfApp(rule: RawRule): Question {
             return rule.RuleType === HIDE_ON_TABLETS ? { kind: "app", asks: "notTablet" } : other;
         case "OrBlock":
             return { kind: "anyOf", groups: (rule.OrGroups ?? []).map((group) => checksOfApp(group.Rules)) };
-        case "FormState":
-            return { kind: "formState", state: FORM_STATES[number("FormState")] ?? "" };
+        case "FormState": {
+            const state = FORM_STATES[number("FormState")];
+            return state ? { kind: "formState", state } : other;
+        }
         case "SelectionCount":
             return { kind: "selection", minimum: number("Minimum"), maximum: number("Maximum") < 0 ? null : number("Maximum") };
         case "Value":
@@ -153,12 +161,16 @@ function questionOfApp(rule: RawRule): Question {
         }
         case "Entity":
             return text("EntityLogicalName") ? { kind: "tableName", of, name: text("EntityLogicalName") } : other;
-        case "Privilege":
-            return { kind: "privilege", privilege: PRIVILEGES[number("PrivilegeType")] ?? "", table: text("EntityLogicalName") || null };
+        case "Privilege": {
+            const privilege = PRIVILEGES[number("PrivilegeType")];
+            return privilege ? { kind: "privilege", privilege, table: text("EntityLogicalName") || null } : other;
+        }
         case "MiscellaneousPrivilege":
             return { kind: "privilege", privilege: text("PrivilegeName"), table: null };
-        case "RelationshipType":
-            return typeof rule.RelationshipType === "number" ? { kind: "relationship", type: RELATIONSHIPS[rule.RelationshipType] ?? "" } : other;
+        case "RelationshipType": {
+            const type = RELATIONSHIPS[number("RelationshipType")];
+            return type ? { kind: "relationship", type } : other;
+        }
         case "FeatureControl":
             return { kind: "feature", name: text("FeatureControlBit"), expected: rule.ExpectedValue !== false };
         case "Page":

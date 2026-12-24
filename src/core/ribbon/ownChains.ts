@@ -11,6 +11,8 @@ export interface Chain {
     button: OwnButton;
     /** The button runs a command this ribbon does not define. */
     foreignCommand: boolean;
+    /** False while the ribbon only names a command or a rule. The bar brings what Microsoft's mean. */
+    explained: boolean;
     /** `usedBy` holds the ids of the other own buttons with the same condition. */
     conditions: Array<Condition & { usedBy: string[] }>;
     actions: Action[];
@@ -63,8 +65,12 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
 
     const chains = ownButtons(ribbon).map((button) => {
         const own = commands.get(button.command ?? "");
-        const conditions = own?.conditions ?? controls.find((control) => control.command === button.command)?.conditions ?? [];
-        return { button, foreignCommand: button.command !== null && !own, conditions, actions: own?.actions ?? [] };
+        const foreignCommand = button.command !== null && !own;
+        const command = own ?? controls.find((control) => control.command === button.command);
+        const conditions = command?.conditions ?? [];
+        const onlyNamed = conditions.some((condition) => condition.checks.some((check) => check.kind === "unexplained"));
+        const explained = !onlyNamed && (!foreignCommand || command !== undefined);
+        return { button, foreignCommand, explained, conditions, actions: own?.actions ?? [] };
     });
     const users = (condition: Condition) =>
         chains.filter((chain) => chain.conditions.some((other) => conditionKey(other) === conditionKey(condition))).map((chain) => chain.button.id);

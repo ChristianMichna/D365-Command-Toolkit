@@ -230,7 +230,8 @@ button:disabled {
 }
 
 .pill.hidden,
-.pill.missing {
+.pill.missing,
+.pill.stage {
     align-self: center;
     background: var(--warn-surface);
     color: var(--warn);
@@ -619,9 +620,14 @@ summary {
     color: var(--warn);
 }
 
+.group-head {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+}
+
 .conditions .count {
-    align-self: flex-end;
-    margin-bottom: -26px;
+    flex: none;
     color: var(--good);
     font-size: 12px;
     font-weight: 600;
@@ -728,7 +734,7 @@ summary {
     color: var(--app-own);
 }
 
-.missing {
+.not-visible {
     display: flex;
     flex-wrap: wrap;
     align-items: center;

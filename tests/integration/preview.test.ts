@@ -7,7 +7,7 @@ import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/
 import { createRibbonStore } from "../../src/app/ribbonStore";
 import { conditionKey } from "../../src/core/ribbon/conditions";
 import { ownChains } from "../../src/core/ribbon/ownChains";
-import { previewBar, type Situation } from "../../src/core/ribbon/preview";
+import { answerTo, previewBar, type Situation } from "../../src/core/ribbon/preview";
 import { loadSolutions, loadTables } from "../../src/core/solutions";
 import realApp from "../fixtures/realApp.json";
 
@@ -22,6 +22,7 @@ async function open(situation: Situation, change: (world: FakeWorld) => void = (
     if (own.status !== "ready" || bar.status !== "ready") throw new Error("the ribbon did not load");
     const chains = ownChains(own.value, bar.value);
     return {
+        table: table!,
         chain: (key: string) => chains.find((chain) => chain.button.id === `cmdkit.lab.${key}.Button`)!,
         chains,
         preview: (...answeredNo: string[]) => previewBar(bar.value, table!, situation, new Set(answeredNo)),
@@ -78,15 +79,77 @@ describe("why a button is missing", () => {
     it("does not let an answer overrule what the tool knows", async () => {
         expect(await reasonFor("F2", EXISTING, enable("F2"))).toBe("visible");
     });
+});
 
-    it("marks which conditions are only assumed", async () => {
-        const { preview } = await open(EXISTING);
-        const assumed = (key: string) => {
-            const { visibility } = preview().find((button) => button.control.id === `cmdkit.lab.${key}.Button`)!;
-            return visibility.visible && visibility.assumed.map((condition) => condition.id);
-        };
-        expect(assumed("R1")).toEqual(["cmdkit.lab.NurAdmin", "cmdkit.lab.R1.Enable"]);
-        expect(assumed("F2")).toEqual([]);
+describe("what a rule asks", () => {
+    /** The answers to one rule, given to a button as XML by the own ribbon and as JSON by the app. */
+    async function answers(situation: Situation, xml: string, json: object) {
+        const { table, chain, preview } = await open(situation, ({ tables, bars }) => {
+            const key = situation.location === "form" ? "F2" : "V2";
+            tables.ribbonrules!.find((row) => row.ruleid === `cmdkit.lab.${key}.Enable`)!.ruledefinition =
+                `<EnableRule Id="cmdkit.lab.${key}.Enable">${xml}</EnableRule>`;
+            const form = bars.Form as { Ribbons: Array<{ EnableRules: Record<string, Record<string, unknown>> }> };
+            form.Ribbons[0]!.EnableRules.cmdkit_lab!["cmdkit.lab.F2.Enable"] = { Rules: [{ InvertResult: false, ...json }] };
+        });
+        const own = chain(situation.location === "form" ? "F2" : "V2").conditions[0]!;
+        const app = preview()
+            .find((button) => button.control.id === "cmdkit.lab.F2.Button")
+            ?.control.conditions.find((each) => each.id === own.id);
+        return { own: answerTo(own, table, situation, new Set()), app: app && answerTo(app, table, situation, new Set()), checks: app?.checks };
+    }
+    const type = (name: string) => ({ __type: `${name}RulePart:#Microsoft` });
+
+    it.each([
+        [
+            "a property the table must not have",
+            '<EntityPropertyRule PropertyName="IsActivity" PropertyValue="false" />',
+            { ...type("EntityProperty"), PropertyName: 8, PropertyValue: false },
+            "yes",
+        ],
+        [
+            "a property the table must have",
+            '<EntityPropertyRule PropertyName="IsActivity" PropertyValue="true" />',
+            { ...type("EntityProperty"), PropertyName: 8, PropertyValue: true },
+            "no",
+        ],
+        [
+            "a switch that is off",
+            '<FeatureControlRule FeatureControlBit="FCB.EnableFlowSubMenuUCI" ExpectedValue="false" />',
+            { ...type("FeatureControl"), FeatureControlBit: "FCB.EnableFlowSubMenuUCI", ExpectedValue: false },
+            "yes",
+        ],
+        ["another table", '<EntityRule EntityName="account" />', { ...type("Entity"), EntityLogicalName: "account" }, "no"],
+        [
+            "the opposite, written as a number",
+            '<EntityRule EntityName="account" InvertResult="1" />',
+            { ...type("Entity"), EntityLogicalName: "account", InvertResult: true },
+            "yes",
+        ],
+        ["a list", '<RelationshipTypeRule RelationshipType="OneToMany" />', { ...type("RelationshipType"), RelationshipType: 1 }, "no"],
+    ])("%s", async (_what, xml, json, expected) => {
+        expect(await answers(EXISTING, xml, json)).toMatchObject({ own: expected, app: expected });
+    });
+
+    it.each([
+        ["form state", '<FormStateRule State="" />', { ...type("FormState"), FormState: 5 }],
+        ["privilege", '<EntityPrivilegeRule EntityName="account" />', { ...type("Privilege"), PrivilegeType: 7 }],
+        ["relationship", "<RelationshipTypeRule />", { ...type("RelationshipType"), RelationshipType: 9 }],
+    ])("keeps an unknown %s by the name of its rule", async (_what, xml, json) => {
+        const { own, app, checks } = await answers(EXISTING, xml, json);
+        expect([own, app]).toEqual(["assumed", "assumed"]);
+        expect(checks).toMatchObject([{ kind: "other", name: expect.stringMatching(/\w/) as string }]);
+    });
+
+    it.each([
+        ["the state of the form around it", '<FormStateRule State="Create" />', "assumed"],
+        ["the table of the form around it", '<EntityRule EntityName="account" AppliesTo="PrimaryEntity" />', "assumed"],
+        ["the table of the rows", '<EntityRule EntityName="account" AppliesTo="SelectedEntity" />', "no"],
+        ["a property of the form's table", '<EntityPropertyRule AppliesTo="PrimaryEntity" PropertyName="IsActivity" PropertyValue="true" />', "assumed"],
+        ["a property of the rows' table", '<EntityPropertyRule AppliesTo="SelectedEntity" PropertyName="IsActivity" PropertyValue="true" />', "no"],
+        ["a list without a relationship", '<RelationshipTypeRule RelationshipType="NoRelationship" />', "no"],
+        ["the kind of relationship", '<RelationshipTypeRule RelationshipType="ManyToMany" />', "assumed"],
+    ])("in a subgrid: %s", async (_what, xml, expected) => {
+        expect((await answers({ location: "subgrid", selectedRows: 0 }, xml, {})).own).toBe(expected);
     });
 });
 
@@ -130,10 +193,24 @@ describe("the chain of an own button", () => {
         expect(chain("V1").conditions.map((condition) => condition.id)).toContain("Mscrm.SelectionCountAtLeastOne");
     });
 
-    it("shows a rule nobody knows by its name instead of leaving it out", async () => {
+    it("shows the address a click opens", async () => {
         const { chain } = await open(EXISTING, ({ tables }) => {
-            tables.ribbonrules = tables.ribbonrules!.filter((row) => row.ruleid !== "cmdkit.lab.R2.Enable");
+            const command = tables.ribboncommands!.find((row) => row.command === "cmdkit.lab.R2.Command")!;
+            command.commanddefinition =
+                '<CommandDefinition Id="cmdkit.lab.R2.Command"><Actions><Url Address="https://example.com" /></Actions></CommandDefinition>';
         });
-        expect(chain("R2").conditions).toMatchObject([{ id: "cmdkit.lab.R2.Enable" }]);
+        expect(chain("R2")).toMatchObject({ conditions: [], actions: [{ kind: "url", address: "https://example.com" }] });
+    });
+
+    it("shows a rule nobody knows by its name instead of leaving it out", async () => {
+        const { chain, preview } = await open(EXISTING, ({ tables, bars }) => {
+            tables.ribbonrules = tables.ribbonrules!.filter((row) => row.ruleid !== "cmdkit.lab.R2.Enable");
+            const form = bars.Form as { Ribbons: Array<{ EnableRules: Record<string, Record<string, unknown>> }> };
+            delete form.Ribbons[0]!.EnableRules.cmdkit_lab!["cmdkit.lab.R2.Enable"];
+        });
+        const named = { id: "cmdkit.lab.R2.Enable", checks: [{ kind: "unexplained" }] };
+        expect(chain("R2")).toMatchObject({ explained: false, conditions: [named] });
+        const { control } = preview().find((button) => button.control.id === "cmdkit.lab.R2.Button")!;
+        expect(control.conditions.filter((each) => each.id === named.id)).toMatchObject([named]);
     });
 });

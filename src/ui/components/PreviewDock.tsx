@@ -48,7 +48,7 @@ export function PreviewDock({ loading, buttons, isOwn, situation, selection, onS
         <section className="panel dock" aria-label={m.preview.title}>
             <div className="dock-head">
                 <h2>{m.preview.title}</h2>
-                <div className="segments" role="group" aria-label={m.preview.title}>
+                <div className="segments" role="group" aria-label={m.preview.situation}>
                     {situationsAt(situation.location).map((each) => {
                         const name = situationName(each, m.preview);
                         return (
@@ -64,7 +64,7 @@ export function PreviewDock({ loading, buttons, isOwn, situation, selection, onS
             {loading.status === "ready" && (
                 <>
                     <div className={expanded ? "bar expanded" : "bar"}>
-                        <div className="bar-buttons" ref={ref} role="toolbar" aria-label={m.preview.title}>
+                        <div className="bar-buttons" ref={ref} role="group" aria-label={m.preview.bar}>
                             {visible.map(({ control: { id, label } }) => (
                                 <button
                                     key={id}
@@ -83,7 +83,7 @@ export function PreviewDock({ loading, buttons, isOwn, situation, selection, onS
                             </button>
                         )}
                     </div>
-                    <div className="missing">
+                    <div className="not-visible">
                         <span className="secondary">
                             {m.preview.notVisible} {!ownMissing.length && m.preview.nothingHidden}
                         </span>

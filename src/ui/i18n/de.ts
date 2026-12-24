@@ -38,6 +38,9 @@ export const de: Messages = {
         hidden: "gerade nicht zu sehen",
         notInBar: "fehlt in der App",
         barLoading: "Leiste lädt",
+        unknown: "nicht bekannt",
+        needsBar: "Hängt von Regeln ab, die erst mit der Leiste der App kommen",
+        opensMenu: "Öffnet ein Menü",
         noConditions: "Immer zu sehen",
         allMet: "Alle treffen zu",
         met: (met, all) => `${met} von ${all}`,
@@ -51,6 +54,8 @@ export const de: Messages = {
     },
     preview: {
         title: "Vorschau",
+        situation: "Situation",
+        bar: "Leiste",
         hint: "Ohne moderne Befehle. Klick auf einen Button wählt ihn aus.",
         records: { existing: "Vorhandener Datensatz", new: "Neuer Datensatz", inactive: "Inaktiver Datensatz" },
         rows: (count) => (count === 0 ? "Nichts ausgewählt" : count === 1 ? "1 Zeile" : `${count} Zeilen`),
@@ -141,5 +146,6 @@ export const de: Messages = {
         feature: (name, on) => `Schalter ${name} ist ${on ? "an" : "aus"}`,
         anyOf: "Eine davon genügt",
         other: "Regel",
+        unexplained: "Regel, hier nicht bekannt",
     },
 };

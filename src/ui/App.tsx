@@ -7,14 +7,24 @@ import { StartScreen } from "./components/StartScreen";
 import { Workspace } from "./components/Workspace";
 import { messagesFor, MessagesContext, type Locale } from "./i18n";
 
-export function App({ client, environment, locale }: { client: DataverseClient; environment: Environment | null; locale: Locale }) {
+interface Props {
+    client: DataverseClient;
+    /** Only for the header, so the window neither waits for it nor fails with it. */
+    loadEnvironment: () => Promise<Environment | null>;
+    locale: Locale;
+}
+
+export function App({ client, loadEnvironment, locale }: Props) {
     const [store] = useState(() => createRibbonStore({ client }));
     const state = useStore(store);
     const [choosing, setChoosing] = useState(true);
     const m = messagesFor(locale);
     const { table, solution, location } = state;
 
+    const [environment, setEnvironment] = useState<Environment | null>(null);
+
     useEffect(() => void store.getState().loadSolutions(), [store]);
+    useEffect(() => void loadEnvironment().then(setEnvironment, () => setEnvironment(null)), [loadEnvironment]);
 
     return (
         <MessagesContext value={m}>
@@ -39,7 +49,7 @@ export function App({ client, environment, locale }: { client: DataverseClient; 
                     <span className="space" />
                     {environment && (
                         <div className="tile">
-                            <span className="pill hidden">{environment.stage}</span>
+                            <span className="pill stage">{environment.stage}</span>
                             {environment.name}
                         </div>
                     )}

@@ -13,12 +13,26 @@ export interface OwnButton {
     location: BarLocation | null;
     /** The position among its neighbours; smaller numbers come first. Null when the ribbon names none. */
     sequence: number | null;
+    /** The labels of its entries, or null for a control without a menu. The app may fill a menu later, so it can be empty. */
+    menu: string[] | null;
 }
 
 /** Every control the ribbon schema knows. */
 const CONTROLS = new Set([
-    ...["Button", "ToggleButton", "FlyoutAnchor", "SplitButton", "MRUSplitButton", "GalleryButton", "CheckBox"],
-    ...["ColorPicker", "ComboBox", "DropDown", "InsertTable", "Label", "Spinner", "TextBox"],
+    "Button",
+    "ToggleButton",
+    "FlyoutAnchor",
+    "SplitButton",
+    "MRUSplitButton",
+    "GalleryButton",
+    "CheckBox",
+    "ColorPicker",
+    "ComboBox",
+    "DropDown",
+    "InsertTable",
+    "Label",
+    "Spinner",
+    "TextBox",
 ]);
 
 const LABEL_REFERENCE = "$LocLabels:";
@@ -53,17 +67,23 @@ function locationFinder(actions: XmlElement[]): (place: string) => BarLocation |
 export function ownButtons(ribbon: OwnRibbon): OwnButton[] {
     const labels = labelTexts(ribbon);
     const readable = (text: string) => (text.startsWith(LABEL_REFERENCE) ? (labels.get(text.slice(LABEL_REFERENCE.length)) ?? text) : text);
+    const labelOf = ({ attributes }: XmlElement) => readable(attributes.LabelText ?? attributes.Id ?? "");
     const actions = ribbon.parts.map((part) => part.xml).filter((xml) => xml.name === "CustomAction");
     const locationAt = locationFinder(actions);
     return actions
         .flatMap((action) =>
-            controlsIn(action).map(({ attributes }) => ({
-                id: attributes.Id ?? "",
-                label: readable(attributes.LabelText ?? attributes.Id ?? ""),
-                command: attributes.Command ?? null,
-                location: locationAt(action.attributes.Location ?? ""),
-                sequence: attributes.Sequence === undefined ? null : Number(attributes.Sequence),
-            })),
+            controlsIn(action).map((control) => {
+                const { attributes } = control;
+                const entries = elementsOf(control).flatMap(controlsIn);
+                return {
+                    id: attributes.Id ?? "",
+                    label: labelOf(control),
+                    command: attributes.Command ?? null,
+                    location: locationAt(action.attributes.Location ?? ""),
+                    sequence: attributes.Sequence === undefined ? null : Number(attributes.Sequence),
+                    menu: entries.length || control.name === "FlyoutAnchor" ? entries.map(labelOf) : null,
+                };
+            }),
         )
         .sort((a, b) => (a.sequence ?? Number.MAX_SAFE_INTEGER) - (b.sequence ?? Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id));
 }

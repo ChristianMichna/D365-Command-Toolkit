@@ -9,8 +9,8 @@ import { Icon } from "./Icon";
 
 const TYPES = ["display", "enable"] as const;
 
-function statusText(status: ChainState["status"], m: Messages["chain"]): string {
-    return { visible: m.visible, hidden: m.hidden, missing: m.notInBar, loading: m.barLoading }[status];
+function statusText(status: ChainState["status"], barLoading: boolean, m: Messages["chain"]): string {
+    return { visible: m.visible, hidden: m.hidden, missing: m.notInBar, unknown: barLoading ? m.barLoading : m.unknown }[status];
 }
 
 function actionText(action: Action): { title: string; hint: string } {
@@ -35,6 +35,13 @@ function ConditionButton({ state, selected, onSelect }: { state: ConditionState;
     );
 }
 
+/** What a closed chain says about its conditions. */
+function briefText({ status, visibility, conditions }: ChainState, m: Messages): string {
+    if (status === "unknown") return m.chain.needsBar;
+    if (!visibility.visible) return reasonText(visibility.reason, m);
+    return conditions.length ? m.chain.allMet : m.chain.noConditions;
+}
+
 function Conditions({
     chain,
     open,
@@ -51,7 +58,7 @@ function Conditions({
     const id = chain.chain.button.id;
     const met = conditions.filter((each) => each.answer !== "no").length;
     if (!open || !conditions.length) {
-        const brief = !visibility.visible ? reasonText(visibility.reason, m) : conditions.length ? m.chain.allMet : m.chain.noConditions;
+        const brief = briefText(chain, m);
         return (
             <button type="button" className="card brief" aria-label={`${m.chain.appearsWhen}: ${brief}`} onClick={() => onSelect({ button: id })}>
                 <span>{brief}</span>
@@ -60,39 +67,45 @@ function Conditions({
     }
     return (
         <div className="card conditions" role="group" aria-label={m.chain.appearsWhen}>
-            <span className={met < conditions.length ? "count unmet" : "count"}>{m.chain.met(met, conditions.length)}</span>
-            {TYPES.map((type) => {
+            {TYPES.filter((type) => conditions.some((each) => each.condition.type === type)).map((type, index) => {
                 const ofType = conditions.filter((each) => each.condition.type === type);
                 const { title, term } = m.conditionGroups[type];
                 return (
-                    ofType.length > 0 && (
-                        <div key={type} className="condition-group" role="group" aria-label={title}>
-                            <span className="secondary">
+                    <div key={type} className="condition-group" role="group" aria-label={title}>
+                        <span className="group-head secondary">
+                            <span>
                                 <strong>{title}</strong> {term}
                             </span>
-                            {ofType.map((state) => {
-                                const key = conditionKey(state.condition);
-                                return (
-                                    <ConditionButton
-                                        key={key}
-                                        state={state}
-                                        selected={selection?.condition === key}
-                                        onSelect={() => onSelect({ button: id, condition: key })}
-                                    />
-                                );
-                            })}
-                        </div>
-                    )
+                            {index === 0 && chain.status !== "unknown" && (
+                                <span className={met < conditions.length ? "count unmet" : "count"}>{m.chain.met(met, conditions.length)}</span>
+                            )}
+                        </span>
+                        {ofType.map((state) => {
+                            const key = conditionKey(state.condition);
+                            return (
+                                <ConditionButton
+                                    key={key}
+                                    state={state}
+                                    selected={selection?.condition === key}
+                                    onSelect={() => onSelect({ button: id, condition: key })}
+                                />
+                            );
+                        })}
+                    </div>
                 );
             })}
-            {!visibility.visible && visibility.reason.kind === "ignoresSelection" && <p className="notice">{reasonText(visibility.reason, m)}</p>}
+            {!visibility.visible && visibility.reason.kind === "ignoresSelection" && chain.status === "hidden" && (
+                <p className="notice">{reasonText(visibility.reason, m)}</p>
+            )}
         </div>
     );
 }
 
 function ActionCard({ chain }: { chain: ChainState["chain"] }) {
     const m = useMessages().chain;
-    const actions = chain.foreignCommand ? [{ title: m.foreignCommand, hint: chain.button.command ?? "" }] : chain.actions.map(actionText);
+    const { menu, command } = chain.button;
+    const actions = chain.foreignCommand ? [{ title: m.foreignCommand, hint: command ?? "" }] : chain.actions.map(actionText);
+    if (menu) actions.push({ title: m.opensMenu, hint: menu.join(", ") });
     return (
         <div className="card action">
             {(actions.length ? actions : [{ title: m.noAction, hint: "" }]).map(({ title, hint }, index) => (
@@ -112,7 +125,17 @@ function ActionCard({ chain }: { chain: ChainState["chain"] }) {
     );
 }
 
-export function ChainBoard({ chains, selection, onSelect }: { chains: ChainState[]; selection: Selection | null; onSelect: (selection: Selection) => void }) {
+export function ChainBoard({
+    chains,
+    barLoading,
+    selection,
+    onSelect,
+}: {
+    chains: ChainState[];
+    barLoading: boolean;
+    selection: Selection | null;
+    onSelect: (selection: Selection) => void;
+}) {
     const m = useMessages();
     const [onlySelected, setOnlySelected] = useState(false);
     const selected = chains.filter((each) => each.chain.button.id === selection?.button);
@@ -148,7 +171,7 @@ export function ChainBoard({ chains, selection, onSelect }: { chains: ChainState
                                     </span>
                                     <span className="row-text wrap">{button.label}</span>
                                 </span>
-                                <span className={`pill ${each.status}`}>{statusText(each.status, m.chain)}</span>
+                                <span className={`pill ${each.status}`}>{statusText(each.status, barLoading, m.chain)}</span>
                             </button>
                             <Connector broken={false} />
                             <Conditions chain={each} open={open} selection={selection} onSelect={onSelect} />

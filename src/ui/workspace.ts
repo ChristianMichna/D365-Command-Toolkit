@@ -22,8 +22,8 @@ export interface ChainState {
     chain: Chain;
     conditions: ConditionState[];
     visibility: Visibility;
-    /** "missing": saved in Dataverse, but the app does not have the button. */
-    status: "visible" | "hidden" | "missing" | "loading";
+    /** "missing": saved in Dataverse, but the app does not have the button. "unknown": it depends on rules only the bar explains. */
+    status: "visible" | "hidden" | "missing" | "unknown";
 }
 
 export interface Assumptions {
@@ -41,15 +41,20 @@ export const conditionStates = (conditions: Condition[], { table, situation, ans
         assumed: answerTo(condition, table, situation, NOTHING) === "assumed",
     }));
 
+function statusOf(chain: Chain, visibility: Visibility, inApp: ReadonlySet<string> | null): ChainState["status"] {
+    if (inApp && !inApp.has(chain.button.id)) return "missing";
+    // One condition that is certainly not met settles it, whatever the unexplained ones ask for.
+    if (!visibility.visible && visibility.reason.kind === "condition") return "hidden";
+    if (!chain.explained) return "unknown";
+    return visibility.visible ? "visible" : "hidden";
+}
+
 export function chainStates(chains: Chain[], bar: AppBar | null, assumptions: Assumptions): ChainState[] {
     const inApp = bar && new Set(everyControl(bar).map((control) => control.id));
     const { table, situation, answeredNo } = assumptions;
     return chains.map((chain) => {
         const visibility = visibilityOf({ command: chain.button.command, conditions: chain.conditions }, table, situation, answeredNo);
-        const inBar = inApp?.has(chain.button.id);
-        // Without the bar, the conditions of a command of Microsoft are not known yet.
-        const status = inBar === false ? "missing" : !visibility.visible ? "hidden" : inApp || !chain.foreignCommand ? "visible" : "loading";
-        return { chain, conditions: conditionStates(chain.conditions, assumptions), visibility, status };
+        return { chain, conditions: conditionStates(chain.conditions, assumptions), visibility, status: statusOf(chain, visibility, inApp) };
     });
 }
 

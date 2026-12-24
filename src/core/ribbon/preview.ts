@@ -15,7 +15,7 @@ export type HiddenReason =
     /** With a selected row, the app hides every command that has no rule about the selection. */
     | { kind: "ignoresSelection" };
 
-export type Visibility = { visible: true; /** The conditions the tool cannot check. */ assumed: Condition[] } | { visible: false; reason: HiddenReason };
+export type Visibility = { visible: true } | { visible: false; reason: HiddenReason };
 
 export interface PreviewButton {
     control: BarControl;
@@ -29,8 +29,16 @@ const known = (holds: boolean): Answer => (holds ? "yes" : "no");
 const FORM_STATE = { new: "Create", existing: "Existing", inactive: "Disabled" };
 
 const APP_ANSWERS = {
-    ...{ modernApp: true, browser: true, online: true, notTablet: true },
-    ...{ oldClient: false, outlook: false, offline: false, phone: false, quickAction: false, oldPage: false },
+    modernApp: true,
+    browser: true,
+    online: true,
+    notTablet: true,
+    oldClient: false,
+    outlook: false,
+    offline: false,
+    phone: false,
+    quickAction: false,
+    oldPage: false,
 };
 
 const TRAIT_OF_PROPERTY: Record<string, TableTrait> = {
@@ -103,12 +111,14 @@ function plainAnswer(check: Check, situation: Situation, table: Table): Answer {
         case "value":
         case "privilege":
         case "other":
+        case "unexplained":
             return "assumed";
     }
 }
 
-const asksForSelection = (check: Check): boolean =>
-    check.kind === "selection" || (check.kind === "anyOf" && check.groups.some((group) => group.some(asksForSelection)));
+/** An unexplained rule might ask for it, so the tool must not claim the opposite. */
+const mayAskForSelection = (check: Check): boolean =>
+    check.kind === "selection" || check.kind === "unexplained" || (check.kind === "anyOf" && check.groups.some((group) => group.some(mayAskForSelection)));
 
 /** `answeredNo` holds the keys of the assumed conditions the user takes as not met. It never overrules what the tool knows. */
 export function answerTo(condition: Condition, table: Table, situation: Situation, answeredNo: ReadonlySet<string>): Answer {
@@ -122,13 +132,12 @@ export function visibilityOf(
     situation: Situation,
     answeredNo: ReadonlySet<string>,
 ): Visibility {
-    const answers = conditions.map((condition) => ({ condition, answer: answerTo(condition, table, situation, answeredNo) }));
-    const unmet = answers.find((each) => each.answer === "no");
-    if (unmet) return { visible: false, reason: { kind: "condition", condition: unmet.condition } };
+    const unmet = conditions.find((condition) => answerTo(condition, table, situation, answeredNo) === "no");
+    if (unmet) return { visible: false, reason: { kind: "condition", condition: unmet } };
     const hasSelection = situation.location !== "form" && situation.selectedRows > 0;
-    const minds = command === EMAIL_A_LINK || conditions.some((condition) => condition.checks.some(asksForSelection));
-    if (hasSelection && !minds) return { visible: false, reason: { kind: "ignoresSelection" } };
-    return { visible: true, assumed: answers.filter((each) => each.answer === "assumed").map((each) => each.condition) };
+    const mayMind = command === EMAIL_A_LINK || conditions.some((condition) => condition.checks.some(mayAskForSelection));
+    if (hasSelection && !mayMind) return { visible: false, reason: { kind: "ignoresSelection" } };
+    return { visible: true };
 }
 
 /** Every button of the bar in the order of the app. */

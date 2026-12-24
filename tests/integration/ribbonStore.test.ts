@@ -267,7 +267,7 @@ describe("own buttons", () => {
             added("a.group", "Mscrm.Form.cmdkit_lab.MainTab.Groups._children", '<Group Id="a.Group" Command="c"><Controls Id="a.Group.Controls" /></Group>'),
             added("a.button", "a.Group.Controls._children", '<Button Id="a.Button" Command="c" LabelText="Hello" />'),
         );
-        expect(buttons).toEqual([{ id: "a.Button", label: "Hello", command: "c", location: "form", sequence: null }]);
+        expect(buttons).toEqual([{ id: "a.Button", label: "Hello", command: "c", location: "form", sequence: null, menu: null }]);
     });
 
     it("lists a menu as one button, and every other kind of control", async () => {
@@ -279,9 +279,9 @@ describe("own buttons", () => {
             ),
             added("a.check", "Mscrm.HomepageGrid.cmdkit_lab.MainTab.Actions.Controls._children", '<CheckBox Id="a.Check" Command="c" Sequence="2" />'),
         );
-        expect(buttons.map(({ id, location, command }) => [id, location, command])).toEqual([
-            ["a.Menu", "subgrid", null],
-            ["a.Check", "view", "c"],
+        expect(buttons.map(({ id, location, command, menu }) => [id, location, command, menu])).toEqual([
+            ["a.Menu", "subgrid", null, ["a.Entry"]],
+            ["a.Check", "view", "c", null],
         ]);
     });
 

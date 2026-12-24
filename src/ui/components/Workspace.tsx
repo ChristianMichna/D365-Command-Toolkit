@@ -37,7 +37,6 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
     // Until the user picks something, the first own button is open.
     const first = chains[0]?.chain.button.id;
     const selection = picked ?? (first === undefined ? null : { button: first });
-    const reload = () => void state.openTable(table, location);
 
     const details = () => {
         const chain = chains.find((each) => each.chain.button.id === selection?.button);
@@ -70,8 +69,8 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                 onSelect={setPicked}
             />
             <div className="center">
-                <LoadState of={own} onRetry={reload} />
-                {ribbon && <ChainBoard chains={chains} selection={selection} onSelect={setPicked} />}
+                <LoadState of={own} onRetry={() => void state.openTable(table, location)} />
+                {ribbon && <ChainBoard chains={chains} barLoading={bar.status === "loading"} selection={selection} onSelect={setPicked} />}
                 <PreviewDock
                     loading={bar}
                     buttons={preview}
@@ -80,7 +79,7 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                     selection={selection}
                     onSituation={setSituation}
                     onSelect={setPicked}
-                    onRetry={reload}
+                    onRetry={() => void state.selectLocation(location)}
                 />
             </div>
             {details()}

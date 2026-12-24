@@ -31,6 +31,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
                 command: `cmdkit.lab.${key}.Command`,
                 location,
                 sequence,
+                menu: null,
             });
             expect(buttons.slice(0, 4)).toEqual([
                 button("R1", "Eins & <Zwei>", "form", 50),

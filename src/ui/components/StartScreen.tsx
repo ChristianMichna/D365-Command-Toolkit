@@ -1,7 +1,7 @@
 /** The way to a ribbon: solution, table, place. */
 import { useState, type ReactNode } from "react";
 import type { Loadable, RibbonState } from "../../app/ribbonStore";
-import type { BarLocation } from "../../core/ribbon/location";
+import { BAR_LOCATIONS, type BarLocation } from "../../core/ribbon/location";
 import type { Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
 import { Icon } from "./Icon";
@@ -14,8 +14,6 @@ interface Entry {
     selected: boolean;
     pick: () => void;
 }
-
-const LOCATIONS: BarLocation[] = ["form", "view", "subgrid"];
 
 /** A list with a search field that also finds technical names. */
 function PickList({ title, search, entries, children }: { title: string; search: string; entries: Entry[]; children: ReactNode }) {
@@ -87,7 +85,7 @@ export function StartScreen({ state, onOpen }: { state: RibbonState; onOpen: (ta
                     <h2>{m.start.place}</h2>
                     <p className="hint">{picked ? m.start.placeHint : m.start.pickTable}</p>
                     <div className="pick-list">
-                        {LOCATIONS.map((location) => (
+                        {BAR_LOCATIONS.map((location) => (
                             <button key={location} type="button" className="row place" disabled={!picked} onClick={() => picked && onOpen(picked, location)}>
                                 <Icon name={location} size={18} />
                                 <span className="row-text">

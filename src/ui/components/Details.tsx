@@ -1,6 +1,6 @@
 /** Everything about the selected button or condition, with the technical names. Nothing here changes the ribbon. */
 import type { ReactNode } from "react";
-import type { Check } from "../../core/ribbon/conditions";
+import { conditionKey, type Check } from "../../core/ribbon/conditions";
 import type { PreviewButton, Visibility } from "../../core/ribbon/preview";
 import { conditionText, reasonText } from "../conditionText";
 import { useMessages } from "../i18n";
@@ -116,7 +116,7 @@ export function OtherButtonDetails({ button: { control, visibility }, conditions
             {conditions.length > 0 && <span className="label">{m.details.allConditions}</span>}
             <ul className="plain conditions-list">
                 {conditions.map(({ condition, answer, assumed }) => (
-                    <li key={`${condition.type}:${condition.id}`} className={`condition ${answer}`} title={condition.id}>
+                    <li key={conditionKey(condition)} className={`condition ${answer}`} title={condition.id}>
                         <Icon name={answer === "no" ? "close" : "check"} />
                         <span className="row-text wrap">
                             <span>{conditionText(condition, m).text}</span>

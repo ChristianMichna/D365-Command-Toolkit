@@ -40,6 +40,9 @@ export interface Messages {
         hidden: string;
         notInBar: string;
         barLoading: string;
+        unknown: string;
+        needsBar: string;
+        opensMenu: string;
         noConditions: string;
         allMet: string;
         met: (met: number, all: number) => string;
@@ -51,6 +54,8 @@ export interface Messages {
     preview: {
         title: string;
         hint: string;
+        situation: string;
+        bar: string;
         records: Record<RecordState, string>;
         rows: (count: number) => string;
         more: (count: number) => string;
@@ -106,6 +111,7 @@ export interface Messages {
         feature: (name: string, on: boolean) => string;
         anyOf: string;
         other: string;
+        unexplained: string;
     };
 }
 
@@ -147,6 +153,9 @@ export const en: Messages = {
         hidden: "not visible now",
         notInBar: "missing in the app",
         barLoading: "bar is loading",
+        unknown: "not known",
+        needsBar: "Depends on rules that come with the bar of the app",
+        opensMenu: "Opens a menu",
         noConditions: "Always visible",
         allMet: "All are met",
         met: (met, all) => `${met} of ${all}`,
@@ -164,6 +173,8 @@ export const en: Messages = {
     },
     preview: {
         title: "Preview",
+        situation: "Situation",
+        bar: "Bar",
         hint: "Without modern commands. Click a button to select it.",
         records: { existing: "Existing record", new: "New record", inactive: "Inactive record" },
         rows: (count) => (count === 0 ? "Nothing selected" : count === 1 ? "1 row" : `${count} rows`),
@@ -248,5 +259,6 @@ export const en: Messages = {
         feature: (name, on) => `Switch ${name} is ${on ? "on" : "off"}`,
         anyOf: "One is enough",
         other: "Rule",
+        unexplained: "Rule not known here",
     },
 };

@@ -38,6 +38,8 @@ function plainText(check: Check, m: Messages["checks"]): ConditionText {
             return { text: check.groups.map((group) => textOf(group, m)).join(m.or), kind: m.anyOf };
         case "other":
             return { text: check.name, kind: m.other };
+        case "unexplained":
+            return { text: check.name, kind: m.unexplained };
     }
 }
 

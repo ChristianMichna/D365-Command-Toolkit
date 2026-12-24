@@ -19,14 +19,14 @@ export interface Table {
 /** The yes/no columns of a table definition. Some are wrapped, because a solution can lock them. */
 const TRAITS = ["HasActivities", "IsActivity", "IsBPFEntity", "IsBusinessProcessEnabled", "IsConnectionsEnabled", "IsValidForQueue"] as const;
 export type TableTrait = (typeof TRAITS)[number];
-type TableRow = Record<TableTrait, boolean | { Value: boolean }> & {
+type TableRow = Record<TableTrait, boolean | { Value: boolean } | null> & {
     MetadataId: string;
     LogicalName: string;
     DisplayName: { UserLocalizedLabel: { Label: string } | null };
 };
 const hasTrait = (row: TableRow) => (trait: TableTrait) => {
     const value = row[trait];
-    return typeof value === "object" ? value.Value : value;
+    return typeof value === "object" ? (value?.Value ?? false) : value;
 };
 
 const byDisplayName = (a: { displayName: string }, b: { displayName: string }) => a.displayName.localeCompare(b.displayName);

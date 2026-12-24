@@ -20,7 +20,7 @@ Step 1 of 6: a window that reads and explains, without changing anything.
 
 The window opens in German on a German system and in English everywhere else, until the tool has settings.
 
-Not included yet: modern commands, writing of any kind, the "related" variant of a subgrid, and the texts of own buttons that point to a
+Not included yet: chains for the entries of an own menu (the menu names them), modern commands, writing of any kind, the "related" variant of a subgrid, and the texts of own buttons that point to a
 text of Microsoft (`$Resources:…`), which show as they are stored.
 
 ## Development

@@ -1,5 +1,5 @@
 /**
- * An in-memory Dataverse for the tests and, later, the dev server. It understands exactly the kind of query the core
+ * An in-memory Dataverse for the tests and the dev server. It understands exactly the kind of query the core
  * sends and rejects every other one. The demo world was recorded from a real environment (fixtures/commandLab.json,
  * cut down to the columns the tool reads, plus a few installed parts); the contract suite runs the same assertions
  * against both.
