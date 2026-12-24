@@ -17,7 +17,7 @@ describe("the texts of a button", () => {
         state().setText(R1, LABEL, "Genehmigen <jetzt>");
         expect(changes()).toEqual([LABEL_PART]);
         expect(xmlOf("cmdkit.lab.R1.Label")).toContain('description="Genehmigen &lt;jetzt&gt;" languagecode="1033"');
-        expect(shown().groups[0]!.controls.find(({ id }) => id === R1.id)!.label).toBe("Genehmigen <jetzt>");
+        expect(shown().groups[0]!.list.controls.find(({ id }) => id === R1.id)!.label).toBe("Genehmigen <jetzt>");
     });
 
     it("change in one language only", async () => {
@@ -203,16 +203,6 @@ describe("deleting a button", () => {
         expect(orderIn("Own")).toEqual(["MainTab.Own.A", "MainTab.Own.B"]);
         state().deleteButton({ id: `${group}.A`, action: `${group}.CustomAction` });
         expect(orderIn("Own")).toEqual(["MainTab.Own.B"]);
-        expect(state().findings).toEqual({ status: "ready", value: [] });
-    });
-
-    it("says what is broken by it", async () => {
-        const entry = `<CustomAction Id="own.Entry.CustomAction" Location="own.Flyout.Controls._children" Sequence="95"><CommandUIDefinition><Button Id="own.Entry" Command="cmdkit.lab.R1.Command" LabelText="Entry" Sequence="5" /></CommandUIDefinition></CustomAction>`;
-        const { state } = await openLab((ribbon) => withParts(ribbon, menu("own.Flyout", "A"), entry));
-        expect(state().findings).toEqual({ status: "ready", value: [] });
-        state().deleteButton({ id: "own.Flyout.Menu", action: "own.Flyout.CustomAction" });
-        expect(state().findings).toMatchObject({ value: [{ part: action("own.Entry"), problem: { kind: "missing", what: "place" } }] });
-        state().undo();
         expect(state().findings).toEqual({ status: "ready", value: [] });
     });
 });

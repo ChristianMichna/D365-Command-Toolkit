@@ -22,17 +22,21 @@ function rawParameter({ name, attributes: { Value = "" } }: XmlElement): RawPara
     return { ParameterType: type, Value: null };
 }
 
+/** Dataverse adds it to nearly every command. */
+const ADDED_RULE = "Mscrm.OutlookRenderTypeWeb";
+
 const rawCommand = (command: XmlElement): RawCommand => ({
     EnableRules: childrenOf(command, "EnableRules").map((rule) => rule.attributes.Id ?? ""),
-    DisplayRules: [...childrenOf(command, "DisplayRules").map((rule) => rule.attributes.Id ?? ""), "Mscrm.OutlookRenderTypeWeb"],
+    DisplayRules: [...childrenOf(command, "DisplayRules").map((rule) => rule.attributes.Id ?? ""), ADDED_RULE],
     Actions: childrenOf(command, "Actions").map((action) => ({ Attributes: action.attributes, Parameters: elementsOf(action).map(rawParameter) })),
 });
 
 function rawRule(rule: XmlElement): RawRule {
-    const { InvertResult, Field, Value, FunctionName, Library } = rule.attributes;
+    const { InvertResult, Field, Value, FunctionName, Library, Minimum = -1, Maximum = -1 } = rule.attributes;
     const inverted = { InvertResult: InvertResult === "true" };
     if (rule.name === "ValueRule") return { __type: "ValueRulePart", ...inverted, Field, Value };
     if (rule.name === "CustomRule") return { __type: "JavaScriptRulePart", ...inverted, FunctionName, Library, Parameters: elementsOf(rule).map(rawParameter) };
+    if (rule.name === "SelectionCountRule") return { __type: "SelectionCountRulePart", ...inverted, Minimum: Number(Minimum), Maximum: Number(Maximum) };
     throw new Error(`The fake does not know how the app writes a ${rule.name}.`);
 }
 
@@ -66,9 +70,9 @@ const sectionsOf = (bar: AppMetadata, table: string) => {
 /** Every list of controls in a bar, also those of the menus. */
 const listsOf = (bar: AppMetadata) => {
     const inside = (list: RawControls | undefined): Array<{ id: string; items: RawControl[] }> =>
-        list?.Items
+        list
             ? [
-                  { id: ribbonId(list.Id ?? ""), items: list.Items },
+                  { id: ribbonId(list.Id ?? ""), items: (list.Items ??= []) },
                   ...list.Items.flatMap((control) => control.Menu?.MenuSection ?? []).flatMap((section) => inside(section.Item)),
               ]
             : [];
@@ -164,6 +168,7 @@ export function redrawBar(recording: Recording, published: OwnRibbon): AppMetada
         }
         for (const id of items.map((control) => ribbonId(control.Command ?? ""))) {
             write("CommandDefinition", id, rawCommand);
+            sections.DisplayRule[ADDED_RULE] ??= { Rules: [{ __type: "OutlookRenderTypeRulePart", InvertResult: false, RenderType: 1 }] };
             const { EnableRules = [], DisplayRules = [] } = (sections.CommandDefinition[id] ?? {}) as Partial<RawCommand>;
             const rawRules = (xml: XmlElement) => ({ Rules: elementsOf(xml).map(rawRule) });
             for (const rule of EnableRules) write("EnableRule", rule, rawRules);

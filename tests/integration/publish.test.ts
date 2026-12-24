@@ -564,10 +564,7 @@ describe("a publish that worked is not reported as missing", () => {
 
     it("another id for an action, which the app does not know at all", async () => {
         const { result } = await publish((ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", 'Id="cmdkit.lab.R1.CustomAction"', 'Id="own.Renamed"'));
-        const unseen = [
-            { kind: "CustomAction", id: "cmdkit.lab.R1.CustomAction" },
-            { kind: "CustomAction", id: "own.Renamed" },
-        ];
+        const unseen = [{ kind: "CustomAction", id: "own.Renamed" }];
         expect(result).toEqual({ kind: "written", proof: { environment: [], app: { missing: [], unseen, isRepeat: false }, errors: [] } });
     });
 

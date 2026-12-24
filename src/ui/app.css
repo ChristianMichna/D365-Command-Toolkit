@@ -261,6 +261,13 @@ button[aria-disabled="true"] {
     color: var(--text-secondary);
 }
 
+.row.sub {
+    width: auto;
+    margin-left: calc(var(--depth) * 21px);
+    border-left: 2px solid var(--border);
+    border-radius: 0 10px 10px 0;
+}
+
 .row-text {
     display: flex;
     flex: 1;
@@ -531,6 +538,7 @@ summary {
 }
 
 .chain {
+    isolation: isolate;
     margin-bottom: 20px;
 }
 
@@ -622,6 +630,90 @@ summary {
 .connector.broken::before,
 .connector.broken::after {
     border-color: var(--line-off);
+}
+
+/* Menus: the entries stand under the menu, further to the right, on lines that come out of it. */
+.chain.entry > .branch {
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: stretch;
+}
+
+.chain.entry > .branch + * {
+    grid-area: 1 / 1;
+    margin-left: calc(var(--depth) * 28px);
+}
+
+.branch,
+.trunk {
+    z-index: -1;
+    pointer-events: none;
+}
+
+.branch {
+    display: flex;
+    margin-top: -20px;
+}
+
+.trunk {
+    grid-area: 1 / 1;
+    align-self: end;
+    height: 50%;
+    margin-left: calc(var(--depth) * 28px + 13px);
+    border-left: 2px solid var(--accent);
+}
+
+.trunk + .card {
+    grid-area: 1 / 1;
+}
+
+.branch > span {
+    position: relative;
+    flex: none;
+    width: 28px;
+}
+
+.rail::before,
+.rail.stub::after {
+    position: absolute;
+    left: 13px;
+    border: 0 solid var(--accent);
+    content: "";
+}
+
+.rail::before {
+    top: 0;
+    bottom: 0;
+    border-left-width: 2px;
+}
+
+.rail.last::before {
+    bottom: calc(50% - 10px);
+}
+
+.rail.stub::after {
+    top: calc(50% + 9px);
+    right: 0;
+    border-top-width: 2px;
+}
+
+.chain.entry > .add-entry,
+.chain.entry > .take-in {
+    grid-column: 1 / 4;
+}
+
+.add-entry {
+    display: flex;
+    gap: 8px;
+}
+
+.take-in .offers {
+    max-height: 240px;
+    overflow: auto;
+}
+
+.take-in .button {
+    align-self: flex-start;
 }
 
 .brief {
@@ -755,6 +847,63 @@ summary {
     color: var(--app-own);
 }
 
+/* The menus the user has opened in the preview */
+.open-menus {
+    display: flex;
+    align-self: flex-start;
+    gap: 6px;
+    max-width: 100%;
+    max-height: 200px;
+    margin-top: -6px;
+    overflow: auto;
+}
+
+.open-menu {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 180px;
+    padding: 6px;
+    border-radius: 10px;
+    background: var(--app-surface);
+    color: var(--app-text);
+}
+
+.open-menu > span {
+    padding: 6px 8px;
+}
+
+.open-menu > button {
+    justify-content: flex-start;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 6px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.open-menu > .own {
+    box-shadow: inset 2px 0 0 var(--app-own);
+}
+
+.open-menu > button[aria-pressed="true"] {
+    background: var(--app-selected);
+}
+
+.bar .button-icon,
+.open-menu .button-icon {
+    width: 18px;
+    margin-right: 6px;
+    background: none;
+}
+
+.bar button > .icon,
+.open-menu button > .icon {
+    margin-left: 6px;
+    vertical-align: middle;
+}
+
 .not-visible {
     display: flex;
     flex-wrap: wrap;
@@ -848,17 +997,6 @@ summary {
 
 .card-head > .button-icon.glyph {
     font-size: 20px;
-}
-
-.bar .button-icon {
-    width: 18px;
-    margin-right: 6px;
-    background: none;
-}
-
-.chip.in-menu {
-    background: var(--surface-active);
-    color: var(--text);
 }
 
 /* New buttons and what the user can add to them */

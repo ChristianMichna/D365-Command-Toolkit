@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
 import { offersFor } from "../../src/core/ribbon/offers";
+import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import { withoutAddedRule } from "../support/bars";
 import { button, edited, overrides, withParts } from "../support/drafts";
@@ -22,7 +23,7 @@ const addScript = (world: FakeWorld, name: string, script: string) =>
 describe("a new button", () => {
     it("stands behind the one the user was at, with a command that does nothing yet", async () => {
         const { state, changes, orderIn } = await openLab();
-        expect(state().addButton("Freigeben", R1.id)).toBe(newButton.id);
+        expect(state().addButton("Freigeben", { beside: R1.id, side: "after" })).toBe(newButton.id);
         expect(orderIn("Save").slice(5, 7)).toEqual(["R1", NEW]);
         expect(changes()).toEqual([action(NEW), { kind: "CommandDefinition", id: `${NEW}.Command` }]);
         expect(state().findings).toEqual(CLEAN);
@@ -42,6 +43,17 @@ describe("a new button", () => {
         expect(state().addButton("Freigeben", null)).toBe("cmdkit.account.Button1.Button");
         expect(state().edits?.draft.parts[0]!.xml.attributes.Location).toBe(`${list}._children`);
         expect(state().findings).toEqual(CLEAN);
+    });
+
+    it("gets a number no other own one has, because Dataverse decides about the order of equal ones", async () => {
+        const { state, hold, draft } = await openLab();
+        hold("GetClientMetadata");
+        void state().selectLocation("view");
+        const added = [state().addButton("Freigeben", null), state().addButton("Prüfen", null, "menu")];
+        const numbers = ownButtons(draft()).flatMap(({ location, sequence }) => (location === "view" ? [sequence] : []));
+        expect(new Set(numbers).size).toBe(numbers.length);
+        const inOrder = ownChains(draft(), null).flatMap(({ button }) => (button.location === "view" ? [button.id] : []));
+        expect(inOrder.slice(-2)).toEqual(added);
     });
 
     it("gets an id that neither this ribbon nor an installed solution has", async () => {
@@ -68,7 +80,7 @@ describe("a new button", () => {
         ["view", buttonOf("V2").id, "Mscrm.SelectionCountExactlyOne", "SelectedControlSelectedItemIds"],
     ] as const)("on the %s arrives in the app the way the preview has shown it", async (location, beside, microsofts, passes) => {
         const { state, world, own, draft, shown, run } = await openLab(undefined, location);
-        state().addButton("Freigeben & <mehr>", beside);
+        state().addButton("Freigeben & <mehr>", { beside, side: "after" });
         state().setText(newButton, { attribute: "ToolTipTitle", language: null }, "Gibt frei");
         state().setFunction(newButton, { ...HELLO, passes });
         state().addCondition(newButton, { type: "enable", id: "cmdkit.lab.R2.Enable" });

@@ -3,7 +3,7 @@
  * tests/integration/preview.test.ts.
  */
 import type { Table, TableTrait } from "../solutions";
-import type { AppBar, BarControl } from "./appBar";
+import { entriesIn, type AppBar, type BarControl } from "./appBar";
 import { conditionKey, type Check, type Condition } from "./conditions";
 import type { BarLocation } from "./location";
 
@@ -15,7 +15,9 @@ export type HiddenReason =
     /** With a selected row, the app hides every command that has no rule about the selection. */
     | { kind: "ignoresSelection" }
     /** It sits in a menu that is not visible. */
-    | { kind: "menu"; label: string };
+    | { kind: "menu"; label: string }
+    /** The app shows no menu without entries. */
+    | { kind: "emptyMenu" };
 
 export type Visibility = { visible: true } | { visible: false; reason: HiddenReason };
 
@@ -128,22 +130,33 @@ export function answerTo(condition: Condition, table: Table, situation: Situatio
     return result === "assumed" && answeredNo.has(conditionKey(condition)) ? "no" : result;
 }
 
-export function visibilityOf(
-    { command, conditions }: { command: string | null; conditions: Condition[] },
-    table: Table,
-    situation: Situation,
-    answeredNo: ReadonlySet<string>,
-): Visibility {
-    const unmet = conditions.find((condition) => answerTo(condition, table, situation, answeredNo) === "no");
+/**
+ * Whether a control has a rule about the selection, met or not. With a selected row the app hides every one without. It keeps a menu
+ * when one of its entries has such a rule.
+ */
+const mindsSelection = ({ command, conditions, menu }: Previewed): boolean =>
+    command === EMAIL_A_LINK || conditions.some(({ checks }) => checks.some(mayAskForSelection)) || entriesIn({ menu }).some(mindsSelection);
+
+export type Previewed = Pick<BarControl, "command" | "conditions" | "menu">;
+
+export function visibilityOf(control: Previewed, table: Table, situation: Situation, answeredNo: ReadonlySet<string>): Visibility {
+    const unmet = control.conditions.find((condition) => answerTo(condition, table, situation, answeredNo) === "no");
     if (unmet) return { visible: false, reason: { kind: "condition", condition: unmet } };
     const hasSelection = situation.location !== "form" && situation.selectedRows > 0;
-    const mayMind = command === EMAIL_A_LINK || conditions.some((condition) => condition.checks.some(mayAskForSelection));
-    if (hasSelection && !mayMind) return { visible: false, reason: { kind: "ignoresSelection" } };
+    if (control.menu?.length && !entriesIn(control).length) return { visible: false, reason: { kind: "emptyMenu" } };
+    if (hasSelection && !mindsSelection(control)) return { visible: false, reason: { kind: "ignoresSelection" } };
     return { visible: true };
 }
 
-/** Every button of the bar in the order of the app. */
-export function previewBar(bar: AppBar, table: Table, situation: Situation, answeredNo: ReadonlySet<string>): PreviewButton[] {
-    const controls = bar.groups.flatMap((group) => group.controls);
-    return controls.map((control) => ({ control, visibility: visibilityOf(control, table, situation, answeredNo) }));
-}
+/** Buttons of a bar, or entries of a menu, as the app would show them. */
+export const previewOf = (controls: BarControl[], table: Table, situation: Situation, answeredNo: ReadonlySet<string>): PreviewButton[] =>
+    controls.map((control) => ({ control, visibility: visibilityOf(control, table, situation, answeredNo) }));
+
+/** Every button of the bar in the order of the app. The entries of the menus are not among them. */
+export const previewBar = (bar: AppBar, table: Table, situation: Situation, answeredNo: ReadonlySet<string>): PreviewButton[] =>
+    previewOf(
+        bar.groups.flatMap(({ list }) => list.controls),
+        table,
+        situation,
+        answeredNo,
+    );

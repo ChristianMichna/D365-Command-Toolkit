@@ -1,7 +1,8 @@
 /** What a click on a button does and when the button appears. Both belong to its command. */
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import type { Condition } from "./conditions";
-import type { BarLocation } from "./location";
+import { sameBar, type BarLocation } from "./location";
+import { ownButtons } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
 import { commandsOf, referenceKey } from "./references";
 import { attributesOf, isFree, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
@@ -20,32 +21,43 @@ const LISTS: Record<BarLocation, (table: string) => string> = {
     view: (table) => `Mscrm.HomepageGrid.${table}.MainTab.Management.Controls`,
     subgrid: (table) => `Mscrm.SubGrid.${table}.MainTab.Management.Controls`,
 };
-/** Behind most buttons of Microsoft. */
-const NEW_SEQUENCE = "100";
+/** A number behind most buttons of Microsoft and all own ones. */
+const nextNumber = (ribbon: OwnRibbon, location: BarLocation) =>
+    Math.max(90, ...ownButtons(ribbon).flatMap((button) => (sameBar(button.location, location) ? [button.sequence ?? 0] : []))) + 10;
+
+export interface NewButton {
+    kind: "button" | "menu";
+    location: BarLocation;
+    prefix: string;
+    label: string;
+}
 
 /**
- * Adds a button with a command that does nothing yet.
+ * Adds a button with a command that does nothing yet, or a menu without entries.
  * @param published Its ids are taken too: the same one again would look like the old button with changes.
  */
 export function addButton(
     ribbon: OwnRibbon,
     published: OwnRibbon,
-    { location, prefix, label }: { location: BarLocation; prefix: string; label: string },
+    { kind, location, prefix, label }: NewButton,
     surroundings: Surroundings,
 ): { ribbon: OwnRibbon; button: ButtonName } {
-    const start = [prefix, ribbon.table, "Button"].filter(Boolean).join(".");
+    const start = [prefix, ribbon.table, kind === "menu" ? "Menu" : "Button"].filter(Boolean).join(".");
     let count = 1;
     const idOf = (part: string) => `${start}${count}.${part}`;
     const isUnused = (part: string) => [ribbon, published].every((each) => isFree(each, idOf(part), surroundings));
-    while (!["Button", "CustomAction", "Command"].every(isUnused)) count++;
+    const parts = ["Button", "CustomAction", "Command", ...(kind === "menu" ? ["Menu", "Section", "Controls"] : [])];
+    while (!parts.every(isUnused)) count++;
     const [button, action, command] = [idOf("Button"), idOf("CustomAction"), idOf("Command")];
-    const control = element("Button", { Id: button, Command: command, LabelText: label, TemplateAlias: "o1", Sequence: NEW_SEQUENCE });
-    const place = { Id: action, Location: `${LISTS[location](ribbon.table)}._children`, Sequence: NEW_SEQUENCE };
-    const parts = [
+    const attributes = { Id: button, Command: command, LabelText: label, TemplateAlias: "o1", Sequence: String(nextNumber(ribbon, location)) };
+    const section = () => element("MenuSection", { Id: idOf("Section"), Sequence: "10" }, [element("Controls", { Id: idOf("Controls") })]);
+    const control = kind === "menu" ? element("FlyoutAnchor", attributes, [element("Menu", { Id: idOf("Menu") }, [section()])]) : element("Button", attributes);
+    const place = { Id: action, Location: `${LISTS[location](ribbon.table)}._children`, Sequence: "100" };
+    const added = [
         { id: action, xml: element("CustomAction", place, [element("CommandUIDefinition", {}, [control])]) },
         { id: command, xml: element("CommandDefinition", { Id: command }, [element("EnableRules", {}), element("DisplayRules", {}), element("Actions", {})]) },
     ];
-    return { ribbon: { ...ribbon, parts: [...ribbon.parts, ...parts] }, button: { id: button, action } };
+    return { ribbon: { ...ribbon, parts: [...ribbon.parts, ...added] }, button: { id: button, action } };
 }
 
 /**

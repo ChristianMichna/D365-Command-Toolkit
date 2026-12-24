@@ -1,20 +1,20 @@
 /** The own buttons as chains: button, conditions, click. Only the selected chain is open, the others say the one thing that matters. */
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { conditionKey, type Condition } from "../../core/ribbon/conditions";
 import type { Offer } from "../../core/ribbon/offers";
+import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { Action } from "../../core/ribbon/ownChains";
 import { conditionText, reasonText, shortFunction } from "../ribbonText";
+import { focusAround } from "../focusAround";
 import { useMessages, type Messages } from "../i18n";
-import { canCall, hasOwnCommand, type ChainState, type ConditionState, type Selection } from "../workspace";
+import { boardRows, canCall, hasOwnCommand, type BoardRow, type ChainState, type ConditionState, type Selection } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
 import { OfferButton } from "./ConditionPicker";
 import { Icon } from "./Icon";
 
 const TYPES = ["display", "enable"] as const;
 
-function statusText({ status, chain }: ChainState, barLoading: boolean, m: Messages["chain"]): string {
-    const menu = chain.menus.at(-1);
-    if (status === "visible" && menu) return m.inMenu(menu.label);
+function statusText({ status }: ChainState, barLoading: boolean, m: Messages["chain"]): string {
     return { visible: m.visible, hidden: m.hidden, missing: m.notInBar, unknown: barLoading ? m.barLoading : m.unknown }[status];
 }
 
@@ -47,7 +47,8 @@ function briefText({ chain, status, visibility, conditions }: ChainState, barLoa
     if (!visibility.visible) return reasonText(visibility.reason, m);
     if (conditions.length) return m.chain.allMet;
     // The app hides a button without conditions as soon as a row is selected.
-    return chain.button.location === "form" ? m.chain.noConditions : m.chain.onlyWithoutSelection;
+    if (chain.button.location === "form") return m.chain.noConditions;
+    return chain.button.menu ? m.chain.menuWithoutConditions : m.chain.onlyWithoutSelection;
 }
 
 function Conditions({
@@ -107,7 +108,7 @@ function Conditions({
                     </div>
                 );
             })}
-            {!visibility.visible && visibility.reason.kind !== "condition" && chain.status === "hidden" && (
+            {conditions.length > 0 && !visibility.visible && visibility.reason.kind !== "condition" && chain.status === "hidden" && (
                 <p className="notice">{reasonText(visibility.reason, m)}</p>
             )}
             {canTake && (
@@ -134,11 +135,14 @@ function Conditions({
 
 function ActionCard({
     chain,
+    entries,
     open,
     choosing,
     onChoose,
 }: {
     chain: ChainState["chain"];
+    /** How many the menu has. */
+    entries: number;
     open: boolean;
     choosing: boolean;
     /** Null when the user cannot choose what a click does. */
@@ -147,14 +151,14 @@ function ActionCard({
     const { chain: m, details } = useMessages();
     const { menu, command } = chain.button;
     const actions = chain.foreignCommand ? [{ title: m.foreignCommand, hint: command ?? "" }] : chain.actions.map((action) => actionText(action, details));
-    if (menu) actions.push({ title: m.opensMenu, hint: menu.join(", ") });
+    if (menu) actions.push({ title: m.opensMenu, hint: menu.length ? m.entries(entries) : m.filledByApp });
     const nothing = open && onChoose ? { title: m.whatHappens, hint: m.pickFunction } : { title: m.noAction, hint: "" };
     const content = (
         <>
             {(actions.length ? actions : [nothing]).map(({ title, hint }, index) => (
                 <span key={index} className="card-head">
                     <span className="badge">
-                        <Icon name="bolt" size={17} />
+                        <Icon name={menu && index === actions.length - 1 ? "menu" : "bolt"} size={17} />
                     </span>
                     <span className={open && !actions.length ? "row-text wrap" : "row-text"}>
                         <span title={title}>{title}</span>
@@ -186,13 +190,99 @@ interface Props {
     /** The conditions of the other own buttons, for the selected one. */
     offers: Offer[];
     onTake: (condition: Condition) => void;
+    /** Adds an entry to a menu. */
+    onAddEntry: (list: string) => void;
+    /** Takes a button into a menu. */
+    onTakeIn: (button: OwnButton, list: string) => void;
 }
 
-export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, canEdit, offers, onTake }: Props) {
+/** The lines that lead from a menu to its entries. */
+const Branch = ({ rails }: Pick<BoardRow, "rails">) => (
+    <span className="branch" aria-hidden="true">
+        {rails.map((goesOn, index) => (
+            <span key={index} className={index < rails.length - 1 ? (goesOn ? "rail" : "") : goesOn ? "rail stub" : "rail stub last"} />
+        ))}
+    </span>
+);
+
+/** The start of these lines, below the card of the menu. */
+const Trunk = () => <span className="trunk" aria-hidden="true" />;
+
+/** What can come into a menu: a new entry, or a button of the bar. */
+function AddEntry({ row, buttons, ...props }: { row: Extract<BoardRow, { kind: "add" }>; buttons: OwnButton[] } & Pick<Props, "onAddEntry" | "onTakeIn">) {
+    const { chain: m } = useMessages();
+    const [wanted, setWanted] = useState(false);
+    const canTakeIn = buttons.length > 0;
+    const isOpen = canTakeIn && (row.isEmpty || wanted);
+    const add = (
+        <button type="button" className="button dashed" onClick={() => props.onAddEntry(row.list)}>
+            <Icon name="plus" />
+            {m.addEntry}
+        </button>
+    );
+    if (!isOpen)
+        return (
+            <div className="add-entry">
+                {add}
+                {canTakeIn && (
+                    <button
+                        type="button"
+                        className="button dashed"
+                        onClick={(event) => {
+                            focusAround(event);
+                            setWanted(true);
+                        }}
+                    >
+                        <Icon name="plus" />
+                        {m.takeIn}
+                    </button>
+                )}
+            </div>
+        );
+    return (
+        <div className="card take-in" role="group" aria-label={m.takeInTitle}>
+            <strong>{m.takeInTitle}</strong>
+            <span className="secondary">{m.takeInHint}</span>
+            <div className="offers">
+                {buttons.map((button) => (
+                    <button
+                        key={button.id}
+                        type="button"
+                        className="row"
+                        onClick={(event) => {
+                            focusAround(event);
+                            setWanted(false);
+                            props.onTakeIn(button, row.list);
+                        }}
+                    >
+                        <ButtonIcon icon={button.icon} />
+                        <span className="row-text">{button.label}</span>
+                    </button>
+                ))}
+            </div>
+            {add}
+        </div>
+    );
+}
+
+export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, canEdit, offers, onTake, onAddEntry, onTakeIn }: Props) {
     const m = useMessages();
     const [onlySelected, setOnlySelected] = useState(false);
     const selected = chains.filter((each) => each.chain.button.id === selection?.button);
-    const shown = onlySelected && selected.length ? selected : chains;
+    const rows = boardRows(chains, canEdit);
+    const isFocused = onlySelected && selected.length > 0;
+    /** The chain alone. A menu keeps the place for its next entry. */
+    const focused = (row: BoardRow): BoardRow[] => {
+        if (row.kind === "chain" && selected.includes(row.chain)) return [{ ...row, rails: [] }];
+        return row.kind === "add" && selected.some(({ chain }) => chain.button.menu?.includes(row.list)) ? [{ ...row, rails: [false] }] : [];
+    };
+    const shown = isFocused ? rows.flatMap(focused) : rows;
+    /** The buttons of the bar that can go into a menu. */
+    const inBar = rows.flatMap((row) => {
+        if (row.kind !== "chain" || row.rails.length) return [];
+        const { button } = row.chain.chain;
+        return button.canBeEntry && button.list !== null ? [button] : [];
+    });
     return (
         <div className="board">
             <div className="board-tools">
@@ -205,6 +295,9 @@ export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, ca
                     {m.chain.onlySelected}
                 </button>
                 {selected.some(({ chain }) => canCall(chain) && !chain.actions.length) && <span className="chip">{m.chain.incomplete}</span>}
+                {selected.some(({ visibility }) => !visibility.visible && visibility.reason.kind === "emptyMenu") && (
+                    <span className="chip">{m.chain.emptyMenu}</span>
+                )}
             </div>
             {!chains.length && <p className="hint">{m.chain.empty}</p>}
             <div className="chains">
@@ -213,12 +306,49 @@ export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, ca
                     <span>{m.chain.appearsWhen}</span>
                     <span>{m.chain.onClick}</span>
                 </div>
-                {shown.map((each) => {
+                {shown.map((row, index) => {
+                    const { rails } = row;
+                    const isOpener = (shown[index + 1]?.rails.length ?? 0) > rails.length;
+                    const className = rails.length ? "chain entry" : "chain";
+                    const style = { "--depth": rails.length } as CSSProperties;
+                    if (row.kind === "add")
+                        return (
+                            <div key={`add ${row.list}`} role="group" aria-label={m.chain.addTo} tabIndex={-1} className={className} style={style}>
+                                <Branch rails={rails} />
+                                <AddEntry
+                                    row={row}
+                                    buttons={row.takesIn ? inBar.filter(({ id }) => id !== row.root) : []}
+                                    onAddEntry={onAddEntry}
+                                    onTakeIn={onTakeIn}
+                                />
+                            </div>
+                        );
+                    if (row.kind === "menu")
+                        return (
+                            <article key={`menu ${row.menu.id}`} tabIndex={-1} className={className} style={style} aria-label={row.menu.label}>
+                                {isOpener && <Trunk />}
+                                <button
+                                    type="button"
+                                    className="card"
+                                    aria-pressed={row.menu.id === selection?.button}
+                                    onClick={() => onSelect({ button: row.menu.id })}
+                                >
+                                    <span className="card-head">
+                                        <ButtonIcon icon={row.menu.icon} />
+                                        <span className="row-text wrap">{row.menu.label}</span>
+                                    </span>
+                                    <span className="pill">{m.chain.otherMenu}</span>
+                                </button>
+                            </article>
+                        );
+                    const each = row.chain;
                     const { button } = each.chain;
                     const open = button.id === selection?.button;
                     const off = each.status === "hidden" || each.status === "missing";
                     return (
-                        <article key={button.id} tabIndex={-1} className="chain" aria-label={button.label}>
+                        <article key={button.id} tabIndex={-1} className={className} style={style} aria-label={button.label}>
+                            {isOpener && <Trunk />}
+                            {rails.length > 0 && <Branch rails={rails} />}
                             <button
                                 type="button"
                                 className={`card ${each.status}`}
@@ -245,6 +375,7 @@ export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, ca
                             <Connector broken={off} />
                             <ActionCard
                                 chain={each.chain}
+                                entries={row.entries}
                                 open={open}
                                 choosing={open && selection.choosing === "function"}
                                 onChoose={canEdit && canCall(each.chain) ? () => onSelect({ button: button.id, choosing: "function" }) : null}

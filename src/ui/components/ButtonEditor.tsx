@@ -1,9 +1,10 @@
 /** What the user can change at an own button. Every change is a step of its own that can be undone. */
-import type { ButtonText, Place, TextAttribute } from "../../core/ribbon/editing";
+import type { ButtonText, TextAttribute } from "../../core/ribbon/editing";
+import type { Place } from "../../core/ribbon/placing";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
-import type { placeIn } from "../workspace";
-import { Icon } from "./Icon";
+import type { ButtonPlace } from "../workspace";
+import { Icon, type IconName } from "./Icon";
 import { TextField } from "./TextField";
 
 export const TEXT_ATTRIBUTES = ["LabelText", "ToolTipTitle", "ToolTipDescription"] as const satisfies TextAttribute[];
@@ -11,7 +12,8 @@ export const TEXT_ATTRIBUTES = ["LabelText", "ToolTipTitle", "ToolTipDescription
 interface Props {
     texts: Array<{ attribute: TextAttribute; values: ButtonText[] }>;
     /** Null when it cannot be moved: the bar does not have it, or it takes the place of another button. */
-    place: ReturnType<typeof placeIn>;
+    place: ButtonPlace | null;
+    isMenu: boolean;
     onText: (text: { attribute: TextAttribute; language: string | null }, value: string) => void;
     onMove: (place: Place) => void;
     /** The user has just added the button. */
@@ -22,7 +24,7 @@ interface Props {
     onDelete: (() => void) | null;
 }
 
-export function ButtonEditor({ texts, place, isFresh, replaces, onText, onMove, onDelete }: Props) {
+export function ButtonEditor({ texts, place, isMenu, isFresh, replaces, onText, onMove, onDelete }: Props) {
     const { details: m } = useMessages();
     return (
         <>
@@ -44,6 +46,19 @@ export function ButtonEditor({ texts, place, isFresh, replaces, onText, onMove, 
                 {place && <PlaceField place={place} onMove={onMove} />}
             </div>
             {replaces && <p className="hint">{m.replacesHint}</p>}
+            {place?.inMenu && (
+                <button
+                    type="button"
+                    className="button"
+                    onClick={(event) => {
+                        focusAround(event);
+                        if (place.inMenu) onMove({ beside: place.inMenu.opener.id, side: "after" });
+                    }}
+                >
+                    <Icon name="toBar" />
+                    {m.toBar}
+                </button>
+            )}
             <button
                 type="button"
                 className="button"
@@ -54,27 +69,31 @@ export function ButtonEditor({ texts, place, isFresh, replaces, onText, onMove, 
                 }}
             >
                 <Icon name="trash" />
-                {m.delete}
+                {isMenu ? m.deleteMenu : place?.inMenu ? m.deleteEntry : m.delete}
             </button>
         </>
     );
 }
 
-function PlaceField({ place: { position, before, after }, onMove }: { place: NonNullable<Props["place"]>; onMove: Props["onMove"] }) {
+function PlaceField({ place: { position, before, after, inMenu }, onMove }: { place: ButtonPlace; onMove: Props["onMove"] }) {
     const { details: m } = useMessages();
     // An arrow that has nowhere to go keeps the focus, unlike a disabled button.
-    const arrow = (name: string, icon: "left" | "right", place: Place | undefined) => (
+    const arrow = (name: string, icon: IconName, place: Place | undefined) => (
         <button type="button" className="button" aria-label={name} title={name} aria-disabled={!place} onClick={() => place && onMove(place)}>
             <Icon name={icon} />
         </button>
     );
+    const toBefore = before && ({ beside: before.id, side: "before" } as const);
+    const toAfter = after && ({ beside: after.id, side: "after" } as const);
+    const title = inMenu ? m.placeInMenu : m.place;
+    const inBar = before ? m.placeAfter(position, before.label) : m.placeFirst;
     return (
-        <div role="group" aria-label={m.place}>
-            <span className="label">{m.place}</span>
+        <div role="group" aria-label={title}>
+            <span className="label">{title}</span>
             <div className="place">
-                {arrow(m.toTheLeft, "left", before && { beside: before.id, side: "before" })}
-                <span>{before ? m.placeAfter(position, before.label) : m.placeFirst}</span>
-                {arrow(m.toTheRight, "right", after && { beside: after.id, side: "after" })}
+                {inMenu ? arrow(m.up, "up", toBefore) : arrow(m.toTheLeft, "left", toBefore)}
+                <span>{inMenu ? m.placeOf(position, inMenu.count) : inBar}</span>
+                {inMenu ? arrow(m.down, "down", toAfter) : arrow(m.toTheRight, "right", toAfter)}
             </div>
         </div>
     );

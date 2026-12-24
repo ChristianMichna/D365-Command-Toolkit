@@ -1,8 +1,8 @@
 /** The bar as the app will show it once a draft is published. */
 import { conditionKey, isOldClientRule, type Condition } from "./conditions";
-import { everyControl, type AppBar, type BarControl } from "./appBar";
-import { placeFor } from "./barOrder";
-import { placedButtons, textsOf } from "./editing";
+import { everyControl, type AppBar, type BarControl, type BarList } from "./appBar";
+import { sortedIn } from "./barOrder";
+import { textsOf } from "./editing";
 import { sameBar } from "./location";
 import { ownButtons, type OwnButton } from "./ownButtons";
 import { ownCommands } from "./ownChains";
@@ -15,8 +15,11 @@ const CONDITION_TYPES = ["display", "enable"] as const;
 /** @param base The published ribbon the draft was made from. */
 export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
     if (!changesBetween(base, draft).length) return bar;
-    const buttonsOf = (ribbon: OwnRibbon) => new Map(ownButtons(ribbon).flatMap((each) => (sameBar(each.location, bar.location) ? [[each.id, each]] : [])));
-    const [old, current] = [buttonsOf(base), buttonsOf(draft)];
+    // Another bar may have a button with the same id.
+    const buttonsOf = (ribbon: OwnRibbon) => ownButtons(ribbon).filter(({ location }) => sameBar(location, bar.location));
+    const buttons = buttonsOf(draft);
+    const byId = (all: OwnButton[]) => new Map(all.map((button) => [button.id, button]));
+    const [old, current] = [byId(buttonsOf(base)), byId(buttons)];
 
     // The app shows the texts in the language of the user, or in another one where that is missing. Which one it is, only the texts tell.
     const unseenTexts = everyControl(bar).flatMap(({ id, label }) => {
@@ -47,42 +50,41 @@ export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar
         return CONDITION_TYPES.flatMap((type) => all.filter((condition) => condition.type === type));
     }
 
-    const changed = (control: BarControl): BarControl[] => {
-        const [was, is] = [old.get(control.id), current.get(control.id)];
-        if (was && !is) return [];
-        if (is && newConditions(is).some(isOldClientRule)) return [];
-        const own = was && is && { label: labelFor(control.label, was, is), command: is.command, conditions: conditionsFor(control, was, is) };
-        return [{ ...control, ...own, children: control.children.flatMap(changed) }];
-    };
-    const groups = bar.groups.map((group) => ({ ...group, controls: group.controls.flatMap(changed) }));
-    const inApp = new Map(groups.flatMap(({ controls }) => controls).map((control) => [control.id, control]));
+    const inApp = new Map(everyControl(bar).map((control) => [control.id, control]));
 
-    const newControl = (button: OwnButton): BarControl => {
-        const { id, label, icon, command, sequence } = button;
-        return { id, label, icon, command, sequence, conditions: newConditions(button), children: [] };
-    };
-    const listsIn = (ribbon: OwnRibbon) => new Map(placedButtons(ribbon).map(({ id, action, list }) => [`${action}|${id}`, list]));
-    const oldLists = listsIn(base);
-    // Another bar may have a button with the same id.
-    const placed = placedButtons(draft).filter(({ list }) => bar.groups.some((group) => group.list === list));
-    /** What the app does not have of the published ribbon it will not have now either, unless the button goes elsewhere or Dataverse kept it back. */
-    const controlOf = ({ id, action, list }: (typeof placed)[number]): BarControl | undefined => {
-        const [was, is] = [old.get(id), current.get(id)];
-        if (inApp.has(id) || !is || is.command === null || newConditions(is).some(isOldClientRule)) return inApp.get(id);
-        const wasKeptBack = was && oldConditions(was).some(isOldClientRule);
-        return wasKeptBack || oldLists.get(`${action}|${id}`) !== list ? newControl(is) : undefined;
-    };
-    const isPlaced = new Set(placed.map(({ id }) => id));
-    return {
-        ...bar,
-        groups: groups.map((group) => {
-            const controls = group.controls.filter(({ id }) => !isPlaced.has(id));
-            for (const button of placed.filter(({ list }) => list === group.list)) {
-                const control = controlOf(button);
-                const others = controls.map(({ sequence }) => sequence);
-                if (control) controls.splice(placeFor(button.sequence ?? Infinity, others), 0, { ...control, sequence: button.sequence });
-            }
-            return { ...group, controls };
-        }),
-    };
+    /** What the app will have of an own button. Null when it will not have it at all. */
+    function controlOf(button: OwnButton, isMenuNew: boolean): BarControl | null {
+        const { id, label, icon, command, sequence, list } = button;
+        const [was, shown] = [old.get(id), inApp.get(id)];
+        if (newConditions(button).some(isOldClientRule)) return null;
+        if (shown && was) {
+            const own = { label: labelFor(shown.label, was, button), command, conditions: conditionsFor(shown, was, button) };
+            return { ...shown, ...own, sequence, menu: listsOf(button, false) };
+        }
+        // What the app does not have of the published ribbon it will not have now either, unless it goes elsewhere or Dataverse kept it back.
+        const isNew = isMenuNew || !was || was.list !== list || oldConditions(was).some(isOldClientRule);
+        if (!isNew || command === null) return null;
+        return { id, label, icon, command, sequence, conditions: newConditions(button), menu: listsOf(button, true) };
+    }
+
+    const listsOf = ({ menu }: OwnButton, isMenuNew: boolean) => menu?.map((id) => filled(id, [], isMenuNew)) ?? null;
+
+    /** A list with its own buttons. Those that are written into it keep their order, the others find their place by their number. */
+    function filled(id: string, others: BarControl[], isMenuNew: boolean): BarList {
+        const own = (isInline: boolean) =>
+            buttons.filter((button) => button.list === id && button.isInline === isInline).flatMap((button) => controlOf(button, isMenuNew) ?? []);
+        return { id, controls: sortedIn([...own(true), ...others], own(false)) };
+    }
+
+    /** A list of the app with the own buttons where they stand now. */
+    function changed({ id, controls }: BarList): BarList {
+        const others = controls.flatMap((control) => {
+            const button = current.get(control.id);
+            // It takes the place of another one, and keeps it.
+            if (button) return button.list === null ? (controlOf(button, false) ?? []) : [];
+            return old.has(control.id) ? [] : { ...control, menu: control.menu?.map(changed) ?? null };
+        });
+        return filled(id, others, false);
+    }
+    return { ...bar, groups: bar.groups.map((group) => ({ ...group, list: changed(group.list) })) };
 }

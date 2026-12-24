@@ -146,8 +146,10 @@ export function OwnButtonDetails({
     children: ReactNode;
 }) {
     const m = useMessages();
+    const around = chain.menus.at(-1);
+    const kicker = around ? m.details.entryOf(around.label) : chain.button.menu ? m.details.menu : m.chain.button;
     return (
-        <Panel kicker={m.chain.button} title={chain.button.label} icon={chain.button.icon}>
+        <Panel kicker={kicker} title={chain.button.label} icon={chain.button.icon}>
             <Findings of={findings} />
             {status === "missing" && <p className="notice">{m.details.notInBarHint}</p>}
             {status === "hidden" && <HiddenNotice visibility={visibility} />}
@@ -171,15 +173,24 @@ export function OtherButtonDetails({
     kicker,
     button: { control, visibility },
     conditions,
+    onAddEntry,
 }: {
     kicker: string;
     button: PreviewButton;
     conditions: ConditionState[];
+    /** Null for a button without a menu, and while nothing can be added. */
+    onAddEntry: (() => void) | null;
 }) {
     const m = useMessages();
     return (
         <Panel kicker={kicker} title={control.label} icon={control.icon}>
             {visibility.visible ? <p className="hint">{m.details.visibleNow}</p> : <HiddenNotice visibility={visibility} />}
+            {onAddEntry && (
+                <button type="button" className="button dashed" onClick={onAddEntry}>
+                    <Icon name="plus" />
+                    {m.chain.newEntry}
+                </button>
+            )}
             {conditions.length > 0 && <span className="label">{m.details.allConditions}</span>}
             <ul className="plain conditions-list">
                 {conditions.map(({ condition, answer, assumed }) => (

@@ -1,6 +1,8 @@
 /**
  * The order of the buttons in a list of the bar. Measured on a real environment: only the sequence of the button counts, not
- * the one of its action, and an own button stands behind every other one with the same number. The app draws them as they come.
+ * the one of its action, and an own button stands behind every other one with the same number. Among own ones with the same number the
+ * sequence of the action decides, and where that is the same too, the order the environment returns them in. That one is only known
+ * once they are stored, so new buttons need a number of their own. The app draws them as they come.
  */
 
 /** Some of Microsoft's buttons stand behind ones with a greater number. They keep their place, right behind those. */
@@ -17,6 +19,21 @@ export function ordersOf(sequences: Array<number | null>): number[] {
 export function placeFor(sequence: number, others: Array<number | null>): number {
     const next = ordersOf(others).findIndex((order) => order > sequence);
     return next < 0 ? others.length : next;
+}
+
+/** Puts elements among others that stand already, one after the other. One without a number goes to the end. */
+export function sortedIn<T extends { sequence: number | null }>(others: T[], added: T[]): T[] {
+    const all = [...others];
+    for (const each of added)
+        all.splice(
+            placeFor(
+                each.sequence ?? Infinity,
+                all.map(({ sequence }) => sequence),
+            ),
+            0,
+            each,
+        );
+    return all;
 }
 
 /** The distance between own buttons, wherever there is room for it. */

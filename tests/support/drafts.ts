@@ -37,6 +37,23 @@ export const menu = (id: string, ...entries: string[]): string =>
         .map((entry, index) => `<Button Id="${id}.${entry}" Command="cmdkit.lab.R1.Command" LabelText="${entry}" Sequence="${index + 1}" />`)
         .join("")}</Controls></MenuSection></Menu></FlyoutAnchor></CommandUIDefinition></CustomAction>`;
 
+/** A button that runs the command of the first own button, put into a list by an action of its own. */
+export const placedIn = (list: string, id: string, sequence: number): string =>
+    `<CustomAction Id="${id}.CustomAction" Location="${list}._children" Sequence="95"><CommandUIDefinition><Button Id="${id}" Command="cmdkit.lab.R1.Command" LabelText="${id}" Sequence="${sequence}" /></CommandUIDefinition></CustomAction>`;
+
+/**
+ * A menu whose entries stand in another order than their numbers say. Measured: what is written into the menu keeps its order whatever
+ * its numbers, the rest finds its place by its number. Among the same number the sequence of the action decides.
+ */
+export const mixedMenu = (id: string): string[] => [
+    [30, 10, 20].reduce((xml, number, index) => xml.replace(`Sequence="${index + 1}" />`, `Sequence="${number}" />`), menu(id, "A", "B", "C")),
+    placedIn(`${id}.Controls`, `${id}.D`, 15),
+    placedIn(`${id}.Controls`, `${id}.E`, 35),
+    placedIn(`${id}.Controls`, `${id}.F`, 5),
+    placedIn(`${id}.Controls`, `${id}.G`, 5).replace('Sequence="95"', 'Sequence="91"'),
+];
+export const mixedOrder = (id: string) => ["G", "F", "D", "A", "B", "C", "E"].map((key) => `${id}.${key}`);
+
 /** Moves a button of Microsoft on the form into the first group, the way the Ribbon Workbench writes it: hidden, and added again with the same id. */
 export const moved = (id: string): string[] => [
     `<HideCustomAction HideActionId="${id}.Hide" Location="${id}" />`,

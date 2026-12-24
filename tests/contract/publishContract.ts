@@ -4,19 +4,21 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import type { DataverseActions, DataverseClient } from "../../src/core/ports";
-import { loadAppBar } from "../../src/core/ribbon/appBar";
+import { entriesIn, everyControl, loadAppBar, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { addButton, addCondition, removeCondition, setFunction } from "../../src/core/ribbon/commandEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
-import { deleteButton, moveButton, setText } from "../../src/core/ribbon/editing";
+import { setText } from "../../src/core/ribbon/editing";
 import { createHistory, ribbonOf } from "../../src/core/ribbon/history";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import { ownButtons } from "../../src/core/ribbon/ownButtons";
+import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/placing";
 import { publishRibbon } from "../../src/core/ribbon/publish";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { loadSolutions } from "../../src/core/solutions";
 import { withoutAddedRule } from "../support/bars";
-import { button, edited, hiddenGroup, menu, moved, overrides, ownGroup, withParts, without } from "../support/drafts";
+import { button, edited, hiddenGroup, menu, mixedMenu, mixedOrder, moved, overrides, ownGroup, withParts, without } from "../support/drafts";
 import { memoryStore } from "../support/publishing";
 
 const table = "cmdkit_lab";
@@ -88,20 +90,25 @@ export function describePublishContract(name: string, client: DataverseClient, a
                 ["FA", buttonOf("F1").id],
                 ["FB", "Mscrm.Form.cmdkit_lab.Close"],
             ] as const)
-                draft = moveButton(draft, draftBar(form, base, draft), buttonOf(key), { beside, side: "after" });
+                draft = moveButton(draft, draftBar(form, base, draft), buttonOf(key), { beside, side: "after" }, surroundings);
             for (const [key, beside] of [
                 ["V1", "Mscrm.HomepageGrid.cmdkit_lab.Edit"],
                 ["V2", "Mscrm.HomepageGrid.cmdkit_lab.DeleteMenu"],
             ] as const)
-                draft = moveButton(draft, draftBar(view, base, draft), buttonOf(key), { beside, side: "after" });
+                draft = moveButton(draft, draftBar(view, base, draft), buttonOf(key), { beside, side: "after" }, surroundings);
             draft = deleteButton(draft, buttonOf("F4"), surroundings);
             for (const [bar, passes, rule, beside] of [
                 [form, "PrimaryControl", "Mscrm.CanWritePrimary", buttonOf("R1").id],
                 [view, "SelectedControlSelectedItemIds", "Mscrm.SelectionCountExactlyOne", buttonOf("V3").id],
             ] as const) {
                 const { location } = bar;
-                const { ribbon, button: added } = addButton(draft, base, { location, prefix: "cmdkit", label: `Neu & <${location}>` }, surroundings);
-                draft = moveButton(ribbon, draftBar(bar, base, ribbon), added, { beside, side: "after" });
+                const { ribbon, button: added } = addButton(
+                    draft,
+                    base,
+                    { kind: "button", location, prefix: "cmdkit", label: `Neu & <${location}>` },
+                    surroundings,
+                );
+                draft = moveButton(ribbon, draftBar(bar, base, ribbon), added, { beside, side: "after" }, surroundings);
                 draft = setFunction(draft, added, { library: "cmdkit_/lab.js", functionName: "cmdkit.hello", passes }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: rule }, surroundings);
@@ -112,6 +119,52 @@ export function describePublishContract(name: string, client: DataverseClient, a
             await publish(() => draft);
             // The servers of Dataverse take the new state up one after the other, within about two seconds.
             for (const bar of [form, view])
+                await expect
+                    .poll(async () => withoutAddedRule(await loadAppBar(client, lab, bar.location)), { timeout: 10_000, interval: 1000 })
+                    .toEqual(withoutAddedRule(draftBar(bar, base, draft)));
+        }, 180_000);
+
+        it("shows menus and their entries the way the preview of the draft did", async () => {
+            const lab = { name: table, displayName: "Command Lab", traits: [] };
+            const base = await loadOwnRibbon(client, table);
+            const bars = await Promise.all([loadAppBar(client, lab, "form"), loadAppBar(client, lab, "view")]);
+            const [form, view] = bars;
+            const surroundings = await loadSurroundings(client, base);
+            // Dataverse decides about the order of new buttons with the same numbers when it stores them.
+            const numbered = (id: string, number: number) => mixedMenu(id).map((part) => part.replaceAll('"90"', `"${number}"`));
+            let draft = withParts(base, ...numbered("cmdkit.lab.Mixed", 91), ...numbered("cmdkit.lab.Sorted", 92));
+            const move = (bar: AppBar, id: string, place: Place) => {
+                const { action } = ownButtons(draft).find((button) => button.id === id)!;
+                draft = moveButton(draft, draftBar(bar, base, draft), { id, action }, place, surroundings);
+            };
+            const add = (bar: AppBar, kind: "button" | "menu", into: string | null) => {
+                const { ribbon, button } = addButton(draft, base, { kind, location: bar.location, prefix: "cmdkit", label: `Neu <${kind}>` }, surroundings);
+                draft = ribbon;
+                if (into !== null) move(bar, button.id, { into });
+                return button;
+            };
+            const listOf = ({ id }: { id: string }) => ownButtons(draft).find((button) => button.id === id)!.menu![0]!;
+
+            move(form, "cmdkit.lab.Sorted.C", { beside: "cmdkit.lab.Sorted.F", side: "before" });
+            for (const [bar, inBar] of [
+                [form, "cmdkit.lab.R3.Button"],
+                [view, "cmdkit.lab.V3.Button"],
+            ] as const) {
+                const list = listOf(add(bar, "menu", null));
+                add(bar, "button", list);
+                move(bar, inBar, { into: list });
+                add(bar, "button", listOf(add(bar, "menu", list)));
+            }
+            // Out of a menu into the bar, and into a menu of Microsoft: in the middle and at its end.
+            move(form, "cmdkit.lab.Sorted.A", { beside: "Mscrm.Form.cmdkit_lab.Save", side: "after" });
+            const [microsofts] = everyControl(view).find(({ id }) => id === "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel")!.menu!;
+            move(view, "cmdkit.lab.V1.Button", { beside: microsofts!.controls[1]!.id, side: "after" });
+            add(view, "button", microsofts!.id);
+
+            const entriesOf = (bar: AppBar, id: string) => entriesIn(everyControl(bar).find((control) => control.id === id)!).map((entry) => entry.id);
+            expect(entriesOf(draftBar(form, base, draft), "cmdkit.lab.Mixed.Menu")).toEqual(mixedOrder("cmdkit.lab.Mixed"));
+            await publish(() => draft);
+            for (const bar of bars)
                 await expect
                     .poll(async () => withoutAddedRule(await loadAppBar(client, lab, bar.location)), { timeout: 10_000, interval: 1000 })
                     .toEqual(withoutAddedRule(draftBar(bar, base, draft)));

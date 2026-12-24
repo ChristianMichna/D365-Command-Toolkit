@@ -1,4 +1,6 @@
 /** The places of the table and the buttons of the open one. */
+import type { CSSProperties } from "react";
+import type { NewButton } from "../../core/ribbon/commandEditing";
 import type { Finding } from "../../core/ribbon/check";
 import { BAR_LOCATIONS, type BarLocation } from "../../core/ribbon/location";
 import type { otherChanges } from "../../core/ribbon/ownChains";
@@ -6,7 +8,7 @@ import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { PreviewButton } from "../../core/ribbon/preview";
 import { useMessages } from "../i18n";
 import { problemText } from "../ribbonText";
-import { findingsOf, type ChainState, type Selection } from "../workspace";
+import { boardRows, findingsOf, type ChainState, type Selection } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
 import { Icon } from "./Icon";
 
@@ -21,7 +23,7 @@ interface Props {
     onLocation: (location: BarLocation) => void;
     onSelect: (selection: Selection) => void;
     /** Null while no button can be added. */
-    onAdd: (() => void) | null;
+    onAdd: ((kind: NewButton["kind"]) => void) | null;
     /** The ids of the buttons nobody has published yet. */
     added: ReadonlySet<string>;
 }
@@ -29,15 +31,34 @@ interface Props {
 function Row({
     button: { id, label, icon },
     off,
+    depth = 0,
+    note = "",
     isNew = false,
     problems = 0,
     ...props
-}: { button: Pick<OwnButton, "id" | "label" | "icon">; off: boolean; isNew?: boolean; problems?: number } & Pick<Props, "selection" | "onSelect">) {
+}: {
+    button: Pick<OwnButton, "id" | "label" | "icon">;
+    off: boolean;
+    /** How many menus of this list are around it. */
+    depth?: number;
+    note?: string;
+    isNew?: boolean;
+    problems?: number;
+} & Pick<Props, "selection" | "onSelect">) {
     const m = useMessages();
     return (
-        <button type="button" className={off ? "row off" : "row"} aria-pressed={props.selection?.button === id} onClick={() => props.onSelect({ button: id })}>
-            <ButtonIcon icon={icon} />
-            <span className="row-text">{label}</span>
+        <button
+            type="button"
+            className={`row${off ? " off" : ""}${depth ? " sub" : ""}`}
+            style={{ "--depth": depth } as CSSProperties}
+            aria-pressed={props.selection?.button === id}
+            onClick={() => props.onSelect({ button: id })}
+        >
+            {!depth && <ButtonIcon icon={icon} />}
+            <span className="row-text">
+                <span>{label}</span>
+                {note && <span className="secondary">{note}</span>}
+            </span>
             {isNew && <span className="pill">{m.list.isNew}</span>}
             {problems > 0 && <span className="pill missing">{m.findings.count(problems)}</span>}
             {off && <Icon name="hidden" />}
@@ -84,23 +105,33 @@ function Lists({
         <>
             <section aria-label={m.list.own}>
                 <h2 className="list-title">{m.list.own}</h2>
-                <button type="button" className="row add" disabled={!onAdd} onClick={() => onAdd?.()}>
-                    <Icon name="plus" />
-                    {m.list.add}
-                </button>
+                {(["button", "menu"] as const).map((kind) => (
+                    <button key={kind} type="button" className="row add" disabled={!onAdd} onClick={() => onAdd?.(kind)}>
+                        <Icon name="plus" />
+                        {kind === "menu" ? m.list.addMenu : m.list.add}
+                    </button>
+                ))}
                 {checking && <p className="hint">{m.findings.checking}</p>}
                 {!chains.length && <p className="hint">{m.list.none}</p>}
-                {chains.map(({ chain, status }) => (
-                    <Row
-                        key={chain.button.id}
-                        button={chain.button}
-                        isNew={added.has(chain.button.id)}
-                        problems={findingsOf(chain, findings).length}
-                        off={status === "hidden" || status === "missing"}
-                        selection={selection}
-                        onSelect={onSelect}
-                    />
-                ))}
+                {boardRows(chains, false).flatMap((row) => {
+                    if (row.kind !== "chain") return [];
+                    const { chain, status } = row.chain;
+                    const depth = row.rails.length - (row.root === null ? 1 : 0);
+                    const menu = depth ? undefined : chain.menus.at(-1);
+                    return (
+                        <Row
+                            key={chain.button.id}
+                            button={chain.button}
+                            depth={depth}
+                            note={menu ? m.chain.inMenu(menu.label) : chain.button.menu ? m.list.menu : ""}
+                            isNew={added.has(chain.button.id)}
+                            problems={findingsOf(chain, findings).length}
+                            off={status === "hidden" || status === "missing"}
+                            selection={selection}
+                            onSelect={onSelect}
+                        />
+                    );
+                })}
             </section>
             {elsewhere.length > 0 && (
                 <section aria-label={m.list.elsewhere}>
