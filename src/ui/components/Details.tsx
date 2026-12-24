@@ -5,6 +5,7 @@ import { conditionKey, type Check } from "../../core/ribbon/conditions";
 import type { ButtonIcon as IconReference } from "../../core/ribbon/icon";
 import type { PreviewButton, Visibility } from "../../core/ribbon/preview";
 import { conditionText, problemText, reasonText } from "../ribbonText";
+import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 import type { ChainState, ConditionState } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
@@ -17,7 +18,7 @@ const Field = ({ name, children }: { name: string; children: ReactNode }) => (
     </div>
 );
 
-const Panel = ({ kicker, title, icon, children }: { kicker: string; title: string; icon?: IconReference; children: ReactNode }) => (
+export const Panel = ({ kicker, title, icon, children }: { kicker: string; title: string; icon?: IconReference; children: ReactNode }) => (
     <aside className="panel details" tabIndex={-1} aria-label={useMessages().details.title}>
         <div>
             <span className="kicker">{kicker}</span>
@@ -40,9 +41,11 @@ interface ConditionProps {
     /** The labels of the other own buttons with this condition. */
     sharedWith: string[];
     onAnswer: (met: boolean) => void;
+    /** Null while it cannot be taken away. */
+    onRemove: (() => void) | null;
 }
 
-export function ConditionDetails({ button, state: { condition, answer, assumed }, sharedWith, onAnswer }: ConditionProps) {
+export function ConditionDetails({ button, state: { condition, answer, assumed }, sharedWith, onAnswer, onRemove }: ConditionProps) {
     const m = useMessages();
     const group = m.conditionGroups[condition.type];
     return (
@@ -77,6 +80,19 @@ export function ConditionDetails({ button, state: { condition, answer, assumed }
                 ))}
                 <Field name={m.details.id}>{condition.id}</Field>
             </dl>
+            {onRemove && (
+                <button
+                    type="button"
+                    className="button"
+                    onClick={(event) => {
+                        focusAround(event);
+                        onRemove();
+                    }}
+                >
+                    <Icon name="trash" />
+                    {m.details.removeCondition}
+                </button>
+            )}
         </Panel>
     );
 }
@@ -93,6 +109,16 @@ function HiddenNotice({ visibility }: { visibility: Visibility }) {
     );
 }
 
+/** What is wrong with a button. */
+export function Findings({ of }: { of: Finding[] }) {
+    const m = useMessages();
+    return of.map((finding, index) => (
+        <p key={index} className="notice">
+            {problemText(finding.problem, m)}
+        </p>
+    ));
+}
+
 export function OwnButtonDetails({
     state: { chain, status, visibility },
     findings,
@@ -106,11 +132,7 @@ export function OwnButtonDetails({
     const m = useMessages();
     return (
         <Panel kicker={m.chain.button} title={chain.button.label} icon={chain.button.icon}>
-            {findings.map((finding, index) => (
-                <p key={index} className="notice">
-                    {problemText(finding.problem, m)}
-                </p>
-            ))}
+            <Findings of={findings} />
             {status === "missing" && <p className="notice">{m.details.notInBarHint}</p>}
             {status === "hidden" && <HiddenNotice visibility={visibility} />}
             {children}

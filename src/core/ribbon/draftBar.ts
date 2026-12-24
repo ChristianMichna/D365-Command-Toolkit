@@ -15,9 +15,16 @@ export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar
     const buttonsOf = (ribbon: OwnRibbon) => new Map(ownButtons(ribbon).flatMap((each) => (sameBar(each.location, bar.location) ? [[each.id, each]] : [])));
     const [old, current] = [buttonsOf(base), buttonsOf(draft)];
 
-    /** The app shows a text in the language of the user, which the published texts tell. */
+    // The app shows the texts in the language of the user, or in another one where that is missing. Which one it is, only the texts tell.
+    const unseenTexts = everyControl(bar).flatMap(({ id, label }) => {
+        const button = old.get(id);
+        return button ? textsOf(base, button, "LabelText").filter(({ text }) => text !== label) : [];
+    });
+    const unseenIn = (language: string | null) => unseenTexts.filter((each) => each.language === language).length;
+
     function labelFor(shown: string, was: OwnButton, is: OwnButton): string {
-        const language = textsOf(base, was, "LabelText").find(({ text }) => text === shown)?.language;
+        const languages = textsOf(base, was, "LabelText").flatMap(({ language, text }) => (text === shown ? [language] : []));
+        const [language] = languages.sort((a, b) => unseenIn(a) - unseenIn(b));
         const text = textsOf(draft, is, "LabelText").find((each) => each.language === language)?.text;
         // A text of Microsoft, or one the app does not have yet.
         return text ?? (was.label === is.label ? shown : is.label);

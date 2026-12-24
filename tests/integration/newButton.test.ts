@@ -1,0 +1,169 @@
+import { describe, expect, it } from "vitest";
+import { createFakeDataverseClient, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { loadAppBar } from "../../src/core/ribbon/appBar";
+import { ownChains } from "../../src/core/ribbon/ownChains";
+import { withoutAddedRule } from "../support/bars";
+import { button, edited, overrides, withParts } from "../support/drafts";
+import { buttonOf, openLab } from "../support/openLab";
+import { action, LAB, PROVEN } from "../support/publishing";
+
+const [R1, R2] = [buttonOf("R1"), buttonOf("R2")];
+const NEW = "cmdkit.cmdkit_lab.Button1";
+const newButton = { id: `${NEW}.Button`, action: `${NEW}.CustomAction` };
+const HELLO = { library: "cmdkit_/lab.js", functionName: "cmdkit.hello" };
+const CLEAN = { status: "ready", value: [] };
+
+const addScript = (world: FakeWorld, name: string, script: string) =>
+    world.tables.webresourceset!.push({ name, webresourcetype: 3, content: Buffer.from(script).toString("base64"), dependencyxml: null });
+
+describe("a new button", () => {
+    it("stands behind the one the user was at, with a command that does nothing yet", async () => {
+        const { state, changes, orderIn } = await openLab();
+        expect(state().addButton("Freigeben", R1.id)).toBe(newButton.id);
+        expect(orderIn("Save").slice(5, 7)).toEqual(["R1", NEW]);
+        expect(changes()).toEqual([action(NEW), { kind: "CommandDefinition", id: `${NEW}.Command` }]);
+        expect(state().findings).toEqual(CLEAN);
+        state().undo();
+        expect(state().edits).toBeNull();
+    });
+
+    it.each([
+        ["form", "Mscrm.Form.account.MainTab.Save.Controls"],
+        ["view", "Mscrm.HomepageGrid.account.MainTab.Management.Controls"],
+        ["subgrid", "Mscrm.SubGrid.account.MainTab.Management.Controls"],
+    ] as const)("can be added to the %s before the bar is there", async (location, list) => {
+        const { state, hold } = await openLab();
+        hold("GetClientMetadata");
+        void state().openTable({ name: "account", displayName: "Account", traits: [] }, location);
+        await expect.poll(() => state().findings).toEqual(CLEAN);
+        expect(state().addButton("Freigeben", null)).toBe("cmdkit.account.Button1.Button");
+        expect(state().edits?.draft.parts[0]!.xml.attributes.Location).toBe(`${list}._children`);
+        expect(state().findings).toEqual(CLEAN);
+    });
+
+    it("gets an id that neither this ribbon nor an installed solution has", async () => {
+        const { state, world } = await openLab((ribbon) => withParts(ribbon, ...button(NEW, "First")));
+        world.tables.ribboncommands!.push({ entity: LAB.name, ismanaged: true, command: "cmdkit.cmdkit_lab.Button2.Command" });
+        await state().openTable(LAB, "form");
+        expect(state().addButton("Freigeben", null)).toBe("cmdkit.cmdkit_lab.Button3.Button");
+    });
+
+    it.each([
+        ["form", R2.id, "Mscrm.CanWritePrimary", "PrimaryControl"],
+        ["view", buttonOf("V2").id, "Mscrm.SelectionCountExactlyOne", "SelectedControlSelectedItemIds"],
+    ] as const)("on the %s arrives in the app the way the preview has shown it", async (location, beside, microsofts, passes) => {
+        const { state, world, own, draft, shown, run } = await openLab(undefined, location);
+        state().addButton("Freigeben & <mehr>", beside);
+        state().setText(newButton, { attribute: "ToolTipTitle", language: null }, "Gibt frei");
+        state().setFunction(newButton, { ...HELLO, passes });
+        state().addCondition(newButton, { type: "enable", id: "cmdkit.lab.R2.Enable" });
+        state().addCondition(newButton, { type: "enable", id: microsofts });
+        expect(state().findings).toEqual(CLEAN);
+        const preview = shown();
+        expect(await run(own(), draft())).toEqual(PROVEN);
+        expect(withoutAddedRule(await loadAppBar(createFakeDataverseClient(world), LAB, location))).toEqual(withoutAddedRule(preview));
+    });
+});
+
+describe("the function of a button", () => {
+    const chainOf = (lab: Awaited<ReturnType<typeof openLab>>, id: string) => ownChains(lab.draft(), null).find((chain) => chain.button.id === id)!;
+
+    it("can be another one, and still gets the same unless the user says something else", async () => {
+        const lab = await openLab((ribbon) => edited(ribbon, "cmdkit.lab.R1.Command", "</JavaScriptFunction>", '<StringParameter Value="x" />$&'));
+        lab.state().setFunction(R1, { ...HELLO, functionName: "cmdkit.canRun" });
+        expect(lab.changes()).toEqual([{ kind: "CommandDefinition", id: "cmdkit.lab.R1.Command" }]);
+        expect(chainOf(lab, R1.id).actions).toEqual([
+            { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.canRun", parameters: ["PrimaryControl", "x"] },
+        ]);
+        lab.state().setFunction(R1, { ...HELLO, passes: null });
+        expect(chainOf(lab, R1.id).actions).toMatchObject([{ functionName: "cmdkit.hello", parameters: [] }]);
+    });
+
+    it("does not change for another button with the same command", async () => {
+        const lab = await openLab((ribbon) => edited(ribbon, R2.action, 'Command="[^"]*"', 'Command="CMDKIT.LAB.R1.COMMAND"'));
+        lab.state().setFunction(R1, { ...HELLO, functionName: "cmdkit.canRun" });
+        expect(chainOf(lab, R1.id).actions).toMatchObject([{ functionName: "cmdkit.canRun" }]);
+        expect(chainOf(lab, R2.id).actions).toMatchObject([{ functionName: "cmdkit.hello" }]);
+        expect(lab.state().findings).toEqual(CLEAN);
+    });
+
+    it("does not change for the buttons of Microsoft whose command an own one runs", async () => {
+        const lab = await openLab((ribbon) => withParts(edited(ribbon, R2.action, 'Command="[^"]*"', 'Command="Mscrm.SavePrimary"'), ...overrides));
+        const before = lab.xmlOf("Mscrm.SavePrimary");
+        lab.state().setFunction(R2, { ...HELLO, functionName: "cmdkit.canRun" });
+        expect(lab.xmlOf("Mscrm.SavePrimary")).toBe(before);
+        expect(chainOf(lab, R2.id)).toMatchObject({ button: { command: "cmdkit.lab.R2.Command.2" }, actions: [{ functionName: "cmdkit.canRun" }] });
+    });
+
+    it("cannot change in a command that is defined elsewhere", async () => {
+        const { state, changes } = await openLab((ribbon) => edited(ribbon, R2.action, 'Command="[^"]*"', 'Command="Mscrm.SavePrimary"'));
+        state().setFunction(R2, HELLO);
+        expect(changes()).toEqual([]);
+    });
+
+    it("may come from a script the ribbon did not use before, and the check looks into it", async () => {
+        const { state, world, requests } = await openLab();
+        addScript(world, "cmdkit_/more.js", "var more = { approve: function () {} };");
+        state().addButton("Freigeben", null);
+        state().setFunction(newButton, { library: "cmdkit_/more.js", functionName: "more.approve", passes: "PrimaryControl" });
+        // Until the answer is there, nobody can say that it is missing.
+        expect(state().findings.status).toBe("loading");
+        await expect.poll(() => state().findings).toEqual(CLEAN);
+        state().setFunction(newButton, { library: "cmdkit_/more.js", functionName: "more.reject" });
+        await expect
+            .poll(() => state().findings)
+            .toMatchObject({ status: "ready", value: [{ problem: { kind: "missing", what: "function", id: "more.reject" } }] });
+        state().undo();
+        await expect.poll(() => state().findings).toEqual(CLEAN);
+        const count = requests.length;
+        state().setText(newButton, { attribute: "LabelText", language: null }, "Los");
+        expect(state().findings).toEqual(CLEAN);
+        expect(requests).toHaveLength(count);
+    });
+});
+
+describe("the conditions of a button", () => {
+    const ENABLE = { type: "enable", id: "cmdkit.lab.R1.Enable" } as const;
+
+    it("can be taken over from another button and taken away again", async () => {
+        const { state, changes, draft } = await openLab();
+        const conditionsOf = (id: string) =>
+            ownChains(draft(), null)
+                .find((chain) => chain.button.id === id)!
+                .conditions.map((condition) => condition.id);
+        state().addCondition(R2, ENABLE);
+        state().addCondition(R2, ENABLE);
+        expect(conditionsOf(R2.id)).toEqual(["cmdkit.lab.R2.Enable", ENABLE.id]);
+        state().removeCondition(R1, ENABLE);
+        expect(conditionsOf(R1.id)).not.toContain(ENABLE.id);
+        expect(changes().map(({ id }) => id)).toEqual(["cmdkit.lab.R1.Command", "cmdkit.lab.R2.Command"]);
+        state().removeCondition(R2, ENABLE);
+        // Nobody needs the rule any more.
+        expect(changes()).toEqual([
+            { kind: "EnableRule", id: ENABLE.id },
+            { kind: "CommandDefinition", id: "cmdkit.lab.R1.Command" },
+        ]);
+        expect(state().findings).toEqual(CLEAN);
+    });
+
+    it("stay for another button with the same command", async () => {
+        const { state, xmlOf } = await openLab((ribbon) => edited(ribbon, R2.action, 'Command="[^"]*"', 'Command="cmdkit.lab.R1.Command"'));
+        state().removeCondition(R1, ENABLE);
+        expect(xmlOf("cmdkit.lab.R1.Command")).toContain(ENABLE.id);
+        expect(xmlOf(R1.action)).toContain('Command="cmdkit.lab.R1.Command.2"');
+        expect(xmlOf("cmdkit.lab.R1.Command.2")).not.toContain(ENABLE.id);
+    });
+});
+
+describe("the scripts of the environment", () => {
+    it("are offered with the functions a button can call", async () => {
+        const { state, world } = await openLab();
+        addScript(world, "cmdkit_/more.js", "\uFEFFvar more = { approve: function () { return 'ü'; } };");
+        await state().loadScripts();
+        expect(state().scripts).toMatchObject({ status: "ready", value: expect.arrayContaining(["cmdkit_/lab.js", "cmdkit_/more.js"]) as unknown });
+        await state().loadFunctions("cmdkit_/lab.js");
+        expect(state().functions).toEqual({ status: "ready", value: ["cmdkit.canRun", "cmdkit.hello"] });
+        await state().loadFunctions("cmdkit_/more.js");
+        expect(state().functions).toEqual({ status: "ready", value: ["more.approve"] });
+    });
+});

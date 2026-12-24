@@ -5,7 +5,9 @@ import { checksOfXml, conditionKey, webResourceName, unknownRule, type Condition
 import { controlsIn, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
 
-export type Action = { kind: "javascript"; library: string; functionName: string } | { kind: "url"; address: string } | { kind: "other"; name: string };
+export type Action =
+    /** `parameters` holds what the function gets, e.g. "PrimaryControl" for the form. */
+    { kind: "javascript"; library: string; functionName: string; parameters: string[] } | { kind: "url"; address: string } | { kind: "other"; name: string };
 
 export interface Chain {
     button: OwnButton;
@@ -25,14 +27,18 @@ interface OwnCommand {
     actions: Action[];
 }
 
-function actionOf({ name, attributes }: XmlElement): Action {
-    if (name === "JavaScriptFunction")
-        return { kind: "javascript", library: webResourceName(attributes.Library ?? ""), functionName: attributes.FunctionName ?? "" };
+function actionOf(action: XmlElement): Action {
+    const { name, attributes } = action;
+    if (name === "JavaScriptFunction") {
+        const parameters = elementsOf(action).map((parameter) => parameter.attributes.Value ?? "");
+        return { kind: "javascript", library: webResourceName(attributes.Library ?? ""), functionName: attributes.FunctionName ?? "", parameters };
+    }
     if (name === "Url") return { kind: "url", address: attributes.Address ?? "" };
     return { kind: "other", name };
 }
 
-const RULE_TYPES: Record<string, Condition["type"]> = { DisplayRule: "display", EnableRule: "enable" };
+/** The type of a condition by its element. */
+export const RULE_TYPES: Record<string, Condition["type"]> = { DisplayRule: "display", EnableRule: "enable" };
 
 /** The commands a ribbon defines, by id. Rules it only names, such as Microsoft's, come from `known`. */
 export function ownCommands(ribbon: OwnRibbon, known = new Map<string, Condition>()): Map<string, OwnCommand> {

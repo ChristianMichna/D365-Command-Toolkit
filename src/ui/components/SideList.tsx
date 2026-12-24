@@ -20,26 +20,32 @@ interface Props {
     selection: Selection | null;
     onLocation: (location: BarLocation) => void;
     onSelect: (selection: Selection) => void;
+    /** Null while no button can be added. */
+    onAdd: (() => void) | null;
+    /** The ids of the buttons nobody has published yet. */
+    added: ReadonlySet<string>;
 }
 
 function Row({
     button: { id, label, icon },
     off,
+    isNew = false,
     problems = 0,
     ...props
-}: { button: Pick<OwnButton, "id" | "label" | "icon">; off: boolean; problems?: number } & Pick<Props, "selection" | "onSelect">) {
+}: { button: Pick<OwnButton, "id" | "label" | "icon">; off: boolean; isNew?: boolean; problems?: number } & Pick<Props, "selection" | "onSelect">) {
     const m = useMessages();
     return (
         <button type="button" className={off ? "row off" : "row"} aria-pressed={props.selection?.button === id} onClick={() => props.onSelect({ button: id })}>
             <ButtonIcon icon={icon} />
             <span className="row-text">{label}</span>
+            {isNew && <span className="pill">{m.list.isNew}</span>}
             {problems > 0 && <span className="pill missing">{m.findings.count(problems)}</span>}
             {off && <Icon name="hidden" />}
         </button>
     );
 }
 
-export function SideList({ location, own, checking, findings, selection, onLocation, onSelect }: Props) {
+export function SideList({ location, own, onLocation, ...props }: Props) {
     const m = useMessages();
     return (
         <nav className="panel side">
@@ -52,7 +58,7 @@ export function SideList({ location, own, checking, findings, selection, onLocat
                     </button>
                 ))}
             </div>
-            {own && <Lists {...own} checking={checking} findings={findings} selection={selection} onSelect={onSelect} />}
+            {own && <Lists {...own} {...props} />}
         </nav>
     );
 }
@@ -66,7 +72,9 @@ function Lists({
     findings,
     selection,
     onSelect,
-}: NonNullable<Props["own"]> & Pick<Props, "checking" | "findings" | "selection" | "onSelect">) {
+    onAdd,
+    added,
+}: NonNullable<Props["own"]> & Omit<Props, "own" | "location" | "onLocation">) {
     const m = useMessages();
     const elsewhere = buttons.filter((button) => button.location === null);
     const visible = others.filter((button) => button.visibility.visible);
@@ -76,12 +84,17 @@ function Lists({
         <>
             <section aria-label={m.list.own}>
                 <h2 className="list-title">{m.list.own}</h2>
+                <button type="button" className="row add" disabled={!onAdd} onClick={() => onAdd?.()}>
+                    <Icon name="plus" />
+                    {m.list.add}
+                </button>
                 {checking && <p className="hint">{m.findings.checking}</p>}
                 {!chains.length && <p className="hint">{m.list.none}</p>}
                 {chains.map(({ chain, status }) => (
                     <Row
                         key={chain.button.id}
                         button={chain.button}
+                        isNew={added.has(chain.button.id)}
                         problems={findingsOf(chain, findings).length}
                         off={status === "hidden" || status === "missing"}
                         selection={selection}

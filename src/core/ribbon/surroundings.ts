@@ -3,6 +3,7 @@
  * it comes from documented tables. Microsoft's parts for every table carry no table name, or a placeholder for it.
  */
 import type { DataverseClient } from "../ports";
+import { SCRIPT } from "../scripts";
 import { collectionUrl, getRows, textLiteral } from "../webApi";
 import type { OwnRibbon } from "./ownRibbon";
 import { referenceKey, referencesIn, TABLE_NAME, type Reference } from "./references";
@@ -25,7 +26,6 @@ interface WebResource {
     content: string | null;
     dependencyxml: string | null;
 }
-const SCRIPT = 3;
 
 async function readWebResources(client: DataverseClient, names: string[]): Promise<WebResource[]> {
     if (!names.length) return [];
@@ -49,6 +49,13 @@ async function loadWebResources(client: DataverseClient, wanted: Reference[]): P
     const functions = wanted.filter((each) => each.what === "function" && words.has(each.id.split(".").at(-1) ?? ""));
     return [...named.map(({ name }) => ({ what: "webResource" as const, id: name })), ...functions];
 }
+
+/** What a ribbon points to that is looked up by its name. The surroundings of another ribbon do not tell whether it is there. */
+export const lookedUpFor = ({ parts }: OwnRibbon): string[] =>
+    parts
+        .flatMap(({ xml }) => referencesIn(xml))
+        .filter(({ what }) => what === "webResource" || what === "function")
+        .map(referenceKey);
 
 export async function loadSurroundings(client: DataverseClient, { table, parts }: OwnRibbon): Promise<Surroundings> {
     const read = async (set: string, idColumn: string, kindsOf: (row: Row) => Array<Reference["what"]>, more: string[] = []) => {

@@ -3,13 +3,11 @@ import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import type { AppBar } from "./appBar";
 import { numbersFor, ordersOf } from "./barOrder";
 import { labelIdOf } from "./conditions";
-import { CONTROLS, type OwnButton } from "./ownButtons";
+import { CONTROLS } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
-import { definitionsIn, placeOf, referenceKey, referencesIn, type Reference } from "./references";
+import { definitionsIn, placeOf, referencesIn } from "./references";
+import { attributesOf, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
-
-/** The same id may be in the view and in the subgrid, so the action is needed too. */
-export type ButtonName = Pick<OwnButton, "id" | "action">;
 
 export type TextAttribute = "LabelText" | "ToolTipTitle" | "ToolTipDescription";
 
@@ -17,39 +15,6 @@ export interface ButtonText {
     /** The code of the language, e.g. "1033". Null for a text that is written into the button and shows in every language. */
     language: string | null;
     text: string;
-}
-
-const isActionOf =
-    ({ action }: ButtonName) =>
-    ({ id, xml }: RibbonPart) =>
-        xml.name === "CustomAction" && id === action;
-
-const attributesOf = ({ parts }: OwnRibbon, button: ButtonName) =>
-    parts
-        .filter(isActionOf(button))
-        .flatMap(({ xml }) => withDescendants(xml))
-        .find((element) => CONTROLS.has(element.name) && element.attributes.Id === button.id)?.attributes ?? {};
-
-/** Changes every element inside of this one. Null takes it out. */
-function mapInside(element: XmlElement, change: (element: XmlElement) => XmlElement | null): XmlElement {
-    const children = element.children.flatMap((child) => (child.kind === "element" ? (change(mapInside(child, change)) ?? []) : child));
-    return { ...element, children };
-}
-
-const mapParts = (ribbon: OwnRibbon, change: (part: RibbonPart) => XmlElement): OwnRibbon => ({
-    ...ribbon,
-    parts: ribbon.parts.map((part) => ({ ...part, xml: change(part) })),
-});
-
-/** Changes an attribute of a button. Null takes it away. */
-function withAttribute(ribbon: OwnRibbon, button: ButtonName, name: string, value: string | null): OwnRibbon {
-    const inButton = (element: XmlElement) => {
-        if (!CONTROLS.has(element.name) || element.attributes.Id !== button.id) return element;
-        const attributes = { ...element.attributes, [name]: value ?? "" };
-        if (value === null) Reflect.deleteProperty(attributes, name);
-        return { ...element, attributes };
-    };
-    return mapParts(ribbon, (part) => (isActionOf(button)(part) ? mapInside(part.xml, inButton) : part.xml));
 }
 
 const titlesOf = (label: XmlElement) => withDescendants(label).filter(({ name }) => name === "Title");
@@ -62,32 +27,6 @@ export function textsOf(ribbon: OwnRibbon, button: ButtonName, attribute: TextAt
     const titles = label ? titlesOf(label.xml) : [];
     if (!titles.length) return [{ language: null, text: stored }];
     return titles.map(({ attributes: { languagecode = "", description = "" } }) => ({ language: languagecode, text: description }));
-}
-
-/**
- * Takes parts out that nothing in the ribbon points to any more, with everything only they needed.
- * @param surroundings What others define stays: an own version of a command of Microsoft is there for its buttons. While they are
- * not known, everything stays.
- */
-function withoutUnused(ribbon: OwnRibbon, candidates: Reference[], surroundings: Surroundings | null): OwnRibbon {
-    if (!surroundings) return ribbon;
-    let { parts } = ribbon;
-    const toCheck = [...candidates];
-    for (const reference of toCheck) {
-        const key = referenceKey(reference);
-        if (surroundings.has(key) || parts.some(({ xml }) => referencesIn(xml).some((each) => referenceKey(each) === key))) continue;
-        const isIt = ({ id, xml }: RibbonPart) => xml.name !== "CustomAction" && definitionsIn(id, xml).some((each) => referenceKey(each) === key);
-        toCheck.push(...parts.filter(isIt).flatMap(({ xml }) => referencesIn(xml)));
-        parts = parts.filter((part) => !isIt(part));
-    }
-    return { ...ribbon, parts };
-}
-
-function newLabelId({ parts }: OwnRibbon, wanted: string): string {
-    const taken = new Set(parts.map(({ id }) => id));
-    let id = wanted;
-    for (let count = 2; taken.has(id); count++) id = `${wanted}.${count}`;
-    return id;
 }
 
 /** What XML can hold. Anything else, such as a control character from a copied text, would make the ribbon unreadable. */
@@ -120,7 +59,7 @@ export function setText(
     if (uses.filter((value) => labelIdOf(value) === label.id).length === 1)
         return mapParts(ribbon, ({ xml }) => (xml === label.xml ? mapInside(xml, inTitle) : xml));
     // Another button says the same, or another attribute of this one. They keep their text.
-    const id = newLabelId(ribbon, `${button.id}.${attribute}`);
+    const id = newId(ribbon, `${button.id}.${attribute}`, surroundings);
     const own = mapInside({ ...label.xml, attributes: { ...label.xml.attributes, Id: id } }, inTitle);
     const pointed = withAttribute(ribbon, button, attribute, `$LocLabels:${id}`);
     return { ...pointed, parts: [...pointed.parts, { id, xml: own }] };

@@ -1,44 +1,12 @@
 /** The way to a ribbon: solution, table, place. */
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { Loadable, RibbonState } from "../../app/ribbonStore";
 import { BAR_LOCATIONS, type BarLocation } from "../../core/ribbon/location";
 import type { Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
-
-interface Entry {
-    key: string;
-    name: string;
-    technicalName: string;
-    selected: boolean;
-    pick: () => void;
-}
-
-/** A list with a search field that also finds technical names. */
-function PickList({ title, search, entries, children }: { title: string; search: string; entries: Entry[]; children: ReactNode }) {
-    const m = useMessages().start;
-    const [text, setText] = useState("");
-    const found = entries.filter((entry) => `${entry.name}\n${entry.technicalName}`.toLowerCase().includes(text.trim().toLowerCase()));
-    return (
-        <section className="start-column" aria-label={title}>
-            <h2>{title}</h2>
-            <input type="search" className="field" placeholder={search} aria-label={search} value={text} onChange={(event) => setText(event.target.value)} />
-            {children}
-            {entries.length > 0 && !found.length && <p className="hint">{m.nothingFound}</p>}
-            <div className="pick-list">
-                {found.map((entry) => (
-                    <button key={entry.key} type="button" className="row" aria-pressed={entry.selected} onClick={entry.pick}>
-                        <span className="row-text">
-                            <span>{entry.name}</span>
-                            {entry.technicalName !== entry.name && <span className="technical">{entry.technicalName}</span>}
-                        </span>
-                    </button>
-                ))}
-            </div>
-        </section>
-    );
-}
+import { PickList } from "./PickList";
 
 const rowsOf = <T,>(loadable: Loadable<T[]>): T[] => (loadable.status === "ready" ? loadable.value : []);
 

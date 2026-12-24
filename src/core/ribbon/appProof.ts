@@ -282,7 +282,8 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
     const uselessHides = parts.filter(({ id, xml }) => {
         if (xml.name !== "HideCustomAction" || others.some(({ changes }) => changes.some(({ part }) => part.kind === xml.name && part.id === id))) return false;
         const showing = barsShowing(xml, bars);
-        return showing.length > 0 && showing.every(({ hidden }) => hidden.has(id)) && (!oldBars || barsShowing(xml, oldBars).length > 0);
+        const hasAlwaysShown = ({ location }: Bar) => barsShowing(xml, oldBars ?? []).some((old) => old.location === location);
+        return showing.length > 0 && showing.every((bar) => bar.hidden.has(id) && (!oldBars || hasAlwaysShown(bar)));
     });
 
     function forHiding(id: string, current: XmlElement | null): Evidence {

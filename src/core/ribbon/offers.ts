@@ -1,0 +1,49 @@
+/** The conditions a button can take over from the other ones in its bar. */
+import { elementsOf } from "../xml/xml";
+import { everyControl, type AppBar } from "./appBar";
+import { conditionKey, type Check, type Condition } from "./conditions";
+import { RULE_TYPES, type Chain } from "./ownChains";
+import type { OwnRibbon } from "./ownRibbon";
+
+export interface Offer {
+    condition: Condition;
+    /** How many buttons have it. */
+    usedBy: number;
+}
+
+const USEFUL = new Set<Check["kind"]>(["formState", "selection", "privilege", "relationship"]);
+
+/** Whether a condition of Microsoft makes sense for a button of anybody. Most only fit Microsoft's own ones. */
+const isUseful = ({ checks: [check, ...others] }: Condition) =>
+    check !== undefined && !others.length && USEFUL.has(check.kind) && !(check.kind === "privilege" && check.table !== null);
+
+const meaningOf = ({ checks }: Condition) => JSON.stringify(checks);
+
+/** Each condition once, the most used first. Those with a key in `known` are left out. */
+function offersFrom(conditions: Condition[], keyOf: (condition: Condition) => string, known: string[]): Offer[] {
+    const offers = new Map<string, Offer>();
+    for (const condition of conditions) {
+        const key = keyOf(condition);
+        const { usedBy } = offers.get(key) ?? { usedBy: 0 };
+        if (!known.includes(key)) offers.set(key, { condition: offers.get(key)?.condition ?? condition, usedBy: usedBy + 1 });
+    }
+    return [...offers.values()].sort((a, b) => b.usedBy - a.usedBy || a.condition.id.localeCompare(b.condition.id));
+}
+
+/** @param ribbon The ribbon of the chains. */
+export function offersFor({ button, conditions }: Chain, chains: Chain[], ribbon: OwnRibbon, bar: AppBar | null): { own: Offer[]; microsofts: Offer[] } {
+    const ofOwnButtons = chains.filter((chain) => chain.button.location === button.location).flatMap((chain) => chain.conditions);
+    // Many ribbons have the same rule once for every button. The meaning alone does not tell what a script gets.
+    const bodies = new Map(
+        ribbon.parts.flatMap(({ id, xml }) => {
+            const type = RULE_TYPES[xml.name];
+            return type ? [[conditionKey({ type, id }), JSON.stringify(elementsOf(xml))]] : [];
+        }),
+    );
+    const bodyOf = (condition: Condition) => bodies.get(conditionKey(condition)) ?? conditionKey(condition);
+    const own = offersFrom(ofOwnButtons, bodyOf, conditions.map(bodyOf));
+    const ofBar = (bar ? everyControl(bar) : []).flatMap((control) => control.conditions);
+    // Microsoft has many rules that mean the same.
+    const known = [...conditions, ...own.map(({ condition }) => condition)].map(meaningOf);
+    return { own, microsofts: offersFrom(ofBar.filter(isUseful), meaningOf, known) };
+}

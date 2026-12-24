@@ -7,6 +7,7 @@ const PATHS = {
     check: "M3 8.5l3.2 3L13 4.5",
     close: "M4 4l8 8M12 4l-8 8",
     down: "M4 6l4 4 4-4",
+    plus: "M8 3v10M3 8h10",
     left: "M10 4L6 8l4 4",
     right: "M6 4l4 4-4 4",
     undo: "M5.500 3L2.500 6l3 3M2.500 6h7a4 4 0 0 1 0 8H6",

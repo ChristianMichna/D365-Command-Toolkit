@@ -1,19 +1,22 @@
 /** One place of a table: the list, the chains, the details and the preview. */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { draftOf, type RibbonState } from "../../app/ribbonStore";
-import { conditionKey } from "../../core/ribbon/conditions";
+import { conditionKey, type Condition } from "../../core/ribbon/conditions";
 import { draftBar } from "../../core/ribbon/draftBar";
 import { placedButtons, replacesAnother, textsOf } from "../../core/ribbon/editing";
-import { otherChanges, ownChains } from "../../core/ribbon/ownChains";
-import type { OwnButton } from "../../core/ribbon/ownButtons";
+import { offersFor } from "../../core/ribbon/offers";
+import { otherChanges, ownChains, type Chain } from "../../core/ribbon/ownChains";
+import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { previewBar, type Situation } from "../../core/ribbon/preview";
 import type { Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
-import { chainStates, conditionStates, findingsOf, placeIn, withAnswer, type Selection } from "../workspace";
+import { chainStates, conditionStates, findingsOf, hasOwnCommand, placeIn, withAnswer, type Selection } from "../workspace";
 import { ButtonEditor, TEXT_ATTRIBUTES } from "./ButtonEditor";
 import { ChainBoard } from "./ChainBoard";
-import { ConditionDetails, OtherButtonDetails, OwnButtonDetails } from "./Details";
+import { ConditionPicker } from "./ConditionPicker";
+import { ConditionDetails, Findings, OtherButtonDetails, OwnButtonDetails } from "./Details";
+import { FunctionPicker } from "./FunctionPicker";
 import { LoadState } from "./LoadState";
 import { PreviewDock, situationsAt } from "./PreviewDock";
 import { SideList } from "./SideList";
@@ -26,6 +29,7 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
     const [situation, setSituation] = useState<Situation>(situationsAt(location)[0]);
     const [answeredNo, setAnsweredNo] = useState(NONE);
     const [picked, setPicked] = useState<Selection | null>(null);
+    const [justAdded, setJustAdded] = useState<string | null>(null);
 
     const base = own.status === "ready" ? own.value : null;
     const ribbon = draftOf(state);
@@ -53,6 +57,21 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
     const first = chains[0]?.chain.button.id;
     const selection = picked ?? (first === undefined ? null : { button: first });
 
+    const added = useMemo(() => {
+        const old = new Set(base && ownButtons(base).map(({ id }) => id));
+        return new Set(buttons?.map(({ id }) => id).filter((id) => !old.has(id)));
+    }, [base, buttons]);
+
+    const selected = chains.find((each) => each.chain.button.id === selection?.button);
+    const offers = selected && ribbon ? offersFor(selected.chain, everyChain, ribbon, appBar) : { own: [], microsofts: [] };
+    const take = (condition: Condition) => selected && state.addCondition(selected.chain.button, condition);
+    const add = () => {
+        const id = state.addButton(m.list.add, selection?.button ?? null);
+        if (id === null) return;
+        setPicked({ button: id });
+        setJustAdded(id);
+    };
+
     const editor = (draft: OwnRibbon, button: OwnButton) => {
         const isPlaced = placedButtons(draft).some(({ id, action }) => id === button.id && action === button.action);
         return (
@@ -60,12 +79,13 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                 key={button.id}
                 texts={TEXT_ATTRIBUTES.map((attribute) => ({ attribute, values: textsOf(draft, button, attribute) }))}
                 place={isPlaced ? placeIn(preview, button.id) : null}
+                isFresh={button.id === justAdded}
                 replaces={replacesAnother(draft, button)}
                 onText={(text, value) => state.setText(button, text, value)}
                 onMove={(place) => state.moveButton(button, place)}
                 onDelete={
-                    // Until the check is done, nobody knows what else needs the command of the button.
-                    state.findings.status === "ready"
+                    // Until then nobody knows what else needs the command of the button.
+                    state.surroundings
                         ? () => {
                               state.deleteButton(button);
                               setPicked(null);
@@ -76,8 +96,30 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
         );
     };
 
+    const functionPicker = ({ button, actions }: Chain, problems: ReactNode) => {
+        const current = actions.find((action) => action.kind === "javascript") ?? null;
+        const used = new Set(everyChain.flatMap((chain) => chain.actions.flatMap((action) => (action.kind === "javascript" ? [action.library] : []))));
+        return (
+            <FunctionPicker
+                key={button.id}
+                button={button.label}
+                location={location}
+                current={current}
+                scripts={state.scripts}
+                functions={state.functions}
+                loadScripts={state.loadScripts}
+                loadFunctions={state.loadFunctions}
+                isLikely={(script) => used.has(script) || script.startsWith(`${state.solution?.prefix}_`)}
+                onPick={(call) => state.setFunction(button, call)}
+                onDone={() => setPicked({ button: button.id })}
+            >
+                {problems}
+            </FunctionPicker>
+        );
+    };
+
     const details = () => {
-        const chain = chains.find((each) => each.chain.button.id === selection?.button);
+        const chain = selected;
         if (!chain) {
             const button = preview.find((each) => each.control.id === selection?.button);
             return (
@@ -90,20 +132,32 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                 )
             );
         }
+        const { button } = chain.chain;
+        if (selection?.choosing === "function") return functionPicker(chain.chain, <Findings of={findingsOf(chain.chain, findings)} />);
+        if (selection?.choosing === "condition")
+            return <ConditionPicker button={button.label} offers={offers} onTake={take} onDone={() => setPicked({ button: button.id })} />;
         const condition = chain.conditions.find((each) => conditionKey(each.condition) === selection?.condition);
         if (!condition)
             return (
                 <OwnButtonDetails state={chain} findings={findingsOf(chain.chain, findings)}>
-                    {ribbon && editor(ribbon, chain.chain.button)}
+                    {ribbon && editor(ribbon, button)}
                 </OwnButtonDetails>
             );
         const usedBy = chain.chain.conditions.find((each) => conditionKey(each) === selection?.condition)?.usedBy ?? [];
         return (
             <ConditionDetails
-                button={chain.chain.button.label}
+                button={button.label}
                 state={condition}
                 sharedWith={everyChain.filter((each) => usedBy.includes(each.button.id)).map((each) => each.button.label)}
                 onAnswer={(met) => setAnsweredNo(withAnswer(answeredNo, condition.condition, met))}
+                onRemove={
+                    state.surroundings && hasOwnCommand(chain.chain)
+                        ? () => {
+                              state.removeCondition(button, condition.condition);
+                              setPicked({ button: button.id });
+                          }
+                        : null
+                }
             />
         );
     };
@@ -118,6 +172,8 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                 selection={selection}
                 onLocation={(next) => void state.selectLocation(next)}
                 onSelect={setPicked}
+                onAdd={state.surroundings && add}
+                added={added}
             />
             <div className="center">
                 <LoadState of={own} onRetry={() => void state.openTable(table, location)} />
@@ -131,6 +187,9 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                         selection={selection}
                         onSelect={setPicked}
                         onUndo={state.edits && (() => state.undo())}
+                        canEdit={state.surroundings !== null}
+                        offers={offers.own}
+                        onTake={take}
                     />
                 )}
                 <PreviewDock

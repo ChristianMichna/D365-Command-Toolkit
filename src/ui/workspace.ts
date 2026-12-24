@@ -11,7 +11,16 @@ import type { Table } from "../core/solutions";
 export interface Selection {
     button: string;
     condition?: string;
+    /** What the user is choosing for the button. */
+    choosing?: "condition" | "function";
 }
+
+/** Whether the command of a button is part of the open ribbon, so that its conditions can change. */
+export const hasOwnCommand = ({ button, foreignCommand }: Chain) => button.command !== null && !foreignCommand;
+
+/** Whether the user can choose what a click calls. A menu calls nothing, and a command that does several things is not simple. */
+export const canCall = (chain: Chain) =>
+    hasOwnCommand(chain) && !chain.button.menu && chain.actions.length < 2 && chain.actions.every(({ kind }) => kind === "javascript");
 
 export interface ConditionState {
     condition: Condition;
