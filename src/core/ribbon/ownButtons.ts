@@ -64,9 +64,9 @@ export function controlsIn(action: XmlElement): Standing[] {
     return inside(action, action.attributes.Location?.endsWith("._children") ? placeOf(action) : null, false);
 }
 
-/** The lists for the entries of a menu, without the ones of the menus in it. */
+/** The lists for the entries of a menu, without the ones of the menus in it. Nothing can be put into one without an id. */
 const menuLists = (control: XmlElement): string[] =>
-    elementsOf(control).flatMap((element) => (element.name === "Controls" ? [element.attributes.Id ?? ""] : menuLists(element)));
+    elementsOf(control).flatMap((element) => (element.name === "Controls" ? (element.attributes.Id ?? []) : menuLists(element)));
 
 /** The first title of every label, whatever its language. */
 function labelTexts(ribbon: OwnRibbon): Map<string, string> {
@@ -95,22 +95,12 @@ export function locationFinder(actions: XmlElement[]): (place: string) => BarLoc
  * stands in itself stands nowhere, so that whoever goes through the menus comes to an end. The check names what is wrong.
  */
 function withoutCircles(buttons: OwnButton[]): OwnButton[] {
-    const taken = new Set<string>();
-    const all = buttons.map((button) => {
-        const free = button.menu?.filter((list) => !taken.has(`${button.location} ${list}`)) ?? null;
-        for (const list of free ?? []) taken.add(`${button.location} ${list}`);
-        return { ...button, menu: free };
-    });
-    const isInCircle = (button: OwnButton) => {
-        const seen = new Set<OwnButton>();
-        let around: OwnButton | undefined = button;
-        while (around && !seen.has(around)) {
-            seen.add(around);
-            const { list, location }: OwnButton = around;
-            around = list === null ? undefined : all.find((each) => each.menu?.includes(list) && sameBar(each.location, location));
-        }
-        return around !== undefined;
-    };
+    const all: OwnButton[] = [];
+    const menusWith = (list: string | null, { location }: OwnButton) =>
+        all.filter(({ menu, location: other }) => list !== null && menu?.includes(list) && sameBar(other, location));
+    for (const button of buttons) all.push({ ...button, menu: button.menu?.filter((list) => !menusWith(list, button).length) ?? null });
+    const isInCircle = (button: OwnButton, inside: OwnButton[] = []): boolean =>
+        inside.includes(button) || menusWith(button.list, button).some((menu) => isInCircle(menu, [...inside, button]));
     return all.map((button) => (isInCircle(button) ? { ...button, list: null } : button));
 }
 

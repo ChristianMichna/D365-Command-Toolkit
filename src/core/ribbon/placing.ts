@@ -97,8 +97,11 @@ function writeInto(ribbon: OwnRibbon, list: string, action: string, entries: Own
             ? mapInside(part.xml, (element) => (isList(element) ? { ...element, children: [...controls, ...element.children] } : element))
             : part.xml,
     );
-    return inTime(filled, action);
+    // In a broken ribbon the list may be there twice, or not where it should be. Nothing must get lost or double.
+    return controlsOf(filled).length === controlsOf(ribbon).length ? inTime(filled, action) : ribbon;
 }
+
+const controlsOf = ({ parts }: OwnRibbon) => parts.flatMap(({ xml }) => withDescendants(xml)).filter(({ name }) => CONTROLS.has(name));
 
 /** Lets the others in the list of a button keep their order when it goes. Some may have found their place only by its number. */
 function settled(ribbon: OwnRibbon, name: ButtonName): OwnRibbon {
@@ -131,7 +134,8 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
     if (writtenIn !== undefined) {
         const entries = entriesOf(all, list).filter((each) => each !== button);
         const index = indexIn(entries);
-        return writeInto(start, list, writtenIn, [...entries.slice(0, index), button, ...entries.slice(index)], index);
+        const written = writeInto(start, list, writtenIn, [...entries.slice(0, index), button, ...entries.slice(index)], index);
+        return written === start ? ribbon : written;
     }
 
     if (!inApp) return ribbon;
