@@ -1,0 +1,137 @@
+/**
+ * A command bar as the app draws it. The tool reads it from the same place as the app: `GetClientMetadata`, a function
+ * Microsoft does not document. It answers in about a second, while the documented RetrieveEntityRibbon took up to 53
+ * seconds, and it alone shows whether a published change has reached the app. Nothing else may depend on it, so the
+ * tool keeps working with the own ribbon when Microsoft changes it.
+ *
+ * Not included yet: modern commands, which the app only gets for a named app.
+ */
+import { ProblemError } from "../errors";
+import type { DataverseClient } from "../ports";
+import type { Table } from "../solutions";
+import { checksOfApp, unknownRule, type Condition, type RawRule } from "./conditions";
+import { iconOf, type ButtonIcon } from "./icon";
+import { APP_CONTEXT, type BarLocation } from "./location";
+
+export interface AppBar {
+    table: string;
+    location: BarLocation;
+    groups: BarGroup[];
+}
+
+interface BarGroup {
+    id: string;
+    label: string;
+    controls: BarControl[];
+}
+
+export interface BarControl {
+    id: string;
+    label: string;
+    icon: ButtonIcon;
+    /** Null for a control that runs nothing itself. */
+    command: string | null;
+    /** What must hold for the app to offer it, display rules first. */
+    conditions: Condition[];
+    /** The entries of a menu; empty for a plain button. */
+    children: BarControl[];
+}
+
+/** The buttons of a bar and the entries of their menus, each with the menus around it, the outermost first. */
+export function everyPlace(bar: AppBar): Array<{ control: BarControl; menus: BarControl[] }> {
+    const inside =
+        (menus: BarControl[]) =>
+        (control: BarControl): Array<{ control: BarControl; menus: BarControl[] }> => [
+            { control, menus },
+            ...control.children.flatMap(inside([...menus, control])),
+        ];
+    return bar.groups.flatMap((group) => group.controls).flatMap(inside([]));
+}
+
+export const everyControl = (bar: AppBar): BarControl[] => everyPlace(bar).map((place) => place.control);
+
+/** The part of the answer the tool reads. */
+interface RawControl {
+    Id: string;
+    Command?: string;
+    LabelText?: string;
+    ModernImage?: string;
+    Menu?: { MenuSection?: Array<{ Item?: { Items?: RawControl[] } }> };
+}
+interface RawTabs {
+    Tab?: Array<{ Groups?: { Group?: Array<{ Id: string; Title?: string; Controls?: { Items?: RawControl[] } }> } }>;
+}
+type RawRules = Record<string, Record<string, { Rules: RawRule[] }>>;
+interface RawRibbon {
+    Layout?: { Tabs?: RawTabs; ContextualTabs?: RawTabs };
+    /** Commands and rules by table and id. */
+    Commands?: Record<string, Record<string, { DisplayRules: string[]; EnableRules: string[] }>>;
+    DisplayRules?: RawRules;
+    EnableRules?: RawRules;
+}
+interface AppMetadata {
+    Ribbons?: RawRibbon[];
+    Labels?: Array<{ LabelColumnName: string; Value: string }>;
+    ResourceStrings?: Array<Array<{ Key: string; Value: string }>>;
+}
+
+/** Ids come as "contact|NoRelationship|Form|Mscrm.SavePrimary"; only the last piece is the ribbon id. */
+const ribbonId = (id: string) => id.slice(id.lastIndexOf("|") + 1);
+
+/** Texts are plain, or point to a label of a solution or to a text of the app, which may have a gap for the table's name. */
+function textReader(metadata: AppMetadata, table: Table): (text: string) => string {
+    const labels = new Map(metadata.Labels?.map((label) => [label.LabelColumnName, label.Value]));
+    const resources = new Map(metadata.ResourceStrings?.flat().map((resource) => [resource.Key, resource.Value]));
+    return (text) => {
+        const [, source, key = ""] = /^\$(LocLabels|Resources)(?:\([^)]*\))?:(.*)$/.exec(text) ?? [];
+        const found = source === "LocLabels" ? labels.get(key) : resources.get(key);
+        return (found ?? text).replaceAll("{0}", () => table.displayName);
+    };
+}
+
+/** The conditions of a command. A rule the data does not explain stays visible by its name. */
+function conditionReader(ribbon: RawRibbon, table: string): (command: string) => Condition[] {
+    const read = (type: Condition["type"], rules: RawRules | undefined) => (id: string) => {
+        const rule = rules?.[table]?.[id];
+        return { type, id, checks: rule ? checksOfApp(rule.Rules) : [unknownRule(id)] };
+    };
+    return (command) => {
+        const found = ribbon.Commands?.[table]?.[command];
+        // Not the same as a command without rules: nobody knows what it asks for.
+        if (!found) return [{ type: "enable", id: command, checks: [unknownRule(command)] }];
+        return [...found.DisplayRules.map(read("display", ribbon.DisplayRules)), ...found.EnableRules.map(read("enable", ribbon.EnableRules))];
+    };
+}
+
+export async function loadAppBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
+    const context = APP_CONTEXT[location];
+    const query = JSON.stringify({ MetadataType: "ribbon", EntityLogicalName: table.name, MetadataNames: [context], GetDefault: false });
+    const answer = (await client.getJson(`GetClientMetadata(ClientMetadataQuery=@q)?@q=${encodeURIComponent(query)}`)) as { Metadata?: string };
+    if (!answer.Metadata) throw new ProblemError("incomplete", `The answer holds no app data for ${table.name}.`);
+    const metadata = JSON.parse(answer.Metadata) as AppMetadata;
+    const ribbon = metadata.Ribbons?.[0] ?? {};
+    const layout = ribbon.Layout;
+    // The app fills a subgrid from the contextual tabs. A view has some too, but those belong to its chart area.
+    const tabs = location === "subgrid" ? layout?.ContextualTabs : layout?.Tabs;
+    if (!tabs?.Tab) throw new ProblemError("noBar", `The app data holds no ${location} command bar for ${table.name}.`);
+
+    const readable = textReader(metadata, table);
+    const conditionsOf = conditionReader(ribbon, table.name);
+    const control = (raw: RawControl): BarControl => {
+        const command = raw.Command === undefined ? null : ribbonId(raw.Command);
+        return {
+            id: ribbonId(raw.Id),
+            label: readable(raw.LabelText ?? ribbonId(raw.Id)),
+            icon: iconOf(raw.ModernImage),
+            command,
+            conditions: command === null ? [] : conditionsOf(command),
+            children: (raw.Menu?.MenuSection ?? []).flatMap((section) => section.Item?.Items ?? []).map(control),
+        };
+    };
+    const groups = tabs.Tab.flatMap((tab) => tab.Groups?.Group ?? []).map((group) => ({
+        id: ribbonId(group.Id),
+        label: readable(group.Title ?? ""),
+        controls: (group.Controls?.Items ?? []).map(control),
+    }));
+    return { table: table.name, location, groups };
+}

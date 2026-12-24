@@ -1,0 +1,147 @@
+/** Everything about the selected button or condition, with the technical names. Nothing here changes the ribbon. */
+import type { ReactNode } from "react";
+import { conditionKey, type Check } from "../../core/ribbon/conditions";
+import type { ButtonIcon as IconReference } from "../../core/ribbon/icon";
+import type { PreviewButton, Visibility } from "../../core/ribbon/preview";
+import { conditionText, reasonText } from "../conditionText";
+import { useMessages } from "../i18n";
+import type { ChainState, ConditionState } from "../workspace";
+import { ButtonIcon } from "./ButtonIcon";
+import { Icon } from "./Icon";
+
+const Field = ({ name, children }: { name: string; children: ReactNode }) => (
+    <div className="detail">
+        <dt>{name}</dt>
+        <dd className="technical">{children}</dd>
+    </div>
+);
+
+const Panel = ({ kicker, title, icon, children }: { kicker: string; title: string; icon?: IconReference; children: ReactNode }) => (
+    <aside className="panel details" aria-label={useMessages().details.title}>
+        <div>
+            <span className="kicker">{kicker}</span>
+            <h2>
+                {icon && <ButtonIcon icon={icon} />}
+                {title}
+            </h2>
+        </div>
+        {children}
+    </aside>
+);
+
+/** The scripts a condition calls, also inside an either-or. */
+const scriptsIn = (checks: Check[]): Array<Extract<Check, { kind: "javascript" }>> =>
+    checks.flatMap((check) => (check.kind === "javascript" ? [check] : check.kind === "anyOf" ? check.groups.flatMap(scriptsIn) : []));
+
+interface ConditionProps {
+    button: string;
+    state: ConditionState;
+    /** The labels of the other own buttons with this condition. */
+    sharedWith: string[];
+    onAnswer: (met: boolean) => void;
+}
+
+export function ConditionDetails({ button, state: { condition, answer, assumed }, sharedWith, onAnswer }: ConditionProps) {
+    const m = useMessages();
+    const group = m.conditionGroups[condition.type];
+    return (
+        <Panel kicker={m.details.conditionOf(button)} title={conditionText(condition, m).text}>
+            <div className="explanation">
+                <strong>
+                    {group.title} {group.term}
+                </strong>
+                <span>{group.hint}</span>
+            </div>
+            {assumed && (
+                <div className="assume">
+                    <span className="label">{m.details.assume}</span>
+                    <div className="segments" role="group" aria-label={m.details.assume}>
+                        <button type="button" aria-pressed={answer !== "no"} onClick={() => onAnswer(true)}>
+                            {m.details.yes}
+                        </button>
+                        <button type="button" aria-pressed={answer === "no"} onClick={() => onAnswer(false)}>
+                            {m.details.no}
+                        </button>
+                    </div>
+                    <p className="hint">{condition.checks.some((check) => check.kind === "unexplained") ? m.details.unexplainedHint : m.details.assumeHint}</p>
+                </div>
+            )}
+            {sharedWith.length > 0 && <p className="hint">{m.details.sharedWith(sharedWith.join(", "))}</p>}
+            <dl>
+                {scriptsIn(condition.checks).map((script, index) => (
+                    <div key={index}>
+                        <Field name={m.details.functionName}>{script.functionName}</Field>
+                        <Field name={m.details.library}>{script.library}</Field>
+                    </div>
+                ))}
+                <Field name={m.details.id}>{condition.id}</Field>
+            </dl>
+        </Panel>
+    );
+}
+
+function HiddenNotice({ visibility }: { visibility: Visibility }) {
+    const m = useMessages();
+    if (visibility.visible) return null;
+    const { reason } = visibility;
+    return (
+        <p className="notice">
+            {m.details.hiddenBecause}: {reasonText(reason, m)}
+            {reason.kind === "ignoresSelection" && <span className="more">{m.details.ignoresSelectionHint}</span>}
+        </p>
+    );
+}
+
+export function OwnButtonDetails({ state: { chain, status, visibility } }: { state: ChainState }) {
+    const m = useMessages();
+    return (
+        <Panel kicker={m.chain.button} title={chain.button.label} icon={chain.button.icon}>
+            {status === "missing" && <p className="notice">{m.details.notInBarHint}</p>}
+            {status === "hidden" && <HiddenNotice visibility={visibility} />}
+            <dl>
+                <Field name={m.details.id}>{chain.button.id}</Field>
+                {chain.button.command !== null && <Field name={m.details.command}>{chain.button.command}</Field>}
+                {chain.actions.map((action, index) => (
+                    <div key={index}>
+                        {action.kind === "javascript" && <Field name={m.details.functionName}>{action.functionName}</Field>}
+                        {action.kind === "javascript" && <Field name={m.details.library}>{action.library}</Field>}
+                        {action.kind === "url" && <Field name={m.details.address}>{action.address}</Field>}
+                    </div>
+                ))}
+            </dl>
+        </Panel>
+    );
+}
+
+export function OtherButtonDetails({
+    kicker,
+    button: { control, visibility },
+    conditions,
+}: {
+    kicker: string;
+    button: PreviewButton;
+    conditions: ConditionState[];
+}) {
+    const m = useMessages();
+    return (
+        <Panel kicker={kicker} title={control.label} icon={control.icon}>
+            {visibility.visible ? <p className="hint">{m.details.visibleNow}</p> : <HiddenNotice visibility={visibility} />}
+            {conditions.length > 0 && <span className="label">{m.details.allConditions}</span>}
+            <ul className="plain conditions-list">
+                {conditions.map(({ condition, answer, assumed }) => (
+                    <li key={conditionKey(condition)} className={`condition ${answer}`} title={condition.id}>
+                        <Icon name={answer === "no" ? "close" : "check"} />
+                        <span className="row-text wrap">
+                            <span>{conditionText(condition, m).text}</span>
+                            {assumed && <span className="secondary">{m.checks.assumed}</span>}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+            <dl>
+                <Field name={m.details.id}>{control.id}</Field>
+                {control.command !== null && <Field name={m.details.command}>{control.command}</Field>}
+            </dl>
+        </Panel>
+    );
+}

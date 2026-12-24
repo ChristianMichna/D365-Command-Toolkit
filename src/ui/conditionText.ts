@@ -1,0 +1,81 @@
+/** Rules in the words of the user. */
+import type { Check, Condition } from "../core/ribbon/conditions";
+import type { HiddenReason } from "../core/ribbon/preview";
+import type { Messages } from "./i18n";
+
+export interface ConditionText {
+    text: string;
+    /** What kind of rule it is, e.g. "Column value". */
+    kind: string;
+}
+
+interface Phrase {
+    text: string;
+    /** The word that holds its parts together. */
+    by?: "and" | "or" | "not";
+}
+
+/** The last part of a function's name says what it does; the full name stands in the details. */
+export const shortFunction = (name: string) => name.slice(name.lastIndexOf(".") + 1);
+
+function plainText(check: Check, m: Messages["checks"]): ConditionText & Phrase {
+    switch (check.kind) {
+        case "formState":
+            return { text: m.formStates[check.state] ?? check.state, kind: m.formState };
+        case "selection":
+            return { text: m.selection(check.minimum, check.maximum), kind: m.selectionKind };
+        case "value":
+            return { text: m.value(check.column, check.value), kind: m.valueKind };
+        case "javascript":
+            return { text: shortFunction(check.functionName), kind: m.script };
+        case "privilege":
+            return { text: m.privilege(m.privileges[check.privilege] ?? check.privilege), kind: m.privilegeKind(check.table) };
+        case "tableProperty":
+            return { text: m.tableProperty(check.property, check.expected), kind: m.tableKind };
+        case "tableName":
+            return { text: m.tableName(check.name), kind: m.tableKind };
+        case "relationship":
+            return { text: m.relationships[check.type] ?? check.type, kind: m.selectionKind };
+        case "app":
+            return { text: m.app[check.asks], kind: m.appKind };
+        case "feature":
+            return { text: m.feature(check.name, check.expected), kind: m.appKind };
+        case "anyOf":
+            return { ...eitherOr(check.groups, m), kind: m.anyOf };
+        case "other":
+            return { text: check.name, kind: m.other };
+        case "unexplained":
+            return { text: check.name, kind: m.unexplained };
+    }
+}
+
+/** Several parts as one sentence. Brackets keep "and", "or" and "not" apart. */
+function join(parts: Phrase[], by: "and" | "or", m: Messages["checks"]): Phrase {
+    const [first, ...others] = parts;
+    if (first && !others.length) return first;
+    return { text: parts.map((part) => (part.by && part.by !== by ? `(${part.text})` : part.text)).join(m[by]), by };
+}
+
+function phraseOf(check: Check, m: Messages["checks"]): Phrase {
+    const { text, by } = plainText(check, m);
+    return check.inverted ? { text: m.not(by ? `(${text})` : text), by: "not" } : { text, by };
+}
+
+const allOf = (checks: Check[], m: Messages["checks"]): Phrase => {
+    const parts = checks.map((check) => phraseOf(check, m));
+    return parts.length ? join(parts, "and", m) : { text: m.always };
+};
+const eitherOr = (groups: Check[][], m: Messages["checks"]): Phrase => {
+    const parts = groups.map((group) => allOf(group, m));
+    return parts.length ? join(parts, "or", m) : { text: m.never };
+};
+
+export function conditionText({ checks }: Condition, { checks: m }: Messages): ConditionText {
+    const [first, ...others] = checks;
+    return { text: allOf(checks, m).text, kind: first && !others.length ? plainText(first, m).kind : m.other };
+}
+
+export function reasonText(reason: HiddenReason, m: Messages): string {
+    if (reason.kind === "menu") return m.reasons.menu(reason.label);
+    return reason.kind === "condition" ? m.reasons.unmet(conditionText(reason.condition, m).text) : m.reasons.ignoresSelection;
+}

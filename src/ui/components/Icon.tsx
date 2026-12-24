@@ -1,0 +1,20 @@
+const PATHS = {
+    button: "M2.5 5h11v6h-11zM5.5 8h5",
+    form: "M2.5 2.5h11v11h-11zM5 5.5h6M5 8h6M5 10.5h3",
+    view: "M2.5 3h11v10h-11zM2.5 6.3h11M2.5 9.6h11",
+    subgrid: "M2.5 2.5h11v11h-11zM5 8h6v3.5H5zM5 5h4",
+    bolt: "M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z",
+    check: "M3 8.5l3.2 3L13 4.5",
+    close: "M4 4l8 8M12 4l-8 8",
+    down: "M4 6l4 4 4-4",
+    solution: "M8 2l5.5 3v6L8 14l-5.500-3V5zM2.500 5L8 8l5.500-3M8 8v6",
+    hidden: "M2.5 2.5l11 11M4 5C2.4 6.3 1.5 8 1.5 8S4 12.5 8 12.5c1.2 0 2.200-.4 3.100-.9M7 3.600c.3 0 .7-.1 1-.1c4 0 6.500 4.500 6.500 4.500s-.6 1.100-1.700 2.200",
+    focus: "M8 2a6 6 0 1 1 0 12a6 6 0 0 1 0-12M8 5.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5",
+};
+export type IconName = keyof typeof PATHS;
+
+export const Icon = ({ name, size = 15 }: { name: IconName; size?: number }) => (
+    <svg className="icon" width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
+        <path d={PATHS[name]} />
+    </svg>
+);

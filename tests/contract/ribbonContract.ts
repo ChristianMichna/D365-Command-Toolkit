@@ -1,0 +1,114 @@
+/**
+ * What every DataverseClient must answer, whether it is the in-memory fake or a live environment. The same suite runs
+ * against both, so the fake cannot drift from Dataverse. It reads the lab table `cmdkit_lab`: three published buttons
+ * R1 to R3 on the form, a hidden "Save & Close", and one button per kind of rule on the form (F…) and in the view (V…).
+ */
+import { beforeAll, describe, expect, it } from "vitest";
+import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
+import { loadOwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import { ownButtons } from "../../src/core/ribbon/ownButtons";
+import { ownCommands } from "../../src/core/ribbon/ownChains";
+import { loadSolutions, loadTables, type Table } from "../../src/core/solutions";
+import { loadPictures } from "../../src/core/webResources";
+import { collectionUrl, getRows } from "../../src/core/webApi";
+import type { DataverseClient } from "../../src/core/ports";
+
+export function describeRibbonContract(name: string, client: DataverseClient): void {
+    describe(`Ribbon contract: ${name}`, () => {
+        let lab: Table;
+
+        beforeAll(async () => {
+            const solution = (await loadSolutions(client)).find((s) => s.name === "cmdkit_lab");
+            const tables = await loadTables(client, solution!.id);
+            expect(tables).toEqual([{ name: "cmdkit_lab", displayName: "Command Lab", traits: [] }]);
+            lab = tables[0]!;
+        });
+
+        it("returns the table's own buttons with label, command and place", async () => {
+            const buttons = ownButtons(await loadOwnRibbon(client, lab.name));
+            const save = { kind: "image", file: "Save" };
+            const button = (key: string, label: string, location: string, sequence: number, icon: object = save) => ({
+                id: `cmdkit.lab.${key}.Button`,
+                label,
+                icon,
+                command: `cmdkit.lab.${key}.Command`,
+                location,
+                sequence,
+                menu: null,
+            });
+            expect(buttons.slice(0, 4)).toEqual([
+                button("R1", "Eins & <Zwei>", "form", 50),
+                button("R2", "Zwei", "form", 60),
+                button("R3", "Drei", "form", 70, { kind: "webResource", name: "cmdkit_/star.svg" }),
+                button("V1", "V1", "view", 101),
+            ]);
+            expect(buttons).toHaveLength(27);
+        });
+
+        it("names the same icon in the own ribbon and in the data of the app", async () => {
+            const own = ownButtons(await loadOwnRibbon(client, lab.name)).filter((button) => button.location === "form");
+            const bar = new Map(everyControl(await loadAppBar(client, lab, "form")).map((control) => [control.id, control.icon]));
+            expect(own.map((button) => bar.get(button.id))).toEqual(own.map((button) => button.icon));
+            expect(new Set(own.map((button) => button.icon.kind))).toEqual(new Set(["image", "glyph", "webResource"]));
+        });
+
+        it("returns the pictures of web resources and says which ones do not exist", async () => {
+            const pictures = await loadPictures(client, ["cmdkit_/star.svg", "cmdkit_/gone.svg"]);
+            expect(pictures["cmdkit_/gone.svg"]).toBeNull();
+            const [type, content = ""] = pictures["cmdkit_/star.svg"]!.split(",");
+            expect(type).toBe("data:image/svg+xml;base64");
+            expect(atob(content)).toMatch(/^<svg/);
+        });
+
+        it("returns every part of the ribbon, also the ones that are no button", async () => {
+            const { parts } = await loadOwnRibbon(client, lab.name);
+            const count = (kind: string) => parts.filter((part) => part.xml.name === kind).length;
+            const kinds = ["CustomAction", "CommandDefinition", "HideCustomAction", "LocLabel", "DisplayRule", "EnableRule"];
+            expect(kinds.map(count)).toEqual([27, 27, 1, 3, 5, 21]);
+            expect(parts).toHaveLength(84);
+        });
+
+        it.each(["form", "view"] as const)("means the same by a rule in the own ribbon and in the data of the app: %s", async (location) => {
+            const own = ownCommands(await loadOwnRibbon(client, lab.name));
+            const bar = await loadAppBar(client, lab, location);
+            const published = bar.groups.flatMap((group) => group.controls).filter((control) => control.id.startsWith("cmdkit.lab."));
+            expect(published.length).toBeGreaterThan(8);
+            for (const control of published) {
+                // The app adds one rule of its own and brings the bodies of Microsoft's rules; the own ribbon only names them.
+                const conditions = control.conditions.filter((condition) => condition.id.startsWith("cmdkit."));
+                const inRibbon = own.get(control.command ?? "")?.conditions.filter((condition) => condition.id.startsWith("cmdkit."));
+                expect(conditions).toEqual(inRibbon);
+            }
+        });
+
+        it("leaves out what installed solutions bring", async () => {
+            const installed = await getRows(client, collectionUrl("ribbondiffs", { select: ["diffid"], filter: "ismanaged eq true and entity eq 'account'" }));
+            expect(installed.length).toBeGreaterThan(0);
+            expect((await loadOwnRibbon(client, "account")).parts).toEqual([]);
+        });
+
+        it("returns the form's bar in the order of the app, with own and standard buttons and without the hidden one", async () => {
+            const bar = await loadAppBar(client, lab, "form");
+            const save = bar.groups[0]!;
+            const labels = save.controls.map((control) => control.label);
+            expect(save.label).toBe("Save");
+            expect(labels.slice(0, 2)).toEqual(["Save", "Mark Complete"]);
+            expect(labels.filter((label) => ["Eins & <Zwei>", "Zwei", "Drei", "Delete"].includes(label))).toEqual(["Eins & <Zwei>", "Zwei", "Delete", "Drei"]);
+            expect(labels).not.toContain("Save & Close");
+        });
+
+        it.each(["form", "view", "subgrid"] as const)("returns a %s bar whose texts are all readable", async (location) => {
+            const bar = await loadAppBar(client, lab, location);
+            const controls = everyControl(bar);
+            expect(controls.length).toBeGreaterThan(5);
+            expect(controls.filter((control) => /\$|\{0\}/.test(control.label))).toEqual([]);
+            expect(controls.filter((control) => control.id.includes("|"))).toEqual([]);
+        });
+
+        it("returns the menu of a flyout with its entries", async () => {
+            const bar = await loadAppBar(client, lab, "form");
+            const process = bar.groups.flatMap((group) => group.controls).find((control) => control.label === "Process");
+            expect(process?.children.map((child) => child.label)).toContain("Switch Process");
+        });
+    });
+}
