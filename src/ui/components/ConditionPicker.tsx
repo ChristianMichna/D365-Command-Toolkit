@@ -3,7 +3,7 @@ import type { Condition } from "../../core/ribbon/conditions";
 import type { Offer, offersFor } from "../../core/ribbon/offers";
 import { useMessages } from "../i18n";
 import { conditionText } from "../ribbonText";
-import { Panel } from "./Details";
+import { DoneButton, Panel } from "./Details";
 import { focusAround } from "../focusAround";
 import { Icon } from "./Icon";
 
@@ -55,9 +55,7 @@ export function ConditionPicker({ button, offers, onTake, onDone }: Props) {
                     ))}
                 </section>
             ))}
-            <button type="button" className="button" onClick={onDone}>
-                {m.done}
-            </button>
+            <DoneButton onDone={onDone} />
         </Panel>
     );
 }

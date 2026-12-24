@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { useMessages } from "../i18n";
 
 interface Entry {
@@ -6,7 +6,7 @@ interface Entry {
     name: string;
     technicalName: string;
     selected: boolean;
-    pick: () => void;
+    pick: (event: MouseEvent) => void;
 }
 
 /** Nobody reads a longer list. The search finds the rest. */

@@ -4,6 +4,7 @@ import { bar, board, details, field, openWindow, undo } from "../support/openWin
 
 const list = () => within(screen.getByRole("region", { name: "Eigene Buttons" }));
 const chain = (name: string) => within(screen.getByRole("article", { name }));
+const panel = () => screen.getByRole("complementary", { name: "Details" });
 const INCOMPLETE = "Noch unvollständig: Funktion fehlt";
 
 async function addButton(user: Awaited<ReturnType<typeof openWindow>>["user"], label = "Freigeben") {
@@ -35,6 +36,26 @@ describe("a new button", () => {
         expect(screen.queryByText(INCOMPLETE)).toBeNull();
         await user.click(details().getByRole("button", { name: "Fertig" }));
         expect(field("Beschriftung")).toHaveValue("Freigeben");
+        // The label only takes the focus right after the button was added.
+        expect(panel()).toHaveFocus();
+    });
+
+    it("has a panel that keeps the keyboard, whatever the user picks or closes", async () => {
+        const { user } = await openWindow(/^Formular/);
+        const click = async (name: string | RegExp) => user.click(await details().findByRole("button", { name }));
+        await user.click(await chain("Eins & <Zwei>").findByRole("button", { name: /^hello/ }));
+        await click("Andere Datei");
+        expect(panel()).toHaveFocus();
+        await click("cmdkit_/lab.js");
+        expect(panel()).toHaveFocus();
+        await click("Fertig");
+        expect(panel()).toHaveFocus();
+        await user.click(chain("Eins & <Zwei>").getByRole("button", { name: "Bedingung übernehmen" }));
+        await click("Fertig");
+        expect(panel()).toHaveFocus();
+        await user.click(chain("Eins & <Zwei>").getByRole("button", { name: /^canRun/ }));
+        await click("Bedingung entfernen");
+        expect(panel()).toHaveFocus();
     });
 
     it("can be the first one of a place", async () => {
@@ -75,7 +96,7 @@ describe("the conditions a button can take over", () => {
         await user.click(details().getByRole("button", { name: /^Benutzer darf löschen/ }));
         expect(offered("Von Microsoft").join()).not.toMatch(/Benutzer darf löschen/);
         expect(chain("Freigeben").getByRole("button", { name: /^Benutzer darf löschen/ })).toBeVisible();
-        expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
+        expect(panel()).toHaveFocus();
     });
 
     it("can be taken away again", async () => {

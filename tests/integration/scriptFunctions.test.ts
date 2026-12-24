@@ -53,11 +53,12 @@ const STYLES: Array<[style: string, script: string, functions: string[]]> = [
             var __export = (target, all) => { for (var name in all) __defProp(target, name, { get: all[name], enumerable: true }); };
             var __toCommonJS = (mod) => mod;
             var index_exports = {};
-            __export(index_exports, { approve: () => approve });
-            function approve() {}
+            __export(index_exports, { approve: () => approve, Order: () => Order, VERSION: () => VERSION });
+            function approve() {} var Order = { close() {} }; var VERSION = "1";
             return __toCommonJS(index_exports); })();`,
-        ["Contoso.approve"],
+        ["Contoso.Order.close", "Contoso.approve"],
     ],
+    ["functions that are added to a namespace", "Object.assign(window.Contoso = {}, { form: () => form });", ["Contoso.form"]],
     [
         "a minified module",
         "!function(o){o.approve=function(){},o.reject=function(){}}(window.Contoso||(window.Contoso={}));",
@@ -65,6 +66,18 @@ const STYLES: Array<[style: string, script: string, functions: string[]]> = [
     ],
     ["an object that holds itself", "var Contoso = { approve: function () {} }; Contoso.default = Contoso;", ["Contoso.approve"]],
     ["names the app does not see", "const Contoso = { approve() {} }; let quick = () => {}; class Order { static approve() {} }", []],
+    [
+        "names the app does not see, inside a block",
+        "{ const quick = () => {}; let Contoso = { approve() {} }; function plain() {} } if (true) { class Order { static approve() {} } var later = () => {}; }",
+        ["later", "plain"],
+    ],
+    ["names in quotes", "var Contoso = { 'approve': function () {} };", ["Contoso.approve"]],
+    ["a script that catches its errors", "try { var Contoso = {}; Contoso.approve = function () {}; } catch (error) {}", ["Contoso.approve"]],
+    [
+        "what a call with a function returns, which is not that function",
+        "var ready = $(function () {}); var Contoso = { names: [1].map(function (x) { return x; }), approve: debounce(save) }; function save() {}",
+        ["Contoso.approve", "save"],
+    ],
     ["two objects that hold each other", "var A = { run: function () {} }, B = {}; A.b = B; B.a = A;", ["A.run"]],
     ["a name no ribbon can hold", "var Contoso = { prüfen: function () {}, 'a-b': function () {} };", []],
     ["a file that is no script", "var = ;", []],

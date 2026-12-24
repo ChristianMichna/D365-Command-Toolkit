@@ -18,8 +18,9 @@ const Field = ({ name, children }: { name: string; children: ReactNode }) => (
     </div>
 );
 
+/** What stands in the panel. The panel itself stays when this changes, and keeps the focus. */
 export const Panel = ({ kicker, title, icon, children }: { kicker: string; title: string; icon?: IconReference; children: ReactNode }) => (
-    <aside className="panel details" tabIndex={-1} aria-label={useMessages().details.title}>
+    <>
         <div>
             <span className="kicker">{kicker}</span>
             <h2>
@@ -28,8 +29,23 @@ export const Panel = ({ kicker, title, icon, children }: { kicker: string; title
             </h2>
         </div>
         {children}
-    </aside>
+    </>
 );
+
+export function DoneButton({ onDone }: { onDone: () => void }) {
+    return (
+        <button
+            type="button"
+            className="button"
+            onClick={(event) => {
+                focusAround(event);
+                onDone();
+            }}
+        >
+            {useMessages().details.done}
+        </button>
+    );
+}
 
 /** The scripts a condition calls, also inside an either-or. */
 const scriptsIn = (checks: Check[]): Array<Extract<Check, { kind: "javascript" }>> =>

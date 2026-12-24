@@ -77,7 +77,6 @@ export interface Messages {
         own: string;
         microsofts: string;
         usedBy: (count: number) => string;
-        done: string;
     };
     functionPicker: {
         kicker: (button: string) => string;
@@ -91,7 +90,6 @@ export interface Messages {
         passes: string;
         what: Record<Passes, string>;
         passesNothing: string;
-        done: string;
     };
     conditionGroups: Record<Condition["type"], { title: string; term: string; hint: string }>;
     preview: {
@@ -137,6 +135,7 @@ export interface Messages {
         toTheLeft: string;
         toTheRight: string;
         delete: string;
+        done: string;
         replacesHint: string;
     };
     reasons: { unmet: (condition: string) => string; ignoresSelection: string; menu: (label: string) => string };
@@ -256,7 +255,6 @@ export const en: Messages = {
         own: "From your buttons",
         microsofts: "From Microsoft",
         usedBy: (count) => `used by ${count} ${count === 1 ? "button" : "buttons"}`,
-        done: "Done",
     },
     functionPicker: {
         kicker: (button) => `On a click on ${button}`,
@@ -270,7 +268,6 @@ export const en: Messages = {
         passes: "Passes",
         what: { PrimaryControl: "The form", SelectedControl: "The list", SelectedControlSelectedItemIds: "The selected rows" },
         passesNothing: "Nothing",
-        done: "Done",
     },
     conditionGroups: {
         display: { title: "Belongs here", term: "(Display Rule)", hint: "If it is not met, the button does not belong in this bar." },
@@ -325,6 +322,7 @@ export const en: Messages = {
         toTheLeft: "To the left",
         toTheRight: "To the right",
         delete: "Delete button",
+        done: "Done",
         replacesHint: "Stands in the place of another button. When you delete it, the other one comes back; the preview cannot show that one.",
     },
     reasons: {

@@ -5,7 +5,8 @@ import type { FunctionCall, Passes } from "../../core/ribbon/commandEditing";
 import type { BarLocation } from "../../core/ribbon/location";
 import type { Action } from "../../core/ribbon/ownChains";
 import { useMessages } from "../i18n";
-import { Panel } from "./Details";
+import { focusAround } from "../focusAround";
+import { DoneButton, Panel } from "./Details";
 import { LoadState } from "./LoadState";
 import { PickList } from "./PickList";
 import { TextField } from "./TextField";
@@ -55,7 +56,16 @@ export function FunctionPicker({ button, location, current, scripts, functions, 
                 <PickList
                     title={m.file}
                     search={m.findFile}
-                    entries={inOrder.map((name) => ({ key: name, name, technicalName: name, selected: false, pick: () => setFile(name) }))}
+                    entries={inOrder.map((name) => ({
+                        key: name,
+                        name,
+                        technicalName: name,
+                        selected: false,
+                        pick: (event) => {
+                            focusAround(event);
+                            setFile(name);
+                        },
+                    }))}
                 >
                     <LoadState of={scripts} onRetry={() => void loadScripts()} />
                 </PickList>
@@ -64,7 +74,14 @@ export function FunctionPicker({ button, location, current, scripts, functions, 
                     <div className="picked-file">
                         <span className="label">{m.file}</span>
                         <span className="technical">{file}</span>
-                        <button type="button" className="button" onClick={() => setFile(null)}>
+                        <button
+                            type="button"
+                            className="button"
+                            onClick={(event) => {
+                                focusAround(event);
+                                setFile(null);
+                            }}
+                        >
                             {m.otherFile}
                         </button>
                     </div>
@@ -84,9 +101,7 @@ export function FunctionPicker({ button, location, current, scripts, functions, 
                 </>
             )}
             {current && <PassesField location={location} current={current} onPick={onPick} />}
-            <button type="button" className="button" onClick={onDone}>
-                {m.done}
-            </button>
+            <DoneButton onDone={onDone} />
         </Panel>
     );
 }

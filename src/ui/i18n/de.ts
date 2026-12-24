@@ -70,7 +70,6 @@ export const de: Messages = {
         own: "Von deinen Buttons",
         microsofts: "Von Microsoft",
         usedBy: (count) => `benutzt von ${count} ${count === 1 ? "Button" : "Buttons"}`,
-        done: "Fertig",
     },
     functionPicker: {
         kicker: (button) => `Beim Klick auf ${button}`,
@@ -84,7 +83,6 @@ export const de: Messages = {
         passes: "Übergibt",
         what: { PrimaryControl: "Das Formular", SelectedControl: "Die Liste", SelectedControlSelectedItemIds: "Die ausgewählten Zeilen" },
         passesNothing: "Nichts",
-        done: "Fertig",
     },
     conditionGroups: {
         display: { title: "Gehört hierher", term: "(Display Rule)", hint: "Trifft sie nicht zu, gehört der Button nicht in diese Leiste." },
@@ -135,6 +133,7 @@ export const de: Messages = {
         toTheLeft: "Nach links",
         toTheRight: "Nach rechts",
         delete: "Button löschen",
+        done: "Fertig",
         replacesHint: "Steht an der Stelle eines anderen Buttons. Löschst du ihn, kommt der andere zurück. Den kann die Vorschau nicht zeigen.",
     },
     reasons: {

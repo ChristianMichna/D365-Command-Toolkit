@@ -2,7 +2,19 @@
  * Finds the functions of a script that a button can call by name. The script is only read, never run. It covers the usual ways to write
  * scripts for model-driven apps and the output of the common bundlers; a function it does not find can still be typed in by the user.
  */
-import { parse, type CallExpression, type Class, type Expression, type Function as FunctionNode, type Node, type Pattern, type Statement } from "acorn";
+import {
+    parse,
+    type CallExpression,
+    type Class,
+    type Expression,
+    type Function as FunctionNode,
+    type ModuleDeclaration,
+    type Node,
+    type ObjectExpression,
+    type Pattern,
+    type Statement,
+    type VariableDeclaration,
+} from "acorn";
 
 /** What a ribbon can hold as a part of the name of a function. */
 const NAME = /^[a-zA-Z_$][\w$]*$/;
@@ -15,7 +27,7 @@ interface Value {
     /** Set once it has turned out to be the same as another one, which stands for both from then on. */
     same: Value | null;
 }
-/** The names a function declares, and those around it. All others are members of the window. */
+/** The names a function or block declares, and those around it. All others are members of the window. */
 type Scope = ReadonlyMap<string, Value>;
 
 const newValue = (): Value => ({ isFunction: false, members: new Map(), same: null });
@@ -51,6 +63,25 @@ function unite(a: Value, b: Value): void {
 }
 
 const isFunction = (node: Node): node is FunctionNode => /^(ArrowFunction|Function)(Expression|Declaration)$/.test(node.type);
+
+/** The members an object is written with. */
+const entriesOf = ({ properties }: ObjectExpression) =>
+    properties.flatMap((property) => {
+        const name = property.type === "Property" && !property.computed && nameOf(property.key);
+        return name ? [{ name, content: property.value }] : [];
+    });
+
+/** The last part of a name. */
+const nameOf = (node: Node): string | null => {
+    const expression = node as Expression;
+    if (expression.type === "Identifier") return expression.name;
+    if (expression.type === "Literal") return typeof expression.value === "string" ? expression.value : null;
+    return expression.type === "MemberExpression" && !expression.computed ? nameOf(expression.property) : null;
+};
+
+/** What `() => name` returns. */
+const returnedBy = (node: Node): Node | null =>
+    isFunction(node) && node.type === "ArrowFunctionExpression" && node.body.type === "Identifier" ? node.body : null;
 
 export function functionsIn(script: string): string[] {
     const page = newValue();
@@ -104,14 +135,11 @@ export function functionsIn(script: string): string[] {
                 const [first, ...others] = expression.arguments;
                 if (isFunction(expression.callee)) run(expression, scope, value);
                 // Such as `return __toCommonJS(exports)`.
-                else if (first && !others.length) fill(value, first, scope);
+                else if (first && !others.length && !isFunction(first)) fill(value, first, scope);
                 return;
             }
             case "ObjectExpression":
-                for (const property of expression.properties) {
-                    if (property.type !== "Property" || property.computed) continue;
-                    if (property.key.type === "Identifier") fill(memberOf(value, property.key.name), property.value, scope);
-                }
+                for (const { name, content } of entriesOf(expression)) fill(memberOf(value, name), content, scope);
         }
     }
 
@@ -128,6 +156,7 @@ export function functionsIn(script: string): string[] {
         });
         if (callee.body.type !== "BlockStatement") return fill(result, callee.body, inner);
         callee.body.body.flatMap(namesIn).forEach((name) => inner.set(name, newValue()));
+        blockNamesIn(callee.body.body).forEach((name) => inner.set(name, newValue()));
         for (const statement of callee.body.body) {
             if (statement.type !== "ReturnStatement") visit(statement, inner);
             else if (statement.argument) fill(result, statement.argument, inner);
@@ -144,8 +173,12 @@ export function functionsIn(script: string): string[] {
             case "VariableDeclaration":
                 for (const { id, init } of statement.declarations) if (init) fill(valueOf(id, scope) ?? newValue(), init, scope);
                 return;
-            case "BlockStatement":
-                return statement.body.forEach((each) => visit(each, scope));
+            case "BlockStatement": {
+                const inner = new Map([...scope, ...blockNamesIn(statement.body).map((name) => [name, newValue()] as const)]);
+                return statement.body.forEach((each) => visit(each, inner));
+            }
+            case "TryStatement":
+                return visit(statement.block, scope);
             case "IfStatement":
                 visit(statement.consequent, scope);
                 if (statement.alternate) visit(statement.alternate, scope);
@@ -161,17 +194,20 @@ export function functionsIn(script: string): string[] {
             case "CallExpression": {
                 const [target, members] = statement.arguments;
                 if (isFunction(statement.callee)) run(statement, scope, newValue());
-                // Such as `Object.assign(Contoso, { … })`.
-                else if (target && members?.type === "ObjectExpression") fill(valueOf(target, scope) ?? newValue(), members, scope);
+                else if (target && members?.type === "ObjectExpression") {
+                    const value = valueOf(target, scope) ?? newValue();
+                    // `Object.assign(Contoso, { … })` takes the members as they are, `__export(exports, { … })` what each of them returns.
+                    const isExport = !/^(assign|extend)$/.test(nameOf(statement.callee) ?? "");
+                    for (const { name, content } of entriesOf(members)) fill(memberOf(value, name), (isExport && returnedBy(content)) || content, scope);
+                }
             }
         }
     }
 
     try {
         const { body } = parse(script, { ecmaVersion: "latest" });
-        // Tried in the real app: it does not find what a script declares with const, let or class.
-        const hidden = body.filter((each) => each.type === "ClassDeclaration" || (each.type === "VariableDeclaration" && each.kind !== "var"));
-        const scope = new Map(hidden.flatMap(namesIn).map((name) => [name, newValue()]));
+        // Tried in the real app: it does not find what a script declares with const, let or class. So the script is like a block.
+        const scope = new Map(blockNamesIn(body).map((name) => [name, newValue()]));
         body.forEach((statement) => visit(statement, scope));
     } catch {
         // The app cannot run it either, so there is nothing to offer.
@@ -197,15 +233,24 @@ function reachable(page: Value): string[] {
     return found.sort();
 }
 
+const namesOf = ({ declarations }: VariableDeclaration) => declarations.flatMap(({ id }) => (id.type === "Identifier" ? [id.name] : []));
+
+/** The names that only exist inside of a block. */
+const blockNamesIn = (body: Array<Statement | ModuleDeclaration>): string[] =>
+    body.flatMap((each) =>
+        each.type === "ClassDeclaration" ? [each.id.name] : each.type === "VariableDeclaration" && each.kind !== "var" ? namesOf(each) : [],
+    );
+
 /** The names a statement declares for the function around it. */
 function namesIn(statement: Node): string[] {
     const node = statement as Statement;
     switch (node.type) {
         case "FunctionDeclaration":
-        case "ClassDeclaration":
             return [node.id.name];
         case "VariableDeclaration":
-            return node.declarations.flatMap(({ id }) => (id.type === "Identifier" ? [id.name] : []));
+            return node.kind === "var" ? namesOf(node) : [];
+        case "TryStatement":
+            return namesIn(node.block);
         case "BlockStatement":
             return node.body.flatMap(namesIn);
         case "IfStatement":

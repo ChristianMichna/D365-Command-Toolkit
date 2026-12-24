@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { DataverseActions, DataverseClient } from "../../src/core/ports";
 import { loadAppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
-import { addButton, addCondition, setFunction } from "../../src/core/ribbon/commandEditing";
+import { addButton, addCondition, removeCondition, setFunction } from "../../src/core/ribbon/commandEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { deleteButton, moveButton, setText } from "../../src/core/ribbon/editing";
 import { createHistory, ribbonOf } from "../../src/core/ribbon/history";
@@ -106,9 +106,15 @@ export function describePublishContract(name: string, client: DataverseClient, a
                 draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: rule }, surroundings);
             }
+            // Buttons the app has already lose and get conditions too.
+            draft = addCondition(draft, buttonOf("F1"), { type: "enable", id: "Mscrm.CanWritePrimary" }, surroundings);
+            draft = removeCondition(draft, buttonOf("R1"), { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
             await publish(() => draft);
-            expect(withoutAddedRule(await loadAppBar(client, lab, "form"))).toEqual(withoutAddedRule(draftBar(form, base, draft)));
-            expect(withoutAddedRule(await loadAppBar(client, lab, "view"))).toEqual(withoutAddedRule(draftBar(view, base, draft)));
+            // The servers of Dataverse take the new state up one after the other, within about two seconds.
+            for (const bar of [form, view])
+                await expect
+                    .poll(async () => withoutAddedRule(await loadAppBar(client, lab, bar.location)), { timeout: 10_000, interval: 1000 })
+                    .toEqual(withoutAddedRule(draftBar(bar, base, draft)));
         }, 180_000);
 
         it("brings the original of the history back to the letter", async () => {

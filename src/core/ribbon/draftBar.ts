@@ -1,5 +1,5 @@
 /** The bar as the app will show it once a draft is published. */
-import { conditionKey } from "./conditions";
+import { conditionKey, type Condition } from "./conditions";
 import { everyControl, type AppBar, type BarControl } from "./appBar";
 import { placeFor } from "./barOrder";
 import { placedButtons, textsOf } from "./editing";
@@ -8,6 +8,9 @@ import { ownButtons, type OwnButton } from "./ownButtons";
 import { ownCommands } from "./ownChains";
 import type { OwnRibbon } from "./ownRibbon";
 import { changesBetween } from "./ribbonChanges";
+
+/** The order the app has them in. */
+const CONDITION_TYPES = ["display", "enable"] as const;
 
 /** @param base The published ribbon the draft was made from. */
 export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
@@ -30,25 +33,33 @@ export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar
         return text ?? (was.label === is.label ? shown : is.label);
     }
 
+    const known = new Map(everyControl(bar).flatMap(({ conditions }) => conditions.map((condition) => [conditionKey(condition), condition])));
+    const conditionsIn = (ribbon: OwnRibbon) => {
+        const commands = ownCommands(ribbon, known);
+        return ({ command }: OwnButton) => commands.get(command ?? "")?.conditions ?? [];
+    };
+    const [oldConditions, newConditions] = [conditionsIn(base), conditionsIn(draft)];
+
+    /** Dataverse adds a condition to every command. It stays. */
+    function conditionsFor({ conditions }: BarControl, was: OwnButton, is: OwnButton): Condition[] {
+        const own = new Set(oldConditions(was).map(conditionKey));
+        const all = [...newConditions(is), ...conditions.filter((condition) => !own.has(conditionKey(condition)))];
+        return CONDITION_TYPES.flatMap((type) => all.filter((condition) => condition.type === type));
+    }
+
     const changed = (control: BarControl): BarControl[] => {
         const [was, is] = [old.get(control.id), current.get(control.id)];
         if (was && !is) return [];
-        return [{ ...control, label: was && is ? labelFor(control.label, was, is) : control.label, children: control.children.flatMap(changed) }];
+        const own = was && is && { label: labelFor(control.label, was, is), command: is.command, conditions: conditionsFor(control, was, is) };
+        return [{ ...control, ...own, children: control.children.flatMap(changed) }];
     };
     const groups = bar.groups.map((group) => ({ ...group, controls: group.controls.flatMap(changed) }));
     const inApp = new Map(groups.flatMap(({ controls }) => controls).map((control) => [control.id, control]));
 
-    const known = new Map(everyControl(bar).flatMap(({ conditions }) => conditions.map((condition) => [conditionKey(condition), condition])));
-    const commands = ownCommands(draft, known);
-    const newControl = ({ id, label, icon, command, sequence }: OwnButton): BarControl => ({
-        id,
-        label,
-        icon,
-        command,
-        sequence,
-        conditions: commands.get(command ?? "")?.conditions ?? [],
-        children: [],
-    });
+    const newControl = (button: OwnButton): BarControl => {
+        const { id, label, icon, command, sequence } = button;
+        return { id, label, icon, command, sequence, conditions: newConditions(button), children: [] };
+    };
     const listsIn = (ribbon: OwnRibbon) => new Map(placedButtons(ribbon).map(({ id, action, list }) => [`${action}|${id}`, list]));
     const oldLists = listsIn(base);
     // Another bar may have a button with the same id.

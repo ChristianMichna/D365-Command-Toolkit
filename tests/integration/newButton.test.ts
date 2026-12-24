@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { loadAppBar } from "../../src/core/ribbon/appBar";
+import { offersFor } from "../../src/core/ribbon/offers";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import { withoutAddedRule } from "../support/bars";
 import { button, edited, overrides, withParts } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
-import { action, LAB, PROVEN } from "../support/publishing";
+import { action, inExportMenu, LAB, PROVEN } from "../support/publishing";
 
 const [R1, R2] = [buttonOf("R1"), buttonOf("R2")];
 const NEW = "cmdkit.cmdkit_lab.Button1";
@@ -46,6 +47,12 @@ describe("a new button", () => {
         world.tables.ribboncommands!.push({ entity: LAB.name, ismanaged: true, command: "cmdkit.cmdkit_lab.Button2.Command" });
         await state().openTable(LAB, "form");
         expect(state().addButton("Freigeben", null)).toBe("cmdkit.cmdkit_lab.Button3.Button");
+    });
+
+    it("gets no id a button has whose action is named in another way", async () => {
+        const { state } = await openLab((ribbon) => edited(ribbon, R1.action, 'Id="cmdkit.lab.R1.Button"', `Id="${newButton.id.toUpperCase()}"`));
+        expect(state().addButton("Freigeben", null)).toBe("cmdkit.cmdkit_lab.Button2.Button");
+        expect(state().findings).toEqual(CLEAN);
     });
 
     it.each([
@@ -101,6 +108,17 @@ describe("the function of a button", () => {
         expect(changes()).toEqual([]);
     });
 
+    it("is checked although the user has named another one while the check was still running", async () => {
+        const { state, world, hold } = await openLab();
+        for (const name of ["a", "b"]) addScript(world, `cmdkit_/${name}.js`, `var ${name} = { approve: function () {} };`);
+        const release = hold("webresourceset");
+        state().setFunction(R1, { library: "cmdkit_/a.js", functionName: "a.approve" });
+        state().setFunction(R2, { library: "cmdkit_/b.js", functionName: "b.approve" });
+        release();
+        await expect.poll(() => state().findings.status).toBe("ready");
+        expect(state().findings).toEqual(CLEAN);
+    });
+
     it("may come from a script the ribbon did not use before, and the check looks into it", async () => {
         const { state, world, requests } = await openLab();
         addScript(world, "cmdkit_/more.js", "var more = { approve: function () {} };");
@@ -144,6 +162,36 @@ describe("the conditions of a button", () => {
             { kind: "CommandDefinition", id: "cmdkit.lab.R1.Command" },
         ]);
         expect(state().findings).toEqual(CLEAN);
+    });
+
+    it("are offered from the same bar only", async () => {
+        const { draft, shown } = await openLab(undefined, "view");
+        const chains = ownChains(draft(), shown());
+        const chain = chains.find(({ button: { id } }) => id === buttonOf("V1").id)!;
+        const offered = offersFor(chain, chains, draft(), shown()).own.map(({ condition }) => condition.id);
+        expect(offered).toContain("cmdkit.lab.V4.Enable");
+        expect(offered.filter((id) => /^cmdkit\.lab\.[FR]/.test(id))).toEqual([]);
+    });
+
+    it("arrive in the app the way the preview has shown them, also with a command that gets copied", async () => {
+        const { state, world, own, draft, shown, run } = await openLab((ribbon) =>
+            edited(ribbon, R2.action, 'Command="[^"]*"', 'Command="cmdkit.lab.R1.Command"'),
+        );
+        state().removeCondition(R2, ENABLE);
+        state().addCondition(R2, { type: "enable", id: "Mscrm.CanWritePrimary" });
+        state().addCondition(buttonOf("F1"), ENABLE);
+        state().addCondition(buttonOf("F1"), { type: "display", id: "Mscrm.PrimaryIsActive" });
+        const preview = shown();
+        expect(await run(own(), draft())).toEqual(PROVEN);
+        expect(await loadAppBar(createFakeDataverseClient(world), LAB, "form")).toEqual(preview);
+    });
+
+    it("arrive for an entry in a menu of Microsoft as well", async () => {
+        const { state, world, own, draft, shown, run } = await openLab((ribbon) => withParts(ribbon, inExportMenu), "view");
+        state().addCondition({ id: "own.Export.Button", action: "own.Export.CustomAction" }, ENABLE);
+        const preview = shown();
+        expect(await run(own(), draft())).toEqual(PROVEN);
+        expect(withoutAddedRule(await loadAppBar(createFakeDataverseClient(world), LAB, "view"))).toEqual(withoutAddedRule(preview));
     });
 
     it("stay for another button with the same command", async () => {

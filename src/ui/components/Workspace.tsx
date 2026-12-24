@@ -29,7 +29,6 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
     const [situation, setSituation] = useState<Situation>(situationsAt(location)[0]);
     const [answeredNo, setAnsweredNo] = useState(NONE);
     const [picked, setPicked] = useState<Selection | null>(null);
-    const [justAdded, setJustAdded] = useState<string | null>(null);
 
     const base = own.status === "ready" ? own.value : null;
     const ribbon = draftOf(state);
@@ -67,9 +66,7 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
     const take = (condition: Condition) => selected && state.addCondition(selected.chain.button, condition);
     const add = () => {
         const id = state.addButton(m.list.add, selection?.button ?? null);
-        if (id === null) return;
-        setPicked({ button: id });
-        setJustAdded(id);
+        if (id !== null) setPicked({ button: id, isNew: true });
     };
 
     const editor = (draft: OwnRibbon, button: OwnButton) => {
@@ -79,7 +76,7 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                 key={button.id}
                 texts={TEXT_ATTRIBUTES.map((attribute) => ({ attribute, values: textsOf(draft, button, attribute) }))}
                 place={isPlaced ? placeIn(preview, button.id) : null}
-                isFresh={button.id === justAdded}
+                isFresh={selection?.isNew ?? false}
                 replaces={replacesAnother(draft, button)}
                 onText={(text, value) => state.setText(button, text, value)}
                 onMove={(place) => state.moveButton(button, place)}
@@ -161,6 +158,7 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
             />
         );
     };
+    const panel = details();
 
     return (
         <main className="workspace">
@@ -203,7 +201,11 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                     onRetry={() => void state.selectLocation(location)}
                 />
             </div>
-            {details()}
+            {panel && (
+                <aside className="panel details" tabIndex={-1} aria-label={m.details.title}>
+                    {panel}
+                </aside>
+            )}
         </main>
     );
 }

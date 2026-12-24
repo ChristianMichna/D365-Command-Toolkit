@@ -63,7 +63,8 @@ export function withoutUnused(ribbon: OwnRibbon, candidates: Reference[], surrou
 /** Whether neither this ribbon nor anything around it has an id. Two ids that only differ in their case would be hard to tell apart. */
 export function isFree({ parts }: OwnRibbon, id: string, surroundings: Surroundings | null): boolean {
     const isElsewhere = (["command", "place", "label"] as const).some((what) => surroundings?.has(referenceKey({ what, id })));
-    return !isElsewhere && !parts.some((part) => part.id.toLowerCase() === id.toLowerCase());
+    const inParts = parts.flatMap((part) => [part, ...definitionsIn(part.id, part.xml)]);
+    return !isElsewhere && !inParts.some((each) => each.id.toLowerCase() === id.toLowerCase());
 }
 
 /** The wanted id, or one like it when it is taken. */

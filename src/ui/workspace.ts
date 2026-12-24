@@ -13,6 +13,8 @@ export interface Selection {
     condition?: string;
     /** What the user is choosing for the button. */
     choosing?: "condition" | "function";
+    /** The user has just added the button. */
+    isNew?: true;
 }
 
 /** Whether the command of a button is part of the open ribbon, so that its conditions can change. */
