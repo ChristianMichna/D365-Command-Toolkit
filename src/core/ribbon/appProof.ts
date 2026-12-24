@@ -275,16 +275,30 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
     );
     const isNeeded = ({ kind, id }: PartName) => (kind === "CommandDefinition" ? commands.has(id.toLowerCase()) : rules.has(`${kind}|${id}`));
 
+    /**
+     * Places the app has always shown although it knows that they are hidden. Nobody can expect that to change. A bar that shows one
+     * and does not know about it is just old.
+     */
+    const uselessHides = parts.filter(({ id, xml }) => {
+        if (xml.name !== "HideCustomAction" || others.some(({ changes }) => changes.some(({ part }) => part.kind === xml.name && part.id === id))) return false;
+        const showing = barsShowing(xml, bars);
+        return showing.length > 0 && showing.every(({ hidden }) => hidden.has(id)) && (!oldBars || barsShowing(xml, oldBars).length > 0);
+    });
+
     function forHiding(id: string, current: XmlElement | null): Evidence {
         const own = bars.flatMap(({ hidden }) => hidden.get(id) ?? []);
         if (!current) return own.length ? "missing" : "arrived";
-        const place = placeOf(current);
+        if (own.some(({ Location }) => Location !== current.attributes.Location)) return "missing";
+        if (barsShowing(current, bars).length) return uselessHides.some((hide) => hide.id === id) ? "unseen" : "missing";
+        return own.length ? "arrived" : "unseen";
+    }
+    function barsShowing(hide: XmlElement, among: Bar[]): Bar[] {
+        const place = placeOf(hide);
         // Moving a button of Microsoft is often written as hiding it and adding one with the same id.
         const isMoved = controls.some((control) => control.id === place);
         const isStillThere = ({ places, controls: shown }: Bar) =>
             isMoved ? shown.some((control) => control.id === place && !control.own) : places.all.has(place);
-        if (bars.some(isStillThere) || own.some(({ Location }) => Location !== current.attributes.Location)) return "missing";
-        return own.length ? "arrived" : "unseen";
+        return among.filter(isStillThere);
     }
 
     function forLabel(id: string, old: XmlElement | null, current: XmlElement | null): Evidence {
@@ -377,6 +391,7 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
         ...proofsOf(everything, []).filter(({ evidence }) => evidence === "missing" || !others.length),
         ...leftovers(),
         ...absentControls(),
+        ...uselessHides.map(({ id }): Proof => ({ part: { kind: "HideCustomAction", id }, evidence: "unseen" })),
     ];
     const having = (evidence: Evidence) => {
         const found = proofs.filter((proof) => proof.evidence === evidence);

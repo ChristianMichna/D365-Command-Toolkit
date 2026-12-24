@@ -1,0 +1,44 @@
+/**
+ * The order of the buttons in a list of the bar. Measured on a real environment: only the sequence of the button counts, not
+ * the one of its action, and an own button stands behind every other one with the same number. The app draws them as they come.
+ */
+
+/** Some of Microsoft's buttons stand behind ones with a greater number. They keep their place, right behind those. */
+export function ordersOf(sequences: Array<number | null>): number[] {
+    const orders: number[] = [];
+    for (const sequence of sequences) {
+        const last = orders.at(-1) ?? 0;
+        orders.push(sequence !== null && sequence >= last ? sequence : Math.floor(last) + 0.5);
+    }
+    return orders;
+}
+
+/** Where Dataverse puts a button with this number among the others. */
+export function placeFor(sequence: number, others: Array<number | null>): number {
+    const next = ordersOf(others).findIndex((order) => order > sequence);
+    return next < 0 ? others.length : next;
+}
+
+/** The distance between own buttons, wherever there is room for it. */
+const STEP = 10;
+
+/**
+ * Numbers for own buttons that stand next to each other. Only the new one gets another number, unless its neighbours leave it none.
+ * @param run The numbers they have now.
+ * @param index The new one.
+ * @param from The first number that is free.
+ * @param to The first one behind it that is not, or Infinity.
+ * @returns Null when there is not enough room.
+ */
+export function numbersFor(run: Array<number | null>, index: number, from: number, to: number): number[] | null {
+    const known = run.flatMap((sequence, each) => (sequence === null && each !== index ? [] : [sequence ?? 0]));
+    if (known.length === run.length) {
+        const low = index > 0 ? (known[index - 1] ?? 0) + 1 : from;
+        const high = (known[index + 1] ?? to) - 1;
+        const number = high === Infinity ? low + STEP - 1 : Math.floor((low + high) / 2);
+        if (low <= high) return known.map((sequence, each) => (each === index ? number : sequence));
+    }
+    if (to - from < run.length) return null;
+    const step = Math.min(STEP, Math.floor((to - from) / (run.length + 1)));
+    return run.map((_, each) => (step ? from + step * (each + 1) : from + each));
+}

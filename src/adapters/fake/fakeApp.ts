@@ -1,5 +1,6 @@
 /** Writes changes of a ribbon into the recorded data of the app, the way Dataverse does it. */
 import { ribbonId, type AppMetadata, type RawCommand, type RawControl, type RawControls, type RawParameter } from "../../core/ribbon/appBar";
+import { placeFor } from "../../core/ribbon/barOrder";
 import { labelIdOf, type RawRule } from "../../core/ribbon/conditions";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
@@ -77,9 +78,16 @@ const listsOf = (bar: AppMetadata) => {
 /** Puts an element among the others by its sequence, or in the place of the one it names. */
 function insert<T extends { Id: string; Sequence?: string }>(others: T[], element: T, isInside: boolean, location: string) {
     const replaced = others.findIndex((other) => ribbonId(other.Id) === location);
-    const next = others.findIndex((other) => Number(other.Sequence) > Number(element.Sequence));
     if (replaced >= 0) others.splice(replaced, 1, element);
-    else if (isInside) others.splice(next < 0 ? others.length : next, 0, element);
+    else if (isInside)
+        others.splice(
+            placeFor(
+                Number(element.Sequence),
+                others.map(({ Sequence }) => (Sequence === undefined ? null : Number(Sequence))),
+            ),
+            0,
+            element,
+        );
 }
 
 /** Adds a group or a control where an action wants it. Nothing happens when the bar has no such place. */

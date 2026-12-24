@@ -22,6 +22,8 @@ export interface AppBar {
 interface BarGroup {
     id: string;
     label: string;
+    /** The id of the list its controls are in. An own button names it to get there. */
+    list: string;
     controls: BarControl[];
 }
 
@@ -31,6 +33,8 @@ export interface BarControl {
     icon: ButtonIcon;
     /** Null for a control that runs nothing itself. */
     command: string | null;
+    /** Its number among its neighbours, see barOrder.ts. Null when it has none. */
+    sequence: number | null;
     /** What must hold for the app to offer it, display rules first. */
     conditions: Condition[];
     /** The entries of a menu; empty for a plain button. */
@@ -178,6 +182,7 @@ export async function loadAppBar(client: DataverseClient, table: Table, location
             label: readable(raw.LabelText ?? ribbonId(raw.Id)),
             icon: iconOf(raw.ModernImage),
             command,
+            sequence: raw.Sequence === undefined ? null : Number(raw.Sequence),
             conditions: command === null ? [] : conditionsOf(command),
             children: entriesOf(raw).map(control),
         };
@@ -187,6 +192,7 @@ export async function loadAppBar(client: DataverseClient, table: Table, location
         .map((group) => ({
             id: ribbonId(group.Id),
             label: readable(group.Title ?? ""),
+            list: ribbonId(group.Controls?.Id ?? ""),
             controls: (group.Controls?.Items ?? []).map(control),
         }));
     return { table: table.name, location, groups };

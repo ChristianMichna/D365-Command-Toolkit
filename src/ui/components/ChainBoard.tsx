@@ -138,23 +138,32 @@ export function ChainBoard({
     barLoading,
     selection,
     onSelect,
+    onUndo,
 }: {
     chains: ChainState[];
     barLoading: boolean;
     selection: Selection | null;
     onSelect: (selection: Selection) => void;
+    /** Null when there is nothing to undo. */
+    onUndo: (() => void) | null;
 }) {
     const m = useMessages();
     const [onlySelected, setOnlySelected] = useState(false);
     const selected = chains.filter((each) => each.chain.button.id === selection?.button);
     const shown = onlySelected && selected.length ? selected : chains;
-    if (!chains.length) return <p className="hint board-empty">{m.chain.empty}</p>;
     return (
         <div className="board">
-            <button type="button" className="button toggle" aria-pressed={onlySelected} onClick={() => setOnlySelected(!onlySelected)}>
-                <Icon name="focus" size={16} />
-                {m.chain.onlySelected}
-            </button>
+            <div className="board-tools">
+                <button type="button" className="button" disabled={!onUndo} onClick={() => onUndo?.()}>
+                    <Icon name="undo" size={16} />
+                    {m.chain.undo}
+                </button>
+                <button type="button" className="button" aria-pressed={onlySelected} onClick={() => setOnlySelected(!onlySelected)}>
+                    <Icon name="focus" size={16} />
+                    {m.chain.onlySelected}
+                </button>
+            </div>
+            {!chains.length && <p className="hint">{m.chain.empty}</p>}
             <div className="chains">
                 <div className="chain-heads" aria-hidden="true">
                     <span>{m.chain.button}</span>

@@ -1007,6 +1007,26 @@
    },
    {
     "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.View.Refresh.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Chart.Layout.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Chart.Charts.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Developer.Customize.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
     "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.ExportData",
     "entity": null
    },

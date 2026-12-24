@@ -4,11 +4,15 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import type { DataverseActions, DataverseClient } from "../../src/core/ports";
+import { loadAppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
+import { draftBar } from "../../src/core/ribbon/draftBar";
+import { deleteButton, moveButton, setText } from "../../src/core/ribbon/editing";
 import { createHistory, ribbonOf } from "../../src/core/ribbon/history";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { publishRibbon } from "../../src/core/ribbon/publish";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
+import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { loadSolutions } from "../../src/core/solutions";
 import { button, edited, hiddenGroup, menu, moved, overrides, ownGroup, withParts, without } from "../support/drafts";
 import { memoryStore } from "../support/publishing";
@@ -66,6 +70,32 @@ export function describePublishContract(name: string, client: DataverseClient, a
                 },
                 ["cmdkit.lab.Old.Command", "cmdkit.lab.Old.CustomAction", "cmdkit.lab.Old.Enable"],
             );
+        }, 180_000);
+
+        it("shows edited buttons the way the preview of the draft did", async () => {
+            const lab = { name: table, displayName: "Command Lab", traits: [] };
+            const buttonOf = (key: string) => ({ id: `cmdkit.lab.${key}.Button`, action: `cmdkit.lab.${key}.CustomAction` });
+            const base = await loadOwnRibbon(client, table);
+            const [form, view] = await Promise.all([loadAppBar(client, lab, "form"), loadAppBar(client, lab, "view")]);
+            const surroundings = await loadSurroundings(client, base);
+            let draft = setText(base, buttonOf("R1"), { attribute: "LabelText", language: "1033" }, "Uno", surroundings);
+            draft = setText(draft, buttonOf("R1"), { attribute: "ToolTipDescription", language: null }, "Says <hello>", surroundings);
+            // Behind one of Microsoft, between two own ones whose numbers follow each other, and into another group.
+            for (const [key, beside] of [
+                ["R3", "Mscrm.Form.cmdkit_lab.Save"],
+                ["FA", buttonOf("F1").id],
+                ["FB", "Mscrm.Form.cmdkit_lab.Close"],
+            ] as const)
+                draft = moveButton(draft, draftBar(form, base, draft), buttonOf(key), { beside, side: "after" });
+            for (const [key, beside] of [
+                ["V1", "Mscrm.HomepageGrid.cmdkit_lab.Edit"],
+                ["V2", "Mscrm.HomepageGrid.cmdkit_lab.DeleteMenu"],
+            ] as const)
+                draft = moveButton(draft, draftBar(view, base, draft), buttonOf(key), { beside, side: "after" });
+            draft = deleteButton(draft, buttonOf("F4"), surroundings);
+            await publish(() => draft);
+            expect(await loadAppBar(client, lab, "form")).toEqual(draftBar(form, base, draft));
+            expect(await loadAppBar(client, lab, "view")).toEqual(draftBar(view, base, draft));
         }, 180_000);
 
         it("brings the original of the history back to the letter", async () => {

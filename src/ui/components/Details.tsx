@@ -1,4 +1,4 @@
-/** Everything about the selected button or condition, with the technical names. Nothing here changes the ribbon. */
+/** Everything about the selected button or condition, with the technical names. */
 import type { ReactNode } from "react";
 import type { Finding } from "../../core/ribbon/check";
 import { conditionKey, type Check } from "../../core/ribbon/conditions";
@@ -18,7 +18,7 @@ const Field = ({ name, children }: { name: string; children: ReactNode }) => (
 );
 
 const Panel = ({ kicker, title, icon, children }: { kicker: string; title: string; icon?: IconReference; children: ReactNode }) => (
-    <aside className="panel details" aria-label={useMessages().details.title}>
+    <aside className="panel details" tabIndex={-1} aria-label={useMessages().details.title}>
         <div>
             <span className="kicker">{kicker}</span>
             <h2>
@@ -93,7 +93,16 @@ function HiddenNotice({ visibility }: { visibility: Visibility }) {
     );
 }
 
-export function OwnButtonDetails({ state: { chain, status, visibility }, findings }: { state: ChainState; findings: Finding[] }) {
+export function OwnButtonDetails({
+    state: { chain, status, visibility },
+    findings,
+    children,
+}: {
+    state: ChainState;
+    findings: Finding[];
+    /** What the user can change. */
+    children: ReactNode;
+}) {
     const m = useMessages();
     return (
         <Panel kicker={m.chain.button} title={chain.button.label} icon={chain.button.icon}>
@@ -104,6 +113,7 @@ export function OwnButtonDetails({ state: { chain, status, visibility }, finding
             ))}
             {status === "missing" && <p className="notice">{m.details.notInBarHint}</p>}
             {status === "hidden" && <HiddenNotice visibility={visibility} />}
+            {children}
             <dl>
                 <Field name={m.details.id}>{chain.button.id}</Field>
                 {chain.button.command !== null && <Field name={m.details.command}>{chain.button.command}</Field>}
