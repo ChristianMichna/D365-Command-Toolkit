@@ -63,6 +63,12 @@ function statusOf(chain: Chain, visibility: Visibility, bar: { outdated?: true; 
     return visibility.visible ? "visible" : "hidden";
 }
 
+/** The own menus around a button, the outermost first. The ribbon knows them also when the bar does not have them. */
+export function ownMenusOf({ button }: Chain, chains: Chain[]): Chain[] {
+    const menu = chains.find((each) => button.list !== null && each.button.menu?.includes(button.list));
+    return menu ? [...ownMenusOf(menu, chains), menu] : [];
+}
+
 export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions: Assumptions): ChainState[] {
     const inApp = bar.status === "ready" ? { outdated: bar.outdated, ids: new Set(everyControl(bar.value).map((control) => control.id)) } : null;
     const { table, situation, answeredNo } = assumptions;
@@ -74,7 +80,8 @@ export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions:
     };
     return chains.map((chain) => {
         const own = visibilityOf(previewed(chain), table, situation, answeredNo);
-        const menu = own.visible && closedMenu(chain, assumptions);
+        const menus = chain.control ? chain.menus : ownMenusOf(chain, chains).map((each) => ({ ...previewed(each), label: each.button.label }));
+        const menu = own.visible && menus.find((each) => !visibilityOf(each, table, situation, answeredNo).visible);
         const visibility: Visibility = menu ? { visible: false, reason: { kind: "menu", label: menu.label } } : own;
         return { chain, conditions: conditionStates(chain.conditions, assumptions), visibility, status: statusOf(chain, visibility, inApp) };
     });
@@ -96,8 +103,8 @@ export type BoardRow = {
         | { kind: "chain"; chain: ChainState; entries: number; root: string | null }
         /** A menu of Microsoft with own entries. */
         | { kind: "menu"; menu: BarControl }
-        /** The place for the next entry. */
-        | { kind: "add"; list: string; isEmpty: boolean; root: string | null }
+        /** The place for the next entry. A menu the app does not have takes no button in: nobody would see it any more. */
+        | { kind: "add"; list: string; isEmpty: boolean; takesIn: boolean; root: string | null }
     );
 
 /** The chains as the board shows them: every menu is followed by its entries, and after these comes the place for a new one. */
@@ -107,10 +114,10 @@ export function boardRows(chains: ChainState[], canEdit: boolean): BoardRow[] {
     function withEntries(chain: ChainState, rails: boolean[], root: string | null): BoardRow[] {
         const { menu } = chain.chain.button;
         const entries = entriesIn(menu ?? []);
-        return [{ kind: "chain", chain, entries: entries.length, root, rails }, ...below(entries, menu?.at(-1), rails, root)];
+        return [{ kind: "chain", chain, entries: entries.length, root, rails }, ...below(entries, menu?.at(-1), rails, root, chain.status !== "missing")];
     }
-    function below(entries: ChainState[], list: string | undefined, rails: boolean[], root: string | null): BoardRow[] {
-        const add: BoardRow[] = canEdit && list !== undefined ? [{ kind: "add", list, isEmpty: !entries.length, root, rails: [...rails, false] }] : [];
+    function below(entries: ChainState[], list: string | undefined, rails: boolean[], root: string | null, takesIn = true): BoardRow[] {
+        const add: BoardRow[] = canEdit && list !== undefined ? [{ kind: "add", list, isEmpty: !entries.length, takesIn, root, rails: [...rails, false] }] : [];
         const goesOn = (index: number) => add.length > 0 || index < entries.length - 1;
         return [...entries.flatMap((entry, index) => withEntries(entry, [...rails, goesOn(index)], root)), ...add];
     }
@@ -161,10 +168,6 @@ export function findingsOf({ button, conditions }: Chain, findings: Finding[]): 
     ];
     return findings.filter(({ part }) => parts.some(({ kind, id }) => part.kind === kind && part.id === id));
 }
-
-/** The menu that hides a button, if there is one. */
-const closedMenu = ({ menus }: Chain, { table, situation, answeredNo }: Assumptions) =>
-    menus.find((menu) => !visibilityOf(menu, table, situation, answeredNo).visible);
 
 /** The same assumptions with one answer changed. */
 export function withAnswer(answeredNo: ReadonlySet<string>, condition: Condition, met: boolean): ReadonlySet<string> {

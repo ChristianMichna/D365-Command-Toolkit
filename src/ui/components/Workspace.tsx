@@ -13,7 +13,7 @@ import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { previewBar, previewOf, type Situation } from "../../core/ribbon/preview";
 import type { Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
-import { chainStates, conditionStates, findingsOf, hasOwnCommand, openMenus, placeIn, withAnswer, type Selection } from "../workspace";
+import { chainStates, conditionStates, findingsOf, hasOwnCommand, openMenus, ownMenusOf, placeIn, withAnswer, type Selection } from "../workspace";
 import { ButtonEditor, TEXT_ATTRIBUTES } from "./ButtonEditor";
 import { ChainBoard } from "./ChainBoard";
 import { ConditionPicker } from "./ConditionPicker";
@@ -77,7 +77,7 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
     const pickNew = (id: string | null) => id !== null && setPicked({ button: id, isNew: true });
     const add = (kind: NewButton["kind"]) => {
         // New ones go into the bar. For the entries of a menu there is a place of its own.
-        const beside = outermost?.id ?? selection?.button;
+        const beside = outermost?.id ?? (selected && ownMenusOf(selected.chain, everyChain)[0]?.button.id) ?? selection?.button;
         pickNew(state.addButton(kind === "menu" ? m.list.addMenu : m.list.add, beside === undefined ? null : { beside, side: "after" }, kind));
     };
     const addEntry = (list: string) => pickNew(state.addButton(m.chain.newEntry, { into: list }));

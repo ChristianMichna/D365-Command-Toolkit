@@ -80,7 +80,9 @@ describe("the board", () => {
         await click(user, list(), "Neues Menü");
         await user.keyboard("Dokumente{Enter}");
         expect(screen.getByText("Noch leer: Eintrag fehlt")).toBeVisible();
+        await click(user, screen, "Nur ausgewählten Button");
         await click(user, takeIn(), "V1");
+        await click(user, screen, "Nur ausgewählten Button");
         expect(document.activeElement).not.toBe(document.body);
         const fromMenu = () => board().slice(board().indexOf("Dokumente"));
         expect(fromMenu()).toEqual(["Dokumente", "V1"]);
@@ -88,6 +90,19 @@ describe("the board", () => {
         expect(document.activeElement).not.toBe(document.body);
         await click(user, takeIn(), "V2");
         expect(fromMenu()).toEqual(["Dokumente", "V1", "V2"]);
+    });
+
+    it("hides the entries with their menu, also before the bar is there", async () => {
+        const inView = (xml: string) => xml.replace("Mscrm.Form.cmdkit_lab.MainTab.Save", "Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management");
+        // V4 is for one row.
+        const xml = inView(menu("own.Flyout", "A")).replace("cmdkit.lab.R1.Command", "cmdkit.lab.V4.Command");
+        const { world } = await publish((ribbon) => withParts(ribbon, xml));
+        const { user, hold } = await openWindow(/^Formular/, (demo) => Object.assign(demo, world));
+        hold("GetClientMetadata");
+        await click(user, screen, /^Hauptansicht/);
+        expect(chain("A").getByText("gerade nicht zu sehen")).toBeVisible();
+        await click(user, screen, "1 Zeile");
+        expect(chain("Menu").getByText("gerade zu sehen")).toBeVisible();
     });
 
     it("moves entries across the sections of a menu", async () => {
@@ -150,6 +165,28 @@ describe("a menu of Microsoft", () => {
 });
 
 describe("a new button", () => {
+    it("goes into the bar also when the bar is not there yet", async () => {
+        const { user, hold } = await openWindow(/^Formular/);
+        hold("GetClientMetadata");
+        await click(user, screen, /^Hauptansicht/);
+        for (const name of ["Neues Menü", "Eintrag", "Neuer Button"]) await click(user, screen, name);
+        await user.keyboard("Freigeben{Enter}");
+        expect(board().slice(-3)).toEqual(["Neues Menü", "Neuer Eintrag", "Freigeben"]);
+        expect(chain("Neues Menü").getByText("1 Eintrag")).toBeVisible();
+    });
+
+    it("goes into the bar from a menu the app does not have, which takes no button of the bar in", async () => {
+        const kept = menu("own.Flyout", "A").replace('Id="own.Flyout.Menu" Command="cmdkit.lab.R1.Command"', 'Id="own.Flyout.Menu"');
+        const { world } = await publish((ribbon) => withParts(ribbon, kept));
+        const { user } = await openWindow(/^Formular/, (demo) => Object.assign(demo, world));
+        await click(user, list(), /^A/);
+        expect(screen.getByRole("button", { name: "Eintrag" })).toBeVisible();
+        expect(screen.queryByRole("button", { name: "Vorhandener Button" })).toBeNull();
+        await click(user, list(), "Neuer Button");
+        await user.keyboard("Freigeben{Enter}");
+        expect(bar()).toContain("Freigeben");
+    });
+
     it("goes into the bar behind the menu when the user is at an entry", async () => {
         const { user } = await withMenu();
         await click(user, takeIn(), "Zwei");

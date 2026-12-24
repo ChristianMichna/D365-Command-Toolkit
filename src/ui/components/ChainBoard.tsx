@@ -271,7 +271,12 @@ export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, ca
     const selected = chains.filter((each) => each.chain.button.id === selection?.button);
     const rows = boardRows(chains, canEdit);
     const isFocused = onlySelected && selected.length > 0;
-    const shown = isFocused ? rows.filter((row) => row.kind === "chain" && selected.includes(row.chain)) : rows;
+    /** The chain alone. A menu keeps the place for its next entry. */
+    const focused = (row: BoardRow): BoardRow[] => {
+        if (row.kind === "chain" && selected.includes(row.chain)) return [{ ...row, rails: [] }];
+        return row.kind === "add" && selected.some(({ chain }) => chain.button.menu?.includes(row.list)) ? [{ ...row, rails: [false] }] : [];
+    };
+    const shown = isFocused ? rows.flatMap(focused) : rows;
     /** The buttons of the bar that can go into a menu. */
     const inBar = rows.flatMap((row) => {
         if (row.kind !== "chain" || row.rails.length) return [];
@@ -302,7 +307,7 @@ export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, ca
                     <span>{m.chain.onClick}</span>
                 </div>
                 {shown.map((row, index) => {
-                    const rails = isFocused ? [] : row.rails;
+                    const { rails } = row;
                     const isOpener = (shown[index + 1]?.rails.length ?? 0) > rails.length;
                     const className = rails.length ? "chain entry" : "chain";
                     const style = { "--depth": rails.length } as CSSProperties;
@@ -310,7 +315,12 @@ export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, ca
                         return (
                             <div key={`add ${row.list}`} role="group" aria-label={m.chain.addTo} tabIndex={-1} className={className} style={style}>
                                 <Branch rails={rails} />
-                                <AddEntry row={row} buttons={inBar.filter(({ id }) => id !== row.root)} onAddEntry={onAddEntry} onTakeIn={onTakeIn} />
+                                <AddEntry
+                                    row={row}
+                                    buttons={row.takesIn ? inBar.filter(({ id }) => id !== row.root) : []}
+                                    onAddEntry={onAddEntry}
+                                    onTakeIn={onTakeIn}
+                                />
                             </div>
                         );
                     if (row.kind === "menu")
