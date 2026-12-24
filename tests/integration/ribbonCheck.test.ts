@@ -227,6 +227,7 @@ describe("checking the ribbon of a table", () => {
 
     it.each([
         ["a file of the old client only warns, because copies of Microsoft's commands still name some", "/_static/_common/scripts/RibbonActions.js", false],
+        ["the same for its other folder", "/_common/global.ashx", false],
         ["any other path blocks", "/cmdkit_/lab.js", true],
     ])("finds a script that is no web resource, which the app refuses to run: %s", async (_what, file, blocks) => {
         const findings = await findingsAfter(edit("ribboncommands", COMMAND, "$webresource:cmdkit_/lab.js", file));
@@ -258,6 +259,14 @@ describe("checking the ribbon of a table", () => {
         expect(findings).toEqual(ready());
     });
 
+    it("does not take a function whose name only stands in a picture", async () => {
+        const findings = await findingsAfter((world) => {
+            world.tables.webresourceset!.find((row) => row.name === "cmdkit_/star.svg")!.content = btoa("<svg><!-- cmdkit.goodbye --></svg>");
+            edit("ribboncommands", COMMAND, "cmdkit.hello", "cmdkit.goodbye")(world);
+        });
+        expect(findings).toMatchObject(ready({ problem: { kind: "missing", what: "function" } }));
+    });
+
     it("finds a missing text, however the reference to it is spelled", async () => {
         const findings = await findingsAfter(edit("ribbondiffs", ACTION, "$LocLabels:cmdkit.lab.R1.Label", "$locLabels:gone"));
         expect(findings).toMatchObject(ready({ problem: { kind: "missing", what: "label", id: "gone" } }));
@@ -283,6 +292,24 @@ describe("checking the ribbon of a table", () => {
             edit("ribbondiffs", "cmdkit.lab.R2.CustomAction", /Location="[^"]*"/, 'Location="cmdkit.lab.R1.Button"')(world);
         });
         expect(findings).toEqual(ready());
+    });
+
+    // Tried on a real environment: Dataverse works off the actions by their sequence and drops one whose place is not there yet.
+    it.each([
+        ["smaller", 20, false],
+        ["the same", 110, true],
+        ["greater", 200, true],
+    ])("lets a button into an own group with a sequence that is %s only when the group is there by then", async (_what, sequence, isFine) => {
+        const inGroup = action("own.late", "own.Group.Controls._children", `<Button Id="own.late.Button" Command="${COMMAND}" LabelText="Late" />`);
+        const findings = await findingsAfter((world) =>
+            addParts(
+                world,
+                inGroup.replace('Sequence="5"', `Sequence="${sequence}"`),
+                group("Mscrm.Templates.Flexible2").replace('Sequence="5"', 'Sequence="110"'),
+            ),
+        );
+        const problem = { kind: "tooEarly", place: "own.Group.Controls", sequence: 110 };
+        expect(findings).toEqual(isFine ? ready() : ready({ part: { kind: "CustomAction", id: "own.late" }, blocks: true, problem }));
     });
 
     it("does not take a place Dataverse still lists for an own action that is gone", async () => {

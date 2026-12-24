@@ -23,7 +23,7 @@ export interface OwnButton {
 }
 
 /** Every control the ribbon schema knows. */
-const CONTROLS = new Set([
+export const CONTROLS = new Set([
     "Button",
     "ToggleButton",
     "FlyoutAnchor",

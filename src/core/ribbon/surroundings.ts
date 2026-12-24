@@ -34,7 +34,7 @@ async function readWebResources(client: DataverseClient, names: string[]): Promi
     return getRows(client, collectionUrl("webresourceset", { select, filter: names.map((name) => `name eq ${textLiteral(name)}`).join(" or ") }));
 }
 
-/** The web resources a script names as its dependencies. The app loads its scripts along with it. Translated texts (.resx) are none. */
+/** The web resources a script names as its dependencies. The app loads its scripts along with it. Translated texts (.resx) are none, so there is no need to fetch them. */
 const dependenciesOf = ({ dependencyxml }: WebResource) =>
     [...(dependencyxml ?? "").matchAll(/<Library\s[^>]*?\bname="([^"]+)"/g)].map(([, name = ""]) => name).filter((name) => !/\.resx$/i.test(name));
 

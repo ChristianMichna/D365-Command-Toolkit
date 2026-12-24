@@ -117,6 +117,7 @@ export const de: Messages = {
             function: (id) => `Die Funktion „${id}“ gibt es in keinem Skript dieses Ribbons.`,
         },
         duplicate: (id) => `Die Id „${id}“ ist doppelt vergeben.`,
+        tooEarly: (place, sequence) => `Den Ort „${place}“ gibt es erst ab Sequence ${sequence}. Diese Aktion braucht mindestens dieselbe.`,
         unknownElement: (element, parent) => `<${element}> ist in <${parent}> nicht erlaubt.`,
         arrangement: (element) => `In <${element}> fehlt etwas, oder die Reihenfolge stimmt nicht.`,
         unknownAttribute: (element, attribute) => `Das Attribut „${attribute}“ gibt es bei <${element}> nicht.`,

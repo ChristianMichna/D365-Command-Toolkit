@@ -8,7 +8,7 @@ import { collectionUrl, getRows, textLiteral } from "../webApi";
 import { parseXml, type XmlElement } from "../xml/xml";
 
 /** One entry of a RibbonDiffXml, kept word for word. */
-interface RibbonPart {
+export interface RibbonPart {
     id: string;
     xml: XmlElement;
 }
@@ -30,20 +30,22 @@ const ID_ATTRIBUTE: Record<string, string> = {
     LocLabel: "Id",
 };
 
+/** An element of a ribbon with its id. Throws when it is none the tool knows. */
+export function partOf(xml: XmlElement): RibbonPart {
+    const attribute = ID_ATTRIBUTE[xml.name];
+    if (!attribute) throw new Error(`<${xml.name}> is not known.`);
+    const id = xml.attributes[attribute];
+    if (!id) throw new Error(`<${xml.name}> has no ${attribute}.`);
+    return { id, xml };
+}
+
 /** Throws for a part the tool cannot keep safely: leaving it out would delete it with the next publish. */
 function readPart(table: string, storedId: string, text: string): RibbonPart {
-    const fail = (reason: string) => new ProblemError("unreadable", `The ribbon part "${storedId}" of ${table} cannot be read: ${reason}`);
-    let xml: XmlElement;
     try {
-        xml = parseXml(text);
+        return partOf(parseXml(text));
     } catch (error) {
-        throw fail(messageOf(error));
+        throw new ProblemError("unreadable", `The ribbon part "${storedId}" of ${table} cannot be read: ${messageOf(error)}`);
     }
-    const attribute = ID_ATTRIBUTE[xml.name];
-    if (!attribute) throw fail(`<${xml.name}> is not known.`);
-    const id = xml.attributes[attribute];
-    if (!id) throw fail(`<${xml.name}> has no ${attribute}.`);
-    return { id, xml };
 }
 
 export async function loadOwnRibbon(client: DataverseClient, table: string): Promise<OwnRibbon> {

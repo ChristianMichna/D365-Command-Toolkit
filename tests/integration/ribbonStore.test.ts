@@ -258,6 +258,22 @@ describe("the check of the own ribbon", () => {
     });
 });
 
+describe("the check of a ribbon whose solution the user has left", () => {
+    it("never shows what it found", async () => {
+        const { state, requests, hold } = setup();
+        await state().loadSolutions();
+        const { solutions } = state();
+        if (solutions.status !== "ready") throw new Error("solutions did not load");
+        const release = hold("ribbontabtocommandmaps");
+        const checking = state().openTable(LAB, "form");
+        await vi.waitFor(() => expect(requests.some((url) => url.startsWith("ribbontabtocommandmaps"))).toBe(true));
+        await state().selectSolution(solutions.value[0]!);
+        release();
+        await checking;
+        expect(state().findings).toEqual({ status: "idle" });
+    });
+});
+
 describe("names of tables", () => {
     it("puts the table's name into Microsoft's texts to the letter", async () => {
         const { state } = setup();
@@ -346,7 +362,6 @@ describe("own buttons", () => {
 
 describe("the pictures of the buttons", () => {
     const STAR = "cmdkit_/star.svg";
-    /** The check of the ribbon also asks for web resources, but not for their type. */
     // The check asks for web resources too, with what they depend on.
     const isForPictures = (url: string) => url.startsWith("webresourceset") && !url.includes("dependencyxml");
     const asksFor = (requests: string[], name: string) => requests.filter((url) => isForPictures(url) && decodeURIComponent(url).includes(name));

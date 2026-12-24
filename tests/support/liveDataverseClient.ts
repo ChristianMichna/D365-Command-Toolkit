@@ -6,7 +6,7 @@
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DataverseClient } from "../../src/core/ports";
+import type { DataverseActions, DataverseClient } from "../../src/core/ports";
 
 /** Public client id of the Azure CLI, which every tenant trusts for an interactive Dataverse sign-in. */
 const CLIENT_ID = "04b07795-8ddb-461a-bbee-02f9e1bf7b46";
@@ -53,7 +53,7 @@ async function signIn(environmentUrl: string): Promise<string> {
     throw new Error("Nobody confirmed the device code in time.");
 }
 
-export async function createLiveDataverseClient(url: string): Promise<DataverseClient> {
+export async function createLiveDataverseClient(url: string): Promise<DataverseClient & DataverseActions> {
     const environmentUrl = new URL(url).origin;
     const token = await signIn(environmentUrl);
     return {
@@ -63,6 +63,14 @@ export async function createLiveDataverseClient(url: string): Promise<DataverseC
             });
             if (!response.ok) throw new Error(`HTTP ${response.status} for ${relativeUrl}: ${await response.text()}`);
             return (await response.json()) as unknown;
+        },
+        async execute(name, parameters) {
+            const response = await fetch(`${environmentUrl}/api/data/v9.2/${name}`, {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "OData-Version": "4.0", "OData-MaxVersion": "4.0" },
+                body: JSON.stringify(parameters),
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status} for ${name}: ${await response.text()}`);
         },
     };
 }

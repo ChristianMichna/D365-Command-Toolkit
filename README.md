@@ -8,7 +8,8 @@ The [architecture concept](https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr) (G
 
 ## State
 
-Step 1 of 6 is done: a window that reads and explains, without changing anything. Step 2, safe publishing, has begun with the check.
+Step 1 of 6 is done: a window that reads and explains, without changing anything. Of step 2, safe publishing, the
+check is in the window; the way to publish is built and tested, but not in the window yet.
 
 - solutions and their tables,
 - the own buttons, commands, rules and labels of a table, in a fraction of a second,
@@ -23,6 +24,12 @@ Step 1 of 6 is done: a window that reads and explains, without changing anything
 - a check of the own ribbon, because Dataverse takes most broken ones without an error: every part against Microsoft's schema, and every name it
   points to (commands, rules, places, texts, web resources and the functions in them) against the environment. A function counts as there when a script
   of the ribbon, or one that such a script depends on, contains its name.
+
+Publishing (`src/core/ribbon/publish.ts`) imports a tiny helper solution (`cmdkit_transport`) with nothing but the ribbon of the table, publishes the
+table, and imports the bare table once more, because the app keeps its old copy of the ribbon until then. "Published" is only said after three proofs: the
+ribbon tables hold exactly the draft, the table is part of the solution, and the data the app draws from holds every change. It sends nothing when the
+check finds an error or when somebody else has published since. On the CDX test environment a publish takes 20 to 30 seconds. Publishing a table also
+publishes its other open changes, e.g. of forms.
 
 The window opens in German on a German system and in English everywhere else, until the tool has settings.
 
@@ -48,6 +55,6 @@ Needs Node 22.13 or newer.
 
 The demo data is a recording of the lab table on the CDX test environment. It is not part of the build.
 
-The live contract only reads. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
+The live contract only reads, unless `DATAVERSE_PUBLISH=1` is set: then it also publishes changed buttons of the lab table and puts everything back. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
 The environment must hold the lab table `cmdkit_lab` in a solution of the same name, which is the case on the CDX test environment. Behind a proxy set
 `NODE_USE_ENV_PROXY=1`.

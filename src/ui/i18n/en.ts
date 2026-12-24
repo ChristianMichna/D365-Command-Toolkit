@@ -102,6 +102,7 @@ export interface Messages {
         failed: string;
         missing: Record<Reference["what"], (id: string) => string>;
         duplicate: (id: string) => string;
+        tooEarly: (place: string, sequence: number) => string;
         unknownElement: (element: string, parent: string) => string;
         arrangement: (element: string) => string;
         unknownAttribute: (element: string, attribute: string) => string;
@@ -262,6 +263,7 @@ export const en: Messages = {
             function: (id) => `No script of this ribbon has the function “${id}”.`,
         },
         duplicate: (id) => `The id “${id}” is used twice.`,
+        tooEarly: (place, sequence) => `The place “${place}” is only there from sequence ${sequence} on. This action needs at least the same.`,
         unknownElement: (element, parent) => `<${element}> is not allowed inside <${parent}>.`,
         arrangement: (element) => `Something is missing inside <${element}>, or in the wrong order.`,
         unknownAttribute: (element, attribute) => `<${element}> has no attribute “${attribute}”.`,

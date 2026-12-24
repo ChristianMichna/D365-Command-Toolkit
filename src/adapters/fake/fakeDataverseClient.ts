@@ -16,10 +16,12 @@ export interface FakeWorld {
     bars: Record<string, unknown>;
     /** A small number makes the fake cut answers into pages like Dataverse does after 5,000 rows. */
     pageSize: number;
+    /** False for an app that keeps its old copy of the ribbon whatever happens. */
+    appRefreshes: boolean;
 }
 
 /** A fresh copy, so a test can change it. */
-export const demoWorld = (): FakeWorld => ({ ...structuredClone(recorded), pageSize: 5000 });
+export const demoWorld = (): FakeWorld => ({ ...structuredClone(recorded), pageSize: 5000, appRefreshes: true });
 
 /** Reads a filter of the form `a eq 1 and b eq 'x'` or `a eq null or a eq 'y'`. */
 function rowFilter(filter: string): (row: Row) => boolean {

@@ -2069,7 +2069,26 @@
         "DisplayRules": [
          "Mscrm.CanSavePrimaryEntityType",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Save.saveForm",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 5,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SavePrimaryActivityAsComplete": {
         "EnableRules": [
@@ -2082,7 +2101,19 @@
          "Mscrm.PrimaryIsActivity",
          "Mscrm.CanSavePrimaryEntityType",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Save.saveAsCompleted",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": []
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.NewRecordFromForm": {
         "EnableRules": [
@@ -2095,7 +2126,26 @@
          "Mscrm.CreatePrimaryEntityPermission",
          "Mscrm.PrimaryEntityIsNotBPFEntity",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Open.openNewRecord",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 2,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Form.NewRecordForBPFEntity": {
         "EnableRules": [
@@ -2107,7 +2157,26 @@
          "Mscrm.IsBPFEntityCustomizationFeatureEnabled",
          "Mscrm.PrimaryEntityIsBPFEntity",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.NewRecordForBPFEntity.openNewRecord",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 2,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Form.Activate": {
         "EnableRules": [
@@ -2119,7 +2188,32 @@
          "Mscrm.PrimaryEntityHasStatecode",
          "Mscrm.PrimaryIsNotActivity",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Activate.activatePrimaryRecord",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 4,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 2,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "cmdkit.lab.R1.Command": {
         "EnableRules": [
@@ -2128,7 +2222,26 @@
         "DisplayRules": [
          "cmdkit.lab.NurAdmin",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "cmdkit.hello",
+           "Library": "$webresource:cmdkit_/lab.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 5,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "Active"
        },
        "Mscrm.Form.Deactivate": {
         "EnableRules": [
@@ -2140,7 +2253,32 @@
          "Mscrm.PrimaryEntityHasStatecode",
          "Mscrm.PrimaryIsNotActivity",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Deactivate.deactivatePrimaryRecord",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 4,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 2,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "cmdkit.lab.R2.Command": {
         "EnableRules": [
@@ -2148,7 +2286,26 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "cmdkit.hello",
+           "Library": "$webresource:cmdkit_/lab.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 5,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "Active"
        },
        "Mscrm.DeletePrimaryRecord": {
         "EnableRules": [
@@ -2159,7 +2316,32 @@
         "DisplayRules": [
          "Mscrm.DeletePrimaryEntityPermission",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Delete.deletePrimaryRecord",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 4,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 2,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "cmdkit.lab.R3.Command": {
         "EnableRules": [
@@ -2167,7 +2349,26 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "cmdkit.hello",
+           "Library": "$webresource:cmdkit_/lab.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 5,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "Active"
        },
        "Mscrm.Form.OpenActiveStage": {
         "EnableRules": [
@@ -2178,7 +2379,32 @@
          "Mscrm.IsBPFEntityCustomizationFeatureEnabled",
          "Mscrm.PrimaryEntityIsBPFEntity",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.OpenActiveStage.openActiveStageFromForm",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 4,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 2,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "cmdkit.lab.F1.Command": {
         "EnableRules": [
@@ -2186,7 +2412,9 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F2.Command": {
         "EnableRules": [
@@ -2194,7 +2422,9 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F3.Command": {
         "EnableRules": [
@@ -2202,7 +2432,9 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F4.Command": {
         "EnableRules": [
@@ -2210,7 +2442,9 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F5.Command": {
         "EnableRules": [
@@ -2218,7 +2452,9 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F6.Command": {
         "EnableRules": [
@@ -2226,14 +2462,18 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F7.Command": {
         "EnableRules": [],
         "DisplayRules": [
          "cmdkit.lab.F7.Display",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F8.Command": {
         "EnableRules": [
@@ -2241,7 +2481,9 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F9.Command": {
         "EnableRules": [
@@ -2249,14 +2491,18 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.FA.Command": {
         "EnableRules": [],
         "DisplayRules": [
          "cmdkit.lab.FA.Display",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.FB.Command": {
         "EnableRules": [
@@ -2264,21 +2510,27 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.FC.Command": {
         "EnableRules": [],
         "DisplayRules": [
          "cmdkit.lab.FC.Display",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.FD.Command": {
         "EnableRules": [],
         "DisplayRules": [
          "cmdkit.lab.FD.Display",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.FE.Command": {
         "EnableRules": [
@@ -2286,7 +2538,9 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.FF.Command": {
         "EnableRules": [
@@ -2294,7 +2548,9 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "Mscrm.Modern.refreshCommand": {
         "EnableRules": [
@@ -2305,7 +2561,26 @@
          "Mscrm.ShowOnlyOnModern",
          "Mscrm.HideInOfflineClassic",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Refresh.refreshCommand",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msdyn_OfflineSettings"
        },
        "Mscrm.Form.PDFCommand": {
         "EnableRules": [
@@ -2318,7 +2593,44 @@
          "Mscrm.Pdf2020Wave2UpdatesEnabled",
          "Mscrm.October2020UpdateEnabled",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "AppCommon.CommandActions.LaunchPDFDialog",
+           "Library": "$webresource:AppCommon/CommandActions/AppCommon_CommandActions.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 17,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 1,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 5,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 4,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "AccessChecker.OpenDialogCommand": {
         "EnableRules": [
@@ -2328,7 +2640,38 @@
          "FCB.EnableAccessChecker.IsEnabled",
          "IsModernClientType",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "openAccessChecker",
+           "Library": "$webresource:accessChecker_openDialog.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 5,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 4,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 2,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msft_AccessCheckerExtension"
        },
        "Mscrm.Form.CloseActivity": {
         "EnableRules": [
@@ -2340,7 +2683,38 @@
          "Mscrm.PrimaryEntityHasStatecode",
          "Mscrm.PrimaryIsActivity",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.ChangeState.changeState",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "StringParameter",
+            "ParameterName": null,
+            "ParameterType": 21,
+            "Value": "deactivate"
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 1,
+            "Value": null
+           },
+           {
+            "Name": "StringParameter",
+            "ParameterName": null,
+            "ParameterType": 21,
+            "Value": "5"
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Form.Process": {
         "EnableRules": [
@@ -2353,7 +2727,9 @@
          "Mscrm.CanWritePrimary",
          "Mscrm.IsBusinessProcessEnabled",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "msft_UnifiedClientCommandingExtension"
        },
        "Mscrm.SwitchProcess": {
         "EnableRules": [
@@ -2366,7 +2742,19 @@
          "Mscrm.CanWritePrimary",
          "Mscrm.IsBusinessProcessEnabled",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "Mscrm.WorkflowWebResource.SwitchProcess",
+           "Library": "$Webresource:Main_system_library.js"
+          },
+          "Parameters": []
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Abandon": {
         "EnableRules": [
@@ -2380,7 +2768,19 @@
          "Mscrm.CanWritePrimary",
          "Mscrm.IsBusinessProcessEnabled",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "Mscrm.WorkflowWebResource.AbandonProcess",
+           "Library": "$Webresource:Main_system_library.js"
+          },
+          "Parameters": []
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Reactivate": {
         "EnableRules": [
@@ -2394,7 +2794,19 @@
          "Mscrm.CanWritePrimary",
          "Mscrm.IsBusinessProcessEnabled",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "Mscrm.WorkflowWebResource.ReactivateProcess",
+           "Library": "$Webresource:Main_system_library.js"
+          },
+          "Parameters": []
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.FinishStage": {
         "EnableRules": [
@@ -2408,7 +2820,19 @@
          "Mscrm.CanWritePrimary",
          "Mscrm.IsBusinessProcessEnabled",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "Mscrm.WorkflowWebResource.FinishProcess",
+           "Library": "$Webresource:Main_system_library.js"
+          },
+          "Parameters": []
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AddPrimaryToQueue": {
         "EnableRules": [
@@ -2419,7 +2843,26 @@
          "Mscrm.AppendToPrimary",
          "Mscrm.WorksWithQueuePrimary",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "AppCommon.Commands.Queue.AddRecordToQueue",
+           "Library": "$webresource:AppCommon/Commands/QueueCommands.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 1,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.QueueItemDetail": {
         "EnableRules": [
@@ -2430,7 +2873,26 @@
          "Mscrm.AppendToQueue",
          "Mscrm.WorksWithQueuePrimary",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "AppCommon.Commands.Queue.entityQueueItemDetail",
+           "Library": "$webresource:AppCommon/Commands/QueueCommands.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 4,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AssignPrimaryRecord": {
         "EnableRules": [
@@ -2442,7 +2904,26 @@
          "Mscrm.AssignPrimaryPermission",
          "Mscrm.NotClosedActivity",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Assign.assignObject",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 2,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ViewHierarchyForPrimaryRecord": {
         "EnableRules": [
@@ -2452,7 +2933,32 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Hierarchy.ViewHierarchy",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 1,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 5,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msft_ViewHierarchyRibbonExtensions"
        },
        "Mscrm.SharePrimaryRecordRefresh": {
         "EnableRules": [
@@ -2467,7 +2973,32 @@
          "Mscrm.HybridDialogShareEnabled",
          "Mscrm.HideInLegacyRibbon",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Common.onActionMenuClick",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "StringParameter",
+            "ParameterName": null,
+            "ParameterType": 21,
+            "Value": "share"
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 2,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.ShareSecuredFieldsPrimaryRecordUCI": {
         "EnableRules": [
@@ -2481,7 +3012,32 @@
          "Mscrm.HideInLegacyRibbon",
          "Mscrm.ShareSecuredFieldsPrimaryPermissionUCI",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Common.onActionMenuClickLegacy",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "StringParameter",
+            "ParameterName": null,
+            "ParameterType": 21,
+            "Value": "grant"
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 1,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.SendShortcutPrimary": {
         "EnableRules": [
@@ -2490,7 +3046,32 @@
         ],
         "DisplayRules": [
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.EmailCopyLink.emailCopyLinkPrimaryRecord",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "BoolParameter",
+            "ParameterName": null,
+            "ParameterType": 18,
+            "Value": true
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 5,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.Form.Flows.ManageRunFlow": {
         "EnableRules": [
@@ -2502,7 +3083,9 @@
          "Mscrm.MicrosoftFlows",
          "Mscrm.HideOnOutlookClient",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Form.Flows": {
         "EnableRules": [
@@ -2515,7 +3098,9 @@
          "Mscrm.ShowOnlyOnModern",
          "Mscrm.IsFlowSubMenuUCIEnabled",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Form.Flows.RunWorkflow": {
         "EnableRules": [
@@ -2528,7 +3113,9 @@
          "Mscrm.ShowOnlyOnModern",
          "Mscrm.IsOnDemandWorkflowUCIEnabled",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Form.WordTemplate": {
         "EnableRules": [
@@ -2539,7 +3126,9 @@
          "Mscrm.WordTemplatesFCBEnabled",
          "Mscrm.HideForTabletExperience",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ReportMenu.Form": {
         "EnableRules": [
@@ -2551,7 +3140,9 @@
          "Mscrm.HideForTabletExperience",
          "Mscrm.HybridDialogReportsEnabled",
          "Mscrm.OutlookRenderTypeWeb"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        }
       }
      },
@@ -2569,7 +3160,8 @@
           "AppliesTo": 1,
           "EntityContextName": "Form"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.CanSavePrimary": {
         "Id": "Mscrm.CanSavePrimary",
@@ -2624,7 +3216,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ReadPrimaryPermission": {
         "Id": "Mscrm.ReadPrimaryPermission",
@@ -2639,7 +3232,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsAutoSaveDisable": {
         "Id": "Mscrm.IsAutoSaveDisable",
@@ -2669,7 +3263,8 @@
               "InvertResult": true,
               "RuleType": 4,
               "FunctionName": "XrmCore.Rules.AutoSave.isAutoSaveEnabled",
-              "Library": "$webresource:Main_system_library.js"
+              "Library": "$webresource:Main_system_library.js",
+              "Parameters": []
              }
             ]
            },
@@ -2681,7 +3276,8 @@
               "InvertResult": true,
               "RuleType": 4,
               "FunctionName": "XrmCore.Rules.RefreshForm.isRefreshForm",
-              "Library": "$webresource:Main_system_library.js"
+              "Library": "$webresource:Main_system_library.js",
+              "Parameters": []
              }
             ]
            },
@@ -2714,7 +3310,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsEntityAvailableForUserInMocaOffline": {
         "Id": "Mscrm.IsEntityAvailableForUserInMocaOffline",
@@ -2725,9 +3322,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Online.IsEntityAvailableForUserInMocaOffline",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.CanWritePrimary": {
         "Id": "Mscrm.CanWritePrimary",
@@ -2742,7 +3348,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeType": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "cmdkit.lab.R1.Enable": {
         "Id": "cmdkit.lab.R1.Enable",
@@ -2753,9 +3360,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "cmdkit.canRun",
-          "Library": "$webresource:cmdkit_/lab.js"
+          "Library": "$webresource:cmdkit_/lab.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 5,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.R2.Enable": {
         "Id": "cmdkit.lab.R2.Enable",
@@ -2766,9 +3382,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "cmdkit.canRun",
-          "Library": "$webresource:cmdkit_/lab.js"
+          "Library": "$webresource:cmdkit_/lab.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 5,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "Mscrm.FormStateNotNew": {
         "Id": "Mscrm.FormStateNotNew",
@@ -2780,7 +3405,8 @@
           "RuleType": 7,
           "FormState": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.CanDeletePrimary": {
         "Id": "Mscrm.CanDeletePrimary",
@@ -2795,7 +3421,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeType": 8
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "cmdkit.lab.R3.Enable": {
         "Id": "cmdkit.lab.R3.Enable",
@@ -2806,9 +3433,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "cmdkit.canRun",
-          "Library": "$webresource:cmdkit_/lab.js"
+          "Library": "$webresource:cmdkit_/lab.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 5,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F1.Enable": {
         "Id": "cmdkit.lab.F1.Enable",
@@ -2820,7 +3456,8 @@
           "RuleType": 7,
           "FormState": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F2.Enable": {
         "Id": "cmdkit.lab.F2.Enable",
@@ -2832,7 +3469,8 @@
           "RuleType": 7,
           "FormState": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F3.Enable": {
         "Id": "cmdkit.lab.F3.Enable",
@@ -2844,7 +3482,8 @@
           "RuleType": 7,
           "FormState": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F4.Enable": {
         "Id": "cmdkit.lab.F4.Enable",
@@ -2857,7 +3496,8 @@
           "Field": "cmdkit_name",
           "Value": "Vorschau 1"
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F5.Enable": {
         "Id": "cmdkit.lab.F5.Enable",
@@ -2869,7 +3509,8 @@
           "RuleType": 7,
           "FormState": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F6.Enable": {
         "Id": "cmdkit.lab.F6.Enable",
@@ -2905,7 +3546,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F8.Enable": {
         "Id": "cmdkit.lab.F8.Enable",
@@ -2919,7 +3561,8 @@
           "Maximum": 1,
           "Minimum": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.F9.Enable": {
         "Id": "cmdkit.lab.F9.Enable",
@@ -2931,7 +3574,8 @@
           "RuleType": 7,
           "FormState": 3
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.FB.Enable": {
         "Id": "cmdkit.lab.FB.Enable",
@@ -2944,7 +3588,8 @@
           "Field": "createdon",
           "Value": "x"
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.FE.Enable": {
         "Id": "cmdkit.lab.FE.Enable",
@@ -2957,7 +3602,8 @@
           "Field": "statecode",
           "Value": "0"
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.FF.Enable": {
         "Id": "cmdkit.lab.FF.Enable",
@@ -2970,7 +3616,8 @@
           "Field": "statecode",
           "Value": "1"
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "Mscrm.AppCommon.IsPdfEnabledForEntity": {
         "Id": "Mscrm.AppCommon.IsPdfEnabledForEntity",
@@ -2981,9 +3628,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "AppCommon.RibbonRules.isPdfCommandEnabled",
-          "Library": "$webresource:AppCommon/CommandActions/AppCommon_CommandActions.js"
+          "Library": "$webresource:AppCommon/CommandActions/AppCommon_CommandActions.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 2,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.IsBPFCommandsAvaialableOffline": {
         "Id": "Mscrm.IsBPFCommandsAvaialableOffline",
@@ -2994,9 +3650,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.WorkflowWebResource.IsBPFCommandsAvaialableOffline",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ProcessFlyoutButtonEnableRule": {
         "Id": "Mscrm.ProcessFlyoutButtonEnableRule",
@@ -3007,9 +3665,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Process.shouldShowProcessFlyoutButton",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 5,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "msft_UnifiedClientCommandingExtension"
        },
        "Mscrm.CanSwitchProcess": {
         "Id": "Mscrm.CanSwitchProcess",
@@ -3020,9 +3687,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.WorkflowWebResource.CanSwitchProcess",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsBusinessProcessPresent": {
         "Id": "Mscrm.IsBusinessProcessPresent",
@@ -3033,9 +3702,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.WorkflowWebResource.IsBusinessProcessPresent",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowAbandon": {
         "Id": "Mscrm.ShowAbandon",
@@ -3046,9 +3717,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.WorkflowWebResource.ShowAbandon",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowReactivate": {
         "Id": "Mscrm.ShowReactivate",
@@ -3059,9 +3732,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.WorkflowWebResource.ShowReactivate",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowFinish": {
         "Id": "Mscrm.ShowFinish",
@@ -3072,9 +3747,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.WorkflowWebResource.ShowFinish",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AppendToPrimary": {
         "Id": "Mscrm.AppendToPrimary",
@@ -3089,7 +3766,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeType": 128
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AssignPrimaryPermission": {
         "Id": "Mscrm.AssignPrimaryPermission",
@@ -3104,7 +3782,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeType": 16
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.NotOffline": {
         "Id": "Mscrm.NotOffline",
@@ -3116,7 +3795,8 @@
           "RuleType": 16,
           "OfflineAccessState": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsFormHierarchyEnabled": {
         "Id": "Mscrm.IsFormHierarchyEnabled",
@@ -3127,9 +3807,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Hierarchy.IsFormHierarchyEnabled",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 5,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsViewHierarchyEnabled": {
         "Id": "Mscrm.IsViewHierarchyEnabled",
@@ -3140,9 +3829,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Enabled.isViewHierarchyEnabled",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "msft_ViewHierarchyRibbonExtensions"
        },
        "Mscrm.SharePrimaryPermission": {
         "Id": "Mscrm.SharePrimaryPermission",
@@ -3157,7 +3848,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeType": 32
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowOnNonModernAndModernIfAllowed": {
         "Id": "Mscrm.ShowOnNonModernAndModernIfAllowed",
@@ -3187,13 +3879,15 @@
               "InvertResult": false,
               "RuleType": 4,
               "FunctionName": "XrmCore.InternalUtilities.DialogUtilities.isAllowLegacyDialogsEmbedding",
-              "Library": "$webresource:Main_system_library.js"
+              "Library": "$webresource:Main_system_library.js",
+              "Parameters": []
              }
             ]
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.CollabNotEnabled": {
         "Id": "Mscrm.CollabNotEnabled",
@@ -3204,9 +3898,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Commands.Share.showLegacyShareAndEmailALink",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 2,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.CheckIfEntityContainsecureField": {
         "Id": "Mscrm.CheckIfEntityContainsecureField",
@@ -3217,9 +3920,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "AppCommon.DialogActions.showShareSecuredFieldsButton",
-          "Library": "$webresource:AppCommon/ClientCommon/AppCommon_ClientCommon.js"
+          "Library": "$webresource:AppCommon/ClientCommon/AppCommon_ClientCommon.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.ShowSharedSecuredFieldButtonInUCI": {
         "Id": "Mscrm.ShowSharedSecuredFieldButtonInUCI",
@@ -3230,9 +3935,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "AppCommon.DialogActions.showSecuredFieldButtonInUCI",
-          "Library": "$webresource:AppCommon/ClientCommon/AppCommon_ClientCommon.js"
+          "Library": "$webresource:AppCommon/ClientCommon/AppCommon_ClientCommon.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.IsMicrosoftFlowIntegrationEnabled": {
         "Id": "Mscrm.IsMicrosoftFlowIntegrationEnabled",
@@ -3243,9 +3950,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Commands.Flows.isMicrosoftFlowEnabled",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DisplayFlowSingleMenu": {
         "Id": "Mscrm.DisplayFlowSingleMenu",
@@ -3256,9 +3965,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Commands.Flows.displayFlowSingleMenu",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AnySelection": {
         "Id": "Mscrm.AnySelection",
@@ -3272,7 +3983,8 @@
           "Maximum": -1,
           "Minimum": 0
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        }
       }
      },
@@ -3288,7 +4000,8 @@
           "RuleType": 18,
           "RenderType": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.CanSavePrimaryEntityType": {
         "Id": "Mscrm.CanSavePrimaryEntityType",
@@ -3339,7 +4052,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.PrimaryIsActivity": {
         "Id": "Mscrm.PrimaryIsActivity",
@@ -3354,7 +4068,8 @@
           "PropertyName": 8,
           "PropertyValue": true
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.PrimaryIsNotActivity": {
         "Id": "Mscrm.PrimaryIsNotActivity",
@@ -3369,7 +4084,8 @@
           "PropertyName": 8,
           "PropertyValue": false
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideInLegacyRibbon": {
         "Id": "Mscrm.HideInLegacyRibbon",
@@ -3416,7 +4132,8 @@
           "RuleType": 12,
           "Address": "/tools/visualizationdesigner/visualizationdesigner.aspx"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.CreatePrimaryEntityPermission": {
         "Id": "Mscrm.CreatePrimaryEntityPermission",
@@ -3431,7 +4148,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.PrimaryEntityIsNotBPFEntity": {
         "Id": "Mscrm.PrimaryEntityIsNotBPFEntity",
@@ -3446,7 +4164,8 @@
           "PropertyName": 18,
           "PropertyValue": false
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsPUV2EntityCustomizationEnabled": {
         "Id": "Mscrm.IsPUV2EntityCustomizationEnabled",
@@ -3459,7 +4178,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.ProcessUnificationV2EntityCustomization"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsBPFEntityCustomizationFeatureEnabled": {
         "Id": "Mscrm.IsBPFEntityCustomizationFeatureEnabled",
@@ -3471,7 +4191,8 @@
           "RuleType": 9,
           "Setting": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.PrimaryEntityIsBPFEntity": {
         "Id": "Mscrm.PrimaryEntityIsBPFEntity",
@@ -3486,7 +4207,8 @@
           "PropertyName": 18,
           "PropertyValue": true
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.CanWritePrimary": {
         "Id": "Mscrm.CanWritePrimary",
@@ -3501,7 +4223,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.PrimaryIsInactive": {
         "Id": "Mscrm.PrimaryIsInactive",
@@ -3513,7 +4236,8 @@
           "RuleType": 7,
           "FormState": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.PrimaryEntityHasStatecode": {
         "Id": "Mscrm.PrimaryEntityHasStatecode",
@@ -3528,7 +4252,8 @@
           "PropertyName": 4,
           "PropertyValue": true
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "cmdkit.lab.NurAdmin": {
         "Id": "cmdkit.lab.NurAdmin",
@@ -3543,7 +4268,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "Mscrm.PrimaryIsActive": {
         "Id": "Mscrm.PrimaryIsActive",
@@ -3555,7 +4281,8 @@
           "RuleType": 7,
           "FormState": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DeletePrimaryEntityPermission": {
         "Id": "Mscrm.DeletePrimaryEntityPermission",
@@ -3570,7 +4297,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 8
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "cmdkit.lab.F7.Display": {
         "Id": "cmdkit.lab.F7.Display",
@@ -3585,7 +4313,8 @@
           "PropertyName": 8,
           "PropertyValue": true
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.FA.Display": {
         "Id": "cmdkit.lab.FA.Display",
@@ -3597,7 +4326,8 @@
           "RuleType": 8,
           "ClientType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.FC.Display": {
         "Id": "cmdkit.lab.FC.Display",
@@ -3609,7 +4339,8 @@
           "RuleType": 7,
           "FormState": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.FD.Display": {
         "Id": "cmdkit.lab.FD.Display",
@@ -3622,7 +4353,8 @@
           "Field": "cmdkit_name",
           "Value": "Vorschau 1"
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "Mscrm.ShowOnlyOnModern": {
         "Id": "Mscrm.ShowOnlyOnModern",
@@ -3634,7 +4366,8 @@
           "RuleType": 26,
           "ClientType": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideInOfflineClassic": {
         "Id": "Mscrm.HideInOfflineClassic",
@@ -3676,13 +4409,15 @@
               "InvertResult": false,
               "RuleType": 4,
               "FunctionName": "XrmCore.Rules.Online.IsOfflineByDefaultEnabledForApp",
-              "Library": "$webresource:Main_system_library.js"
+              "Library": "$webresource:Main_system_library.js",
+              "Parameters": []
              }
             ]
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdyn_OfflineSettings"
        },
        "Mscrm.ShowOnlyInBrowsersForModern": {
         "Id": "Mscrm.ShowOnlyInBrowsersForModern",
@@ -3736,7 +4471,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Pdf2020Wave2UpdatesEnabled": {
         "Id": "Mscrm.Pdf2020Wave2UpdatesEnabled",
@@ -3749,7 +4485,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.PDF2020Wave2Updates"
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.October2020UpdateEnabled": {
         "Id": "Mscrm.October2020UpdateEnabled",
@@ -3762,7 +4499,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.October2020Update"
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "FCB.EnableAccessChecker.IsEnabled": {
         "Id": "FCB.EnableAccessChecker.IsEnabled",
@@ -3775,7 +4513,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.EnableAccessChecker"
          }
-        ]
+        ],
+        "SolutionUniqueName": "msft_AccessCheckerExtension"
        },
        "IsModernClientType": {
         "Id": "IsModernClientType",
@@ -3787,7 +4526,8 @@
           "RuleType": 26,
           "ClientType": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "msft_AccessCheckerExtension"
        },
        "Mscrm.IsBusinessProcessEnabled": {
         "Id": "Mscrm.IsBusinessProcessEnabled",
@@ -3802,7 +4542,8 @@
           "PropertyName": 16,
           "PropertyValue": true
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AppendToPrimary": {
         "Id": "Mscrm.AppendToPrimary",
@@ -3817,7 +4558,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 128
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.WorksWithQueuePrimary": {
         "Id": "Mscrm.WorksWithQueuePrimary",
@@ -3832,7 +4574,8 @@
           "PropertyName": 2,
           "PropertyValue": true
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AppendToQueue": {
         "Id": "Mscrm.AppendToQueue",
@@ -3847,7 +4590,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 128
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AssignPrimaryPermission": {
         "Id": "Mscrm.AssignPrimaryPermission",
@@ -3862,7 +4606,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 16
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.NotClosedActivity": {
         "Id": "Mscrm.NotClosedActivity",
@@ -3933,7 +4678,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SharePrimaryPermission": {
         "Id": "Mscrm.SharePrimaryPermission",
@@ -3955,7 +4701,8 @@
           "RuleType": 21,
           "EntityLogicalName": "bulkoperation"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HybridDialogShareEnabled": {
         "Id": "Mscrm.HybridDialogShareEnabled",
@@ -3999,7 +4746,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsEnableGrantPermissionsOnUCIEnabled": {
         "Id": "Mscrm.IsEnableGrantPermissionsOnUCIEnabled",
@@ -4012,7 +4760,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.EnableGrantPermissionOnUCI"
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.ShareSecuredFieldsPrimaryPermissionUCI": {
         "Id": "Mscrm.ShareSecuredFieldsPrimaryPermissionUCI",
@@ -4027,7 +4776,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.MicrosoftFlows": {
         "Id": "Mscrm.MicrosoftFlows",
@@ -4048,7 +4798,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.FlowIntegration"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideOnOutlookClient": {
         "Id": "Mscrm.HideOnOutlookClient",
@@ -4060,7 +4811,8 @@
           "RuleType": 8,
           "ClientType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsFlowSubMenuUCIEnabled": {
         "Id": "Mscrm.IsFlowSubMenuUCIEnabled",
@@ -4073,7 +4825,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.EnableFlowSubMenuUCI"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsOnDemandWorkflowUCIEnabled": {
         "Id": "Mscrm.IsOnDemandWorkflowUCIEnabled",
@@ -4086,7 +4839,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.OnDemandWorkflowUCI"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DocumentGenerationPrivilege": {
         "Id": "Mscrm.DocumentGenerationPrivilege",
@@ -4099,7 +4853,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeName": "DocumentGeneration"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.WordTemplatesFCBEnabled": {
         "Id": "Mscrm.WordTemplatesFCBEnabled",
@@ -4112,7 +4867,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.Moca.WordDocumentTemplate"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideForTabletExperience": {
         "Id": "Mscrm.HideForTabletExperience",
@@ -4122,7 +4878,8 @@
           "InvertResult": false,
           "RuleType": 27
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ReadReport": {
         "Id": "Mscrm.ReadReport",
@@ -4137,7 +4894,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HybridDialogReportsEnabled": {
         "Id": "Mscrm.HybridDialogReportsEnabled",
@@ -4173,7 +4931,17 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
+       }
+      }
+     },
+     "HideCustomActions": {
+      "cmdkit_lab": {
+       "cmdkit.lab.HideFlow": {
+        "HideActionId": "cmdkit.lab.HideFlow",
+        "Location": "Mscrm.Form.cmdkit_lab.SaveAndClose",
+        "SolutionUniqueName": "Active"
        }
       }
      }
@@ -5577,7 +6345,32 @@
          "Mscrm.HideAddressEntities",
          "Mscrm.SelectedEntityIsNotBPFEntity",
          "Mscrm.IsNotActivityPointer"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Open.openNewRecord",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HomepageGrid.NewRecordForBPFEntity": {
         "EnableRules": [
@@ -5590,7 +6383,32 @@
          "Mscrm.IsBPFEntityCustomizationFeatureEnabled",
          "Mscrm.SelectedEntityIsBPFEntity",
          "Mscrm.CreateSelectedEntityPermission"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.NewRecordForBPFEntity.openNewRecord",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.EditSelectedRecord": {
         "EnableRules": [
@@ -5602,7 +6420,38 @@
         "DisplayRules": [
          "Mscrm.BulkEditPrivilege",
          "Mscrm.WriteSelectedEntityPermission"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.BulkEdit.bulkEditRecords",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msft_UnifiedClientCommandingExtension"
        },
        "Mscrm.HomepageGrid.Activate": {
         "EnableRules": [
@@ -5612,7 +6461,38 @@
         "DisplayRules": [
          "Mscrm.CanWriteSelected",
          "Mscrm.SelectedEntityHasStatecode"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Activate.activateRecords",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HomepageGrid.Deactivate": {
         "EnableRules": [
@@ -5622,7 +6502,38 @@
         "DisplayRules": [
          "Mscrm.CanWriteSelected",
          "Mscrm.SelectedEntityHasStatecode"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Deactivate.deactivateRecords",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HomepageGrid.OpenActiveStage": {
         "EnableRules": [
@@ -5632,7 +6543,26 @@
          "Mscrm.IsPUV2EntityCustomizationEnabled",
          "Mscrm.IsBPFEntityCustomizationFeatureEnabled",
          "Mscrm.SelectedEntityIsBPFEntity"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.OpenActiveStage.openActiveStageFromGrid",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HomepageGrid.DeleteSplitButtonCommand": {
         "EnableRules": [
@@ -5642,7 +6572,38 @@
         ],
         "DisplayRules": [
          "Mscrm.DeleteSplitButtonDisplayRule"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Delete.deleteRecords",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DeleteSelectedRecord": {
         "EnableRules": [
@@ -5653,65 +6614,116 @@
         "DisplayRules": [
          "Mscrm.NotShowForManyToManyGrids",
          "Mscrm.DeleteSelectedEntityPermission"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Delete.deleteRecords",
+           "Library": "$Webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Disabled": {
         "EnableRules": [
          "Mscrm.Disabled"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "cmdkit.lab.V1.Command": {
         "EnableRules": [],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.V2.Command": {
         "EnableRules": [
          "cmdkit.lab.V2.Enable"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.V3.Command": {
         "EnableRules": [
          "cmdkit.lab.V3.Enable"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.V4.Command": {
         "EnableRules": [
          "cmdkit.lab.V4.Enable"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.V5.Command": {
         "EnableRules": [
          "Mscrm.Enabled"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.V6.Command": {
         "EnableRules": [
          "cmdkit.lab.V6.Enable"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.V7.Command": {
         "EnableRules": [
          "cmdkit.lab.V7.Enable"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.V8.Command": {
         "EnableRules": [
          "cmdkit.lab.V8.Enable"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.V9.Command": {
         "EnableRules": [
          "cmdkit.lab.V9.Enable"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [],
+        "SolutionUniqueName": "Active"
        },
        "Mscrm.OpenRecordInSidePane": {
         "EnableRules": [
@@ -5722,7 +6734,32 @@
         ],
         "DisplayRules": [
          "FCB.SearchQuickActionOpenInSidePane.IsEnabled"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Open.openSearchResultInSidePane",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 17,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msft_UnifiedClientCommandingExtension"
        },
        "Mscrm.Modern.refreshCommand": {
         "EnableRules": [
@@ -5732,7 +6769,26 @@
         "DisplayRules": [
          "Mscrm.ShowOnlyOnModern",
          "Mscrm.HideInOfflineClassic"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Refresh.refreshCommand",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msdyn_OfflineSettings"
        },
        "Mscrm.NavigateToHomepageGrid": {
         "EnableRules": [
@@ -5741,7 +6797,32 @@
         "DisplayRules": [
          "Mscrm.ShowOnlyOnModern",
          "Mscrm.IsNavigateToInUCIEnabled"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.NavigateToGrid.navigateToHomepageGrid",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HomepageGrid.MainTab.QuickPowerBI.Command": {
         "EnableRules": [
@@ -5752,7 +6833,26 @@
          "Mscrm.HideOnPhone",
          "Mscrm.ShowOnlyOnModern",
          "Mscrm.PrimaryIsNotActivity"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.PowerBI.openPowerBiQuickReport",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msft_UnifiedClientCommandingExtension"
        },
        "Mscrm.modern.AddEmailToSelectedRecord": {
         "EnableRules": [
@@ -5764,7 +6864,44 @@
          "Mscrm.WriteActivityPermission",
          "Mscrm.SelectedEntityIsListedForSendDirectEmailOrEmailable",
          "Mscrm.ShowOnlyOnModern"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "Activities.BulkEmailDialog.openBulkEmailDialog",
+           "Library": "$webresource:Activities/SystemLibraries/InsertEmailTemplate.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 23,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 7,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 25,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msdynce_ActivitiesPatch"
        },
        "Mscrm.AssignSelectedRecord": {
         "EnableRules": [
@@ -5776,7 +6913,38 @@
         ],
         "DisplayRules": [
          "Mscrm.AssignSelectedEntityPermission"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Assign.assignSelectedRecords",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShareSelectedRecord": {
         "EnableRules": [
@@ -5790,7 +6958,38 @@
         "DisplayRules": [
          "Mscrm.ShareSelectedEntityPermission",
          "Mscrm.HybridDialogShareEnabled"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Share.shareSelectedRecords",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ViewHierarchyForSelectedRecord": {
         "EnableRules": [
@@ -5798,14 +6997,94 @@
          "Mscrm.SelectionCountExactlyOne",
          "Mscrm.IsViewHierarchyEnabled"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Hierarchy.ViewHierarchyFromGrid",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 7,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msft_ViewHierarchyRibbonExtensions"
        },
        "Entity.btnAddtoconfiguration.Command": {
         "EnableRules": [
          "MsUSD.HideAddtoConfigurationButton",
          "MsUSD.SelectionCountMinimumOne"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "isNaN",
+           "Library": "$Webresource:msdyusd_/Scripts/Sdk.SoapHelper.js"
+          },
+          "Parameters": []
+         },
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "isNaN",
+           "Library": "$Webresource:msdyusd_/Scripts/Sdk.ExecuteMultiple.js"
+          },
+          "Parameters": []
+         },
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "isNaN",
+           "Library": "$Webresource:msdyusd_/Scripts/Sdk.Associate.js"
+          },
+          "Parameters": []
+         },
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "isNaN",
+           "Library": "$Webresource:UII_XrmUtility.js"
+          },
+          "Parameters": []
+         },
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "USD.CrmAddtoConfiguration",
+           "Library": "$Webresource:msdyusd_/Scripts/USD_main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "DynamicsUnifiedServiceDesk"
        },
        "Mscrm.SendShortcutSelected.AlwaysEnabled": {
         "EnableRules": [
@@ -5813,7 +7092,38 @@
          "Mscrm.IsValidForHierarchyView",
          "Mscrm.IsValidForHierarchyPageInUC"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.EmailCopyLink.emailCopyLinkRecords",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "BoolParameter",
+            "ParameterName": null,
+            "ParameterType": 18,
+            "Value": true
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SendShortcutSelected": {
         "EnableRules": [
@@ -5822,13 +7132,69 @@
          "Mscrm.IsValidForHierarchyView",
          "Mscrm.IsValidForHierarchyPageInUC"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.EmailCopyLink.emailCopyLinkRecords",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "BoolParameter",
+            "ParameterName": null,
+            "ParameterType": 18,
+            "Value": true
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SendShortcutView": {
         "EnableRules": [
          "Mscrm.IsValidForHierarchyView"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.EmailCopyLink.sendCurrentViewUrl",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "BoolParameter",
+            "ParameterName": null,
+            "ParameterType": 18,
+            "Value": true
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AddSelectedToQueue": {
         "EnableRules": [
@@ -5838,7 +7204,38 @@
         "DisplayRules": [
          "Mscrm.AppendToSelected",
          "Mscrm.WorksWithQueueSelected"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "AppCommon.Commands.Queue.AddGridRecordsToQueue",
+           "Library": "$webresource:AppCommon/Commands/QueueCommands.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 7,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Form.Flows.ManageRunFlow": {
         "EnableRules": [
@@ -5849,7 +7246,9 @@
         "DisplayRules": [
          "Mscrm.MicrosoftFlows",
          "Mscrm.HideOnOutlookClient"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Form.Flows": {
         "EnableRules": [
@@ -5861,7 +7260,9 @@
          "Mscrm.HideOnOutlookClient",
          "Mscrm.ShowOnlyOnModern",
          "Mscrm.IsFlowSubMenuUCIEnabled"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Form.Flows.RunWorkflow": {
         "EnableRules": [
@@ -5873,19 +7274,45 @@
          "Mscrm.HideOnOutlookClient",
          "Mscrm.ShowOnlyOnModern",
          "Mscrm.IsOnDemandWorkflowUCIEnabled"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "AIBuilder.Command.CreateModel": {
         "EnableRules": [
          "Mscrm.AnySelection"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "AIBuilder.Commands.CreateModel",
+           "Library": "$webresource:msdyn_AIBuilder.js"
+          },
+          "Parameters": []
+         }
+        ],
+        "SolutionUniqueName": "msdyn_AISolution"
        },
        "AIBuilder.Command.SeeModels": {
         "EnableRules": [
          "Mscrm.AnySelection"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "AIBuilder.Commands.SeeModels",
+           "Library": "$webresource:msdyn_AIBuilder.js"
+          },
+          "Parameters": []
+         }
+        ],
+        "SolutionUniqueName": "msdyn_AISolution"
        },
        "AIBuilder.Command.Flyout": {
         "EnableRules": [
@@ -5896,7 +7323,9 @@
          "Mscrm.ShowOnlyOnModern",
          "Mscrm.WriteCustomization",
          "AIBuilder.FCB.ShowAIBuilderCommandInUCI"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "msdyn_AISolution"
        },
        "Mscrm.ReportMenu.Grid": {
         "EnableRules": [
@@ -5909,7 +7338,9 @@
          "Mscrm.ReadReport",
          "Mscrm.HideForTabletExperience",
          "Mscrm.HybridDialogReportsEnabled"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DocumentTemplate.Templates": {
         "EnableRules": [
@@ -5920,7 +7351,9 @@
          "Mscrm.DocumentGenerationPrivilege",
          "Mscrm.TemplatesFCBEnabled",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HomepageGrid.WordTemplate": {
         "EnableRules": [
@@ -5932,7 +7365,9 @@
          "Mscrm.DocumentGenerationPrivilege",
          "Mscrm.WordTemplatesFCBEnabled",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel": {
         "EnableRules": [
@@ -5943,7 +7378,38 @@
         "DisplayRules": [
          "Mscrm.ExportToExcelPrivilege",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Export.exportToExcel",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "IntParameter",
+            "ParameterName": null,
+            "ParameterType": 20,
+            "Value": 5
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel.Online": {
         "EnableRules": [
@@ -5958,21 +7424,114 @@
          "Mscrm.NotAdvancedFind",
          "Mscrm.HideOnPhoneForNonModern",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Export.exportToExcel",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "IntParameter",
+            "ParameterName": null,
+            "ParameterType": 20,
+            "Value": 6
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel.AllStaticXlsx": {
         "EnableRules": [],
         "DisplayRules": [
          "Mscrm.IsExportToExcelFCBEnabled",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Export.exportToExcel",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "IntParameter",
+            "ParameterName": null,
+            "ParameterType": 20,
+            "Value": 5
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel.StaticXlsx": {
         "EnableRules": [],
         "DisplayRules": [
          "Mscrm.IsExportToExcelFCBEnabled",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Export.exportToExcel",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "IntParameter",
+            "ParameterName": null,
+            "ParameterType": 20,
+            "Value": 4
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel.DynamicXlsx": {
         "EnableRules": [
@@ -5982,7 +7541,38 @@
         "DisplayRules": [
          "Mscrm.IsExportToExcelFCBEnabled",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Export.exportToExcel",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "IntParameter",
+            "ParameterName": null,
+            "ParameterType": 20,
+            "Value": 2
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel.PivotXlsx": {
         "EnableRules": [
@@ -5991,7 +7581,38 @@
         "DisplayRules": [
          "Mscrm.ShowPivotXlsx",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Export.exportToExcel",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "IntParameter",
+            "ParameterName": null,
+            "ParameterType": 20,
+            "Value": 3
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.ExportSelectedToExcel": {
         "EnableRules": [
@@ -6004,7 +7625,44 @@
          "Mscrm.HideForTabletExperience",
          "Mscrm.ShowExportSelectedToExcel",
          "Mscrm.HideOnOutlookClient"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Export.exportToExcel",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "IntParameter",
+            "ParameterName": null,
+            "ParameterType": 20,
+            "Value": 5
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 23,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.ImportDataFromExcel": {
         "EnableRules": [
@@ -6015,7 +7673,32 @@
          "Mscrm.NotOffline",
          "Mscrm.ShowOnlyOnModern",
          "Mscrm.SelectedEntityIsNotBPFEntity"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Import.importFromExcel",
+           "Library": "$Webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ImportDataFromCSV": {
         "EnableRules": [
@@ -6024,7 +7707,32 @@
         "DisplayRules": [
          "Mscrm.ShowOnlyOnModern",
          "Mscrm.SelectedEntityIsNotBPFEntity"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Import.importFromCSV",
+           "Library": "$Webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ImportDataFromXML": {
         "EnableRules": [
@@ -6033,13 +7741,57 @@
         "DisplayRules": [
          "Mscrm.ShowOnlyOnModern",
          "Mscrm.SelectedEntityIsNotBPFEntity"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "importFromXML",
+           "Library": "$webresource:AppCommon/ImportExport/ImportExport_main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.RefreshGrid": {
         "EnableRules": [
          "Mscrm.ShowOnlyInOutlookExplorerOrInspector"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "Mscrm.RibbonActions.refreshGrid",
+           "Library": "/_static/_common/scripts/RibbonActions.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Charts.Flyout": {
         "EnableRules": [
@@ -6049,7 +7801,9 @@
          "Mscrm.IsEntityEnabledForCharts",
          "Mscrm.NotAdvancedFind",
          "Mscrm.DisplayCharts"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.VisualizationTab.EditChart": {
         "EnableRules": [
@@ -6065,7 +7819,19 @@
          "Mscrm.userqueryvisualization.Write",
          "Mscrm.IsEntityEnabledForCharts",
          "Mscrm.DisplayCharts"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "Mscrm.RibbonActions.editVisualization",
+           "Library": "/_static/_common/scripts/RibbonActions.js"
+          },
+          "Parameters": []
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DeleteChart": {
         "EnableRules": [
@@ -6078,7 +7844,26 @@
          "Mscrm.userqueryvisualization.Delete",
          "Mscrm.IsEntityEnabledForCharts",
          "Mscrm.DisplayCharts"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "Mscrm.RibbonActions.deleteVisualization",
+           "Library": "/_static/_common/scripts/RibbonActions.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SaveFilterForSystemQuery": {
         "EnableRules": [
@@ -6094,7 +7879,26 @@
          "Mscrm.IsCustomizable",
          "Mscrm.NotOffline",
          "Mscrm.OpenCustomizations"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "Mscrm.RibbonActions.gridFiltersSaveToCurrentView",
+           "Library": "/_static/_common/scripts/RibbonActions.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        }
       }
      },
@@ -6109,9 +7913,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.HierarchyView.isValidForHierarchyView",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsValidForHierarchyPageInUC": {
         "Id": "Mscrm.IsValidForHierarchyPageInUC",
@@ -6122,9 +7928,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.HierarchyView.isValidForHierarchyPageInUC",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsEntityAvailableForUserInMocaOffline": {
         "Id": "Mscrm.IsEntityAvailableForUserInMocaOffline",
@@ -6135,9 +7943,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Online.IsEntityAvailableForUserInMocaOffline",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.PrimaryIsNotActivityHomePageGrid": {
         "Id": "Mscrm.PrimaryIsNotActivityHomePageGrid",
@@ -6148,9 +7965,24 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Enabled.PrimaryIsNotActivityHomePageGrid",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.CheckBulkEditSupportForEntity": {
         "Id": "Mscrm.CheckBulkEditSupportForEntity",
@@ -6161,7 +7993,8 @@
           "InvertResult": true,
           "RuleType": 4,
           "FunctionName": "XrmCore.InternalUtilities.DialogUtilities.isMobileCompanionApp",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          },
          {
           "__type": "OrBlockRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
@@ -6199,13 +8032,22 @@
               "InvertResult": false,
               "RuleType": 4,
               "FunctionName": "XrmCore.Commands.BulkEdit.isBulkEditEnabledForEntity",
-              "Library": "$webresource:Main_system_library.js"
+              "Library": "$webresource:Main_system_library.js",
+              "Parameters": [
+               {
+                "Name": "CrmParameter",
+                "ParameterName": null,
+                "ParameterType": 8,
+                "Value": null
+               }
+              ]
              }
             ]
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.VisualizationPaneNotMaximized": {
         "Id": "Mscrm.VisualizationPaneNotMaximized",
@@ -6235,13 +8077,22 @@
               "InvertResult": false,
               "RuleType": 4,
               "FunctionName": "XrmCore.Rules.Charts.disableButtonsWhenChartMaximized",
-              "Library": "$webresource:Main_system_library.js"
+              "Library": "$webresource:Main_system_library.js",
+              "Parameters": [
+               {
+                "Name": "CrmParameter",
+                "ParameterName": null,
+                "ParameterType": 12,
+                "Value": null
+               }
+              ]
              }
             ]
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowOnNonModernAndModernIfAllowed": {
         "Id": "Mscrm.ShowOnNonModernAndModernIfAllowed",
@@ -6271,13 +8122,15 @@
               "InvertResult": false,
               "RuleType": 4,
               "FunctionName": "XrmCore.InternalUtilities.DialogUtilities.isAllowLegacyDialogsEmbedding",
-              "Library": "$webresource:Main_system_library.js"
+              "Library": "$webresource:Main_system_library.js",
+              "Parameters": []
              }
             ]
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SelectionCountAtLeastOne": {
         "Id": "Mscrm.SelectionCountAtLeastOne",
@@ -6291,7 +8144,8 @@
           "Maximum": -1,
           "Minimum": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SelectionCountExactlyOne": {
         "Id": "Mscrm.SelectionCountExactlyOne",
@@ -6305,7 +8159,8 @@
           "Maximum": 1,
           "Minimum": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DeleteSplitButtonEnableRule": {
         "Id": "Mscrm.DeleteSplitButtonEnableRule",
@@ -6324,7 +8179,15 @@
               "InvertResult": false,
               "RuleType": 4,
               "FunctionName": "XrmCore.Rules.Charts.disableButtonsWhenChartMaximized",
-              "Library": "$webresource:Main_system_library.js"
+              "Library": "$webresource:Main_system_library.js",
+              "Parameters": [
+               {
+                "Name": "CrmParameter",
+                "ParameterName": null,
+                "ParameterType": 12,
+                "Value": null
+               }
+              ]
              }
             ]
            },
@@ -6347,9 +8210,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Delete.shouldShowDeleteSplitButton",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 22,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "msft_UnifiedClientCommandingExtension"
        },
        "Mscrm.AnySelection": {
         "Id": "Mscrm.AnySelection",
@@ -6363,7 +8235,8 @@
           "Maximum": -1,
           "Minimum": 0
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Disabled": {
         "Id": "Mscrm.Disabled",
@@ -6374,9 +8247,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Enabled.neverEnabled",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "cmdkit.lab.V2.Enable": {
         "Id": "cmdkit.lab.V2.Enable",
@@ -6387,9 +8262,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "cmdkit.canRun",
-          "Library": "$webresource:cmdkit_/lab.js"
+          "Library": "$webresource:cmdkit_/lab.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.V3.Enable": {
         "Id": "cmdkit.lab.V3.Enable",
@@ -6403,7 +8280,8 @@
           "Maximum": -1,
           "Minimum": 0
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.V4.Enable": {
         "Id": "cmdkit.lab.V4.Enable",
@@ -6417,7 +8295,8 @@
           "Maximum": 1,
           "Minimum": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "Mscrm.Enabled": {
         "Id": "Mscrm.Enabled",
@@ -6428,9 +8307,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Enabled.alwaysEnabled",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "cmdkit.lab.V6.Enable": {
         "Id": "cmdkit.lab.V6.Enable",
@@ -6462,13 +8343,15 @@
               "InvertResult": false,
               "RuleType": 4,
               "FunctionName": "cmdkit.canRun",
-              "Library": "$webresource:cmdkit_/lab.js"
+              "Library": "$webresource:cmdkit_/lab.js",
+              "Parameters": []
              }
             ]
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.V7.Enable": {
         "Id": "cmdkit.lab.V7.Enable",
@@ -6490,7 +8373,8 @@
           "Field": "cmdkit_name",
           "Value": "Vorschau 1"
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.V8.Enable": {
         "Id": "cmdkit.lab.V8.Enable",
@@ -6504,7 +8388,8 @@
           "Maximum": -1,
           "Minimum": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "cmdkit.lab.V9.Enable": {
         "Id": "cmdkit.lab.V9.Enable",
@@ -6515,7 +8400,8 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "cmdkit.canRun",
-          "Library": "$webresource:cmdkit_/lab.js"
+          "Library": "$webresource:cmdkit_/lab.js",
+          "Parameters": []
          },
          {
           "__type": "SelectionCountRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
@@ -6526,7 +8412,8 @@
           "Maximum": -1,
           "Minimum": 0
          }
-        ]
+        ],
+        "SolutionUniqueName": "Active"
        },
        "Mscrm.ReadPrimaryPermission": {
         "Id": "Mscrm.ReadPrimaryPermission",
@@ -6541,7 +8428,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowOnQuickAction": {
         "Id": "Mscrm.ShowOnQuickAction",
@@ -6553,7 +8441,8 @@
           "RuleType": 53,
           "ContextType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "msft_ContextTypeRulesExtensions"
        },
        "Mscrm.IsQuickActionToOpenRecordInSidePaneEnabled": {
         "Id": "Mscrm.IsQuickActionToOpenRecordInSidePaneEnabled",
@@ -6564,9 +8453,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Open.isQuickActionToOpenRecordInSidePaneEnabled",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "msft_UnifiedClientCommandingExtension"
        },
        "Mscrm.FormStateNotNew": {
         "Id": "Mscrm.FormStateNotNew",
@@ -6578,7 +8469,8 @@
           "RuleType": 7,
           "FormState": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowOnDashboardPageUCI": {
         "Id": "Mscrm.ShowOnDashboardPageUCI",
@@ -6596,9 +8488,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Dashboard.isDashboardPage",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.EnablePowerBIQuickReport": {
         "Id": "Mscrm.EnablePowerBIQuickReport",
@@ -6609,9 +8503,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Commands.PowerBI.enablePowerBiQuickReport",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "msft_UnifiedClientCommandingExtension"
        },
        "Mscrm.IsBulkEmailInUciEnabled": {
         "Id": "Mscrm.IsBulkEmailInUciEnabled",
@@ -6622,9 +8518,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Activities.BulkEmailDialog.IsSendBulkEmailInUciEnabled",
-          "Library": "$webresource:Activities/SystemLibraries/InsertEmailTemplate.js"
+          "Library": "$webresource:Activities/SystemLibraries/InsertEmailTemplate.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdynce_ActivitiesPatch"
        },
        "Mscrm.NotOffline": {
         "Id": "Mscrm.NotOffline",
@@ -6636,7 +8534,8 @@
           "RuleType": 16,
           "OfflineAccessState": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShareValid": {
         "Id": "Mscrm.ShareValid",
@@ -6647,9 +8546,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Commands.Share.isShareValid",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsRecordHierarchyEnabled": {
         "Id": "Mscrm.IsRecordHierarchyEnabled",
@@ -6660,9 +8568,24 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Hierarchy.IsRecordHierarchyEnabled",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsViewHierarchyEnabled": {
         "Id": "Mscrm.IsViewHierarchyEnabled",
@@ -6673,9 +8596,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Enabled.isViewHierarchyEnabled",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "msft_ViewHierarchyRibbonExtensions"
        },
        "MsUSD.HideAddtoConfigurationButton": {
         "Id": "MsUSD.HideAddtoConfigurationButton",
@@ -6686,9 +8611,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "USD.IsAssociatedWithConfiguration",
-          "Library": "$Webresource:msdyusd_/Scripts/USD_main_system_library.js"
+          "Library": "$Webresource:msdyusd_/Scripts/USD_main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "DynamicsUnifiedServiceDesk"
        },
        "MsUSD.SelectionCountMinimumOne": {
         "Id": "MsUSD.SelectionCountMinimumOne",
@@ -6702,7 +8636,8 @@
           "Maximum": -1,
           "Minimum": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "DynamicsUnifiedServiceDesk"
        },
        "Mscrm.IsMicrosoftFlowIntegrationEnabled": {
         "Id": "Mscrm.IsMicrosoftFlowIntegrationEnabled",
@@ -6713,9 +8648,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Commands.Flows.isMicrosoftFlowEnabled",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DisplayFlowSingleMenu": {
         "Id": "Mscrm.DisplayFlowSingleMenu",
@@ -6726,9 +8663,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Commands.Flows.displayFlowSingleMenu",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel.ValidForXlsxExport": {
         "Id": "Mscrm.ExportToExcel.ValidForXlsxExport",
@@ -6739,9 +8678,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Export.EnabledForXlsxExport",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel": {
         "Id": "Mscrm.ExportToExcel",
@@ -6752,9 +8700,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Export.EnableExportToExcel",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SelectionCountNoneOrOutlook": {
         "Id": "Mscrm.SelectionCountNoneOrOutlook",
@@ -6791,7 +8741,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.EnableExportToExcelOnlineForModern": {
         "Id": "Mscrm.EnableExportToExcelOnlineForModern",
@@ -6802,9 +8753,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Enabled.enableExportToExcelOnlineForModern",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.EnableOnlyInBrowsersForModern": {
         "Id": "Mscrm.EnableOnlyInBrowsersForModern",
@@ -6815,9 +8768,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Export.EnableOnlyInBrowsersForModern",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.EnableImportForWeb": {
         "Id": "Mscrm.EnableImportForWeb",
@@ -6828,9 +8783,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Enabled.enableImportForWeb",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowOnlyInOutlookExplorerOrInspector": {
         "Id": "Mscrm.ShowOnlyInOutlookExplorerOrInspector",
@@ -6841,9 +8798,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.RibbonActions.isOutlookExplorerOrInspector",
-          "Library": "/_static/_common/scripts/RibbonActions.js"
+          "Library": "/_static/_common/scripts/RibbonActions.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.EnableChartsButton": {
         "Id": "Mscrm.EnableChartsButton",
@@ -6854,9 +8813,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.RibbonActions.enableChartsButton",
-          "Library": "/_static/_common/scripts/RibbonActions.js"
+          "Library": "/_static/_common/scripts/RibbonActions.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.VisualizationPaneRuntimeMode": {
         "Id": "Mscrm.VisualizationPaneRuntimeMode",
@@ -6867,9 +8835,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.RibbonActions.isVisualizationPaneInRuntimeMode",
-          "Library": "/_static/_common/scripts/RibbonActions.js"
+          "Library": "/_static/_common/scripts/RibbonActions.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsChartSelected": {
         "Id": "Mscrm.IsChartSelected",
@@ -6880,9 +8850,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.RibbonActions.isChartSelected",
-          "Library": "/_static/_common/scripts/RibbonActions.js"
+          "Library": "/_static/_common/scripts/RibbonActions.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.UserVisualizationSelected": {
         "Id": "Mscrm.UserVisualizationSelected",
@@ -6893,9 +8865,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.RibbonActions.isUserQueryVisualizationSelected",
-          "Library": "/_static/_common/scripts/RibbonActions.js"
+          "Library": "/_static/_common/scripts/RibbonActions.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsParentChartLoaded": {
         "Id": "Mscrm.IsParentChartLoaded",
@@ -6906,9 +8880,11 @@
           "InvertResult": true,
           "RuleType": 4,
           "FunctionName": "Mscrm.RibbonActions.isDrilldownMode",
-          "Library": "/_static/_common/scripts/RibbonActions.js"
+          "Library": "/_static/_common/scripts/RibbonActions.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsFetchxmlQuery": {
         "Id": "Mscrm.IsFetchxmlQuery",
@@ -6919,9 +8895,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.RibbonActions.isFetchxmlQuery",
-          "Library": "/_static/_common/scripts/RibbonActions.js"
+          "Library": "/_static/_common/scripts/RibbonActions.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsDefaultVisualizationModule": {
         "Id": "Mscrm.IsDefaultVisualizationModule",
@@ -6932,9 +8910,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.RibbonActions.isDefaultVisualizationModule",
-          "Library": "/_static/_common/scripts/RibbonActions.js"
+          "Library": "/_static/_common/scripts/RibbonActions.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsDeleteVisualizationEnabled": {
         "Id": "Mscrm.IsDeleteVisualizationEnabled",
@@ -6945,9 +8925,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.RibbonActions.isDeleteVisualizationEnabled",
-          "Library": "/_static/_common/scripts/RibbonActions.js"
+          "Library": "/_static/_common/scripts/RibbonActions.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.EnableOnHomePageAspxOrOutlook": {
         "Id": "Mscrm.EnableOnHomePageAspxOrOutlook",
@@ -6982,7 +8964,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SystemQuerySelected": {
         "Id": "Mscrm.SystemQuerySelected",
@@ -6993,9 +8976,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.RibbonActions.isSystemQuerySelected",
-          "Library": "/_static/_common/scripts/RibbonActions.js"
+          "Library": "/_static/_common/scripts/RibbonActions.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.EnableSaveButton": {
         "Id": "Mscrm.EnableSaveButton",
@@ -7006,9 +8998,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.GridCommandActions.canEnableSaveButton",
-          "Library": "/_static/_common/scripts/CommandBarActions.js"
+          "Library": "/_static/_common/scripts/CommandBarActions.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        }
       }
      },
@@ -7027,7 +9028,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowForNonRelationshipBoundGrids": {
         "Id": "Mscrm.ShowForNonRelationshipBoundGrids",
@@ -7042,7 +9044,8 @@
           "AppliesTo": 2,
           "RelationshipType": 0
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideNewForChildEntities": {
         "Id": "Mscrm.HideNewForChildEntities",
@@ -7057,7 +9060,8 @@
           "PropertyName": 13,
           "PropertyValue": false
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideAddressEntities": {
         "Id": "Mscrm.HideAddressEntities",
@@ -7071,7 +9075,8 @@
           "AppliesTo": 2,
           "EntityContextName": ""
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SelectedEntityIsNotBPFEntity": {
         "Id": "Mscrm.SelectedEntityIsNotBPFEntity",
@@ -7086,7 +9091,8 @@
           "PropertyName": 18,
           "PropertyValue": false
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsNotActivityPointer": {
         "Id": "Mscrm.IsNotActivityPointer",
@@ -7100,7 +9106,8 @@
           "AppliesTo": 2,
           "EntityContextName": ""
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsPUV2EntityCustomizationEnabled": {
         "Id": "Mscrm.IsPUV2EntityCustomizationEnabled",
@@ -7113,7 +9120,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.ProcessUnificationV2EntityCustomization"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsBPFEntityCustomizationFeatureEnabled": {
         "Id": "Mscrm.IsBPFEntityCustomizationFeatureEnabled",
@@ -7125,7 +9133,8 @@
           "RuleType": 9,
           "Setting": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SelectedEntityIsBPFEntity": {
         "Id": "Mscrm.SelectedEntityIsBPFEntity",
@@ -7140,7 +9149,8 @@
           "PropertyName": 18,
           "PropertyValue": true
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.BulkEditPrivilege": {
         "Id": "Mscrm.BulkEditPrivilege",
@@ -7153,7 +9163,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeName": "BulkEdit"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.WriteSelectedEntityPermission": {
         "Id": "Mscrm.WriteSelectedEntityPermission",
@@ -7168,7 +9179,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.CanWriteSelected": {
         "Id": "Mscrm.CanWriteSelected",
@@ -7183,7 +9195,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SelectedEntityHasStatecode": {
         "Id": "Mscrm.SelectedEntityHasStatecode",
@@ -7198,7 +9211,8 @@
           "PropertyName": 4,
           "PropertyValue": true
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DeleteSplitButtonDisplayRule": {
         "Id": "Mscrm.DeleteSplitButtonDisplayRule",
@@ -7267,7 +9281,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.NotShowForManyToManyGrids": {
         "Id": "Mscrm.NotShowForManyToManyGrids",
@@ -7282,7 +9297,8 @@
           "AppliesTo": 2,
           "RelationshipType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DeleteSelectedEntityPermission": {
         "Id": "Mscrm.DeleteSelectedEntityPermission",
@@ -7297,7 +9313,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 8
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "FCB.SearchQuickActionOpenInSidePane.IsEnabled": {
         "Id": "FCB.SearchQuickActionOpenInSidePane.IsEnabled",
@@ -7310,7 +9327,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.SearchQuickActionOpenInSidePane"
          }
-        ]
+        ],
+        "SolutionUniqueName": "msft_UnifiedClientCommandingExtension"
        },
        "Mscrm.ShowOnlyOnModern": {
         "Id": "Mscrm.ShowOnlyOnModern",
@@ -7322,7 +9340,8 @@
           "RuleType": 26,
           "ClientType": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideInOfflineClassic": {
         "Id": "Mscrm.HideInOfflineClassic",
@@ -7364,13 +9383,15 @@
               "InvertResult": false,
               "RuleType": 4,
               "FunctionName": "XrmCore.Rules.Online.IsOfflineByDefaultEnabledForApp",
-              "Library": "$webresource:Main_system_library.js"
+              "Library": "$webresource:Main_system_library.js",
+              "Parameters": []
              }
             ]
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdyn_OfflineSettings"
        },
        "Mscrm.IsNavigateToInUCIEnabled": {
         "Id": "Mscrm.IsNavigateToInUCIEnabled",
@@ -7383,7 +9404,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.NavigateToGridFromSubgrid"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.NotOffline": {
         "Id": "Mscrm.NotOffline",
@@ -7395,7 +9417,8 @@
           "RuleType": 16,
           "OfflineAccessState": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideOnPhone": {
         "Id": "Mscrm.HideOnPhone",
@@ -7407,7 +9430,8 @@
           "RuleType": 31,
           "Type": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.PrimaryIsNotActivity": {
         "Id": "Mscrm.PrimaryIsNotActivity",
@@ -7422,7 +9446,8 @@
           "PropertyName": 8,
           "PropertyValue": false
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.WriteActivityPermission": {
         "Id": "Mscrm.WriteActivityPermission",
@@ -7437,7 +9462,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SelectedEntityIsListedForSendDirectEmailOrEmailable": {
         "Id": "Mscrm.SelectedEntityIsListedForSendDirectEmailOrEmailable",
@@ -7617,7 +9643,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AssignSelectedEntityPermission": {
         "Id": "Mscrm.AssignSelectedEntityPermission",
@@ -7632,7 +9659,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 16
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShareSelectedEntityPermission": {
         "Id": "Mscrm.ShareSelectedEntityPermission",
@@ -7647,7 +9675,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 32
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HybridDialogShareEnabled": {
         "Id": "Mscrm.HybridDialogShareEnabled",
@@ -7691,7 +9720,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AppendToSelected": {
         "Id": "Mscrm.AppendToSelected",
@@ -7706,7 +9736,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 128
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.WorksWithQueueSelected": {
         "Id": "Mscrm.WorksWithQueueSelected",
@@ -7721,7 +9752,8 @@
           "PropertyName": 2,
           "PropertyValue": true
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.MicrosoftFlows": {
         "Id": "Mscrm.MicrosoftFlows",
@@ -7742,7 +9774,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.FlowIntegration"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideOnOutlookClient": {
         "Id": "Mscrm.HideOnOutlookClient",
@@ -7754,7 +9787,8 @@
           "RuleType": 8,
           "ClientType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsFlowSubMenuUCIEnabled": {
         "Id": "Mscrm.IsFlowSubMenuUCIEnabled",
@@ -7767,7 +9801,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.EnableFlowSubMenuUCI"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsOnDemandWorkflowUCIEnabled": {
         "Id": "Mscrm.IsOnDemandWorkflowUCIEnabled",
@@ -7780,7 +9815,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.OnDemandWorkflowUCI"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.WriteCustomization": {
         "Id": "Mscrm.WriteCustomization",
@@ -7793,7 +9829,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeName": "WriteCustomization"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "AIBuilder.FCB.ShowAIBuilderCommandInUCI": {
         "Id": "AIBuilder.FCB.ShowAIBuilderCommandInUCI",
@@ -7806,7 +9843,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.ShowAiBuilderCommandInUCI"
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdyn_AISolution"
        },
        "Mscrm.ReadReport": {
         "Id": "Mscrm.ReadReport",
@@ -7821,7 +9859,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideForTabletExperience": {
         "Id": "Mscrm.HideForTabletExperience",
@@ -7831,7 +9870,8 @@
           "InvertResult": false,
           "RuleType": 27
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HybridDialogReportsEnabled": {
         "Id": "Mscrm.HybridDialogReportsEnabled",
@@ -7867,7 +9907,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DocumentGenerationPrivilege": {
         "Id": "Mscrm.DocumentGenerationPrivilege",
@@ -7880,7 +9921,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeName": "DocumentGeneration"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.TemplatesFCBEnabled": {
         "Id": "Mscrm.TemplatesFCBEnabled",
@@ -7893,7 +9935,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.Moca.ExcelDocumentTemplate"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.WordTemplatesFCBEnabled": {
         "Id": "Mscrm.WordTemplatesFCBEnabled",
@@ -7906,7 +9949,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.Moca.WordDocumentTemplate"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcelPrivilege": {
         "Id": "Mscrm.ExportToExcelPrivilege",
@@ -7919,7 +9963,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeName": "ExportToExcel"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Live": {
         "Id": "Mscrm.Live",
@@ -7931,7 +9976,8 @@
           "RuleType": 11,
           "SkuTypes": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsExportToExcelFCBEnabled": {
         "Id": "Mscrm.IsExportToExcelFCBEnabled",
@@ -7944,7 +9990,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.ExportToExcel"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.NotAdvancedFind": {
         "Id": "Mscrm.NotAdvancedFind",
@@ -7963,7 +10010,8 @@
           "RuleType": 12,
           "Address": "/advancedfind/advfind.aspx"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideOnPhoneForNonModern": {
         "Id": "Mscrm.HideOnPhoneForNonModern",
@@ -7998,7 +10046,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowPivotXlsx": {
         "Id": "Mscrm.ShowPivotXlsx",
@@ -8023,7 +10072,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.ShowExportSelectedToExcel": {
         "Id": "Mscrm.ShowExportSelectedToExcel",
@@ -8060,7 +10110,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.ImportData": {
         "Id": "Mscrm.ImportData",
@@ -8135,7 +10186,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 128
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsEntityEnabledForCharts": {
         "Id": "Mscrm.IsEntityEnabledForCharts",
@@ -8150,7 +10202,8 @@
           "PropertyName": 15,
           "PropertyValue": true
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DisplayCharts": {
         "Id": "Mscrm.DisplayCharts",
@@ -8191,7 +10244,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.userqueryvisualization.Write": {
         "Id": "Mscrm.userqueryvisualization.Write",
@@ -8206,7 +10260,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.userqueryvisualization.Delete": {
         "Id": "Mscrm.userqueryvisualization.Delete",
@@ -8221,7 +10276,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 8
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.OpenCustomizations": {
         "Id": "Mscrm.OpenCustomizations",
@@ -8246,7 +10302,8 @@
           "PrivilegeDepth": 3,
           "PrivilegeType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.GridFiltersEnabled": {
         "Id": "Mscrm.GridFiltersEnabled",
@@ -8268,7 +10325,8 @@
           "RuleType": 12,
           "Address": "/advancedfind/fetchdata.aspx"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.savedquery.Update": {
         "Id": "Mscrm.savedquery.Update",
@@ -8283,7 +10341,8 @@
           "PrivilegeDepth": 3,
           "PrivilegeType": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsCustomizable": {
         "Id": "Mscrm.IsCustomizable",
@@ -8298,7 +10357,8 @@
           "PropertyName": 10,
           "PropertyValue": true
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        }
       }
      }
@@ -9006,7 +11066,9 @@
          "Mscrm.SubGrid.cmdkit_lab.ContextualTabs",
          "Mscrm.EnableRibbonOnSubGrid"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.NewRecordFromGrid": {
         "EnableRules": [
@@ -9022,7 +11084,32 @@
          "Mscrm.HideAddressEntities",
          "Mscrm.SelectedEntityIsNotBPFEntity",
          "Mscrm.IsNotActivityPointer"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Open.openNewRecord",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AddNewRecordFromSubGridStandard": {
         "EnableRules": [
@@ -9036,7 +11123,50 @@
          "Mscrm.CreateSelectedEntityPermission",
          "Mscrm.AppendSelected",
          "Mscrm.HideAddNewForChildEntities"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Open.addNewFromSubGridStandard",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 2,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 4,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 5,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AddExistingRecordFromSubGridStandard": {
         "EnableRules": [
@@ -9051,7 +11181,32 @@
          "Mscrm.AppendToPrimary",
          "Mscrm.AppendSelected",
          "Mscrm.CanWriteSelected"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.AddFromSubGrid.addExistingFromSubGridStandard",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AddExistingRecordFromSubGridAssociated": {
         "EnableRules": [
@@ -9065,7 +11220,32 @@
          "Mscrm.AppendPrimary",
          "Mscrm.AppendSelected",
          "Mscrm.AppendToSelected"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.AddFromSubGrid.addExistingFromSubGridAssociated",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.EditSelectedRecord": {
         "EnableRules": [
@@ -9077,7 +11257,38 @@
         "DisplayRules": [
          "Mscrm.BulkEditPrivilege",
          "Mscrm.WriteSelectedEntityPermission"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.BulkEdit.bulkEditRecords",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msft_UnifiedClientCommandingExtension"
        },
        "Mscrm.HomepageGrid.Activate": {
         "EnableRules": [
@@ -9087,7 +11298,38 @@
         "DisplayRules": [
          "Mscrm.CanWriteSelected",
          "Mscrm.SelectedEntityHasStatecode"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Activate.activateRecords",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HomepageGrid.Deactivate": {
         "EnableRules": [
@@ -9097,7 +11339,38 @@
         "DisplayRules": [
          "Mscrm.CanWriteSelected",
          "Mscrm.SelectedEntityHasStatecode"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Deactivate.deactivateRecords",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DeleteSelectedRecord": {
         "EnableRules": [
@@ -9108,7 +11381,38 @@
         "DisplayRules": [
          "Mscrm.NotShowForManyToManyGrids",
          "Mscrm.DeleteSelectedEntityPermission"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Delete.deleteRecords",
+           "Library": "$Webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.RemoveSelectedRecord": {
         "EnableRules": [
@@ -9119,7 +11423,38 @@
         "DisplayRules": [
          "Mscrm.ShowForManyToManyGrids",
          "Mscrm.AppendToPrimary"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Disassociate.gridDisassociate",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 10,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Modern.refreshCommand": {
         "EnableRules": [
@@ -9129,7 +11464,26 @@
         "DisplayRules": [
          "Mscrm.ShowOnlyOnModern",
          "Mscrm.HideInOfflineClassic"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Refresh.refreshCommand",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msdyn_OfflineSettings"
        },
        "Mscrm.modern.AddEmailToSelectedRecord": {
         "EnableRules": [
@@ -9141,7 +11495,44 @@
          "Mscrm.WriteActivityPermission",
          "Mscrm.SelectedEntityIsListedForSendDirectEmailOrEmailable",
          "Mscrm.ShowOnlyOnModern"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "Activities.BulkEmailDialog.openBulkEmailDialog",
+           "Library": "$webresource:Activities/SystemLibraries/InsertEmailTemplate.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 23,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 7,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 25,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msdynce_ActivitiesPatch"
        },
        "Mscrm.AddSelectedToQueue": {
         "EnableRules": [
@@ -9151,7 +11542,38 @@
         "DisplayRules": [
          "Mscrm.AppendToSelected",
          "Mscrm.WorksWithQueueSelected"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "AppCommon.Commands.Queue.AddGridRecordsToQueue",
+           "Library": "$webresource:AppCommon/Commands/QueueCommands.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 7,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AssignSelectedRecord": {
         "EnableRules": [
@@ -9163,7 +11585,38 @@
         ],
         "DisplayRules": [
          "Mscrm.AssignSelectedEntityPermission"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Assign.assignSelectedRecords",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShareSelectedRecord": {
         "EnableRules": [
@@ -9177,7 +11630,38 @@
         "DisplayRules": [
          "Mscrm.ShareSelectedEntityPermission",
          "Mscrm.HybridDialogShareEnabled"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Share.shareSelectedRecords",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SendShortcutSelected": {
         "EnableRules": [
@@ -9186,7 +11670,38 @@
          "Mscrm.IsValidForHierarchyView",
          "Mscrm.IsValidForHierarchyPageInUC"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.EmailCopyLink.emailCopyLinkRecords",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "BoolParameter",
+            "ParameterName": null,
+            "ParameterType": 18,
+            "Value": true
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 24,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Charts.Flyout": {
         "EnableRules": [
@@ -9195,13 +11710,34 @@
         "DisplayRules": [
          "Mscrm.IsEntityEnabledForCharts",
          "Mscrm.NotAdvancedFind"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Charts": {
         "EnableRules": [
          "Mscrm.EnableChartsButton"
         ],
-        "DisplayRules": []
+        "DisplayRules": [],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "Mscrm.RibbonActions.showVisualization",
+           "Library": "/_static/_common/scripts/RibbonActions.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Form.Flows.ManageRunFlow": {
         "EnableRules": [
@@ -9212,7 +11748,9 @@
         "DisplayRules": [
          "Mscrm.MicrosoftFlows",
          "Mscrm.HideOnOutlookClient"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ReportMenu.Grid": {
         "EnableRules": [
@@ -9225,7 +11763,9 @@
          "Mscrm.ReadReport",
          "Mscrm.HideForTabletExperience",
          "Mscrm.HybridDialogReportsEnabled"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DocumentTemplate.Templates": {
         "EnableRules": [
@@ -9236,7 +11776,9 @@
          "Mscrm.DocumentGenerationPrivilege",
          "Mscrm.TemplatesFCBEnabled",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HomepageGrid.WordTemplate": {
         "EnableRules": [
@@ -9248,7 +11790,9 @@
          "Mscrm.DocumentGenerationPrivilege",
          "Mscrm.WordTemplatesFCBEnabled",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel": {
         "EnableRules": [
@@ -9259,7 +11803,38 @@
         "DisplayRules": [
          "Mscrm.ExportToExcelPrivilege",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Export.exportToExcel",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "IntParameter",
+            "ParameterName": null,
+            "ParameterType": 20,
+            "Value": 5
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel.Online": {
         "EnableRules": [
@@ -9274,21 +11849,114 @@
          "Mscrm.NotAdvancedFind",
          "Mscrm.HideOnPhoneForNonModern",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Export.exportToExcel",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "IntParameter",
+            "ParameterName": null,
+            "ParameterType": 20,
+            "Value": 6
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel.AllStaticXlsx": {
         "EnableRules": [],
         "DisplayRules": [
          "Mscrm.IsExportToExcelFCBEnabled",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Export.exportToExcel",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "IntParameter",
+            "ParameterName": null,
+            "ParameterType": 20,
+            "Value": 5
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel.StaticXlsx": {
         "EnableRules": [],
         "DisplayRules": [
          "Mscrm.IsExportToExcelFCBEnabled",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Export.exportToExcel",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "IntParameter",
+            "ParameterName": null,
+            "ParameterType": 20,
+            "Value": 4
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel.DynamicXlsx": {
         "EnableRules": [
@@ -9298,7 +11966,38 @@
         "DisplayRules": [
          "Mscrm.IsExportToExcelFCBEnabled",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Export.exportToExcel",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "IntParameter",
+            "ParameterName": null,
+            "ParameterType": 20,
+            "Value": 2
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel.PivotXlsx": {
         "EnableRules": [
@@ -9307,7 +12006,38 @@
         "DisplayRules": [
          "Mscrm.ShowPivotXlsx",
          "Mscrm.HideForTabletExperience"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Export.exportToExcel",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "IntParameter",
+            "ParameterName": null,
+            "ParameterType": 20,
+            "Value": 3
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.ExportSelectedToExcel": {
         "EnableRules": [
@@ -9320,7 +12050,44 @@
          "Mscrm.HideForTabletExperience",
          "Mscrm.ShowExportSelectedToExcel",
          "Mscrm.HideOnOutlookClient"
-        ]
+        ],
+        "Actions": [
+         {
+          "ActionType": 3,
+          "Attributes": {
+           "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "FunctionName": "XrmCore.Commands.Export.exportToExcel",
+           "Library": "$webresource:Main_system_library.js"
+          },
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "IntParameter",
+            "ParameterName": null,
+            "ParameterType": 20,
+            "Value": 5
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 23,
+            "Value": null
+           }
+          ]
+         }
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        }
       }
      },
@@ -9338,7 +12105,8 @@
           "AppliesTo": 2,
           "EntityContextName": ""
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.EnableRibbonOnSubGrid": {
         "Id": "Mscrm.EnableRibbonOnSubGrid",
@@ -9356,9 +12124,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.RibbonActions.enableRibbonOnSubGrid",
-          "Library": "/_static/_common/scripts/RibbonActions.js"
+          "Library": "/_static/_common/scripts/RibbonActions.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsValidForHierarchyView": {
         "Id": "Mscrm.IsValidForHierarchyView",
@@ -9369,9 +12146,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.HierarchyView.isValidForHierarchyView",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsValidForHierarchyPageInUC": {
         "Id": "Mscrm.IsValidForHierarchyPageInUC",
@@ -9382,9 +12161,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.HierarchyView.isValidForHierarchyPageInUC",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsEntityAvailableForUserInMocaOffline": {
         "Id": "Mscrm.IsEntityAvailableForUserInMocaOffline",
@@ -9395,9 +12176,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Online.IsEntityAvailableForUserInMocaOffline",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.PrimaryIsNotActivityHomePageGrid": {
         "Id": "Mscrm.PrimaryIsNotActivityHomePageGrid",
@@ -9408,9 +12198,24 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Enabled.PrimaryIsNotActivityHomePageGrid",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           },
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AppendToPrimary": {
         "Id": "Mscrm.AppendToPrimary",
@@ -9425,7 +12230,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeType": 128
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.EntityFormIsEnabled": {
         "Id": "Mscrm.EntityFormIsEnabled",
@@ -9437,7 +12243,8 @@
           "RuleType": 7,
           "FormState": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsRelationshipEnabledInMocaOffline": {
         "Id": "Mscrm.IsRelationshipEnabledInMocaOffline",
@@ -9448,9 +12255,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Online.IsRelationshipEnabledInMocaOffline",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.CheckBulkEditSupportForEntity": {
         "Id": "Mscrm.CheckBulkEditSupportForEntity",
@@ -9461,7 +12277,8 @@
           "InvertResult": true,
           "RuleType": 4,
           "FunctionName": "XrmCore.InternalUtilities.DialogUtilities.isMobileCompanionApp",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          },
          {
           "__type": "OrBlockRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
@@ -9499,13 +12316,22 @@
               "InvertResult": false,
               "RuleType": 4,
               "FunctionName": "XrmCore.Commands.BulkEdit.isBulkEditEnabledForEntity",
-              "Library": "$webresource:Main_system_library.js"
+              "Library": "$webresource:Main_system_library.js",
+              "Parameters": [
+               {
+                "Name": "CrmParameter",
+                "ParameterName": null,
+                "ParameterType": 8,
+                "Value": null
+               }
+              ]
              }
             ]
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.VisualizationPaneNotMaximized": {
         "Id": "Mscrm.VisualizationPaneNotMaximized",
@@ -9535,13 +12361,22 @@
               "InvertResult": false,
               "RuleType": 4,
               "FunctionName": "XrmCore.Rules.Charts.disableButtonsWhenChartMaximized",
-              "Library": "$webresource:Main_system_library.js"
+              "Library": "$webresource:Main_system_library.js",
+              "Parameters": [
+               {
+                "Name": "CrmParameter",
+                "ParameterName": null,
+                "ParameterType": 12,
+                "Value": null
+               }
+              ]
              }
             ]
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowOnNonModernAndModernIfAllowed": {
         "Id": "Mscrm.ShowOnNonModernAndModernIfAllowed",
@@ -9571,13 +12406,15 @@
               "InvertResult": false,
               "RuleType": 4,
               "FunctionName": "XrmCore.InternalUtilities.DialogUtilities.isAllowLegacyDialogsEmbedding",
-              "Library": "$webresource:Main_system_library.js"
+              "Library": "$webresource:Main_system_library.js",
+              "Parameters": []
              }
             ]
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SelectionCountAtLeastOne": {
         "Id": "Mscrm.SelectionCountAtLeastOne",
@@ -9591,7 +12428,8 @@
           "Maximum": -1,
           "Minimum": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.FormStateNotNew": {
         "Id": "Mscrm.FormStateNotNew",
@@ -9603,7 +12441,8 @@
           "RuleType": 7,
           "FormState": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsBulkEmailInUciEnabled": {
         "Id": "Mscrm.IsBulkEmailInUciEnabled",
@@ -9614,9 +12453,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Activities.BulkEmailDialog.IsSendBulkEmailInUciEnabled",
-          "Library": "$webresource:Activities/SystemLibraries/InsertEmailTemplate.js"
+          "Library": "$webresource:Activities/SystemLibraries/InsertEmailTemplate.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdynce_ActivitiesPatch"
        },
        "Mscrm.NotOffline": {
         "Id": "Mscrm.NotOffline",
@@ -9628,7 +12469,8 @@
           "RuleType": 16,
           "OfflineAccessState": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShareValid": {
         "Id": "Mscrm.ShareValid",
@@ -9639,9 +12481,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Commands.Share.isShareValid",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 8,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.EnableChartsButton": {
         "Id": "Mscrm.EnableChartsButton",
@@ -9652,9 +12503,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "Mscrm.RibbonActions.enableChartsButton",
-          "Library": "/_static/_common/scripts/RibbonActions.js"
+          "Library": "/_static/_common/scripts/RibbonActions.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsMicrosoftFlowIntegrationEnabled": {
         "Id": "Mscrm.IsMicrosoftFlowIntegrationEnabled",
@@ -9665,9 +12525,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Commands.Flows.isMicrosoftFlowEnabled",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DisplayFlowSingleMenu": {
         "Id": "Mscrm.DisplayFlowSingleMenu",
@@ -9678,9 +12540,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Commands.Flows.displayFlowSingleMenu",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AnySelection": {
         "Id": "Mscrm.AnySelection",
@@ -9694,7 +12558,8 @@
           "Maximum": -1,
           "Minimum": 0
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel.ValidForXlsxExport": {
         "Id": "Mscrm.ExportToExcel.ValidForXlsxExport",
@@ -9705,9 +12570,18 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Export.EnabledForXlsxExport",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": [
+           {
+            "Name": "CrmParameter",
+            "ParameterName": null,
+            "ParameterType": 12,
+            "Value": null
+           }
+          ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SelectionCountExactlyOne": {
         "Id": "Mscrm.SelectionCountExactlyOne",
@@ -9721,7 +12595,8 @@
           "Maximum": 1,
           "Minimum": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcel": {
         "Id": "Mscrm.ExportToExcel",
@@ -9732,9 +12607,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Export.EnableExportToExcel",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SelectionCountNoneOrOutlook": {
         "Id": "Mscrm.SelectionCountNoneOrOutlook",
@@ -9771,7 +12648,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.EnableExportToExcelOnlineForModern": {
         "Id": "Mscrm.EnableExportToExcelOnlineForModern",
@@ -9782,9 +12660,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Enabled.enableExportToExcelOnlineForModern",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.EnableOnlyInBrowsersForModern": {
         "Id": "Mscrm.EnableOnlyInBrowsersForModern",
@@ -9795,9 +12675,11 @@
           "InvertResult": false,
           "RuleType": 4,
           "FunctionName": "XrmCore.Rules.Export.EnableOnlyInBrowsersForModern",
-          "Library": "$webresource:Main_system_library.js"
+          "Library": "$webresource:Main_system_library.js",
+          "Parameters": []
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        }
       }
      },
@@ -9816,7 +12698,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowForNonRelationshipBoundGrids": {
         "Id": "Mscrm.ShowForNonRelationshipBoundGrids",
@@ -9831,7 +12714,8 @@
           "AppliesTo": 2,
           "RelationshipType": 0
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideNewForChildEntities": {
         "Id": "Mscrm.HideNewForChildEntities",
@@ -9846,7 +12730,8 @@
           "PropertyName": 13,
           "PropertyValue": false
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideAddressEntities": {
         "Id": "Mscrm.HideAddressEntities",
@@ -9860,7 +12745,8 @@
           "AppliesTo": 2,
           "EntityContextName": ""
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SelectedEntityIsNotBPFEntity": {
         "Id": "Mscrm.SelectedEntityIsNotBPFEntity",
@@ -9875,7 +12761,8 @@
           "PropertyName": 18,
           "PropertyValue": false
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsNotActivityPointer": {
         "Id": "Mscrm.IsNotActivityPointer",
@@ -9889,7 +12776,8 @@
           "AppliesTo": 2,
           "EntityContextName": ""
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowForOneToManyGrids": {
         "Id": "Mscrm.ShowForOneToManyGrids",
@@ -9904,7 +12792,8 @@
           "AppliesTo": 2,
           "RelationshipType": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AppendToPrimary": {
         "Id": "Mscrm.AppendToPrimary",
@@ -9919,7 +12808,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 128
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AppendSelected": {
         "Id": "Mscrm.AppendSelected",
@@ -9934,7 +12824,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 64
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideAddNewForChildEntities": {
         "Id": "Mscrm.HideAddNewForChildEntities",
@@ -9975,7 +12866,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AddExisting": {
         "Id": "Mscrm.AddExisting",
@@ -9986,7 +12878,8 @@
           "InvertResult": true,
           "RuleType": 22
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.CanWriteSelected": {
         "Id": "Mscrm.CanWriteSelected",
@@ -10001,7 +12894,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowForManyToManyGrids": {
         "Id": "Mscrm.ShowForManyToManyGrids",
@@ -10016,7 +12910,8 @@
           "AppliesTo": 2,
           "RelationshipType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AppendPrimary": {
         "Id": "Mscrm.AppendPrimary",
@@ -10031,7 +12926,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 64
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AppendToSelected": {
         "Id": "Mscrm.AppendToSelected",
@@ -10046,7 +12942,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 128
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.BulkEditPrivilege": {
         "Id": "Mscrm.BulkEditPrivilege",
@@ -10059,7 +12956,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeName": "BulkEdit"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.WriteSelectedEntityPermission": {
         "Id": "Mscrm.WriteSelectedEntityPermission",
@@ -10074,7 +12972,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SelectedEntityHasStatecode": {
         "Id": "Mscrm.SelectedEntityHasStatecode",
@@ -10089,7 +12988,8 @@
           "PropertyName": 4,
           "PropertyValue": true
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.NotShowForManyToManyGrids": {
         "Id": "Mscrm.NotShowForManyToManyGrids",
@@ -10104,7 +13004,8 @@
           "AppliesTo": 2,
           "RelationshipType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DeleteSelectedEntityPermission": {
         "Id": "Mscrm.DeleteSelectedEntityPermission",
@@ -10119,7 +13020,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 8
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowOnlyOnModern": {
         "Id": "Mscrm.ShowOnlyOnModern",
@@ -10131,7 +13033,8 @@
           "RuleType": 26,
           "ClientType": 1
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideInOfflineClassic": {
         "Id": "Mscrm.HideInOfflineClassic",
@@ -10173,13 +13076,15 @@
               "InvertResult": false,
               "RuleType": 4,
               "FunctionName": "XrmCore.Rules.Online.IsOfflineByDefaultEnabledForApp",
-              "Library": "$webresource:Main_system_library.js"
+              "Library": "$webresource:Main_system_library.js",
+              "Parameters": []
              }
             ]
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdyn_OfflineSettings"
        },
        "Mscrm.WriteActivityPermission": {
         "Id": "Mscrm.WriteActivityPermission",
@@ -10194,7 +13099,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 4
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.SelectedEntityIsListedForSendDirectEmailOrEmailable": {
         "Id": "Mscrm.SelectedEntityIsListedForSendDirectEmailOrEmailable",
@@ -10374,7 +13280,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.WorksWithQueueSelected": {
         "Id": "Mscrm.WorksWithQueueSelected",
@@ -10389,7 +13296,8 @@
           "PropertyName": 2,
           "PropertyValue": true
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.AssignSelectedEntityPermission": {
         "Id": "Mscrm.AssignSelectedEntityPermission",
@@ -10404,7 +13312,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 16
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShareSelectedEntityPermission": {
         "Id": "Mscrm.ShareSelectedEntityPermission",
@@ -10419,7 +13328,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 32
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HybridDialogShareEnabled": {
         "Id": "Mscrm.HybridDialogShareEnabled",
@@ -10463,7 +13373,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsEntityEnabledForCharts": {
         "Id": "Mscrm.IsEntityEnabledForCharts",
@@ -10478,7 +13389,8 @@
           "PropertyName": 15,
           "PropertyValue": true
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.NotAdvancedFind": {
         "Id": "Mscrm.NotAdvancedFind",
@@ -10497,7 +13409,8 @@
           "RuleType": 12,
           "Address": "/advancedfind/advfind.aspx"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.MicrosoftFlows": {
         "Id": "Mscrm.MicrosoftFlows",
@@ -10518,7 +13431,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.FlowIntegration"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideOnOutlookClient": {
         "Id": "Mscrm.HideOnOutlookClient",
@@ -10530,7 +13444,8 @@
           "RuleType": 8,
           "ClientType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ReadReport": {
         "Id": "Mscrm.ReadReport",
@@ -10545,7 +13460,8 @@
           "PrivilegeDepth": 0,
           "PrivilegeType": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideForTabletExperience": {
         "Id": "Mscrm.HideForTabletExperience",
@@ -10555,7 +13471,8 @@
           "InvertResult": false,
           "RuleType": 27
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HybridDialogReportsEnabled": {
         "Id": "Mscrm.HybridDialogReportsEnabled",
@@ -10591,7 +13508,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.DocumentGenerationPrivilege": {
         "Id": "Mscrm.DocumentGenerationPrivilege",
@@ -10604,7 +13522,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeName": "DocumentGeneration"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.TemplatesFCBEnabled": {
         "Id": "Mscrm.TemplatesFCBEnabled",
@@ -10617,7 +13536,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.Moca.ExcelDocumentTemplate"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.WordTemplatesFCBEnabled": {
         "Id": "Mscrm.WordTemplatesFCBEnabled",
@@ -10630,7 +13550,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.Moca.WordDocumentTemplate"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ExportToExcelPrivilege": {
         "Id": "Mscrm.ExportToExcelPrivilege",
@@ -10643,7 +13564,8 @@
           "PrivilegeDepth": -1,
           "PrivilegeName": "ExportToExcel"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.Live": {
         "Id": "Mscrm.Live",
@@ -10655,7 +13577,8 @@
           "RuleType": 11,
           "SkuTypes": 2
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.IsExportToExcelFCBEnabled": {
         "Id": "Mscrm.IsExportToExcelFCBEnabled",
@@ -10668,7 +13591,8 @@
           "ExpectedValue": true,
           "FeatureControlBit": "FCB.ExportToExcel"
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.HideOnPhoneForNonModern": {
         "Id": "Mscrm.HideOnPhoneForNonModern",
@@ -10703,7 +13627,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "System"
        },
        "Mscrm.ShowPivotXlsx": {
         "Id": "Mscrm.ShowPivotXlsx",
@@ -10728,7 +13653,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        },
        "Mscrm.ShowExportSelectedToExcel": {
         "Id": "Mscrm.ShowExportSelectedToExcel",
@@ -10765,7 +13691,8 @@
            }
           ]
          }
-        ]
+        ],
+        "SolutionUniqueName": "msdynce_AppCommonPatch201904"
        }
       }
      }

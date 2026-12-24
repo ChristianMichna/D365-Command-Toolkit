@@ -11,6 +11,14 @@ export interface DataverseClient {
     getJson(relativeUrl: string): Promise<unknown>;
 }
 
+/**
+ * The actions that change an environment. They are a door of their own, so everything that only gets a
+ * `DataverseClient` cannot write. `execute` calls an action of the Web API by name and rejects with the error of Dataverse.
+ */
+export interface DataverseActions {
+    execute(name: string, parameters: Record<string, unknown>): Promise<unknown>;
+}
+
 /** What the window says about where the user works. */
 export interface Environment {
     name: string;

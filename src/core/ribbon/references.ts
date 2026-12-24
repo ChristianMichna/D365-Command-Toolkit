@@ -26,7 +26,7 @@ const COMMAND_ATTRIBUTES = new Set(["Command", "QueryCommand", "PopulateQueryCom
 const WEB_RESOURCE = /^\$webresource:/i;
 
 /** The place an action names, without the ending that says "inside of it". */
-const placeOf = (action: XmlElement) => (action.attributes.Location ?? "").replace(/\._children$/, "");
+export const placeOf = (action: XmlElement) => (action.attributes.Location ?? "").replace(/\._children$/, "");
 
 const PART_KINDS = {
     CommandDefinition: "command",
