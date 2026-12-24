@@ -2,7 +2,7 @@
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { labelIdOf } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
-import { locationOf, type BarLocation } from "./location";
+import { locationOf, sameBar, type BarLocation } from "./location";
 import { sortedIn } from "./barOrder";
 import type { OwnRibbon } from "./ownRibbon";
 import { placeOf } from "./references";
@@ -90,6 +90,30 @@ export function locationFinder(actions: XmlElement[]): (place: string) => BarLoc
     return (place) => find(place, [place]);
 }
 
+/**
+ * Dataverse stores a ribbon that uses the id of a list twice, or puts a menu into itself. The list belongs to the first menu, and what
+ * stands in itself stands nowhere, so that whoever goes through the menus comes to an end. The check names what is wrong.
+ */
+function withoutCircles(buttons: OwnButton[]): OwnButton[] {
+    const taken = new Set<string>();
+    const all = buttons.map((button) => {
+        const free = button.menu?.filter((list) => !taken.has(`${button.location} ${list}`)) ?? null;
+        for (const list of free ?? []) taken.add(`${button.location} ${list}`);
+        return { ...button, menu: free };
+    });
+    const isInCircle = (button: OwnButton) => {
+        const seen = new Set<OwnButton>();
+        let around: OwnButton | undefined = button;
+        while (around && !seen.has(around)) {
+            seen.add(around);
+            const { list, location }: OwnButton = around;
+            around = list === null ? undefined : all.find((each) => each.menu?.includes(list) && sameBar(each.location, location));
+        }
+        return around !== undefined;
+    };
+    return all.map((button) => (isInCircle(button) ? { ...button, list: null } : button));
+}
+
 /** Every own button and menu entry, in the order Dataverse works them off. */
 export function ownButtons(ribbon: OwnRibbon): OwnButton[] {
     const labels = labelTexts(ribbon);
@@ -101,7 +125,7 @@ export function ownButtons(ribbon: OwnRibbon): OwnButton[] {
     const definedCommands = new Map(ribbon.parts.flatMap(({ id, xml }) => (xml.name === "CommandDefinition" ? [[id.toLowerCase(), id]] : [])));
     const commandOf = ({ Command: name }: XmlElement["attributes"]) => (name === undefined ? null : (definedCommands.get(name.toLowerCase()) ?? name));
     const inOrder = [...actions].sort((a, b) => Number(a.attributes.Sequence) - Number(b.attributes.Sequence));
-    return inOrder.flatMap((action) =>
+    const buttons = inOrder.flatMap((action) =>
         controlsIn(action).map(({ control, list, isInline }) => {
             const { attributes } = control;
             const lists = menuLists(control);
@@ -120,6 +144,7 @@ export function ownButtons(ribbon: OwnRibbon): OwnButton[] {
             };
         }),
     );
+    return withoutCircles(buttons);
 }
 
 /**

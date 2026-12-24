@@ -1,8 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { menu, withParts } from "../support/drafts";
 import { bar, board, details, field, openWindow, undo } from "../support/openWindow";
-import { publish } from "../support/publishing";
+import { EXPORT_MENU, publish } from "../support/publishing";
 
 const list = () => within(screen.getByRole("region", { name: "Eigene Buttons" }));
 const chain = (name: string) => within(screen.getByRole("article", { name }));
@@ -141,7 +142,43 @@ describe("the board", () => {
     });
 });
 
+describe("a broken ribbon", () => {
+    /** Dataverse stores it all the same. */
+    const stored = (action: string) => (world: FakeWorld) => {
+        world.tables.ribbondiffs!.push({ entity: "cmdkit_lab", ismanaged: false, diffid: /Id="([^"]*)"/.exec(action)![1], rdx: action });
+    };
+    const inner = menu("own.In", "B").replace(/.*<CommandUIDefinition>|<\/CommandUIDefinition>.*/g, "");
+
+    it("with one id for two lists opens, shows every button once and says what is wrong", async () => {
+        const twice = menu("own.Out", "A").replace("</Controls>", `${inner}</Controls>`).replace("own.In.Controls", "own.Out.Controls");
+        await openWindow(/^Formular/, stored(twice));
+        expect(list().getAllByRole("button", { name: /^(A|B|Menu)/ })).toHaveLength(4);
+        expect(chain("A").getByText("fehlt in der App")).toBeVisible();
+        expect((await list().findAllByText(/Problem/)).length).toBeGreaterThan(0);
+    });
+
+    it("with a menu that stands in itself opens, and lists the menu", async () => {
+        const inItself = menu("own.Out", "A").replace("Mscrm.Form.cmdkit_lab.MainTab.Save.Controls", "own.Out.Controls");
+        await openWindow(/^Formular/, stored(inItself));
+        expect(within(screen.getByRole("region", { name: "Ort nicht bekannt" })).getByText("Menu")).toBeVisible();
+    });
+});
+
 describe("a menu of Microsoft", () => {
+    it("is not where a new button goes when an own menu in it is not in the app", async () => {
+        const put = (xml: string, list: string) =>
+            xml.replace("Mscrm.Form.cmdkit_lab.MainTab.Save.Controls", list).replaceAll("cmdkit.lab.R1.Command", "cmdkit.lab.V1.Command");
+        const outer = put(menu("own.Outer", "X"), EXPORT_MENU.controlid);
+        const kept = put(menu("own.Flyout", "A"), "own.Outer.Controls").replace('Command="cmdkit.lab.V1.Command"', "").replace('"90"', '"95"');
+        const { world, result } = await publish((ribbon) => withParts(ribbon, outer, kept));
+        expect(result.kind).toBe("written");
+        const { user } = await openWindow(/^Hauptansicht/, (demo) => Object.assign(demo, world));
+        await click(user, list(), /^A/);
+        await click(user, list(), "Neuer Button");
+        await user.keyboard("Freigeben{Enter}");
+        expect(bar()).toContain("Freigeben");
+    });
+
     it("opens in the preview, and takes an own entry", async () => {
         const { user } = await openWindow(/^Hauptansicht/);
         await click(user, within(screen.getByRole("group", { name: "Leiste" })), "Export to Excel");
