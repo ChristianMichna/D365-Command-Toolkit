@@ -10,13 +10,19 @@ import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { readFile, ribbonFile } from "../../src/core/ribbon/solutionFile";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { parseXml, writeXml } from "../../src/core/xml/xml";
-import { button, edited, menu, moved, overrides, withParts, without } from "../support/drafts";
+import { button, edited, hiddenGroup, menu, moved, overrides, withParts, without } from "../support/drafts";
 
 const LAB = { name: "cmdkit_lab", displayName: "Command Lab", traits: [] };
 /** A place only the old client has. */
 const OLD_PLACE = { ismanaged: true, entity: null, controlid: "Mscrm.BasicHomeTab.Tools.Controls" };
 /** A button of Microsoft on the form, in another group than the own ones. */
 const CLOSE = { ismanaged: true, entity: null, controlid: "Mscrm.Form.cmdkit_lab.Close" };
+/** A menu of Microsoft in the view. */
+const EXPORT_MENU = { ismanaged: true, entity: null, controlid: "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel.Controls" };
+const inExportMenu = button("own.Export", "Export")[0]!
+    .replace("Mscrm.Form.cmdkit_lab.MainTab.Save.Controls", EXPORT_MENU.controlid)
+    .replace("own.Export.Command", "cmdkit.lab.V1.Command")
+    .replace("$LocLabels:own.Export.Label", "Export");
 /** A command whose buttons Dataverse keeps from the app. */
 const oldCommand = (id: string) =>
     button(id, "Old")[1]!
@@ -36,7 +42,7 @@ interface Circumstances {
 /** Publishes a changed copy of the lab ribbon. */
 async function publish(change: Change, { earlier, meddle, wrapActions = (each) => each, wrapClient = (each) => each }: Circumstances = {}) {
     const world = demoWorld();
-    world.tables.ribbontabtocommandmaps!.push(OLD_PLACE, CLOSE);
+    world.tables.ribbontabtocommandmaps!.push(OLD_PLACE, CLOSE, EXPORT_MENU);
     const client = createFakeDataverseClient(world);
     const fake = createFakeDataverseActions(world);
     const sent: string[] = [];
@@ -196,6 +202,7 @@ describe("what the app does not know is never taken for published", () => {
             (ribbon) => withParts(ribbon, ...button("own.New", "Neu")),
             [action("own.New"), part("CommandDefinition", "own.New.Command"), part("EnableRule", "own.New.Enable")],
         ],
+        ["a new button in a menu of Microsoft", (ribbon) => withParts(ribbon, inExportMenu), [action("own.Export")]],
         [
             "a button that shall take the place of another",
             (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", "MainTab.Save.Controls._children", "Close"),
@@ -227,11 +234,7 @@ describe("what the app does not know is never taken for published", () => {
                 ),
             [action("own.Flyout")],
         ],
-        [
-            "a hidden group",
-            (ribbon) => withParts(ribbon, '<HideCustomAction HideActionId="own.Hide" Location="Mscrm.Form.cmdkit_lab.MainTab.Actions" />'),
-            [part("HideCustomAction", "own.Hide")],
-        ],
+        ["a hidden group", (ribbon) => withParts(ribbon, hiddenGroup("Actions")), [part("HideCustomAction", "cmdkit.lab.HideActions")]],
         ["a deleted button", (ribbon) => without(ribbon, "cmdkit.lab.R2.CustomAction"), [action("cmdkit.lab.R2")]],
         ["a button in another group", (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", "MainTab.Save", "MainTab.Actions"), [action("cmdkit.lab.R1")]],
         [
@@ -352,9 +355,11 @@ describe("what the app does not know is never taken for published", () => {
         expect(proofOf(published)).toEqual({ environment: [], app: { missing: [], unseen: [unseen] }, verdict: "notVisible" });
     });
 
-    it("does not take a place that was empty before for one a button has taken", async () => {
-        // The lab hides the other button, so it says nothing that the app does not show it.
-        const change: Change = (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", "MainTab.Save.Controls._children", "SaveAndClose");
+    it.each([
+        ["the lab hides the other button", "Mscrm.Form.cmdkit_lab.SaveAndClose"],
+        ["the other button is one of the old client", OLD_PLACE.controlid],
+    ])("does not take a place that was empty before for one a button has taken: %s", async (_why, place) => {
+        const change: Change = (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", 'Location="[^"]*"', `Location="${place}"`);
         expect(proofOf(await publish(change, stuck)).verdict).toBe("notVisible");
     });
 
@@ -372,6 +377,8 @@ describe("what the app does not know is never taken for published", () => {
 
 describe("a publish that worked is not reported as missing", () => {
     it.each<[string, Change, Change?]>([
+        ["a new button in a menu of Microsoft", (ribbon) => withParts(ribbon, inExportMenu)],
+        ["hiding a group with own buttons in it", (ribbon) => withParts(ribbon, hiddenGroup("Save"))],
         ["moving a button of Microsoft", (ribbon) => withParts(ribbon, ...moved(CLOSE.controlid))],
         ["putting a button in the place of another", (ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", "MainTab.Save.Controls._children", "Close")],
         [
@@ -405,6 +412,18 @@ describe("a publish that worked is not reported as missing", () => {
             },
         });
         expect(result).toMatchObject({ proof: { app: { missing: [] } } });
+    });
+
+    it("repeating a publish when own buttons sit in a hidden group", async () => {
+        const { result } = await publish((ribbon) => ribbon, { earlier: (ribbon) => withParts(ribbon, hiddenGroup("Save")) });
+        expect(result).toMatchObject({ proof: { app: { missing: [] } } });
+    });
+
+    it("a menu without a command, which Dataverse keeps from the app", async () => {
+        const { result } = await publish((ribbon) =>
+            withParts(ribbon, menu("own.Flyout", "A").replace(' Command="cmdkit.lab.R1.Command" LabelText="Menu"', ' LabelText="Menu"')),
+        );
+        expect(result).toMatchObject({ proof: { app: { missing: [], unseen: [{ kind: "CustomAction", id: "own.Flyout.CustomAction" }] } } });
     });
 
     it("another id for an action, which the app does not know at all", async () => {

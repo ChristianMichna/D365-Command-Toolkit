@@ -66,7 +66,7 @@ export interface RawControl {
     SolutionUniqueName?: string;
     Menu?: { MenuSection?: Array<{ Item?: RawControls }> };
 }
-interface RawControls {
+export interface RawControls {
     Id?: string;
     Items?: RawControl[];
 }

@@ -1,5 +1,5 @@
 /** Writes changes of a ribbon into the recorded data of the app, the way Dataverse does it. */
-import { ribbonId, type AppMetadata, type RawCommand, type RawControl, type RawParameter } from "../../core/ribbon/appBar";
+import { ribbonId, type AppMetadata, type RawCommand, type RawControl, type RawControls, type RawParameter } from "../../core/ribbon/appBar";
 import { labelIdOf, type RawRule } from "../../core/ribbon/conditions";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { controlsIn } from "../../core/ribbon/ownButtons";
@@ -62,8 +62,17 @@ const sectionsOf = (bar: AppMetadata, table: string) => {
         HideCustomAction: entries((ribbon.HideCustomActions ??= {})),
     };
 };
-const listsOf = (bar: AppMetadata) =>
-    groupsOf(bar).flatMap(({ Controls }) => (Controls?.Items ? [{ id: ribbonId(Controls.Id ?? ""), items: Controls.Items }] : []));
+/** Every list of controls in a bar, also those of the menus. */
+const listsOf = (bar: AppMetadata) => {
+    const inside = (list: RawControls | undefined): Array<{ id: string; items: RawControl[] }> =>
+        list?.Items
+            ? [
+                  { id: ribbonId(list.Id ?? ""), items: list.Items },
+                  ...list.Items.flatMap((control) => control.Menu?.MenuSection ?? []).flatMap((section) => inside(section.Item)),
+              ]
+            : [];
+    return groupsOf(bar).flatMap((group) => inside(group.Controls));
+};
 
 /** The recorded data of a bar without anything the own ribbon brought. */
 function withoutOwn(recorded: AppMetadata, own: OwnRibbon): AppMetadata {
@@ -116,25 +125,22 @@ export function redrawBar(recording: Recording, published: OwnRibbon): AppMetada
     for (const tabs of [bar.Ribbons?.[0]?.Layout?.Tabs, bar.Ribbons?.[0]?.Layout?.ContextualTabs])
         for (const { Groups } of tabs?.Tab ?? []) if (Groups?.Group) Groups.Group = Groups.Group.filter((group) => !hidden.has(ribbonId(group.Id)));
 
-    const withEntries = (control: RawControl): RawControl[] => [
-        control,
-        ...(control.Menu?.MenuSection ?? []).flatMap((section) => section.Item?.Items ?? []).flatMap(withEntries),
-    ];
     const isLeftOut = (control: RawControl) => {
         const { Id, Command = "" } = control;
         const command = own("CommandDefinition", ribbonId(Command));
         const rules = command ? childrenOf(command, "DisplayRules").map((rule) => rule.attributes.Id ?? "") : [];
+        if (isOwn(control) && !Command) return true;
         return (hidden.has(ribbonId(Id)) && !isOwn(control)) || rules.some((rule) => NOT_FOR_THE_APP.includes(rule));
     };
+    for (const { items } of listsOf(bar)) items.splice(0, items.length, ...items.filter((control) => !isLeftOut(control)));
     for (const { items } of listsOf(bar)) {
-        items.splice(0, items.length, ...items.filter((control) => !isLeftOut(control)));
-        for (const { LabelText = "" } of items.flatMap(withEntries)) {
+        for (const { LabelText = "" } of items) {
             const id = labelIdOf(LabelText) ?? "";
             const label = own("LocLabel", id);
             const [title = ""] = label ? withDescendants(label).flatMap((element) => element.attributes.description ?? []) : [];
             if (label) bar.Labels = [...(bar.Labels ?? []).filter((each) => each.LabelColumnName !== id), { LabelColumnName: id, Value: title }];
         }
-        for (const id of items.flatMap(withEntries).map((control) => ribbonId(control.Command ?? ""))) {
+        for (const id of items.map((control) => ribbonId(control.Command ?? ""))) {
             write("CommandDefinition", id, rawCommand);
             const { EnableRules = [], DisplayRules = [] } = (sections.CommandDefinition[id] ?? {}) as Partial<RawCommand>;
             const rawRules = (xml: XmlElement) => ({ Rules: elementsOf(xml).map(rawRule) });

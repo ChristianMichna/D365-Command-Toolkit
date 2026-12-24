@@ -9,7 +9,7 @@ import { loadOwnRibbon, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { publishRibbon } from "../../src/core/ribbon/publish";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { loadSolutions } from "../../src/core/solutions";
-import { button, edited, menu, moved, overrides, withParts, without } from "../support/drafts";
+import { button, edited, hiddenGroup, menu, moved, overrides, withParts, without } from "../support/drafts";
 
 const table = "cmdkit_lab";
 
@@ -42,6 +42,7 @@ export function describePublishContract(name: string, client: DataverseClient, a
                     ...button("cmdkit.lab.New", "Neu &lt;1&gt;"),
                     menu("cmdkit.lab.Flyout", "A", "B"),
                     ...moved("Mscrm.Form.cmdkit_lab.Assign"),
+                    hiddenGroup("Workflow"),
                     ...overrides,
                 );
             });
@@ -57,7 +58,7 @@ export function describePublishContract(name: string, client: DataverseClient, a
                 (current) => {
                     const elsewhere = edited(current, "cmdkit.lab.New.CustomAction", "MainTab.Save.Controls", "MainTab.Actions.Controls");
                     const shorter = withParts(without(elsewhere, "cmdkit.lab.Flyout."), menu("cmdkit.lab.Flyout", "A"));
-                    return withParts(without(without(shorter, "cmdkit.lab.HideDelete"), "Mscrm."), ...old);
+                    return withParts(without(without(shorter, "cmdkit.lab.Hide"), "Mscrm."), ...old);
                 },
                 ["cmdkit.lab.Old.Command", "cmdkit.lab.Old.CustomAction", "cmdkit.lab.Old.Enable"],
             );

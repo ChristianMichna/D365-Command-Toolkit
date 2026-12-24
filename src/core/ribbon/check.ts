@@ -1,6 +1,6 @@
 /** Finds everything that would break a ribbon. Dataverse itself takes most broken ribbons without an error. */
 import { withDescendants, type XmlElement } from "../xml/xml";
-import type { BarLocation } from "./location";
+import { sameBar } from "./location";
 import { locationFinder } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
 import { definitionsIn, placeOf, referenceKey, referencesIn, type Reference } from "./references";
@@ -48,7 +48,6 @@ function doubledIds(parts: OwnRibbon["parts"]): string[][] {
         }));
     });
     const all = definitions.flat();
-    const sameBar = (a: BarLocation | null, b: BarLocation | null) => a === null || b === null || a === b;
     const isDoubled = ({ key, bar }: (typeof all)[number]) => all.filter((other) => other.key === key && sameBar(other.bar, bar)).length > 1;
     return definitions.map((own) => [...new Set(own.filter(isDoubled).map(({ id }) => id))]);
 }

@@ -33,7 +33,7 @@ plain words meanwhile.
 
 "Published" is only said when the ribbon tables hold exactly the draft and the data the app draws from holds every change. When something is not found,
 the parts are named, and it is no success. Some changes cannot show in the data of the app, such as a rule nobody uses, another language, or a button
-with one of Microsoft's rules `Mscrm.HideOnModern` and `Mscrm.HideOnCommandBar`. They are named too, as "not visible".
+with one of Microsoft's rules `Mscrm.HideOnModern` and `Mscrm.HideOnCommandBar` or without a command. They are named too, as "not visible".
 
 - Publishing a table also publishes its other open changes, e.g. of forms.
 - A publish that breaks off after the import leaves the draft in the environment, unpublished. It goes live with the next publish of the table, by

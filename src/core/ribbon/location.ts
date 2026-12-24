@@ -7,6 +7,9 @@ export const APP_CONTEXT: Record<BarLocation, string> = { form: "Form", view: "H
 
 const BY_ID_PREFIX: Record<string, BarLocation> = { Form: "form", HomepageGrid: "view", SubGrid: "subgrid" };
 
+/** Whether two places can be in the same bar. Null stands for a place that does not tell its bar. */
+export const sameBar = (a: BarLocation | null, b: BarLocation | null) => a === null || b === null || a === b;
+
 /** The bar a ribbon id such as "Mscrm.Form.contact.MainTab.Save" belongs to, or null for other places, e.g. a tab of the old client. */
 export function locationOf(ribbonId: string): BarLocation | null {
     const area = /^Mscrm\.(\w+)\./.exec(ribbonId)?.[1];

@@ -1,13 +1,13 @@
 /**
  * The proof that a published ribbon has reached the app. The app does not draw from the ribbon tables but from a copy of
- * its own, which may stay old without a word. So nothing in that copy may contradict the new ribbon, and every change has
- * to be found in it. A change it cannot show is named as such.
+ * its own, which may stay old without a word. So every changed part has to be found in that copy, and its old form must be
+ * gone from it. A change it cannot show is named as such. Without a change the whole ribbon is looked up.
  */
 import type { DataverseClient } from "../ports";
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { loadAppData, placesOf, rawControls, ribbonId, type RawControl } from "./appBar";
 import { factsOfCommand, factsOfRule, factsOfXml, type Facts } from "./facts";
-import { BAR_LOCATIONS, type BarLocation } from "./location";
+import { BAR_LOCATIONS, sameBar, type BarLocation } from "./location";
 import { CONTROLS, locationFinder } from "./ownButtons";
 import { loadSharedParts, type OwnRibbon } from "./ownRibbon";
 import { definitionsIn, placeOf, referenceKey, TABLE_NAME } from "./references";
@@ -71,7 +71,7 @@ interface OwnControl {
     replaces: string | null;
     command: string;
     look: string;
-    /** False when nobody can expect it in the app: it is hidden, Dataverse keeps it back, or it sits in a tab the app does not show. */
+    /** False when nobody can expect it in the app: it or its group is hidden, Dataverse keeps it back, or it sits in a tab the app does not show. */
     isExpected: boolean;
 }
 
@@ -87,7 +87,8 @@ function controlsOf({ parts }: OwnRibbon, bars: Bar[]): OwnControl[] {
             .filter(isOld)
             .map((command) => command.attributes.Id?.toLowerCase()),
     );
-    const isOut = ({ attributes: { Id = "", Command } }: XmlElement) => hidden.has(Id) || old.has(Command?.toLowerCase());
+    // Dataverse also keeps a control without a command from the app.
+    const isOut = ({ name, attributes: { Id = "", Command } }: XmlElement) => hidden.has(Id) || (Command ? old.has(Command.toLowerCase()) : CONTROLS.has(name));
 
     const creators = new Map(
         actions.flatMap((action) =>
@@ -96,12 +97,14 @@ function controlsOf({ parts }: OwnRibbon, bars: Bar[]): OwnControl[] {
                 .map(({ attributes }) => [attributes.Id, action]),
         ),
     );
-    // The app shows one tab of the ribbon. The ids of the groups in it start alike.
+    // The app shows one tab of the ribbon. The ids of the groups in it start alike, and the ids of lists like those of their group.
     const tabs = bars.flatMap(({ places }) => [...places.groups].map((group) => group.replace(/[^.]+$/, "")));
-    const isInTab = (place: string, seen: string[] = []): boolean => {
+    const isInHidden = (place: string) => [...hidden].some((id) => place === id || place.startsWith(`${id}.`));
+    const isShown = (place: string, seen: string[] = []): boolean => {
+        if (isInHidden(place) || seen.includes(place)) return false;
         const creator = creators.get(place);
-        if (!creator) return tabs.some((tab) => place.startsWith(tab));
-        return !seen.includes(place) && isInTab(placeOf(creator), [...seen, place]);
+        if (creator) return isShown(placeOf(creator), [...seen, place]);
+        return tabs.some((tab) => place.startsWith(tab)) || bars.some(({ places }) => places.all.has(place));
     };
 
     return actions.flatMap((action) => {
@@ -122,7 +125,7 @@ function controlsOf({ parts }: OwnRibbon, bars: Bar[]): OwnControl[] {
                     replaces: isInside ? null : place,
                     command: attributes.Command?.toLowerCase() ?? "",
                     look: lookOf(attributes.Command, attributes),
-                    isExpected: !out && (!isInside || isInTab(place)),
+                    isExpected: !out && (!isInside || isShown(place)),
                 };
                 return [control, ...children];
             };
@@ -130,52 +133,52 @@ function controlsOf({ parts }: OwnRibbon, bars: Bar[]): OwnControl[] {
     });
 }
 
-const sameBar = (a: BarLocation | null, b: BarLocation | null) => a === null || b === null || a === b;
+const sameList = (a: string | null, b: string | null) => a === null || b === null || a === b;
 
 /** Whether two states of the same controls would look different in the app. */
 function differ(before: OwnControl[], after: OwnControl[]): boolean {
     const isAmong = (controls: OwnControl[]) => (control: OwnControl) =>
         controls.some(
-            (other) =>
-                other.id === control.id &&
-                other.bar === control.bar &&
-                other.look === control.look &&
-                (other.list === null || control.list === null || other.list === control.list),
+            (other) => other.id === control.id && other.look === control.look && sameBar(other.bar, control.bar) && sameList(other.list, control.list),
         );
     return !before.every(isAmong(after)) || !after.every(isAmong(before));
 }
 
+/** Looks up the controls of an action. They count by their own ids, because the app does not know the one of the action. */
 function actionLookup(bars: Bar[], before: OwnControl[], after: OwnControl[]) {
-    return (id: string): Evidence => {
-        const [old, current] = [before, after].map((controls) => controls.filter((control) => control.action === id)) as [OwnControl[], OwnControl[]];
-        const ids = new Set([...old, ...current].map((control) => control.id));
-        const isNear = ({ location }: Bar) => [...old, ...current].some(({ bar }) => sameBar(bar, location));
-        const inApp = bars.filter(isNear).flatMap(({ location, controls }) => controls.map((control) => ({ ...control, bar: location })));
-        const agrees = (control: OwnControl, shown: (typeof inApp)[number]) =>
-            shown.own &&
-            control.id === shown.id &&
-            control.look === shown.look &&
-            sameBar(control.bar, shown.bar) &&
-            (control.list === null || control.list === shown.list);
-        if (inApp.some((shown) => shown.own && ids.has(shown.id) && !after.some((control) => agrees(control, shown)))) return "missing";
+    const inApp = bars.flatMap(({ location, controls }) => controls.map((control) => ({ ...control, bar: location })));
+    type Shown = (typeof inApp)[number];
+    const isSame = (control: OwnControl, shown: Shown) => control.id === shown.id && sameBar(control.bar, shown.bar);
+    const isDrawn = (control: OwnControl) => (shown: Shown) =>
+        shown.own && isSame(control, shown) && control.look === shown.look && sameList(control.list, shown.list);
+    const holds = (place: string, bar: BarLocation | null) => bars.some(({ location, places }) => sameBar(bar, location) && places.all.has(place));
 
-        const isStillThere = ({ id: own, replaces, bar }: OwnControl) =>
-            replaces === own
-                ? inApp.some((shown) => shown.id === own && !shown.own && sameBar(bar, shown.bar))
-                : bars.some(({ location, places }) => sameBar(bar, location) && places.all.has(replaces ?? ""));
-        if (current.some(isStillThere)) return "missing";
-        const absent = current.filter((control) => !inApp.some((shown) => agrees(control, shown)));
-        if (absent.some(({ isExpected }) => isExpected)) return "missing";
-        if (absent.length) return "unseen";
+    /** Whether the control whose place this one takes is still there. It may have the same id, but then it is not an own one. */
+    const isNotReplaced = (control: OwnControl) =>
+        control.replaces === control.id
+            ? inApp.some((shown) => !shown.own && isSame(control, shown))
+            : control.replaces !== null && holds(control.replaces, control.bar);
 
-        // The app agrees with the new state. Now it matters whether the old one would have looked the same.
-        const same = (controls: OwnControl[]) => controls.filter((control) => ids.has(control.id));
-        if (differ(same(before), same(after))) return "arrived";
+    /** Whether the app would look different with the old controls. It is known to agree with the new ones. */
+    function showsChange(old: OwnControl[], current: OwnControl[]): boolean {
+        const ids = new Set([...old, ...current].map(({ id }) => id));
+        const same = (controls: OwnControl[]) => controls.filter(({ id }) => ids.has(id));
+        if (differ(same(before), same(after))) return true;
         // Taking the place of another control shows when that puts it into another list, giving it back when the other one returns.
-        const isElsewhere = ({ id: moved, list }: OwnControl) => list !== null && inApp.some((shown) => shown.id === moved && shown.list !== list);
-        const isBack = ({ replaces }: OwnControl) =>
-            replaces !== null && !current.some((control) => control.replaces === replaces) && bars.some(({ places }) => places.all.has(replaces));
-        return old.some(isElsewhere) || old.some(isBack) ? "arrived" : "unseen";
+        const isElsewhere = (control: OwnControl) => inApp.some((shown) => isSame(control, shown) && !sameList(control.list, shown.list));
+        const isBack = ({ replaces, bar }: OwnControl) =>
+            replaces !== null && !current.some((control) => control.replaces === replaces) && holds(replaces, bar);
+        return old.some(isElsewhere) || old.some(isBack);
+    }
+
+    return (id: string): Evidence => {
+        const [old, current] = [before, after].map((controls) => controls.filter(({ action }) => action === id)) as [OwnControl[], OwnControl[]];
+        const drawn = inApp.filter((shown) => shown.own && [...old, ...current].some((control) => isSame(control, shown)));
+        const isOutdated = (shown: Shown) => !after.some((control) => isDrawn(control)(shown));
+        if (drawn.some(isOutdated) || current.some(isNotReplaced)) return "missing";
+        const absent = current.filter((control) => !inApp.some(isDrawn(control)));
+        if (absent.length) return absent.some(({ isExpected }) => isExpected) ? "missing" : "unseen";
+        return showsChange(old, current) ? "arrived" : "unseen";
     };
 }
 

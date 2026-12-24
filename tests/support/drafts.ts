@@ -43,6 +43,10 @@ export const moved = (id: string): string[] => [
     `<CustomAction Id="${id}.CustomAction" Location="Mscrm.Form.cmdkit_lab.MainTab.Save.Controls._children" Sequence="95"><CommandUIDefinition><Button Id="${id}" Command="cmdkit.lab.R1.Command" LabelText="Moved" TemplateAlias="o1" Sequence="95" /></CommandUIDefinition></CustomAction>`,
 ];
 
+/** Hides a group of Microsoft on the form. */
+export const hiddenGroup = (group: string): string =>
+    `<HideCustomAction HideActionId="cmdkit.lab.Hide${group}" Location="Mscrm.Form.cmdkit_lab.MainTab.${group}" />`;
+
 /** Changes to parts of Microsoft: a hidden button, another command and another rule behind buttons that stay. */
 export const overrides = [
     '<HideCustomAction HideActionId="cmdkit.lab.HideDelete" Location="Mscrm.Form.cmdkit_lab.Delete" />',
