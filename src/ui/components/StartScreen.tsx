@@ -45,7 +45,8 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
                         pick: () => {
                             setPicked(null);
                             setMode("pick");
-                            tableStore.dismiss();
+                            // One of another solution the user has not seen yet.
+                            if (tableStore.adding?.solution === solution?.id) tableStore.dismiss();
                             void state.selectSolution(each);
                         },
                     }))}

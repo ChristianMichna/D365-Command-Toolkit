@@ -86,11 +86,17 @@ describe("a table the solution does not have", () => {
         expect(await column("Tabelle").findByRole("button", { name: /^Contact/ })).toBeVisible();
     });
 
-    it("is added although the environment did not answer when the window was opened", async () => {
-        const { user } = await openWindow(/^Formular/, undefined, () => Promise.reject(new Error("Offline.")));
+    it("shows that it is on its way, and is added, also when the environment is not known yet", async () => {
+        const { user, host } = await openWindow(/^Formular/, undefined, () => Promise.reject(new Error("Offline.")));
+        const { loadEnvironment } = host;
+        let answer = () => {};
+        host.loadEnvironment = () => new Promise((resolve) => (answer = () => resolve(loadEnvironment())));
         await openAdding(user);
         await pick(user, /^Contact/);
         await user.click(button("In die Solution aufnehmen"));
+        expect(button("Wird aufgenommen …")).toBeVisible();
+        host.loadEnvironment = loadEnvironment;
+        answer();
         expect(await screen.findByRole("region", { name: "Tabelle" })).toBeVisible();
         expect(column("Tabelle").getByRole("button", { name: /^Contact/ })).toHaveAttribute("aria-pressed", "true");
     });
@@ -106,6 +112,21 @@ describe("a table the solution does not have", () => {
         await user.click(await screen.findByRole("button", { name: "Weitere Tabelle aufnehmen" }));
         expect(await column("Tabelle aufnehmen").findByRole("button", { name: /^Contact/ })).toBeVisible();
         expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("still tells a failure from when the user was at another solution", async () => {
+        const { user, host, hold } = await openWindow(/^Formular/);
+        await openAdding(user);
+        await pick(user, /^Contact/);
+        host.actions = { ...host.actions, execute: () => Promise.reject(new Error("No rights.")) };
+        const release = hold("LogicalName eq 'contact'");
+        await user.click(button("In die Solution aufnehmen"));
+        await user.click(button(/^Default Solution/));
+        release();
+        await settled();
+        await user.click(button(/^cmdkit_lab/));
+        await user.click(await screen.findByRole("button", { name: "Weitere Tabelle aufnehmen" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("No rights.");
     });
 
     describe("because somebody has taken it out before the publish", () => {

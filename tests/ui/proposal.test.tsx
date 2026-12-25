@@ -127,6 +127,19 @@ it("says when a button that comes back cannot be shown, because only the app kno
     expect(screen.queryByText(notice)).toBeNull();
 });
 
+it("does not speak of buttons that come back when none does and only the look of the hidden ones is unknown", async () => {
+    const window = await openWindow(/^Formular/);
+    const { user, fake } = window;
+    await propose(window, [CHANGES[2]!]);
+    const { client } = fake;
+    // The bar of another table tells how Microsoft's buttons look.
+    fake.client = { getJson: (url) => (/GetClientMetadata.*contact/.test(url) ? Promise.reject(new Error("Offline.")) : client.getJson(url)) };
+    await user.click(await tile());
+    await screen.findByRole("button", { name: "1 Änderung übernehmen" });
+    expect(labelsIn("Danach")).toContain("Three");
+    expect(screen.queryByText(/fehlt, was wieder erscheint/)).toBeNull();
+});
+
 it("leaves everything as it is when the user decides later or against it", async () => {
     const window = await openWindow(/^Formular/);
     const { user } = window;

@@ -40,13 +40,19 @@ export function ownIn(ribbon: OwnRibbon, location: BarLocation): OwnButton[] {
 
 export const barWith = ({ bar, published, originals }: PublishedBar, ribbon: OwnRibbon): AppBar | null => bar && draftBar(bar, published, ribbon, originals);
 
-/** What is not known about the bar. Only the app can tell how a button looks that comes back and that not every table has. */
-export function gapsIn(shown: PublishedBar, ribbon: OwnRibbon): string | null {
-    const { published, location, barProblem } = shown;
+/** The places of the buttons that come back and that the bar lacks, because only the app can tell how they look. */
+export function missingIn(shown: PublishedBar, ribbon: OwnRibbon): string[] {
+    const { published, location } = shown;
     const bar = barWith(shown, ribbon);
-    if (barProblem !== null || !bar) return barProblem;
+    if (!bar) return [];
     const [before, now] = [coveredPlaces(published), coveredPlaces(ribbon)];
     const known = new Set([...everyControl(bar), ...bar.groups, ...ownIn(ribbon, location)].map(({ id }) => id));
-    const missing = [...before].filter((id) => !now.has(id) && !known.has(id) && sameBar(locationOf(id), location));
+    return [...before].filter((id) => !now.has(id) && !known.has(id) && sameBar(locationOf(id), location));
+}
+
+/** What is not known about the bar. */
+export function gapsIn(shown: PublishedBar, ribbon: OwnRibbon): string | null {
+    if (shown.barProblem !== null) return shown.barProblem;
+    const missing = missingIn(shown, ribbon);
     return missing.length ? `Missing in it, because only the app knows how they look: ${missing.join(", ")}` : null;
 }

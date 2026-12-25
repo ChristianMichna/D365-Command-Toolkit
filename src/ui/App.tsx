@@ -107,13 +107,22 @@ export function App({ host, locale }: Props) {
         if (page === "history") return () => publishStore.getState().closeHistory();
     }, [page, publishStore]);
 
+    // That a table could not be added is told there, and not again.
+    useEffect(() => {
+        if (page === "publish") return () => tableStore.getState().dismiss();
+    }, [page, tableStore]);
+
+    const openedFor = async () => {
+        if (!environment) await publisher.loadEnvironment();
+        return publishStore.getState().environment;
+    };
+
     const show = (next: typeof page) => {
         setIsInSettings(false);
         setPage(next);
     };
     const work = () => {
         publisher.dismiss();
-        tables.dismiss();
         setPage(table ? "ribbon" : "start");
     };
 
@@ -141,7 +150,7 @@ export function App({ host, locale }: Props) {
                     onRetry={() => void publisher.retry()}
                     adding={tables.adding}
                     onAddTable={() =>
-                        void tables.addTable(publishing.solution, publishing.table, environment).then((isThere) => {
+                        void tables.addTable(publishing.solution, publishing.table, openedFor).then((isThere) => {
                             // The user may have gone back to the draft or have published something else meanwhile.
                             if (isThere && publishStore.getState().publishing === publishing) void publisher.retry();
                         })
@@ -216,10 +225,7 @@ export function App({ host, locale }: Props) {
             <StartScreen
                 state={state}
                 tables={tables}
-                onAddTable={async (to, added) => {
-                    if (!environment) await publisher.loadEnvironment();
-                    return tables.addTable(to, added, publishStore.getState().environment);
-                }}
+                onAddTable={(to, added) => tables.addTable(to, added, openedFor)}
                 onOpen={(next, place) => {
                     setPage("ribbon");
                     void state.openTable(next, place);

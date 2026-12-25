@@ -13,10 +13,10 @@ export interface TableState {
     /** The table that is on its way into a solution, or the last one that nobody has seen arrive. One goes at a time. */
     adding: { table: Table; solution: string; state: Loadable<never> } | null;
     /**
-     * @param environment The one the window was opened for.
+     * @param openedFor Tells the environment the window was opened for. PPTB may not have answered yet.
      * @returns Whether the solution has it now.
      */
-    addTable: (solution: Solution, table: Table, environment: Environment | null | undefined) => Promise<boolean>;
+    addTable: (solution: Solution, table: Table, openedFor: () => Promise<Environment | null | undefined>) => Promise<boolean>;
     /** The user has seen that it did not arrive. One on its way stays. */
     dismiss: () => void;
 }
@@ -42,12 +42,12 @@ export function createTableStore(host: TableHost, ribbons: Pick<StoreApi<RibbonS
             if (get().missing === request) set({ missing: { ...request, tables } });
         },
         adding: null,
-        async addTable(solution, table, environment) {
+        async addTable(solution, table, openedFor) {
             if (get().adding?.state.status === "loading") return false;
             const adding = { table, solution: solution.id };
             set({ adding: { ...adding, state: { status: "loading" } } });
             try {
-                await checkConnection(host, timeLimitMs, environment);
+                await checkConnection(host, timeLimitMs, await openedFor());
                 ribbons.getState().takeTables(solution, await addTable(client, actions, solution, table));
                 set({ adding: null });
                 // The user may be looking at the list again already.
