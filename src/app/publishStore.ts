@@ -6,6 +6,7 @@ import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { publishRibbon, type PublishResult, type PublishStep } from "../core/ribbon/publish";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
 import type { Solution, Table } from "../core/solutions";
+import { checkConnection } from "./connection";
 import { failureOf, type Loadable, type RibbonState } from "./ribbonStore";
 import { TIME_LIMIT_MS, within } from "./within";
 
@@ -86,9 +87,8 @@ export function createPublishStore(
         const ended = (steps: Publishing["steps"]) => steps.map((each) => ({ ...each, until: each.until ?? Date.now() }));
 
         async function send({ solution, base, draft }: Publishing): Promise<Publishing["result"]> {
-            const environment = await within(timeLimitMs, loadEnvironment()).catch(() => null);
-            // The ribbon must not end up in another environment than the one it was read from.
-            if (!environment || environment.url !== get().environment?.url) return { kind: "otherEnvironment" };
+            const environment = await checkConnection({ loadEnvironment }, timeLimitMs, get().environment).catch(() => null);
+            if (!environment) return { kind: "otherEnvironment" };
             const earlier = sentFrom(get(), base);
             const onStep = (step: PublishStep) => {
                 // The loaded state itself is no surprise when it arrives late.

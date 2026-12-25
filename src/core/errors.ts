@@ -1,5 +1,5 @@
 /** What the tool itself finds wrong. The window explains it in the user's language; the message holds the technical details. */
-export type Problem = "timeLimit" | "unreadable" | "incomplete" | "noBar" | "otherEnvironment" | "noSvg" | "nameTaken";
+export type Problem = "timeLimit" | "unreadable" | "incomplete" | "noBar" | "otherEnvironment" | "noSvg" | "nameTaken" | "notInSolution";
 
 export class ProblemError extends Error {
     constructor(

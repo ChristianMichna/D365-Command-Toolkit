@@ -115,6 +115,8 @@ describe("the icon of a button", () => {
         const next = offered()[offered().indexOf("Save") + 1]!;
         await user.keyboard("{ArrowDown}{ArrowUp}{ArrowRight}{Enter}");
         expect(details().getByRole("button", { name: next })).toHaveAttribute("aria-pressed", "true");
+        // Also from an icon before the chosen one.
+        await user.keyboard("{ArrowUp}");
         await user.tab();
         expect(details().getByRole("button", { name: /^SVG hochladen/ })).toHaveFocus();
     });
@@ -163,7 +165,7 @@ describe("an own picture", () => {
         const before = world.tables.webresourceset!.length;
         for (const content of ["<svg><path /></svg>", '<svg xmlns="http://www.w3.org/2000/svg"><path></svg>', "<html />", "hello", ""]) {
             await upload("a.svg", content);
-            expect(await details().findByRole("alert")).toHaveTextContent("Das ist kein SVG, das die App zeichnen kann.");
+            expect(await details().findByRole("alert")).toHaveTextContent("a.svg ist nicht dein Symbol geworden.Das ist kein SVG, das die App zeichnen kann.");
         }
         expect(world.tables.webresourceset).toHaveLength(before);
         await upload("a.svg", drawing("red"));
@@ -172,10 +174,13 @@ describe("an own picture", () => {
     });
 
     it("never takes the place of another one", async () => {
-        const { upload } = await openUpload();
+        const { user, upload } = await openUpload();
         await upload("a.svg", drawing("red"));
         await details().findByRole("button", { name: "a" });
         await upload("a.svg", drawing("blue"));
-        expect(await details().findByRole("alert")).toHaveTextContent(/Es gibt schon eine andere Webressource .*cmdkit_\/icons\/a\.svg/);
+        expect(await details().findByRole("alert")).toHaveTextContent(/Eine andere Webressource heißt schon so.*Vergeben ist:cmdkit_\/icons\/a\.svg/);
+        // Another icon is an answer to that.
+        await user.click(details().getByRole("button", { name: "star" }));
+        expect(details().queryByRole("alert")).toBeNull();
     });
 });

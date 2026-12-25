@@ -1,5 +1,6 @@
 /** Lets the user choose the icon of a button: a picture of the environment or one of Microsoft's. Every one is shown as the app draws it. */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import type { UploadState } from "../../app/uploadStore";
 import type { RibbonState } from "../../app/ribbonStore";
 import { iconOf, MICROSOFT_ICONS, webResourceImage } from "../../core/ribbon/icon";
 import { useMessages } from "../i18n";
@@ -24,23 +25,24 @@ interface Props {
     icons: RibbonState["icons"];
     loadIcons: RibbonState["loadIcons"];
     loadPictures: RibbonState["loadPictures"];
-    uploaded: RibbonState["uploaded"];
+    upload: UploadState["upload"];
     /** The solution a new picture goes into. */
     solution: string;
-    onUpload: (file: { name: string; content: Uint8Array }) => Promise<void>;
+    onUpload: (file: File) => void;
     /** Tells whether a picture is likely to be the one: those come first. */
     isLikely: (name: string) => boolean;
     onPick: (image: string | null) => void;
     onDone: () => void;
 }
 
-export function IconPicker({ button, current, icons, loadIcons, loadPictures, uploaded, solution, onUpload, isLikely, onPick, onDone }: Props) {
+export function IconPicker({ button, current, icons, loadIcons, loadPictures, upload, solution, onUpload, isLikely, onPick, onDone }: Props) {
     const { iconPicker: m, pickList } = useMessages();
     const [source, setSource] = useState<"webResources" | "microsoft">(() =>
         current === null || iconOf(current).kind === "webResource" ? "webResources" : "microsoft",
     );
     const [text, setText] = useState("");
-    const isUploading = uploaded.status === "loading";
+    const isUploading = upload?.result.status === "loading";
+    const uploaded = upload?.result.status === "ready" ? upload.result.value : null;
     useEffect(() => {
         if (source === "webResources") void loadIcons();
     }, [source, loadIcons]);
@@ -51,7 +53,7 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, up
     useEffect(() => {
         const tile = grid.current?.querySelector<HTMLElement>("[aria-pressed=true]");
         if (grid.current && tile) grid.current.scrollTop = tile.offsetTop - grid.current.offsetTop;
-    }, [source, icons]);
+    }, [source, isReady, uploaded]);
 
     // What the button had when the user came stays in sight, even if the list would not have it.
     const [first] = useState(() => (current === null ? null : iconOf(current)));
@@ -83,10 +85,9 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, up
         if (keyOf(image) !== picked) onPick(image);
     };
     // The keyboard passes hundreds of icons in one step. The arrows go through them.
-    const stop = Math.max(
-        shown.findIndex(({ image }) => keyOf(image) === picked),
-        0,
-    );
+    const [reached, setReached] = useState<string>();
+    const placeOf = (key: string | null | undefined) => shown.findIndex(({ image }) => keyOf(image) === key);
+    const stop = [placeOf(reached), placeOf(picked), 0].find((place) => place >= 0);
     const moveFocus = (event: KeyboardEvent<HTMLElement>) => {
         const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS }[event.key];
         const tiles = [...event.currentTarget.querySelectorAll("button")];
@@ -96,11 +97,11 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, up
         next.focus();
     };
     const chooser = useRef<HTMLInputElement>(null);
-    const upload = async (file: File) => {
+    const bring = (file: File) => {
         // Where the new picture will stand.
         setSource("webResources");
         setText("");
-        await onUpload({ name: file.name, content: new Uint8Array(await file.arrayBuffer()) });
+        onUpload(file);
     };
     return (
         <Panel kicker={button} title={m.title}>
@@ -125,6 +126,7 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, up
                         type="button"
                         className="icon-choice"
                         tabIndex={index === stop ? 0 : -1}
+                        onFocus={() => setReached(keyOf(image))}
                         title={name}
                         aria-pressed={keyOf(image) === picked}
                         onClick={() => pick(image)}
@@ -143,7 +145,7 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, up
                 aria-label={m.upload}
                 onChange={({ target }) => {
                     const [file] = target.files ?? [];
-                    if (file) void upload(file);
+                    if (file) bring(file);
                     // The same file counts again, for example after it was changed.
                     target.value = "";
                 }}
@@ -155,7 +157,7 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, up
                     <span className="secondary">{m.uploadHint(solution)}</span>
                 </span>
             </button>
-            {uploaded.status === "failed" && <LoadState of={uploaded} onRetry={() => chooser.current?.click()} />}
+            {upload?.result.status === "failed" && <LoadState of={upload.result} what={m.uploadFailed(upload.file)} onRetry={() => chooser.current?.click()} />}
             <button type="button" className="button two-lines" aria-pressed={current === null} onClick={() => onPick(null)}>
                 <span className="row-text wrap">
                     <span>{m.none}</span>

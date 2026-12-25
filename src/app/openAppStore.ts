@@ -1,9 +1,9 @@
 /** "See it in the app": which app, and whether the environment gets the page that keeps the browser from showing the old command bar. */
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { ProblemError } from "../core/errors";
 import { appUrl, installPage, loadAppAccess, type App, type AppAccess } from "../core/openApp";
 import type { DataverseActions, DataverseClient, Environment, OpenPage } from "../core/ports";
 import type { Table } from "../core/solutions";
+import { checkConnection } from "./connection";
 import { failureOf, type Loadable } from "./ribbonStore";
 import { TIME_LIMIT_MS, within } from "./within";
 
@@ -57,12 +57,6 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
             set({ question: { ...question, ...by } });
             return true;
         };
-        /** PPTB may be connected with another environment by now. */
-        const checkConnection = async ({ url }: Environment): Promise<Environment> => {
-            const now = await within(timeLimitMs, host.loadEnvironment());
-            if (now?.url !== url) throw new ProblemError("otherEnvironment", `Connected with ${now?.url ?? "nothing"} instead of ${url}.`);
-            return now;
-        };
         const onlyApp = ({ access }: Question) => (access.status === "ready" && access.value.apps.length === 1 ? access.value.apps[0] : undefined);
         const openOnly = async () => {
             const { question } = get();
@@ -83,7 +77,7 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                     failure: null,
                 };
                 set({ question });
-                const loading = checkConnection(environment).then(() => loadAppAccess(client, table));
+                const loading = checkConnection(host, timeLimitMs, environment).then(() => loadAppAccess(client, table));
                 const access = await loading.then((value) => ({ status: "ready" as const, value }), failureOf);
                 const hasPage = access.status === "ready" && access.value.hasPage;
                 const way = hasPage ? "page" : mayInstall(environment) ? "ask" : "direct";
@@ -96,7 +90,7 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                 change(question, { way: "installing", failure: null });
                 try {
                     // The user may have given the connection another stage.
-                    const environment = await checkConnection(question.environment);
+                    const environment = await checkConnection(host, timeLimitMs, question.environment);
                     if (!mayInstall(environment)) {
                         change(question, { environment, way: "direct" });
                         return;

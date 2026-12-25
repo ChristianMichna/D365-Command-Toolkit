@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { createRibbonStore } from "../../src/app/ribbonStore";
 import type { DataverseClient } from "../../src/core/ports";
-import { readOnly } from "../support/readOnly";
 
 const LAB = { name: "cmdkit_lab", displayName: "Command Lab", traits: [] };
 
@@ -13,7 +12,7 @@ const NAME: Record<string, string> = { ribbondiffs: "diffid", ribboncommands: "c
 async function findingsAfter(change: (world: FakeWorld) => void, wrap: (client: DataverseClient) => DataverseClient = (client) => client) {
     const world = demoWorld();
     change(world);
-    const { getState } = createRibbonStore({ actions: readOnly, client: wrap(createFakeDataverseClient(world)) });
+    const { getState } = createRibbonStore({ client: wrap(createFakeDataverseClient(world)) });
     await getState().openTable(LAB, "form");
     return getState().findings;
 }

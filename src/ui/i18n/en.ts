@@ -122,6 +122,7 @@ export interface Messages {
         noneHint: string;
         upload: string;
         uploading: string;
+        uploadFailed: (file: string) => string;
         uploadHint: (solution: string) => string;
     };
     conditionGroups: Record<Condition["type"], { title: string; term: string; hint: string }>;
@@ -468,7 +469,8 @@ export const en: Messages = {
         none: "No icon",
         noneHint: "The app then shows a puzzle piece.",
         upload: "Upload an SVG",
-        uploading: "Is being created …",
+        uploading: "Creating …",
+        uploadFailed: (file) => `${file} did not become your icon.`,
         uploadHint: (solution) => `Is created at once as a web resource in ${solution}.`,
     },
     conditionGroups: {
@@ -743,7 +745,8 @@ export const en: Messages = {
             incomplete: "The answer of Dataverse is incomplete.",
             otherEnvironment: "The tool is no longer connected with the environment this window was opened for. Connect it again, or open the tool anew.",
             noSvg: "This is no SVG the app can draw.",
-            nameTaken: "There already is another web resource with this name. Rename your file:",
+            nameTaken: "Another web resource already has this name. Rename your file. Taken is:",
+            notInSolution: "The web resource exists now, but is not in the solution yet. Upload the same file again.",
             noBar: "The app has no bar for this place.",
         },
         retry: "Try again",

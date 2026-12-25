@@ -113,6 +113,7 @@ export const de: Messages = {
         noneHint: "Die App zeigt dann ein Puzzleteil.",
         upload: "SVG hochladen",
         uploading: "Wird angelegt …",
+        uploadFailed: (file) => `${file} ist nicht dein Symbol geworden.`,
         uploadHint: (solution) => `Wird sofort als Webressource in ${solution} angelegt.`,
     },
     conditionGroups: {
@@ -388,7 +389,8 @@ export const de: Messages = {
             otherEnvironment:
                 "Das Tool ist nicht mehr mit der Umgebung verbunden, für die dieses Fenster geöffnet wurde. Verbinde es wieder, oder öffne das Tool neu.",
             noSvg: "Das ist kein SVG, das die App zeichnen kann.",
-            nameTaken: "Es gibt schon eine andere Webressource mit diesem Namen. Benenne deine Datei um:",
+            nameTaken: "Eine andere Webressource heißt schon so. Benenne deine Datei um. Vergeben ist:",
+            notInSolution: "Die Webressource ist angelegt, aber noch nicht in der Solution. Lade dieselbe Datei nochmal hoch.",
             noBar: "Die App hat für diesen Ort keine Leiste.",
         },
         retry: "Nochmal versuchen",

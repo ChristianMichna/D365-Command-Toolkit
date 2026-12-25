@@ -2,7 +2,7 @@
  * Runs the contract against a real environment. Opt-in, nothing runs in CI:
  * `DATAVERSE_URL=https://org.crm.dynamics.com npm run test:contract:live`
  * It only reads, unless `DATAVERSE_PUBLISH=1` asks for the part that publishes the lab table three times and leaves
- * it as it was. That part also installs the helper page (`cmdkit_open`), which stays. The environment must hold the lab table
+ * it as it was. That part also uploads a picture, deletes it again, and installs the helper page (`cmdkit_open`), which stays. The environment must hold the lab table
  * `cmdkit_lab` in the solution `cmdkit_lab`.
  */
 import { describe, expect, it } from "vitest";

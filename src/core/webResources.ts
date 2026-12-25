@@ -1,7 +1,7 @@
 /** Pictures that are stored in the environment as web resources. */
 import { strFromU8 } from "fflate";
 import { SaxesParser } from "saxes";
-import { ProblemError } from "./errors";
+import { messageOf, ProblemError } from "./errors";
 import type { DataverseWriter, DataverseClient } from "./ports";
 import type { Solution } from "./solutions";
 import { collectionUrl, getRows, textLiteral } from "./webApi";
@@ -22,17 +22,18 @@ export async function loadIconNames(client: DataverseClient): Promise<string[]> 
     return rows.map(({ name }) => name).sort((a, b) => a.localeCompare(b));
 }
 
-/** Whether the app can draw it. Dataverse takes any content without a word. */
-function isSvg(content: Uint8Array): boolean {
+/** Fails for what the app cannot draw. Dataverse takes any content without a word. */
+function checkSvg(content: Uint8Array): void {
     let root: { local: string; uri: string } | undefined;
     try {
         const parser = new SaxesParser({ xmlns: true });
         parser.on("opentag", (element) => (root ??= element));
         parser.write(new TextDecoder("utf-8", { fatal: true }).decode(content)).close();
-    } catch {
-        return false;
+    } catch (error) {
+        throw new ProblemError("noSvg", messageOf(error));
     }
-    return root?.local === "svg" && root.uri === "http://www.w3.org/2000/svg";
+    if (root?.local !== "svg" || root.uri !== "http://www.w3.org/2000/svg")
+        throw new ProblemError("noSvg", 'The first element is not <svg xmlns="http://www.w3.org/2000/svg">.');
 }
 
 /** Dataverse takes only these characters. Letters lose their accents. */
@@ -56,7 +57,7 @@ export async function uploadIcon(
     solution: Solution,
     file: { name: string; content: Uint8Array },
 ): Promise<string> {
-    if (!isSvg(file.content)) throw new ProblemError("noSvg", file.name);
+    checkSvg(file.content);
     const name = webResourceNameOf(solution, file.name);
     const content = btoa(strFromU8(file.content, true));
     const url = collectionUrl("webresourceset", { select: ["webresourceid", "name", "content"], filter: `name eq ${textLiteral(name)}` });
@@ -64,11 +65,9 @@ export async function uploadIcon(
     if (existing && existing.content !== content) throw new ProblemError("nameTaken", existing.name);
     // The same picture is there when an earlier try broke off.
     const id = existing?.webresourceid ?? (await actions.create("webresource", { name, displayname: file.name, webresourcetype: SVG, content }));
-    await actions.execute("AddSolutionComponent", {
-        ComponentId: id,
-        ComponentType: WEB_RESOURCE_COMPONENT,
-        SolutionUniqueName: solution.name,
-        AddRequiredComponents: false,
+    const component = { ComponentId: id, ComponentType: WEB_RESOURCE_COMPONENT, SolutionUniqueName: solution.name, AddRequiredComponents: false };
+    await actions.execute("AddSolutionComponent", component).catch((error: unknown) => {
+        throw new ProblemError("notInSolution", `${name}: ${messageOf(error)}`);
     });
     return existing?.name ?? name;
 }

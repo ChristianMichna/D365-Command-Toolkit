@@ -1,6 +1,8 @@
 /** One place of a table: the list, the chains, the details and the preview. */
 import { useMemo, useState, type ReactNode } from "react";
 import { draftOf, type RibbonState } from "../../app/ribbonStore";
+import type { UploadState } from "../../app/uploadStore";
+import type { Environment } from "../../core/ports";
 import type { NewButton } from "../../core/ribbon/commandEditing";
 import { conditionKey, type Condition } from "../../core/ribbon/conditions";
 import { draftBar } from "../../core/ribbon/draftBar";
@@ -26,7 +28,14 @@ import { SideList } from "./SideList";
 
 const NONE: ReadonlySet<string> = new Set();
 
-export function Workspace({ state, table }: { state: RibbonState; table: Table }) {
+interface Props {
+    state: RibbonState;
+    table: Table;
+    uploads: UploadState;
+    environment: Environment | null | undefined;
+}
+
+export function Workspace({ state, table, uploads, environment }: Props) {
     const m = useMessages();
     const { own, bar: published, location } = state;
     const [situation, setSituation] = useState<Situation>(situationsAt(location)[0]);
@@ -162,11 +171,14 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                     icons={state.icons}
                     loadIcons={state.loadIcons}
                     loadPictures={state.loadPictures}
-                    uploaded={state.uploaded}
+                    upload={uploads.upload}
                     solution={state.solution?.displayName ?? ""}
-                    onUpload={(file) => state.uploadIcon(button, file)}
+                    onUpload={(file) => void uploads.uploadIcon(button, file, environment)}
                     isLikely={(name) => name.startsWith(`${state.solution?.prefix}_`)}
-                    onPick={(image) => state.setImage(button, image)}
+                    onPick={(image) => {
+                        uploads.dismiss();
+                        state.setImage(button, image);
+                    }}
                     onDone={() => setPicked({ button: button.id })}
                 />
             );
