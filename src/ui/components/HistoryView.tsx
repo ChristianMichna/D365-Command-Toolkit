@@ -157,23 +157,25 @@ function Entry({ entry, ribbon, isCurrent, isAppBehind, state, table, current, d
                             ? m.history.currentHint
                             : m.history.sameWay}
                 </span>
-                {canRepeat && (
-                    <button type="button" className="button primary" disabled={!onRepeat} onClick={() => onRepeat?.()}>
-                        <Icon name="refresh" />
-                        {m.history.repeat}
-                    </button>
-                )}
-                {!isSame && (
-                    <>
-                        <button type="button" className="button" onClick={() => onOpenAsDraft(ribbon)}>
-                            {m.history.openAsDraft}
+                <div className="buttons">
+                    {canRepeat && (
+                        <button type="button" className="button primary" disabled={!onRepeat} onClick={() => onRepeat?.()}>
+                            <Icon name="refresh" />
+                            {m.history.repeat}
                         </button>
-                        <button type="button" className="button primary" disabled={!onGoBack} onClick={() => onGoBack?.(ribbon)}>
-                            <Icon name="undo" />
-                            {m.history.goBack}
-                        </button>
-                    </>
-                )}
+                    )}
+                    {!isSame && (
+                        <>
+                            <button type="button" className="button" onClick={() => onOpenAsDraft(ribbon)}>
+                                {m.history.openAsDraft}
+                            </button>
+                            <button type="button" className="button primary" disabled={!onGoBack} onClick={() => onGoBack?.(ribbon)}>
+                                <Icon name="undo" />
+                                {m.history.goBack}
+                            </button>
+                        </>
+                    )}
+                </div>
             </footer>
         </div>
     );

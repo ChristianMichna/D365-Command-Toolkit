@@ -72,7 +72,7 @@ describe("finding a table", () => {
 
     it("leads back to the choice of the table", async () => {
         const user = await open(/^Formular/);
-        await user.click(screen.getByRole("button", { name: /^Command Labcmdkit_lab/ }));
+        await user.click(screen.getByRole("button", { name: /^Command Lab cmdkit_lab/ }));
         expect(screen.getByRole("heading", { name: "Welche Buttons willst du ansehen?" })).toBeVisible();
     });
 });
@@ -540,7 +540,7 @@ describe("while loading and when something fails", () => {
         await findBar();
         replaceIn(changed, "ribbondiffs", "cmdkit.lab.R2.CustomAction", "cmdkit.lab.R2.Button", "cmdkit.lab.Late.Button");
         const release = hold("GetClientMetadata");
-        await user.click(screen.getByRole("button", { name: /^Command Labcmdkit_lab/ }));
+        await user.click(screen.getByRole("button", { name: /^Command Lab cmdkit_lab/ }));
         await user.click(screen.getByRole("button", { name: /^Formular/ }));
         await screen.findByRole("article", { name: "Zwei" });
         expect(preview().getByRole("status")).toHaveTextContent("Wird aktualisiert …");

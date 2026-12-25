@@ -25,7 +25,12 @@ function actionText(action: Action, m: Messages["details"]): { title: string; hi
     return { title: action.name, hint: "" };
 }
 
-const Connector = ({ broken }: { broken: boolean }) => <span className={broken ? "connector broken" : "connector"} aria-hidden="true" />;
+/** Its label stands for the heads of the columns when the chain goes down in a narrow window. */
+const Connector = ({ broken, label }: { broken: boolean; label: string }) => (
+    <span className={broken ? "connector broken" : "connector"} aria-hidden="true">
+        <span className="secondary">{label}</span>
+    </span>
+);
 
 function ConditionButton({ state, selected, onSelect }: { state: ConditionState; selected: boolean; onSelect: () => void }) {
     const m = useMessages();
@@ -445,15 +450,9 @@ export function ChainBoard({
                     const open = button.id === selection?.button;
                     const mark = marks?.get(button.id);
                     const off = each.status === "hidden" || each.status === "missing";
+                    const classNames = [className, open && "open", mark].filter(Boolean).join(" ");
                     return (
-                        <article
-                            key={button.id}
-                            ref={open ? openChain : null}
-                            tabIndex={-1}
-                            className={mark ? `${className} ${mark}` : className}
-                            style={style}
-                            aria-label={button.label}
-                        >
+                        <article key={button.id} ref={open ? openChain : null} tabIndex={-1} className={classNames} style={style} aria-label={button.label}>
                             {isOpener && <Trunk />}
                             {rails.length > 0 && <Branch rails={rails} />}
                             <button
@@ -469,7 +468,7 @@ export function ChainBoard({
                                 <span className={`pill ${each.status}`}>{statusText(each, barLoading, m.chain)}</span>
                                 {mark && <span className="pill mark">{m.proposal.marks[mark]}</span>}
                             </button>
-                            <Connector broken={false} />
+                            <Connector broken={false} label={m.chain.appearsWhen} />
                             <Conditions
                                 chain={each}
                                 barLoading={barLoading}
@@ -480,7 +479,7 @@ export function ChainBoard({
                                 offers={offers}
                                 onTake={onTake}
                             />
-                            <Connector broken={off} />
+                            <Connector broken={off} label={m.chain.onClick} />
                             <ActionCard
                                 chain={each.chain}
                                 entries={row.entries}

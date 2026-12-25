@@ -116,7 +116,7 @@ export function PreviewDock({ loading, buttons, menus, chains, situation, select
     );
     return (
         <section className="panel dock" aria-label={m.preview.title}>
-            <div className="dock-head">
+            <div className="dock-head" title={m.preview.hint}>
                 <h2>{m.preview.title}</h2>
                 <div className="segments" role="group" aria-label={m.preview.situation}>
                     {situationsAt(situation.location).map((each) => {

@@ -99,7 +99,7 @@ function PlaceField({ place: { position, before, after, inMenu }, onMove }: { pl
     return (
         <div role="group" aria-label={title}>
             <span className="label">{title}</span>
-            <div className="place">
+            <div className="mover">
                 {inMenu ? arrow(m.up, "up", toBefore) : arrow(m.toTheLeft, "left", toBefore)}
                 <span>{inMenu ? m.placeOf(position, inMenu.count) : inBar}</span>
                 {inMenu ? arrow(m.down, "down", toAfter) : arrow(m.toTheRight, "right", toAfter)}

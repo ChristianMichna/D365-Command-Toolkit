@@ -270,7 +270,7 @@ describe("the history of a table", () => {
             world.tables.solutioncomponents!.push({ ...lab, objectid: account.MetadataId });
         });
         const openTable = async (name: RegExp) => {
-            await click(window, /^(Command Lab|Account)cmdkit_lab/);
+            await click(window, /^(Command Lab|Account) cmdkit_lab/);
             await click(window, name);
             await click(window, /^Formular/);
         };
