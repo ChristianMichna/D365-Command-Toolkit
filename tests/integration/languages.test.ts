@@ -1,7 +1,7 @@
 /** Texts that differ between the languages of the environment. The app shows an id to everybody whose language has none. */
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { everyControl, loadAppBar, type AppMetadata } from "../../src/core/ribbon/appBar";
+import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { textsOf } from "../../src/core/ribbon/editing";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
@@ -17,8 +17,8 @@ const PLAIN = 'LabelText="Approve" ToolTipTitle="Approve"';
 /** R1 with texts that are written into the button. */
 const plain = (ribbon: OwnRibbon) => edited(ribbon, R1.action, 'LabelText="[^"]*" ToolTipTitle="[^"]*" ToolTipDescription="[^"]*"', PLAIN);
 
-async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon) {
-    const lab = await openLab(prepare);
+async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon, userLanguage?: number) {
+    const lab = await openLab(prepare, "form", userLanguage);
     await lab.state().loadLanguages();
     const textOf = (attribute: "LabelText" | "ToolTipTitle") =>
         Object.fromEntries(textsOf(lab.draft(), R1, attribute).map((each) => [String(each.language), each.text]));
@@ -43,14 +43,33 @@ describe("a text in several languages", () => {
         expect(asInApp(await loadAppBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
     });
 
-    it("shows in the preview the way the user will read it", async () => {
-        const german = '<Title description="Deux" languagecode="1031" /></Titles>';
-        const { write, shown, world, state } = await openWith((ribbon) => edited(plain(ribbon), "cmdkit.lab.R2.Label", "</Titles>", german));
-        // The user reads the app in German.
-        (world.bars.Form as AppMetadata).Labels!.find(({ LabelColumnName }) => LabelColumnName === "cmdkit.lab.R2.Label")!.Value = "Deux";
-        await state().selectLocation("form");
+    it.each([
+        ["differs from the others for the first time", plain, "Approve"],
+        // The app has no text for the user then.
+        ["was missing", undefined, "$LocLabels:cmdkit.lab.R1.Label"],
+    ])("shows in the preview the way the user will read it when it %s", async (_, prepare, before) => {
+        const { write, shown, own, run, draft, world } = await openWith(prepare, 1031);
+        const label = () => everyControl(shown()).find(({ id }) => id === R1.id)!.label;
+        expect(label()).toBe(before);
         write("LabelText", GERMAN, "Genehmigen");
-        expect(everyControl(shown()).find(({ id }) => id === R1.id)!.label).toBe("Genehmigen");
+        expect(label()).toBe("Genehmigen");
+        const preview = shown();
+        expect((await run(own(), draft())).kind).toBe("written");
+        expect(asInApp(await loadAppBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
+    });
+
+    it.each([
+        ["the languages are not known", plain, []],
+        [
+            "it only points to a text of Microsoft",
+            (ribbon: OwnRibbon) => edited(plain(ribbon), R1.action, 'LabelText="[^"]*"', 'LabelText="$$Resources:Save"'),
+            LANGUAGES,
+        ],
+    ])("changes for everybody when %s", async (_, prepare, languages) => {
+        const { state, label, xmlOf } = await openWith(prepare);
+        state().setText(R1, { attribute: "LabelText", language: GERMAN }, "Genehmigen", false, languages);
+        expect(label()).toEqual({ null: "Genehmigen" });
+        expect(xmlOf(R1.action)).toContain('LabelText="Genehmigen"');
     });
 
     it("stays the same for all while it says the same", async () => {
@@ -85,6 +104,10 @@ describe("a text in several languages", () => {
             [{ kind: "text", attributes: ["LabelText", "ToolTipTitle", "ToolTipDescription"], language: ENGLISH, after: "One" }],
         ]);
         expect(await run(own(), draft())).toEqual(PROVEN);
+        // Emptying a text that is not there takes nothing away from the others.
+        const before = draft();
+        write("ToolTipTitle", "1036", "");
+        expect(draft()).toBe(before);
     });
 
     it("goes away as a whole when a tooltip becomes empty, but a label never does", async () => {

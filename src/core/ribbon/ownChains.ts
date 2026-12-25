@@ -116,7 +116,7 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
     // A button may sit in a group or menu of an installed solution, which only the bar knows.
     const placeOf = new Map(places.map((place) => [place.control.id, place]));
     const isRestyled = isRestyledIn(ribbon);
-    const chains = inOrder(ownButtons(ribbon).filter((button) => !isRestyled(button))).map((stored) => {
+    const chains = inOrder(ownButtons(ribbon, bar?.language).filter((button) => !isRestyled(button))).map((stored) => {
         const place = placeOf.get(stored.id);
         const button = bar && place && !stored.location ? { ...stored, location: bar.location } : stored;
         const own = commands.get(button.command ?? "");

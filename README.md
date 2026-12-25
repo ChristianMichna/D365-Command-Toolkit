@@ -93,8 +93,8 @@ everything else as the app has it. A menu keeps its icon: the app would no longe
 in the subgrid. Only the one of the view can change.
 
 Not included yet: modern commands, the "related" variant of a subgrid,
-and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. A label with texts in several
-languages shows its first one.
+and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. The history and the page
+before publishing call a button by the first text of its label, whatever language that is in.
 
 ## Development
 

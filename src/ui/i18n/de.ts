@@ -306,6 +306,7 @@ export const de: Messages = {
         language: "Sprache",
         noText: (language) => `Hier fehlt der Text. Wer ${language} eingestellt hat, sieht in der App womöglich nur einen technischen Namen.`,
         oneLanguage: "In dieser Umgebung ist nur eine Sprache installiert.",
+        alwaysEveryLanguage: "Steht in allen Sprachen, auch nach einer Änderung.",
         everyLanguage: "Steht in allen Sprachen, bis du ihn in einer änderst.",
         sameTooltip: "Der Tooltip sagt dasselbe und ändert sich mit.",
         languageHint: "Liste und Vorschau zeigen die Sprache, in der du die App benutzt. Ein Tooltip, den du leerst, verschwindet in allen Sprachen.",

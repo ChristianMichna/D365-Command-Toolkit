@@ -134,9 +134,6 @@ function withoutOwn(recorded: AppMetadata, own: OwnRibbon): AppMetadata {
     return bar;
 }
 
-/** English. */
-const USER_LANGUAGE = "1033";
-
 /** Rules that keep a button from the app. Measured on a real environment. */
 const NOT_FOR_THE_APP = ["Mscrm.HideOnModern", "Mscrm.HideOnCommandBar"];
 
@@ -170,7 +167,7 @@ export interface Recording {
 }
 
 /** The data of a bar once a ribbon has arrived. An own command, rule or text gets there only when a button of the bar needs it. */
-export function redrawBar(recording: Recording, published: OwnRibbon): AppMetadata {
+export function redrawBar(recording: Recording, published: OwnRibbon, language: number): AppMetadata {
     const { table, parts } = published;
     const bar = withoutOwn(recording.bar, recording.ribbon);
     withHidden(bar, recording.name, table);
@@ -207,7 +204,7 @@ export function redrawBar(recording: Recording, published: OwnRibbon): AppMetada
         )) {
             if (id === null) continue;
             const label = own("LocLabel", id);
-            const titles = label ? withDescendants(label).filter(({ attributes }) => attributes.languagecode === USER_LANGUAGE) : [];
+            const titles = label ? withDescendants(label).filter(({ attributes }) => attributes.languagecode === String(language)) : [];
             // Without a text in this language the app gets none, and shows the id. Measured on a real environment.
             const text = titles[0]?.attributes.description;
             const others = (bar.Labels ?? []).filter((each) => each.LabelColumnName !== id);

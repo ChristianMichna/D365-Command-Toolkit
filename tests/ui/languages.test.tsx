@@ -46,6 +46,21 @@ describe("the languages of a button", () => {
         expect(board()).toContain("Approve");
     });
 
+    it("cost nobody a tooltip while the user has not asked for them", async () => {
+        const { user } = await openWindow(/^Formular/, (each) => {
+            each.languages = [1033, 1031, 1036];
+            const label = each.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.Label")!;
+            label.rdx = String(label.rdx).replace("</Titles>", '<Title description="Eins" languagecode="1031" /></Titles>');
+        });
+        // The label has two of the three languages, the tooltip is one for all.
+        expect(await details().findByText("In dieser Umgebung gibt es auch: Französisch.")).toBeVisible();
+        expect(details().getAllByText("Steht in allen Sprachen, auch nach einer Änderung.")).toHaveLength(2);
+        await type(user, "Tooltip", "Hilfe{Enter}");
+        await user.click(choice("Sprache", "Deutsch"));
+        expect(field("Tooltip")).toHaveValue("Hilfe");
+        expect(details().getAllByText("Steht in allen Sprachen, auch nach einer Änderung.")).toHaveLength(2);
+    });
+
     it("are no topic where there is only one", async () => {
         const { user } = await openWindow(/^Formular/, (world) => void (world.languages = [1033]));
         expect(field("Beschriftung")).toHaveValue("Eins & <Zwei>");

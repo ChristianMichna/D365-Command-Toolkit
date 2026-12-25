@@ -41,11 +41,15 @@ export interface TextField {
 
 const TOOLTIP: TextAttribute[] = ["ToolTipTitle", "ToolTipDescription"];
 
+/** Whether a text only points to one, of Microsoft or of a label the ribbon does not have. */
+export const isReference = (text: string): boolean => /^\$(LocLabels|Resources)\b/i.test(text);
+
 /**
  * Changes one text of a button in one language. The label must not become empty. A tooltip that becomes empty is taken away in every
  * language, because the app shows the id of a text that is empty or missing in the language of the user. That was tried in a real
  * environment. A tooltip that says the same as the label goes along with it.
- * @param languages Those the user can choose from. A text that begins to differ between languages gets one for each of them.
+ * @param languages All a user may have, if they are known. Then a text for everybody can begin to differ between them. Otherwise it
+ * changes for everybody.
  */
 export function setText(
     ribbon: OwnRibbon,
@@ -57,50 +61,51 @@ export function setText(
 ): OwnRibbon {
     const cleaned = wanted.replace(NOT_IN_XML, "");
     const text = cleaned.trim() ? cleaned : "";
-    const [{ language: only, text: everywhere } = { language: "", text: "" }] = textsOf(ribbon, button, field.attribute);
-    if (field.language !== null && only === null) {
-        if (text === everywhere) return ribbon;
-        // The first text goes for every language, so that nobody is left without one.
-        if (!text || !everywhere) return setText(ribbon, button, { ...field, language: null }, text, surroundings);
-        const along = field.attribute === "LabelText" ? TOOLTIP.filter((each) => attributesOf(ribbon, button)[each] === everywhere) : [];
-        const translated = withLanguages(ribbon, button, [field.attribute, ...along], [...new Set([...languages, field.language])], surroundings);
-        return setText(translated, button, field, text, surroundings);
-    }
-    const current = textsOf(ribbon, button, field.attribute).find(({ language }) => language === field.language)?.text;
-    if (text === current) return ribbon;
-    if (field.attribute !== "LabelText") return withText(ribbon, button, [field.attribute], field.language, text, surroundings);
-    if (!text) return ribbon;
-    // A tooltip that is written into the button shows in every language. It only changes in this one.
-    const everywhereElse = field.language === null || languages.length < 2 ? [] : TOOLTIP.filter((each) => attributesOf(ribbon, button)[each] === current);
-    if (current && everywhereElse.length) {
-        const translated = withLanguages(ribbon, button, everywhereElse, languages, surroundings);
-        return setText(translated, button, field, text, surroundings, languages);
-    }
-    const isShownWith = (language: string | null) => [language, field.language].includes(null) || language === field.language;
-    const along = TOOLTIP.flatMap((attribute) =>
-        textsOf(ribbon, button, attribute)
-            .filter((tooltip) => tooltip.text && tooltip.text === current && isShownWith(tooltip.language))
-            .map(({ language }) => ({ attribute, language })),
-    );
-    // Where the text is missing in this language, whatever uses the same one lacks it too.
     const stored = attributesOf(ribbon, button);
-    if (!current) for (const attribute of TOOLTIP) if (stored[attribute] === stored.LabelText) along.push({ attribute, language: field.language });
+    const isForAll = (attribute: TextAttribute) => textsOf(ribbon, button, attribute).some((each) => each.language === null);
+    const language = isForAll(field.attribute) ? null : field.language;
+    const current = textsOf(ribbon, button, field.attribute).find((each) => each.language === language)?.text ?? "";
+    if (text === current || (!text && field.attribute === "LabelText")) return ribbon;
+
+    const isLabel = field.attribute === "LabelText";
+    if (field.language !== null && languages.length > 1 && text && current && !isReference(current)) {
+        const affected = [field.attribute, ...(isLabel ? TOOLTIP : [])].filter((each) => isForAll(each) && stored[each] === current);
+        const [first, ...others] = affected;
+        if (first) return setText(withLanguages(ribbon, button, [first, ...others], languages, surroundings), button, field, text, surroundings, languages);
+    }
+    if (!isLabel) return withText(ribbon, button, [field.attribute], language, text, surroundings);
+
+    // A tooltip for everybody stays while another language still says the same.
+    const isInOthers = textsOf(ribbon, button, "LabelText").some((label) => label.language !== language && label.text === current);
+    const isShownWith = (other: string | null) => other === language || language === null || (other === null && !isInOthers);
+    const along = TOOLTIP.flatMap((attribute) => {
+        // Where the label is missing in this language, whatever uses the same text lacks it too.
+        if (!current) return language !== null && stored[attribute] === stored.LabelText ? [{ attribute, language }] : [];
+        const same = textsOf(ribbon, button, attribute).filter((tooltip) => tooltip.text === current && isShownWith(tooltip.language));
+        return same.map((tooltip) => ({ attribute, language: tooltip.language }));
+    });
     // Those that are one and the same text in the ribbon stay one.
     const texts = new Map<string, { attributes: [TextAttribute, ...TextAttribute[]]; language: string | null }>();
-    for (const { attribute, language } of [field, ...along]) {
-        const key = `${stored[attribute]}|${language}`;
+    for (const each of [{ attribute: field.attribute, language }, ...along]) {
+        const key = `${stored[each.attribute]}|${each.language}`;
         const known = texts.get(key);
-        texts.set(key, { attributes: known ? [...known.attributes, attribute] : [attribute], language });
+        texts.set(key, { attributes: known ? [...known.attributes, each.attribute] : [each.attribute], language: each.language });
     }
-    return [...texts.values()].reduce((draft, { attributes, language }) => withText(draft, button, attributes, language, text, surroundings), ribbon);
+    return [...texts.values()].reduce((draft, change) => withText(draft, button, change.attributes, change.language, text, surroundings), ribbon);
 }
 
 /**
  * Gives a text that is written into the button every language. All say the same at first.
  * @param attributes The ones that say it. They share it from now on.
  */
-function withLanguages(ribbon: OwnRibbon, button: ButtonName, attributes: TextAttribute[], languages: string[], surroundings: Surroundings | null): OwnRibbon {
-    const [attribute = "LabelText"] = attributes;
+function withLanguages(
+    ribbon: OwnRibbon,
+    button: ButtonName,
+    attributes: [TextAttribute, ...TextAttribute[]],
+    languages: string[],
+    surroundings: Surroundings | null,
+): OwnRibbon {
+    const [attribute] = attributes;
     const text = attributesOf(ribbon, button)[attribute] ?? "";
     const id = newId(ribbon, `${button.id}.${attribute}`, surroundings);
     const titles = languages.map((language) => element("Title", { description: text, languagecode: language }));

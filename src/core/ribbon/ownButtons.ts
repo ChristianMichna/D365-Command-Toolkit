@@ -11,7 +11,7 @@ export interface OwnButton {
     id: string;
     /** The id of the CustomAction that adds it. */
     action: string;
-    /** The first title of its label. A text of Microsoft ("$Resources:…") stays as it is stored. */
+    /** The title of its label in the wanted language, or else the first one. A text of Microsoft ("$Resources:…") stays as it is stored. */
     label: string;
     icon: ButtonIcon;
     /** Null for a control that runs nothing itself, e.g. one that only opens a menu. */
@@ -68,9 +68,14 @@ function controlsIn(action: XmlElement): Standing[] {
 const menuLists = (control: XmlElement): string[] =>
     elementsOf(control).flatMap((element) => (element.name === "Controls" ? (element.attributes.Id ?? []) : menuLists(element)));
 
-/** The first title of every label, whatever its language. */
-function labelTexts(ribbon: OwnRibbon): Map<string, string> {
-    const titleOf = (label: XmlElement) => elementsOf(label).flatMap(elementsOf)[0]?.attributes.description;
+/** Every label in the wanted language, or by its first title where that is missing. */
+function labelTexts(ribbon: OwnRibbon, language?: string): Map<string, string> {
+    const titleOf = (label: XmlElement) => {
+        const titles = elementsOf(label)
+            .flatMap(elementsOf)
+            .map(({ attributes }) => attributes);
+        return (titles.find((title) => title.languagecode === language && title.description) ?? titles[0])?.description;
+    };
     return new Map(ribbon.parts.filter((part) => part.xml.name === "LocLabel").map((part) => [part.id, titleOf(part.xml) ?? part.id]));
 }
 
@@ -104,9 +109,12 @@ function withoutCircles(buttons: OwnButton[]): OwnButton[] {
     return all.map((button) => (isInCircle(button) ? { ...button, list: null } : button));
 }
 
-/** Every own button and menu entry, in the order Dataverse works them off. */
-export function ownButtons(ribbon: OwnRibbon): OwnButton[] {
-    const labels = labelTexts(ribbon);
+/**
+ * Every own button and menu entry, in the order Dataverse works them off.
+ * @param language The one for the labels, where they have it.
+ */
+export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
+    const labels = labelTexts(ribbon, language);
     const readable = (text: string) => labels.get(labelIdOf(text) ?? "") ?? text;
     const labelOf = ({ attributes }: XmlElement) => readable(attributes.LabelText ?? attributes.Id ?? "");
     const actions = ribbon.parts.map((part) => part.xml).filter((xml) => xml.name === "CustomAction");

@@ -17,6 +17,8 @@ export interface FakeWorld {
     bars: Record<string, unknown>;
     /** The codes of the installed languages. The environment was made in the first one. */
     languages: number[];
+    /** 0 for a user who has never chosen one. */
+    userLanguage: number;
     /** A small number makes the fake cut answers into pages like Dataverse does after 5,000 rows. */
     pageSize: number;
     /** False for an app that keeps its old copy of the ribbon whatever happens. */
@@ -24,7 +26,9 @@ export interface FakeWorld {
 }
 
 /** A fresh copy, so a test can change it. */
-export const demoWorld = (): FakeWorld => ({ ...structuredClone(recorded), languages: [1033, 1031], pageSize: 5000, appRefreshes: true });
+export const demoWorld = (): FakeWorld => ({ ...structuredClone(recorded), languages: [1033, 1031], userLanguage: 1033, pageSize: 5000, appRefreshes: true });
+
+const OWN_SETTINGS = `usersettingscollection?$select=uilanguageid&$filter=${encodeURIComponent("Microsoft.Dynamics.CRM.EqualUserId(PropertyName='systemuserid')")}`;
 
 /** Reads a filter of the form `a eq 1 and b eq 'x'` or `a eq null or a eq 'y'`. */
 function rowFilter(filter: string): (row: Row) => boolean {
@@ -51,6 +55,7 @@ export function createFakeDataverseClient(world: FakeWorld = demoWorld()): Datav
         if (path === "GetClientMetadata(ClientMetadataQuery=@q)") return appData(JSON.parse(parameters.get("@q") ?? "{}") as Parameters<typeof appData>[0]);
         if (path === "RetrieveProvisionedLanguages()") return { RetrieveProvisionedLanguages: world.languages };
         if (path === "organizations") return { value: [{ languagecode: world.languages[0] }] };
+        if (url === OWN_SETTINGS) return { value: [{ uilanguageid: world.userLanguage }] };
         // Every table has the columns of the lab table.
         const table = world.tables[path.replace(/^EntityDefinitions\(LogicalName='\w+'\)/, "EntityDefinitions(LogicalName='cmdkit_lab')")];
         if (!table) throw new Error(`The fake does not know: ${url}`);

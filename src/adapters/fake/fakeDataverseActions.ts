@@ -72,7 +72,7 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseWriter {
             }
             const { table, ribbon } = readFile(String(CustomizationFile));
             const published = publishedRibbon(table);
-            if (world.appRefreshes) for (const recording of recordings) world.bars[recording.name] = redrawBar(recording, published);
+            if (world.appRefreshes) for (const recording of recordings) world.bars[recording.name] = redrawBar(recording, published, world.userLanguage);
             if (ribbon) unpublished.set(table, withOldTitles(ribbon, published, unpublished.get(table) ?? published));
         },
         PublishXml({ ParameterXml }) {

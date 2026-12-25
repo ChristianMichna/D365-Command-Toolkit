@@ -8,7 +8,7 @@ import { loadColumns, type Column } from "../core/columns";
 import { loadLanguages } from "../core/languages";
 import type { DataverseClient } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
-import { everyControl, loadAppBar, loadOriginals, type AppBar } from "../core/ribbon/appBar";
+import { everyControl, loadAppBar, loadOriginals, type AppBar, type BarContent } from "../core/ribbon/appBar";
 import {
     addButton,
     addCondition,
@@ -78,7 +78,7 @@ export interface RibbonState extends Slots {
     table: Table | null;
     location: BarLocation;
     /** How the buttons look that the published ribbon hides, as far as another table knows. By place, and only once they are needed. */
-    originals: Partial<Record<BarLocation, AppBar>>;
+    originals: Partial<Record<BarLocation, BarContent>>;
     /** The icons that are web resources. One that is not in here yet is on its way. */
     pictures: Pictures;
     /** What the user has changed at the own ribbon, or null. The oldest state comes first; the published one is `own`. */

@@ -1,6 +1,6 @@
 /** The texts of a button, in one language at a time. */
 import type { Loadable } from "../../app/ribbonStore";
-import type { ButtonText, TextAttribute, TextField as Field } from "../../core/ribbon/editing";
+import { isReference, type ButtonText, type TextAttribute, type TextField as Field } from "../../core/ribbon/editing";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
 import { languageName } from "../languageName";
@@ -38,7 +38,10 @@ export function TextsField({ texts, languages: { installed, load, chosen, onChoo
     const language = all.find((each) => each === chosen) ?? all[0] ?? null;
     const textIn = (values: ButtonText[]) => values.find((each) => [language, null].includes(each.language))?.text ?? "";
     const nameOf = (code: string) => languageName(code, locale);
-    const others = ofEnvironment.filter((each) => !all.includes(each) && each !== ofEnvironment[0]);
+    /** Nobody may lose a text, so it can only begin to differ once all languages are known. */
+    const offered = canTranslate && ofEnvironment.length ? all : [];
+    // A text for everybody is taken for one in the language the environment was made in.
+    const others = ofEnvironment.filter((each) => !(used.length ? used : ofEnvironment.slice(0, 1)).includes(each));
     return (
         <>
             {canTranslate && <LoadState of={installed} onRetry={load} />}
@@ -52,7 +55,7 @@ export function TextsField({ texts, languages: { installed, load, chosen, onChoo
             {all.length > 1 && <p className="hint">{m.languageHint}</p>}
             {texts.map(({ attribute, values }) => {
                 const isPlain = values.some((each) => each.language === null);
-                const field = { attribute, language: isPlain && all.length < 2 ? null : language };
+                const field = { attribute, language };
                 const text = textIn(values);
                 const isSaidAgain = attribute === "LabelText" && texts.some((other) => other.attribute !== attribute && textIn(other.values) === text);
                 return (
@@ -61,11 +64,13 @@ export function TextsField({ texts, languages: { installed, load, chosen, onChoo
                             name={m.texts[attribute]}
                             value={text}
                             isFresh={isFresh && attribute === "LabelText"}
-                            onType={(value) => onText(field, value, true, all)}
-                            onChange={(value) => onText(field, value, false, all)}
+                            onType={(value) => onText(field, value, true, offered)}
+                            onChange={(value) => onText(field, value, false, offered)}
                         />
                         {text && isSaidAgain && <p className="hint">{m.sameTooltip}</p>}
-                        {isPlain && text && all.length > 1 && <p className="hint">{m.everyLanguage}</p>}
+                        {isPlain && text && all.length > 1 && (
+                            <p className="hint">{offered.length && !isReference(text) ? m.everyLanguage : m.alwaysEveryLanguage}</p>
+                        )}
                         {!text && !isPlain && language !== null && <p className="notice">{m.noText(nameOf(language))}</p>}
                     </div>
                 );

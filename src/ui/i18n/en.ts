@@ -272,6 +272,8 @@ export interface Messages {
         oneLanguage: string;
         /** Under a text that is the same for everybody. */
         everyLanguage: string;
+        /** The same, where it cannot begin to differ. */
+        alwaysEveryLanguage: string;
         languageHint: string;
         /** Under the label. */
         sameTooltip: string;
@@ -783,6 +785,7 @@ export const en: Messages = {
         language: "Language",
         noText: (language) => `The text is missing here. Whoever uses ${language} may only see a technical name in the app.`,
         oneLanguage: "This environment has only one language installed.",
+        alwaysEveryLanguage: "Shows in every language, also after a change.",
         everyLanguage: "Shows in every language until you change it in one.",
         sameTooltip: "The tooltip says the same and changes along with it.",
         languageHint: "The list and the preview show the language you use the app in. A tooltip that you empty goes away in every language.",
