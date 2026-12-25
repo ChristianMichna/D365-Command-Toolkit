@@ -363,6 +363,8 @@ export const de: Messages = {
             timeLimit: "Keine Antwort innerhalb von 30 Sekunden.",
             unreadable: "Ein Teil dieses Ribbons ist nicht lesbar. Das Tool zeigt deshalb nichts davon, damit nichts unbemerkt fehlt.",
             incomplete: "Die Antwort von Dataverse ist unvollständig.",
+            otherEnvironment:
+                "Das Tool ist nicht mehr mit der Umgebung verbunden, für die dieses Fenster geöffnet wurde. Verbinde es wieder, oder öffne das Tool neu.",
             noBar: "Die App hat für diesen Ort keine Leiste.",
         },
         retry: "Nochmal versuchen",

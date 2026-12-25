@@ -707,6 +707,7 @@ export const en: Messages = {
             timeLimit: "No answer within 30 seconds.",
             unreadable: "A part of this ribbon cannot be read. The tool shows none of it, so that nothing goes missing unnoticed.",
             incomplete: "The answer of Dataverse is incomplete.",
+            otherEnvironment: "The tool is no longer connected with the environment this window was opened for. Connect it again, or open the tool anew.",
             noBar: "The app has no bar for this place.",
         },
         retry: "Try again",

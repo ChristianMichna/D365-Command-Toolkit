@@ -41,6 +41,7 @@ describe("seeing the published buttons in the app", () => {
         const execute = vi.spyOn(window.fake.actions, "execute");
         await click(window, "In der App ansehen");
         expect(await question()).toHaveTextContent(/Eine Hilfsseite in Contoso anlegen/);
+        expect(await question()).toHaveFocus();
         expect(execute).not.toHaveBeenCalled();
         await click(window, "In Contoso anlegen und App öffnen");
         await vi.waitFor(() => expect(window.opened).toEqual([byPage()]));
@@ -65,6 +66,40 @@ describe("seeing the published buttons in the app", () => {
         expect(window.opened).toEqual([]);
         await click(window, "Nur die App öffnen");
         await vi.waitFor(() => expect(window.opened).toEqual([direct()]));
+    });
+
+    it.each(["the question", "the consent"])("goes nowhere when PPTB is connected with another environment before %s", async (when) => {
+        const window = await published();
+        const execute = vi.spyOn(window.fake.actions, "execute");
+        const reconnect = () =>
+            vi.spyOn(window.host, "loadEnvironment").mockResolvedValue({ name: "Fabrikam", url: "https://fabrikam.example", stage: "Production" });
+        if (when === "the question") reconnect();
+        await click(window, "In der App ansehen");
+        if (when === "the consent") {
+            await question();
+            reconnect();
+            await click(window, "In Contoso anlegen und App öffnen");
+        }
+        expect(await screen.findByRole("alert")).toHaveTextContent(/nicht mehr mit der Umgebung verbunden/);
+        expect(execute).not.toHaveBeenCalled();
+        expect(window.opened).toEqual([]);
+    });
+
+    it("opens nothing any more when the user has gone on meanwhile", async () => {
+        const window = await published();
+        const { actions } = window.fake;
+        const execute = actions.execute.bind(actions);
+        let done: Promise<unknown> | undefined;
+        let release = () => {};
+        const held = new Promise<void>((resolve) => (release = resolve));
+        vi.spyOn(actions, "execute").mockImplementation((name, parameters) => (done = held.then(() => execute(name, parameters))));
+        await click(window, "In der App ansehen");
+        await click(window, "In Contoso anlegen und App öffnen");
+        await click(window, "Weiterarbeiten");
+        release();
+        await done;
+        await screen.findByRole("group", { name: "Leiste" });
+        expect(window.opened).toEqual([]);
     });
 
     it("brings nothing of its own into another environment than a development one", async () => {

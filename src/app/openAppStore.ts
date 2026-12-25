@@ -1,11 +1,13 @@
 /** "See it in the app": which app, and whether the environment gets the page that keeps the browser from showing the old command bar. */
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { messageOf } from "../core/errors";
+import { ProblemError } from "../core/errors";
 import { appUrl, installPage, loadAppAccess, type App, type AppAccess } from "../core/openApp";
 import type { DataverseActions, DataverseClient, Environment, OpenPage } from "../core/ports";
 import type { Table } from "../core/solutions";
 import { failureOf, type Loadable } from "./ribbonStore";
 import { TIME_LIMIT_MS, within } from "./within";
+
+type Failure = ReturnType<typeof failureOf>;
 
 /** On the way to the app, with the questions the user has to answer first. */
 interface Question {
@@ -16,7 +18,8 @@ interface Question {
     access: Loadable<AppAccess>;
     /** "ask": the environment does not have the page yet, and the user decides whether it gets it. "direct": it goes without. */
     way: "ask" | "installing" | "page" | "direct";
-    failure: string | null;
+    /** Why the last step did not work. */
+    failure: Failure | null;
 }
 
 export interface OpenAppState {
@@ -52,6 +55,11 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
             set({ question: { ...question, ...by } });
             return true;
         };
+        /** PPTB may be connected with another environment by now. */
+        const checkConnection = async ({ url }: Environment) => {
+            const now = await within(timeLimitMs, host.loadEnvironment());
+            if (now?.url !== url) throw new ProblemError("otherEnvironment", `Connected with ${now?.url ?? "nothing"} instead of ${url}.`);
+        };
         const onlyApp = ({ access }: Question) => (access.status === "ready" && access.value.apps.length === 1 ? access.value.apps[0] : undefined);
         const openOnly = async () => {
             const { question } = get();
@@ -64,7 +72,8 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
             async look(table, environment) {
                 const question: Question = { isAsked: false, table: { ...table }, environment, access: { status: "loading" }, way: "ask", failure: null };
                 set({ question });
-                const access = await loadAppAccess(client, table).then((value) => ({ status: "ready" as const, value }), failureOf);
+                const loading = checkConnection(environment).then(() => loadAppAccess(client, table));
+                const access = await loading.then((value) => ({ status: "ready" as const, value }), failureOf);
                 const hasPage = access.status === "ready" && access.value.hasPage;
                 const way = hasPage ? "page" : mayInstall(environment) ? "ask" : "direct";
                 const isAsked = !hasPage || access.value.apps.length !== 1;
@@ -75,11 +84,10 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                 if (question?.way !== "ask") return;
                 change(question, { way: "installing", failure: null });
                 try {
-                    // PPTB may be connected with another environment by now.
-                    if ((await within(timeLimitMs, host.loadEnvironment()))?.url !== question.environment.url) throw new Error("The connection has changed.");
+                    await checkConnection(question.environment);
                     await installPage(host.actions);
                 } catch (error) {
-                    change(question, { way: "ask", failure: messageOf(error) });
+                    change(question, { way: "ask", failure: failureOf(error) });
                     return;
                 }
                 if (change(question, { way: "page" })) await openOnly();
@@ -96,7 +104,7 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                     await host.openPage(appUrl(environment.url, app, table, way === "page"));
                     if (get().question?.table === table) set({ question: null });
                 } catch (error) {
-                    change(question, { isAsked: true, failure: messageOf(error) });
+                    change(question, { isAsked: true, failure: failureOf(error) });
                 }
             },
             close: () => set({ question: null }),

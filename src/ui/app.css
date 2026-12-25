@@ -1538,6 +1538,10 @@ button.version:hover {
     border-radius: 12px;
 }
 
+.open-app:focus {
+    outline: none;
+}
+
 .open-app .choices {
     display: flex;
     flex-wrap: wrap;

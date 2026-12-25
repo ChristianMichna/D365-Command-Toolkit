@@ -5,6 +5,7 @@
  */
 import { messageOf } from "../errors";
 import type { DataverseActions, DataverseClient } from "../ports";
+import { importSolution } from "../solutionPackage";
 import { loadTables } from "../solutions";
 import { loadBars, proveInApp, type AppProof, type Before } from "./appProof";
 import { checkRibbon, type Finding } from "./check";
@@ -103,13 +104,7 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         step = next;
         onStep(next);
     };
-    const importFile = (file: string) =>
-        actions.execute("ImportSolution", {
-            CustomizationFile: file,
-            ImportJobId: crypto.randomUUID(),
-            OverwriteUnmanagedCustomizations: false,
-            PublishWorkflows: false,
-        });
+    const importFile = (file: string) => importSolution(actions, file);
     const publishTable = () =>
         actions.execute("PublishXml", { ParameterXml: `<importexportxml><entities><entity>${table}</entity></entities></importexportxml>` });
 

@@ -4,7 +4,7 @@
  */
 import page from "./openApp.html?raw";
 import type { DataverseActions, DataverseClient } from "./ports";
-import { packageFile } from "./solutionPackage";
+import { importSolution, packageFile } from "./solutionPackage";
 import type { Table } from "./solutions";
 import { collectionUrl, getRows, textLiteral } from "./webApi";
 
@@ -60,8 +60,9 @@ export async function loadAppAccess(client: DataverseClient, table: Pick<Table, 
 /** Brings the page into the environment, as a managed solution of its own. Whoever deletes that solution removes the page with it. */
 export function installPage(actions: DataverseActions): Promise<unknown> {
     const path = `WebResources/cmdkit_open${PAGE_ID}.html`;
-    return actions.execute("ImportSolution", {
-        CustomizationFile: packageFile({
+    return importSolution(
+        actions,
+        packageFile({
             name: SOLUTION,
             title: "Command Toolkit (opens apps with their current command bar)",
             version: VERSION,
@@ -84,10 +85,7 @@ export function installPage(actions: DataverseActions): Promise<unknown> {
 </WebResources>`,
             files: { [path]: page },
         }),
-        ImportJobId: crypto.randomUUID(),
-        OverwriteUnmanagedCustomizations: false,
-        PublishWorkflows: false,
-    });
+    );
 }
 
 /** The address of the list of a table in an app, by way of the page when the environment has it. */

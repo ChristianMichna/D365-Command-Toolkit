@@ -1,5 +1,6 @@
 /** The file format in which Dataverse takes solutions. The tool only ever sends tiny ones of its own. */
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import type { DataverseActions } from "./ports";
 import { parseXml, type XmlElement } from "./xml/xml";
 
 const MANIFEST = "solution.xml";
@@ -61,6 +62,14 @@ export function packageFile(solution: SolutionPackage): string {
     const zip = zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)])));
     return btoa(strFromU8(zip, true));
 }
+
+export const importSolution = (actions: DataverseActions, file: string): Promise<unknown> =>
+    actions.execute("ImportSolution", {
+        CustomizationFile: file,
+        ImportJobId: crypto.randomUUID(),
+        OverwriteUnmanagedCustomizations: false,
+        PublishWorkflows: false,
+    });
 
 export function readPackage(file: string): { manifest: XmlElement; content: XmlElement } {
     const files = unzipSync(strToU8(atob(file), true));

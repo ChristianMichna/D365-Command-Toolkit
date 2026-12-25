@@ -1,20 +1,25 @@
 /** What has to be answered before the app opens: whether the environment gets the helper page, and which app it shall be. */
+import { useEffect, useRef } from "react";
 import type { OpenAppState } from "../../app/openAppStore";
 import { useMessages } from "../i18n";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
 
-export function OpenApp({ question, look, install, skipPage, open }: OpenAppState) {
-    const m = useMessages().openApp;
-    if (!question?.isAsked) return null;
+export const OpenApp = ({ question, ...actions }: OpenAppState) => (question?.isAsked ? <Asking question={question} {...actions} /> : null);
+
+function Asking({ question, look, install, skipPage, open }: OpenAppState & { question: NonNullable<OpenAppState["question"]> }) {
+    const { openApp: m, load } = useMessages();
+    const section = useRef<HTMLElement>(null);
+    // The button that led here is out of use now.
+    useEffect(() => section.current?.focus(), []);
     const { table, environment, access, way, failure } = question;
     const isInstalling = way === "installing";
     return (
-        <section className="open-app" aria-label={m.open}>
+        <section ref={section} tabIndex={-1} className="open-app" aria-label={m.open}>
             <LoadState of={access} onRetry={() => void look(table, environment)} />
-            {failure !== null && (
+            {failure && (
                 <p className="failure" role="alert">
-                    {m.failed} <span>{failure}</span>
+                    {m.failed} <span>{failure.reason === "error" ? failure.message : load.problems[failure.reason]}</span>
                 </p>
             )}
             {access.status === "ready" && !access.value.apps.length && <p>{m.noApp}</p>}
