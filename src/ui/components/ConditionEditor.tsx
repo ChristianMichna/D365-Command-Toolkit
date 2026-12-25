@@ -189,7 +189,7 @@ interface Props {
     sources: Sources;
     /** How many other buttons have the condition, when a change can go to all of them. */
     others: number;
-    onChange: (demand: Demand, change: Pick<ConditionChange, "forAll">) => void;
+    onChange: (demand: Demand, change: Omit<ConditionChange, "name">) => void;
 }
 
 export function ConditionEditor({ demand, sources, others, onChange }: Props) {
@@ -208,7 +208,7 @@ export function ConditionEditor({ demand, sources, others, onChange }: Props) {
         setIsAdding(false);
         setChosen(at);
     };
-    const change = (next: SingleDemand[]) => onChange(demandFor(next), { forAll });
+    const change = (next: SingleDemand[], without?: number) => onChange(demandFor(next), { forAll, without });
     const changeCurrent = (next: SingleDemand) => change(alternatives.map((each, at) => (at === index ? next : each)));
     return (
         <>
@@ -230,7 +230,10 @@ export function ConditionEditor({ demand, sources, others, onChange }: Props) {
                     onChoose={look}
                     onRemove={(gone) => {
                         if (gone < index) setChosen(index - 1);
-                        change(alternatives.filter((_, at) => at !== gone));
+                        change(
+                            alternatives.filter((_, at) => at !== gone),
+                            gone,
+                        );
                     }}
                 />
             )}

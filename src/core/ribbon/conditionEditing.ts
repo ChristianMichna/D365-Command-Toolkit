@@ -97,31 +97,19 @@ function saying(rule: XmlElement, demand: SingleDemand): XmlElement {
 /** The single rules in a condition, whether one of them is enough or not. */
 const singleRules = (rules: XmlElement[]) => rules.flatMap((rule) => (rule.name === "OrRule" ? elementsOf(rule).flatMap(elementsOf) : [rule]));
 
-/** The rules for a demand. The ones that are there already are kept or changed, whatever their order. */
-function rulesFor(demand: Demand, before: XmlElement[]): XmlElement[] {
-    const rest = singleRules(before);
-    const take = (isIt: (rule: XmlElement) => boolean) => {
-        const index = rest.findIndex(isIt);
-        return index < 0 ? undefined : rest.splice(index, 1)[0];
-    };
-    const asksFor = (rule: XmlElement, each: SingleDemand) => {
-        const now = singleDemandIn(rule);
-        return now?.kind === each.kind && JSON.stringify(saying(rule, now)) === JSON.stringify(saying(rule, each));
-    };
-    const wanted = alternativesIn(demand).map((each) => {
+/** The rules for a demand. Each alternative goes on with the rule that stood in its place. */
+function rulesFor(demand: Demand, before: XmlElement[] = []): XmlElement[] {
+    const rules = alternativesIn(demand).map((each, index) => {
         const { element: name, needs } = ruleOf(each);
-        return { each, name, needs, same: take((rule) => asksFor(rule, each)) };
+        const old = before[index];
+        if (old?.name !== name) return saying(element(name, needs), each);
+        const now = singleDemandIn(old);
+        // One that asks for it already stays as it is written.
+        return now && JSON.stringify(saying(old, now)) === JSON.stringify(saying(old, each)) ? old : saying(old, each);
     });
-    const rules = wanted.map(({ each, name, needs, same }) => same ?? saying(take((rule) => rule.name === name) ?? element(name, needs), each));
-    return demand.kind === "anyOf"
-        ? [
-              element(
-                  "OrRule",
-                  {},
-                  rules.map((rule) => element("Or", {}, [rule])),
-              ),
-          ]
-        : rules;
+    if (demand.kind !== "anyOf") return rules;
+    const groups = rules.map((rule) => element("Or", {}, [rule]));
+    return [element("OrRule", {}, groups)];
 }
 
 const isRule =
@@ -150,16 +138,13 @@ function singleDemandIn(rule: XmlElement): SingleDemand | null {
     return demand && ruleOf(demand).element === rule.name ? demand : null;
 }
 
-/** Null for one that says more than a demand does, also when two of its rules only differ in what a demand leaves out. */
 function demandOf(condition: XmlElement): Demand | null {
     const [rule, ...others] = elementsOf(condition);
     if (!rule || others.length) return null;
     const groups = rule.name === "OrRule" ? elementsOf(rule).map(elementsOf) : [[rule]];
     const demands = groups.map(([first, ...more]) => (first && !more.length ? singleDemandIn(first) : null));
     const known = demands.filter((demand) => demand !== null);
-    const different = (all: unknown[]) => new Set(all.map((each) => JSON.stringify(each))).size;
-    if (!known.length || known.length < demands.length || different(known) < different(groups)) return null;
-    return demandFor(known);
+    return known.length && known.length === demands.length ? demandFor(known) : null;
 }
 
 /** What the user can change about a condition. Null for one of Microsoft, and for one that says more than a demand does. */
@@ -191,10 +176,10 @@ interface Changed {
 }
 
 /** Adds a rule under an id of its own. */
-function withRule(ribbon: OwnRibbon, type: ConditionName["type"], demand: Demand, before: XmlElement[], prefix: string, surroundings: Surroundings): Changed {
+function withRule(ribbon: OwnRibbon, type: ConditionName["type"], demand: Demand, rules: XmlElement[], prefix: string, surroundings: Surroundings): Changed {
     const { rule } = RULES[type];
     const id = newId(ribbon, [prefix, ribbon.table, nameOf(demand), rule].filter(Boolean).join("."), surroundings);
-    const xml = element(rule, { Id: id }, rulesFor(demand, before));
+    const xml = element(rule, { Id: id }, rules);
     return { ribbon: { ...ribbon, parts: [...ribbon.parts, { id, xml }] }, name: { type, id } };
 }
 
@@ -204,7 +189,7 @@ const kindsIn = (demand: Demand) => alternativesIn(demand).map(({ kind }) => kin
 export function makeCondition(ribbon: OwnRibbon, button: ButtonName, demand: Demand, prefix: string, surroundings: Surroundings): Changed | null {
     const type = typeFor(kindsIn(demand));
     if (!type || !commandOf(ribbon, button, surroundings)) return null;
-    const added = withRule(ribbon, type, demand, [], prefix, surroundings);
+    const added = withRule(ribbon, type, demand, rulesFor(demand), prefix, surroundings);
     return { ...added, ribbon: addCondition(added.ribbon, button, added.name, surroundings) };
 }
 
@@ -213,6 +198,8 @@ export interface ConditionChange {
     name: ConditionName;
     /** Every own button with this condition gets the change. Otherwise the others keep what they have. */
     forAll?: boolean;
+    /** The place of an alternative that is not wanted any more. Those behind it move up. Otherwise every one stays in its place. */
+    without?: number;
 }
 
 /**
@@ -224,7 +211,7 @@ export function changeCondition(
     ribbon: OwnRibbon,
     button: ButtonName,
     demand: Demand,
-    { name, forAll = false }: ConditionChange,
+    { name, forAll = false, without }: ConditionChange,
     prefix: string,
     surroundings: Surroundings,
 ): Changed | null {
@@ -233,12 +220,15 @@ export function changeCondition(
     const type = typeFor(kindsIn(demand), name.type);
     if (!command || !old || !type || !demandOf(old)) return null;
     const before = elementsOf(old);
-    const children = rulesFor(demand, before);
+    const children = rulesFor(
+        demand,
+        singleRules(before).filter((_, index) => index !== without),
+    );
     if (JSON.stringify(children) === JSON.stringify(before)) return { ribbon, name };
     const isShared = command.isShared || usersOf(ribbon, { what: RULES[name.type].what, id: name.id }).length > 1;
     const goesForAll = !isOthersToo(ribbon, name, surroundings) && (forAll || !isShared);
     if (goesForAll && type === name.type) return { ribbon: mapParts(ribbon, ({ xml }) => (xml === old ? { ...old, children } : xml)), name };
-    const copy = withRule(ribbon, type, demand, before, prefix, surroundings);
+    const copy = withRule(ribbon, type, demand, children, prefix, surroundings);
     if (!goesForAll) return { ...copy, ribbon: swapCondition(copy.ribbon, button, name, copy.name, surroundings) };
     const swapped = mapParts(copy.ribbon, ({ xml }) => (xml.name === "CommandDefinition" ? swapRule(xml, name, copy.name) : xml));
     return { ...copy, ribbon: withoutUnused(swapped, [{ what: RULES[name.type].what, id: name.id }], surroundings) };

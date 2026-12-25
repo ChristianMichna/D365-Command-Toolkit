@@ -391,13 +391,17 @@ describe("for experts", () => {
         expect(alternatives()).toEqual(["Datensatz ist inaktiv", "canRun", "Datensatz ist gespeichert"]);
     });
 
-    it("says which table a privilege is about, because others may stand beside it", async () => {
+    it("a second privilege starts like the first and can become another one", async () => {
         const { user } = await openWindow(/^Formular/);
         await addCondition(user, "Eins & <Zwei>", /^Recht/);
         await click(user, "„Oder“ und „Nicht“ einblenden");
         await click(user, "Oder eine andere Bedingung");
-        await click(user, /^Formularstatus/);
-        expect(alternatives()[0]).toBe("Benutzer darf ändern (Recht auf cmdkit_lab)");
+        await click(user, /^Recht/);
+        // Others may be about another table.
+        const mayWrite = "Benutzer darf ändern (Recht auf cmdkit_lab)";
+        expect(alternatives()).toEqual([mayWrite, mayWrite]);
+        await user.click(choice("Benutzer darf", "löschen"));
+        expect(alternatives()).toEqual([mayWrite, "Benutzer darf löschen (Recht auf cmdkit_lab)"]);
     });
 
     it("the opposite of a condition counts, also for a value the app does not know", async () => {

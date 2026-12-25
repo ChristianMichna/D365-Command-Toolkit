@@ -294,29 +294,47 @@ describe("changing a condition", () => {
         const rule = '<ValueRule Field="cmdkit_kind" Value="1" Default="0" InvertResult="0" />';
         const lab = await sharing(rule);
         const small = { ...BIG, value: "1" };
-        const change = (demand: Demand) => {
-            lab.state().setCondition(R2, demand, { name: RULE, forAll: true });
+        const change = (demand: Demand, without?: number) => {
+            lab.state().setCondition(R2, demand, { name: RULE, forAll: true, without });
             return lab.xmlOf(RULE.id)!.replace(`<DisplayRule Id="${RULE.id}">`, "").replace("</DisplayRule>", "");
         };
         const big = '<ValueRule Field="cmdkit_kind" Value="2" Default="false" />';
         expect(change(either(small, BIG))).toBe(`<OrRule><Or>${rule}</Or><Or>${big}</Or></OrRule>`);
-        expect(change(either(NEW, small, BIG))).toBe(`<OrRule><Or><FormStateRule State="Create" /></Or><Or>${rule}</Or><Or>${big}</Or></OrRule>`);
-        expect(change(either(small, { ...BIG, value: "3" }))).toBe(`<OrRule><Or>${rule}</Or><Or>${big.replace("2", "3")}</Or></OrRule>`);
+        const isNew = '<FormStateRule State="Create" />';
+        expect(change(either(small, BIG, NEW))).toBe(`<OrRule><Or>${rule}</Or><Or>${big}</Or><Or>${isNew}</Or></OrRule>`);
+        expect(change(either(small, NEW), 1)).toBe(`<OrRule><Or>${rule}</Or><Or>${isNew}</Or></OrRule>`);
         expect(lab.state().findings).toEqual(CLEAN);
         expect(await lab.run(lab.own(), lab.draft())).toEqual(PROVEN);
-        expect(change(small)).toBe(rule);
+        expect(change(small, 1)).toBe(rule);
     });
 
-    it("keeps what each of them says besides, whichever goes", async () => {
-        const read = '<EntityPrivilegeRule PrivilegeType="Read" PrivilegeDepth="Global" EntityName="cmdkit_lab" />';
-        const write = '<EntityPrivilegeRule PrivilegeType="Write" PrivilegeDepth="Deep" EntityName="cmdkit_lab" />';
-        const lab = await sharing(`<OrRule><Or>${read}</Or><Or>${write}</Or></OrRule>`);
-        expect(demandsOf(lab, R2)).toEqual([either({ ...MAY_WRITE, privilege: "Read" }, MAY_WRITE)]);
-        lab.state().setCondition(R2, MAY_WRITE, { name: RULE, forAll: true });
-        expect(lab.xmlOf(RULE.id)).toBe(`<DisplayRule Id="${RULE.id}">${write}</DisplayRule>`);
+    // The tool sees no difference between the last two.
+    it.each([
+        ['<EntityPrivilegeRule PrivilegeType="Read" PrivilegeDepth="Global" EntityName="cmdkit_lab" />', "Read"],
+        ['<EntityPrivilegeRule PrivilegeType="Write" PrivilegeDepth="Deep" AppliesTo="PrimaryEntity" EntityName="cmdkit_lab" />', "Write"],
+        ['<EntityPrivilegeRule EntityName="cmdkit_lab" PrivilegeDepth="Basic" PrivilegeType="Write" />', "Write"],
+    ])("goes on with the right rule when another one like it changes or goes: %s", async (first, privilege) => {
+        const second = '<EntityPrivilegeRule PrivilegeType="Write" PrivilegeDepth="Basic" AppliesTo="SelectedEntity" EntityName="cmdkit_lab" />';
+        const lab = await sharing(`<OrRule><Or>${first}</Or><Or>${second}</Or></OrRule>`);
+        const may = { ...MAY_WRITE, privilege };
+        expect(demandsOf(lab, R2)).toEqual([either(may, MAY_WRITE)]);
+        const change = (demand: Demand, without?: number) => {
+            lab.state().setCondition(R2, demand, { name: RULE, forAll: true, without });
+            expect(demandsOf(lab, R2)).toEqual([demand]);
+            return lab.xmlOf(RULE.id);
+        };
+        const changed = first.replace(`"${privilege}"`, '"Delete"');
+        expect(change(either({ ...may, privilege: "Delete" }, MAY_WRITE))).toBe(
+            `<DisplayRule Id="${RULE.id}"><OrRule><Or>${changed}</Or><Or>${second}</Or></OrRule></DisplayRule>`,
+        );
+        lab.state().undo();
+        expect(change(MAY_WRITE, 0)).toBe(`<DisplayRule Id="${RULE.id}">${second}</DisplayRule>`);
+        // Each may ask for the same for a while.
+        change(either(MAY_WRITE, MAY_WRITE));
+        expect(change(either(MAY_WRITE, may), 1)).toContain(second);
     });
 
-    it("tells rules apart by what they ask for, however they write it", async () => {
+    it("leaves a rule as it is written when the one before it goes", async () => {
         const several = '<SelectionCountRule AppliesTo="PrimaryEntity" Minimum="2" />';
         const atMostOne = '<SelectionCountRule AppliesTo="SelectedEntity" Maximum="1" />';
         const lab = await openLab();
@@ -324,8 +342,9 @@ describe("changing a condition", () => {
         const ribbon = edited(lab.own(), name.id, "<CustomRule.*</CustomRule>", `<OrRule><Or>${several}</Or><Or>${atMostOne}</Or></OrRule>`);
         const second = { ...ONE, minimum: 0 };
         expect(demandIn(ribbon, name)).toEqual(either({ ...ONE, minimum: 2, maximum: null }, second));
-        const changed = changeCondition(ribbon, R1, second, { name }, "cmdkit", new Set())!;
-        expect(changed.ribbon.parts.map(({ xml }) => writeXml(xml)).join("")).toContain(`<EnableRule Id="${changed.name.id}">${atMostOne}</EnableRule>`);
+        const changed = changeCondition(ribbon, R1, second, { name, without: 0 }, "cmdkit", new Set())!;
+        const rule = changed.ribbon.parts.find(({ id }) => id === changed.name.id)!;
+        expect(writeXml(rule.xml)).toBe(`<EnableRule Id="${changed.name.id}">${atMostOne}</EnableRule>`);
     });
 
     it.each(["only this button", "all"])("moves to where the schema allows all of it, for %s", async (who) => {
@@ -355,11 +374,7 @@ describe("changing a condition", () => {
             expect(demandIn(ribbon, enable)).toBeNull();
             expect(changeCondition(ribbon, R1, NEW, { name: enable }, "cmdkit", new Set())).toBeNull();
         }
-        // The tool sees no difference between them, so it could change the wrong one.
-        const twins = ["PrimaryEntity", "SelectedEntity"].map(
-            (which) => `<Or><EntityPrivilegeRule PrivilegeType="Write" PrivilegeDepth="Basic" AppliesTo="${which}" /></Or>`,
-        );
-        for (const rule of [`<OrRule>${twins.join("")}</OrRule>`, two, `<OrRule><Or>${two}</Or><Or><FormStateRule State="Disabled" /></Or></OrRule>`])
+        for (const rule of [two, `<OrRule><Or>${two}</Or><Or><FormStateRule State="Disabled" /></Or></OrRule>`])
             expect(demandsOf(await sharing(rule), R2)).toEqual([]);
         const lab = await openLab(undefined, "view");
         lab.state().addCondition(V1, { type: "enable", id: "Mscrm.SelectionCountExactlyOne" });
