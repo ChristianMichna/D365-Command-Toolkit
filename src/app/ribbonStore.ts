@@ -5,9 +5,10 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { messageOf, ProblemError, type Problem } from "../core/errors";
 import { loadColumns, type Column } from "../core/columns";
+import { loadLanguages } from "../core/languages";
 import type { DataverseClient } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
-import { everyControl, loadAppBar, loadOriginals, type AppBar } from "../core/ribbon/appBar";
+import { everyControl, loadAppBar, loadOriginals, type AppBar, type BarContent } from "../core/ribbon/appBar";
 import {
     addButton,
     addCondition,
@@ -21,7 +22,7 @@ import {
 } from "../core/ribbon/commandEditing";
 import { changeCondition, makeCondition, type ConditionChange, type Demand } from "../core/ribbon/conditionEditing";
 import { draftBar } from "../core/ribbon/draftBar";
-import { setImage, setText, type TextField } from "../core/ribbon/editing";
+import { setImage, setText, textFrom, textsOf, type TextField } from "../core/ribbon/editing";
 import { hiddenPlaces, hide, placesOfHides, showAgain } from "../core/ribbon/hiding";
 import { webResourceImage } from "../core/ribbon/icon";
 import { BAR_LOCATIONS, sameBar, type BarLocation } from "../core/ribbon/location";
@@ -67,6 +68,8 @@ interface Loaded {
     columns: Column[];
     /** The names of all pictures a button can use as its icon. */
     icons: string[];
+    /** The codes of the languages of the environment. */
+    languages: string[];
 }
 type Slots = { [Slot in keyof Loaded]: Loadable<Loaded[Slot]> };
 
@@ -75,7 +78,7 @@ export interface RibbonState extends Slots {
     table: Table | null;
     location: BarLocation;
     /** How the buttons look that the published ribbon hides, as far as another table knows. By place, and only once they are needed. */
-    originals: Partial<Record<BarLocation, AppBar>>;
+    originals: Partial<Record<BarLocation, BarContent>>;
     /** The icons that are web resources. One that is not in here yet is on its way. */
     pictures: Pictures;
     /** What the user has changed at the own ribbon, or null. The oldest state comes first; the published one is `own`. */
@@ -87,8 +90,11 @@ export interface RibbonState extends Slots {
     /** Opening the open table again reads it afresh. */
     openTable(table: Table, location: BarLocation): Promise<void>;
     selectLocation: (location: BarLocation) => Promise<void>;
-    /** @param isTyping The user goes on at this text. All of it is one step, which ends with the first value that is not, or with a publish. */
-    setText(button: ButtonName, field: TextField, value: string, isTyping?: boolean): void;
+    /**
+     * @param isTyping The user goes on at this text. All of it is one step, which ends with the first value that is not, or with a publish.
+     * @param languages Those the user can choose from.
+     */
+    setText(button: ButtonName, field: TextField, value: string, isTyping?: boolean, languages?: string[]): void;
     /** @param image What the ribbon calls the icon. Null for none; a button of Microsoft then has its own one again. */
     setImage(button: IconOwner, image: string | null): void;
     /**
@@ -124,6 +130,8 @@ export interface RibbonState extends Slots {
     loadFunctions: (script: string) => Promise<unknown>;
     /** Reads the columns of the open table, unless they are known. */
     loadColumns: () => Promise<unknown>;
+    /** Reads the languages of the environment, unless they are known. */
+    loadLanguages: () => Promise<unknown>;
     loadIcons: () => Promise<unknown>;
     /** Loads pictures that are not known yet. */
     loadPictures: (names: string[]) => Promise<void>;
@@ -332,15 +340,22 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         /** The text the user is typing, with the edits from before and those of the last letter. */
         let typing: { field: string; before: RibbonState["edits"]; after: RibbonState["edits"] } | null = null;
 
+        /** What the tool has called the new buttons, by their ids. */
+        const givenNames = new Map<string, string>();
+
         /** Every letter starts again from the state before the first one, so that nothing is left of the ones between. A publish that ends meanwhile makes a new start. */
-        function typeText(button: ButtonName, field: TextField, value: string, isTyping: boolean) {
+        function typeText(button: ButtonName, field: TextField, value: string, isTyping: boolean, languages: string[]) {
             const { own, edits, surroundings } = get();
             const name = [button.action, button.id, field.attribute, field.language].join("|");
             const before = typing?.field === name && typing.after === edits ? typing.before : edits;
             const from = draftOf({ own, edits: before });
             if (!from) return;
+            // The first name of a new button is for every language. Otherwise the one from the tool would stay in the others.
+            const [label] = textsOf(from, button, "LabelText");
+            const isUnnamed = field.attribute === "LabelText" && label?.language === null && label.text === givenNames.get(button.id);
+            const target = isUnnamed ? { ...field, language: null } : field;
             // Without its last text a tooltip is taken away. The user who empties the field mostly wants to write another one.
-            const draft = isTyping && !value ? from : setText(from, button, field, value, surroundings);
+            const draft = isTyping && !textFrom(value) ? from : setText(from, button, target, value, surroundings, languages);
             const after = changesBetween(from, draft).length ? { draft, past: [...(before?.past ?? []), from] } : before;
             if (after !== edits) showDraft(after);
             typing = isTyping ? { field: name, before, after } : null;
@@ -396,6 +411,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             bar: IDLE,
             scripts: IDLE,
             icons: IDLE,
+            languages: IDLE,
             functions: IDLE,
             columns: IDLE,
             edits: null,
@@ -430,7 +446,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 set({ location, bar: table ? seenBar(table, location) : IDLE });
                 if (table) await Promise.all([showPictures(), fillBar(table, location)]);
             },
-            setText: (button, field, value, isTyping = false) => typeText(button, field, value, isTyping),
+            setText: (button, field, value, isTyping = false, languages = []) => typeText(button, field, value, isTyping, languages),
             setImage(button, image) {
                 edit((draft) => withImage(draft, button, image));
             },
@@ -465,6 +481,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 // A button of the bar may stand anywhere there, but an entry must not end up outside of its menu.
                 if (place && "into" in place && placed === ribbon) return null;
                 edit(() => placed);
+                givenNames.set(button.id, label);
                 return button.id;
             },
             setAction: (button, place, action) => editKnowing((draft, surroundings) => setAction(draft, button, place, action, surroundings)),
@@ -495,6 +512,11 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 if (!table || columns.status === "loading" || columns.status === "ready") return;
                 set({ columns: LOADING });
                 await fill("columns", () => loadColumns(client, table.name));
+            },
+            async loadLanguages() {
+                if (["loading", "ready"].includes(get().languages.status)) return;
+                set({ languages: LOADING });
+                await fill("languages", () => loadLanguages(client));
             },
             loadIcons() {
                 const { icons } = get();

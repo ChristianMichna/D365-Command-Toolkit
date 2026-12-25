@@ -67,7 +67,7 @@ describe("the texts of a button", () => {
         const second = (text: string) => (ribbon: OwnRibbon) =>
             edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", `<Title description="${text}" languagecode="1031" /></Titles>`);
         const same = await openLab(second("Eins &amp; &lt;Zwei&gt;"));
-        same.state().setText(R1, { attribute: "LabelText", language: "1031" }, "Uno");
+        same.state().setText(R1, { attribute: "LabelText", language: "1031" }, "Uno", false, ["1033", "1031"]);
         expect(textsOf(same.draft(), R1, "ToolTipTitle")[0]!.text).toBe("Eins & <Zwei>");
 
         const none = await openLab((ribbon) => edited(second("")(ribbon), R1.action, 'ToolTipTitle="[^"]*" ToolTipDescription="[^"]*"', ""));
@@ -364,29 +364,14 @@ describe("the preview of a draft", () => {
         expect(await loadAppBar(createFakeDataverseClient(world), LAB, location)).toEqual(withoutHidden(preview));
     });
 
-    it("shows the text in the language of the user", async () => {
-        const { state, shown, world } = await openLab((ribbon) =>
-            edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", '<Title description="Eins" languagecode="1031" /></Titles>'),
-        );
-        (world.bars.Form as AppMetadata).Labels!.find(({ LabelColumnName }) => LabelColumnName === "cmdkit.lab.R1.Label")!.Value = "Eins";
-        await state().selectLocation("form");
+    it("shows the text in the language of the user, although another one says the same", async () => {
+        const german = '<Title description="Eins &amp; &lt;Zwei&gt;" languagecode="1031" /></Titles>';
+        const { state, shown } = await openLab((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", german), "form", 1031);
         const label = () => everyControl(shown()).find(({ id }) => id === R1.id)?.label;
-        expect(label()).toBe("Eins");
         state().setText(R1, LABEL, "Approve");
-        expect(label()).toBe("Eins");
+        expect(label()).toBe("Eins & <Zwei>");
         state().setText(R1, { attribute: "LabelText", language: "1031" }, "Genehmigen");
         expect(label()).toBe("Genehmigen");
-    });
-
-    it("shows the text in the language of the user, although another one says the same", async () => {
-        const german = (text: string) => `<Title description="${text}" languagecode="1031" /></Titles>`;
-        const { state, shown, world } = await openLab((ribbon) =>
-            edited(edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", german("Eins &amp; &lt;Zwei&gt;")), "cmdkit.lab.R2.Label", "</Titles>", german("Deux")),
-        );
-        (world.bars.Form as AppMetadata).Labels!.find(({ LabelColumnName }) => LabelColumnName === "cmdkit.lab.R2.Label")!.Value = "Deux";
-        await state().selectLocation("form");
-        state().setText(R1, LABEL, "Approve");
-        expect(everyControl(shown()).find(({ id }) => id === R1.id)?.label).toBe("Eins & <Zwei>");
     });
 
     it("does not take the text from a button with the same id in another bar", async () => {

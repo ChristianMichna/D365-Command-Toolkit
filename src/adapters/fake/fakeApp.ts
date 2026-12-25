@@ -167,7 +167,7 @@ export interface Recording {
 }
 
 /** The data of a bar once a ribbon has arrived. An own command, rule or text gets there only when a button of the bar needs it. */
-export function redrawBar(recording: Recording, published: OwnRibbon): AppMetadata {
+export function redrawBar(recording: Recording, published: OwnRibbon, language: number): AppMetadata {
     const { table, parts } = published;
     const bar = withoutOwn(recording.bar, recording.ribbon);
     withHidden(bar, recording.name, table);
@@ -199,11 +199,16 @@ export function redrawBar(recording: Recording, published: OwnRibbon): AppMetada
     };
     for (const { items } of listsOf(bar)) items.splice(0, items.length, ...items.filter((control) => !isLeftOut(control)));
     for (const { items } of listsOf(bar)) {
-        for (const { LabelText = "" } of items) {
-            const id = labelIdOf(LabelText) ?? "";
+        for (const id of items.flatMap((control) =>
+            [control.LabelText, control.ToolTipTitle, control.ToolTipDescription].map((text = "") => labelIdOf(text)),
+        )) {
+            if (id === null) continue;
             const label = own("LocLabel", id);
-            const [title = ""] = label ? withDescendants(label).flatMap((element) => element.attributes.description ?? []) : [];
-            if (label) bar.Labels = [...(bar.Labels ?? []).filter((each) => each.LabelColumnName !== id), { LabelColumnName: id, Value: title }];
+            const titles = label ? withDescendants(label).filter(({ attributes }) => attributes.languagecode === String(language)) : [];
+            // Without a text in this language the app gets none, and shows the id. Measured on a real environment.
+            const text = titles[0]?.attributes.description;
+            const others = (bar.Labels ?? []).filter((each) => each.LabelColumnName !== id);
+            if (label) bar.Labels = text ? [...others, { LabelColumnName: id, Value: text }] : others;
         }
         for (const id of items.map((control) => ribbonId(control.Command ?? ""))) {
             write("CommandDefinition", id, rawCommand);

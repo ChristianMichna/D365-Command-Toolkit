@@ -8,6 +8,7 @@ import { App } from "../../src/ui/App";
 import { createGatedClient } from "./gatedClient";
 
 export const details = () => within(screen.getByRole("complementary", { name: "Details" }));
+export const choice = (group: string, name: string) => within(details().getByRole("group", { name: group })).getByRole("button", { name });
 export const board = () => screen.getAllByRole("article").map((chain) => chain.getAttribute("aria-label"));
 export const bar = () =>
     within(screen.getByRole("group", { name: "Leiste" }))
@@ -16,11 +17,13 @@ export const bar = () =>
 export const undo = () => screen.getByRole("button", { name: "Rückgängig" });
 export const field = (name: string) => details().getByRole("textbox", { name });
 
-export async function openWindow(place: RegExp, change: (world: FakeWorld) => void = () => {}, firstEnvironment?: () => Promise<Environment>) {
+type Hold = ReturnType<typeof createGatedClient>["hold"];
+
+export async function openWindow(place: RegExp, change: (world: FakeWorld, hold: Hold) => void = () => {}, firstEnvironment?: () => Promise<Environment>) {
     const world = demoWorld();
-    change(world);
+    const gated = createGatedClient({ getJson: (url) => fake.client.getJson(url) });
+    change(world, gated.hold);
     const fake = createFakeHost(world);
-    const gated = createGatedClient(fake.client);
     const user = userEvent.setup();
     /** The addresses the window has opened in the browser. */
     const opened: string[] = [];

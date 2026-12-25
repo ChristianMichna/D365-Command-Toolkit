@@ -6,15 +6,8 @@ import { ownButtons } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
 import { withParameters, type Parameter } from "./parameters";
 import { commandsOf, referenceKey } from "./references";
-import { attributesOf, isFree, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
+import { attributesOf, element, isFree, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
-
-export const element = (name: string, attributes: Record<string, string>, children: XmlElement[] = []): XmlElement => ({
-    kind: "element",
-    name,
-    attributes,
-    children,
-});
 
 /** Where new buttons go: into the group of the most common buttons. Every table has it. */
 const LISTS: Record<BarLocation, (table: string) => string> = {
@@ -104,7 +97,7 @@ export type NewAction = ({ kind: "javascript" } & FunctionCall) | { kind: "url";
 /** An address the app can open: a page of the web, or one of the environment that begins with "/". Null for anything else. */
 export function addressIn(text: string): string | null {
     const address = text.trim();
-    return /^(https?:\/\/[^\s\p{C}/]|\/)[^\s\p{C}]*$/iu.test(address) ? address : null;
+    return /^(https?:\/\/[^\s\p{C}/]|\/(?![/\\]))[^\s\p{C}]*$/iu.test(address) ? address : null;
 }
 
 const changeActions = (ribbon: OwnRibbon, button: ButtonName, surroundings: Surroundings, change: (actions: XmlElement[]) => XmlElement[]): OwnRibbon =>

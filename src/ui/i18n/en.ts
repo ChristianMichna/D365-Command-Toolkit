@@ -14,6 +14,8 @@ type RecordState = Extract<Situation, { location: "form" }>["record"];
 type Named = Record<string, string>;
 
 export interface Messages {
+    /** For what the browser can say itself, such as the names of languages. */
+    locale: string;
     start: {
         title: string;
         solutions: string;
@@ -150,7 +152,7 @@ export interface Messages {
         all: (count: number) => string;
     };
     /** Buttons that switch a feature for experts on. */
-    switchOn: Record<"combining" | "actions", string>;
+    switchOn: Record<"languages" | "combining" | "actions", string>;
     /** What a click does. */
     actionPicker: {
         kicker: (button: string) => string;
@@ -264,6 +266,18 @@ export interface Messages {
         visibleNow: string;
         allConditions: string;
         texts: Record<TextAttribute, string>;
+        language: string;
+        /** @param language The one that lacks the text. */
+        noText: (language: string) => string;
+        oneLanguage: string;
+        /** Under a text that is the same for everybody. */
+        everyLanguage: string;
+        /** The same, where it cannot begin to differ. */
+        alwaysEveryLanguage: string;
+        languageHint: string;
+        /** Under the label. */
+        sameTooltip: string;
+        moreLanguages: (languages: string) => string;
         inLanguage: (field: string, language: string) => string;
         place: string;
         placeAfter: (position: number, before: string) => string;
@@ -468,6 +482,7 @@ export interface Messages {
 }
 
 export const en: Messages = {
+    locale: "en",
     start: {
         title: "Which buttons do you want to look at?",
         solutions: "Solution",
@@ -491,6 +506,7 @@ export const en: Messages = {
         active: "active",
         groups: { daily: "Useful every day", rare: "Rarely needed" },
         features: {
+            languages: { name: "Texts in several languages", hint: "Label and tooltip for each language", term: "LocLabels" },
             combining: { name: "“Or” and “not” in conditions", hint: "At least one of them is met, or exactly not", term: "OrRule, InvertResult" },
             actions: { name: "Several actions per button", hint: "A click can also open addresses", term: "Actions, Url" },
             technicalNames: { name: "Show technical names", hint: "Ids and sequence numbers next to the button", term: "Id, Sequence" },
@@ -626,14 +642,14 @@ export const en: Messages = {
         onlyThis: "Only this button",
         all: (count) => `All ${count} buttons`,
     },
-    switchOn: { combining: "Show “or” and “not”", actions: "Show more actions" },
+    switchOn: { languages: "Show languages", combining: "Show “or” and “not”", actions: "Show more actions" },
     actionPicker: {
         kicker: (button) => `On a click on ${button}`,
         title: "What a click does",
         kind: "What should happen?",
         kinds: { javascript: "Call a function", url: "Open an address" },
-        inTurn: "Happens one by one",
-        inTurnHint: "Each action starts at once, even when the one before is still running or had an error.",
+        inTurn: "Happens in this order",
+        inTurnHint: "The app does not wait: each action starts, even when the one before is still running or had an error.",
         sameWindow: "All addresses open in the same window. Only the last one stays in sight.",
         earlier: (position, name) => `Move action ${position} up: ${name}`,
         remove: (position, name) => `Remove action ${position}: ${name}`,
@@ -766,6 +782,14 @@ export const en: Messages = {
         visibleNow: "Visible in this situation",
         allConditions: "Conditions",
         texts: { LabelText: "Label", ToolTipTitle: "Tooltip", ToolTipDescription: "More text in the tooltip" },
+        language: "Language",
+        noText: (language) => `The text is missing here. Whoever uses ${language} may only see a technical name in the app.`,
+        oneLanguage: "This environment has only one language installed.",
+        alwaysEveryLanguage: "Shows in every language, also after a change.",
+        everyLanguage: "Shows in every language right now.",
+        sameTooltip: "The tooltip says the same and changes along with it.",
+        languageHint: "The list and the preview show the language you use the app in. A tooltip that you empty goes away in every language.",
+        moreLanguages: (languages) => `This environment also has: ${languages}.`,
         inLanguage: (field, language) => `${field} (${language})`,
         place: "Place in the bar",
         placeAfter: (position, before) => `Place ${position}, after “${before}”`,

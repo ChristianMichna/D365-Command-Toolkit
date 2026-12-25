@@ -11,9 +11,12 @@ import { LAB, publish } from "./publishing";
 
 export const buttonOf = (key: string) => ({ id: `cmdkit.lab.${key}.Button`, action: `cmdkit.lab.${key}.CustomAction` });
 
-/** The window with an open bar of the lab table, whose ribbon somebody has prepared before. */
-export async function openLab(prepare: (ribbon: OwnRibbon) => OwnRibbon = (ribbon) => ribbon, location: BarLocation = "form") {
-    const { world, run, result } = await publish(prepare);
+/**
+ * The window with an open bar of the lab table, whose ribbon somebody has prepared before.
+ * @param userLanguage The one the user has the app in.
+ */
+export async function openLab(prepare: (ribbon: OwnRibbon) => OwnRibbon = (ribbon) => ribbon, location: BarLocation = "form", userLanguage = 1033) {
+    const { world, run, result } = await publish(prepare, { meddle: (each) => void (each.userLanguage = userLanguage) });
     if (result.kind !== "written") throw new Error(JSON.stringify(result));
     const gated = createGatedClient(createFakeDataverseClient(world));
     const { getState: state } = createRibbonStore({ client: gated.client });

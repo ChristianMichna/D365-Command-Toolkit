@@ -22,9 +22,9 @@ const shownAt = (name: string) => {
     return places.map((place) => [...place.querySelectorAll("img")].map((image) => image.getAttribute("src")));
 };
 async function openPicker(change?: Parameters<typeof openWindow>[1]): Promise<Window> {
-    const window = await openWindow(/^Formular/, ({ tables, ...world }) => {
+    const window = await openWindow(/^Formular/, ({ tables, ...world }, hold) => {
         tables.webresourceset!.push(svg("cmdkit_/approve.svg"), svg("aaa_/other.svg"), svg("aaa_/internal.svg", true));
-        change?.({ tables, ...world });
+        change?.({ tables, ...world }, hold);
     });
     await window.user.click(details().getByRole("button", { name: "Symbol ändern" }));
     return window;

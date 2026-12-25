@@ -5,6 +5,7 @@ import { placeOf } from "../core/ribbon/references";
 import type { PartName } from "../core/ribbon/ribbonChanges";
 import type { Messages } from "./i18n";
 import { restyledBy } from "../core/ribbon/restyling";
+import { languageName } from "./languageName";
 import { conditionText, parametersText, shortFunction, shortId } from "./ribbonText";
 
 function factText(fact: ButtonFact, m: Messages): string {
@@ -17,7 +18,7 @@ function factText(fact: ButtonFact, m: Messages): string {
             return m.changes[fact.kind];
         case "text": {
             const names = fact.attributes.map((attribute) => m.details.texts[attribute]).join(", ");
-            return m.changes.text(fact.language === null ? names : m.details.inLanguage(names, fact.language), fact.before, fact.after);
+            return m.changes.text(fact.language === null ? names : m.details.inLanguage(names, languageName(fact.language, m.locale)), fact.before, fact.after);
         }
         case "conditionAdded":
         case "conditionRemoved":

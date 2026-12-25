@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bar, board, details, field, openWindow, type, undo } from "../support/openWindow";
+import { bar, board, choice, details, field, openWindow, type, undo } from "../support/openWindow";
 
 afterEach(() => void vi.restoreAllMocks());
 
@@ -10,6 +10,9 @@ describe("editing a button", () => {
         expect(undo()).toHaveAttribute("aria-disabled", "true");
         await type(user, "Beschriftung", "Genehmigen{Enter}");
         expect(field("Beschriftung")).toHaveFocus();
+        expect(field("Tooltip")).toHaveValue("Genehmigen");
+        // Languages are only for those who asked for them.
+        expect(details().queryByRole("group", { name: "Sprache" })).toBeNull();
         expect(board()[0]).toBe("Genehmigen");
         expect(bar()).toContain("Genehmigen");
         expect(bar()).not.toContain("Eins & <Zwei>");
@@ -96,14 +99,16 @@ describe("editing a button", () => {
         expect(undo()).toHaveAttribute("aria-disabled", "true");
     });
 
-    it("has a field for every language of the label", async () => {
+    it("lets the user choose between the languages of the label", async () => {
         const { user } = await openWindow(/^Formular/, ({ tables }) => {
             const row = tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.Label")!;
             row.rdx = String(row.rdx).replace("</Titles>", '<Title description="Eins" languagecode="1031" /></Titles>');
         });
-        await type(user, "Beschriftung (1031)", "Uno{Enter}");
-        expect(field("Beschriftung (1031)")).toHaveValue("Uno");
-        expect(field("Beschriftung (1033)")).toHaveValue("Eins & <Zwei>");
+        await user.click(choice("Sprache", "Deutsch"));
+        await type(user, "Beschriftung", "Uno{Enter}");
+        expect(field("Beschriftung")).toHaveValue("Uno");
+        await user.click(choice("Sprache", "Englisch"));
+        expect(field("Beschriftung")).toHaveValue("Eins & <Zwei>");
     });
 
     it("moves it over the buttons the user sees", async () => {

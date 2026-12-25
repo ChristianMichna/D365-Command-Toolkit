@@ -7,6 +7,7 @@
  * Not included yet: modern commands, which the app only gets for a named app.
  */
 import { ProblemError } from "../errors";
+import { loadUserLanguage } from "../languages";
 import type { DataverseClient } from "../ports";
 import type { Table } from "../solutions";
 import { collectionUrl, getRows } from "../webApi";
@@ -19,8 +20,13 @@ import { TABLE_NAME } from "./references";
 export interface AppBar {
     table: string;
     location: BarLocation;
+    /** The code of the language its texts are in, the one of the user. */
+    language: string;
     groups: BarGroup[];
 }
+
+/** The buttons of a bar, wherever they come from. */
+export type BarContent = Pick<AppBar, "groups">;
 
 /** Controls that stand next to each other: the buttons of a group or the entries of a menu. An own button names the id to get there. */
 export interface BarList {
@@ -56,7 +62,7 @@ export interface BarControl {
 }
 
 /** The buttons of a bar and the entries of their menus, each with the menus around it, the outermost first. */
-export function everyPlace(bar: AppBar): Array<{ control: BarControl; menus: BarControl[] }> {
+export function everyPlace(bar: BarContent): Array<{ control: BarControl; menus: BarControl[] }> {
     const inside =
         (menus: BarControl[]) =>
         (control: BarControl): Array<{ control: BarControl; menus: BarControl[] }> => [
@@ -72,9 +78,9 @@ export const entriesIn = ({ menu }: Pick<BarControl, "menu">): BarControl[] => m
 export const shownIn = (control: Pick<BarControl, "menu">): BarControl[] => entriesIn(control).filter(({ isHidden }) => !isHidden);
 
 /** The groups of a bar and the lists of its menus. */
-export const everyList = (bar: AppBar): BarList[] => [...bar.groups.map(({ list }) => list), ...everyControl(bar).flatMap(({ menu }) => menu ?? [])];
+export const everyList = (bar: BarContent): BarList[] => [...bar.groups.map(({ list }) => list), ...everyControl(bar).flatMap(({ menu }) => menu ?? [])];
 
-export const everyControl = (bar: AppBar): BarControl[] => everyPlace(bar).map((place) => place.control);
+export const everyControl = (bar: BarContent): BarControl[] => everyPlace(bar).map((place) => place.control);
 
 /** The part of the answer the tool reads. */
 export interface RawControl {
@@ -190,8 +196,10 @@ export function placesOf(metadata: AppMetadata, location: BarLocation): { groups
     return { groups: groups.map((group) => ribbonId(group.Id)), all: new Map(paths.map((path) => [path.at(-1) ?? "", path])) };
 }
 
-export const loadAppBar = async (client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> =>
-    barFrom(await loadAppData(client, table.name, location), table, location);
+export async function loadAppBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
+    const [data, language] = await Promise.all([loadAppData(client, table.name, location), loadUserLanguage(client)]);
+    return { table: table.name, location, language, groups: groupsFrom(data, table, location) };
+}
 
 const ATTRIBUTES = ["LabelText", "Alt", "ToolTipTitle", "ToolTipDescription", "Sequence", "ModernImage"] as const;
 
@@ -202,7 +210,7 @@ function writtenAs(raw: RawControl): XmlElement["attributes"] {
     return attributes;
 }
 
-function barFrom(metadata: AppMetadata, table: Table, location: BarLocation): AppBar {
+function groupsFrom(metadata: AppMetadata, table: Table, location: BarLocation): BarGroup[] {
     const ribbon = metadata.Ribbons?.[0] ?? {};
     const tabs = tabsOf(metadata, location);
     if (!tabs) throw new ProblemError("noBar", `The app data holds no ${location} command bar for ${table.name}.`);
@@ -230,7 +238,7 @@ function barFrom(metadata: AppMetadata, table: Table, location: BarLocation): Ap
             label: readable(group.Title ?? ""),
             list: list(group.Controls),
         }));
-    return { table: table.name, location, groups };
+    return groups;
 }
 
 /** Without the commands and rules somebody has changed. What Microsoft's ones ask for is not known then. */
@@ -252,14 +260,14 @@ function withoutCustomized(data: AppMetadata, table: string): AppMetadata {
  * look that Microsoft gives to every table, a table that does not hide them knows. Every environment has these two. What somebody has added
  * to that table or changed in it stays out.
  */
-export async function loadOriginals(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
+export async function loadOriginals(client: DataverseClient, table: Table, location: BarLocation): Promise<BarContent> {
     const other = table.name === "contact" ? "account" : "contact";
     const ofEveryTable = collectionUrl("ribbontabtocommandmaps", { select: ["controlid"], filter: "entity eq null" });
     const [data, rows] = await Promise.all([loadAppData(client, other, location), getRows<{ controlid: string }>(client, ofEveryTable)]);
     const originals = new Set(rows.map(({ controlid }) => controlid.replaceAll(TABLE_NAME, table.name)));
     const customized = new Set(rawControls(data, location).flatMap(({ control }) => (isCustomized(control) ? [ribbonId(control.Id)] : [])));
 
-    const { groups } = barFrom(withoutCustomized(data, other), { ...table, name: other }, location);
+    const groups = groupsFrom(withoutCustomized(data, other), { ...table, name: other }, location);
     const idHere = (id: string) => id.replaceAll(`.${other}.`, `.${table.name}.`);
     const listHere = ({ id, controls }: BarList): BarList => ({
         id: idHere(id),
@@ -268,5 +276,5 @@ export async function loadOriginals(client: DataverseClient, table: Table, locat
             // The attributes may differ from the ones here, so nobody may write them.
             .map((control) => ({ ...control, written: undefined, id: idHere(control.id), menu: control.menu?.map(listHere) ?? null })),
     });
-    return { table: table.name, location, groups: groups.map((group) => ({ ...group, id: idHere(group.id), list: listHere(group.list) })) };
+    return { groups: groups.map((group) => ({ ...group, id: idHere(group.id), list: listHere(group.list) })) };
 }

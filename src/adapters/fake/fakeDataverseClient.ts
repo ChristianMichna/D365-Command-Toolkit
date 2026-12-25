@@ -15,6 +15,12 @@ export interface FakeWorld {
     tables: Record<string, Row[]>;
     /** What the app gets for the lab table, by ribbon context. The table "contact" answers with a bar nobody has changed, every other one with this one. */
     bars: Record<string, unknown>;
+    /** The code of the language the environment was made in. */
+    baseLanguage: number;
+    /** The codes of all installed languages. */
+    languages: number[];
+    /** 0 for a user who has never chosen one. */
+    userLanguage: number;
     /** A small number makes the fake cut answers into pages like Dataverse does after 5,000 rows. */
     pageSize: number;
     /** False for an app that keeps its old copy of the ribbon whatever happens. */
@@ -22,7 +28,16 @@ export interface FakeWorld {
 }
 
 /** A fresh copy, so a test can change it. */
-export const demoWorld = (): FakeWorld => ({ ...structuredClone(recorded), pageSize: 5000, appRefreshes: true });
+export const demoWorld = (): FakeWorld => ({
+    ...structuredClone(recorded),
+    baseLanguage: 1033,
+    languages: [1031, 1033],
+    userLanguage: 1033,
+    pageSize: 5000,
+    appRefreshes: true,
+});
+
+const OWN_SETTINGS = `usersettingscollection?$select=uilanguageid&$filter=${encodeURIComponent("Microsoft.Dynamics.CRM.EqualUserId(PropertyName='systemuserid')")}`;
 
 /** Reads a filter of the form `a eq 1 and b eq 'x'` or `a eq null or a eq 'y'`. */
 function rowFilter(filter: string): (row: Row) => boolean {
@@ -47,6 +62,9 @@ export function createFakeDataverseClient(world: FakeWorld = demoWorld()): Datav
         const [path = "", search = ""] = url.split("?");
         const parameters = new URLSearchParams(search);
         if (path === "GetClientMetadata(ClientMetadataQuery=@q)") return appData(JSON.parse(parameters.get("@q") ?? "{}") as Parameters<typeof appData>[0]);
+        if (path === "RetrieveProvisionedLanguages()") return { RetrieveProvisionedLanguages: world.languages };
+        if (path === "organizations") return { value: [{ languagecode: world.baseLanguage }] };
+        if (url === OWN_SETTINGS) return { value: [{ uilanguageid: world.userLanguage }] };
         // Every table has the columns of the lab table.
         const table = world.tables[path.replace(/^EntityDefinitions\(LogicalName='\w+'\)/, "EntityDefinitions(LogicalName='cmdkit_lab')")];
         if (!table) throw new Error(`The fake does not know: ${url}`);

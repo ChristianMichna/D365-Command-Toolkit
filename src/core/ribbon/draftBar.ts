@@ -1,6 +1,6 @@
 /** The bar as the app will show it once a draft is published. */
 import { conditionKey, isOldClientRule, type Condition } from "./conditions";
-import { everyControl, everyList, type AppBar, type BarControl, type BarList } from "./appBar";
+import { everyControl, everyList, type AppBar, type BarContent, type BarControl, type BarList } from "./appBar";
 import { sortedIn } from "./barOrder";
 import { textsOf } from "./editing";
 import { hiddenPlaces, placesOfHides } from "./hiding";
@@ -10,6 +10,7 @@ import { conditionsWith, ownCommands } from "./ownChains";
 import type { OwnRibbon } from "./ownRibbon";
 import { isRestyledIn } from "./restyling";
 import { changesBetween } from "./ribbonChanges";
+import { attributesOf } from "./ribbonEdits";
 
 /** The order the app has them in. */
 const CONDITION_TYPES = ["display", "enable"] as const;
@@ -19,7 +20,7 @@ const CONDITION_TYPES = ["display", "enable"] as const;
  * @param base The published ribbon the draft was made from.
  * @param ofMicrosoft How the buttons look that the app does not have because the published ribbon hides them.
  */
-export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, ofMicrosoft?: AppBar): AppBar {
+export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, ofMicrosoft?: BarContent): AppBar {
     const originals = ofMicrosoft && withOwnCommands(ofMicrosoft, bar, draft);
     const hides = { before: new Set(placesOfHides(base)), now: new Set(placesOfHides(draft)) };
     if (!hides.before.size && !hides.now.size) return isSame(base, draft) ? bar : changedBar(bar, bar, base, draft, originals);
@@ -32,7 +33,7 @@ export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, ofMicro
 }
 
 /** The originals as the app would have them with the commands and rules of the draft. */
-function withOwnCommands(originals: AppBar, bar: AppBar, draft: OwnRibbon): AppBar {
+function withOwnCommands(originals: BarContent, bar: AppBar, draft: OwnRibbon): BarContent {
     const conditionsOf = conditionsWith(draft, [...everyControl(originals), ...everyControl(bar)]);
     const inList = ({ id, controls }: BarList): BarList => ({
         id,
@@ -68,7 +69,7 @@ function marked(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): 
  * @param hides What the published ribbon hides, and what the draft does.
  * @param ribbon The one the bar was drawn from.
  */
-function withOriginals(bar: AppBar, hides: { before: Set<string>; now: Set<string> }, ribbon: OwnRibbon, originals: AppBar | undefined): AppBar {
+function withOriginals(bar: AppBar, hides: { before: Set<string>; now: Set<string> }, ribbon: OwnRibbon, originals: BarContent | undefined): AppBar {
     if (!originals) return bar;
     const isRestyled = isRestyledIn(ribbon);
     const inBar = ownButtons(ribbon).filter(({ location }) => sameBar(location, bar.location));
@@ -131,7 +132,7 @@ function placeLike(original: BarControl[], others: BarControl[], control: BarCon
  * @param inApp Only what the app has.
  * @param originals Knows how a button of Microsoft looks that comes back.
  */
-function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon, originals?: AppBar): AppBar {
+function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon, originals?: BarContent): AppBar {
     const [wasRestyled, isRestyled] = [isRestyledIn(base), isRestyledIn(draft)];
     const originalOf = (id: string) => originals && everyControl(originals).find((control) => control.id === id);
     // Another bar may have a button with the same id.
@@ -140,19 +141,11 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     const byId = (all: OwnButton[]) => new Map(all.map((button) => [button.id, button]));
     const [old, current] = [byId(buttonsOf(base)), byId(buttons)];
 
-    // The app shows the texts in the language of the user, or in another one where that is missing. Which one it is, only the texts tell.
-    const unseenTexts = everyControl(bar).flatMap(({ id, label }) => {
-        const button = old.get(id);
-        return button ? textsOf(base, button, "LabelText").filter(({ text }) => text !== label) : [];
-    });
-    const unseenIn = (language: string | null) => unseenTexts.filter((each) => each.language === language).length;
-
-    function labelFor(shown: string, was: OwnButton, is: OwnButton): string {
-        const languages = textsOf(base, was, "LabelText").flatMap(({ language, text }) => (text === shown ? [language] : []));
-        const [language] = languages.sort((a, b) => unseenIn(a) - unseenIn(b));
-        const text = textsOf(draft, is, "LabelText").find((each) => each.language === language)?.text;
-        // A text of Microsoft, or one the app does not have yet.
-        return text ?? (was.label === is.label ? shown : is.label);
+    /** The app falls back to no other language. Where a text is missing in the one of the user, it shows what the ribbon has instead. */
+    function labelIn(ribbon: OwnRibbon, button: OwnButton): string {
+        const texts = textsOf(ribbon, button, "LabelText");
+        const text = texts.find(({ language }) => language === null || language === bar.language)?.text;
+        return text || (attributesOf(ribbon, button).LabelText ?? button.id);
     }
 
     const known = new Map(everyControl(bar).flatMap(({ conditions }) => conditions.map((condition) => [conditionKey(condition), condition])));
@@ -174,17 +167,19 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
 
     /** What the app will have of an own button. Null when it will not have it at all. */
     function controlOf(button: OwnButton, isMenuNew: boolean): BarControl | null {
-        const { id, label, icon, command, sequence, list } = button;
+        const { id, icon, command, sequence, list } = button;
         const [was, shown] = [old.get(id), controls.get(id)];
         if (newConditions(button).some(isOldClientRule)) return null;
         if (shown && was) {
-            const own = { label: labelFor(shown.label, was, button), command, conditions: conditionsFor(shown, was, button) };
+            // Only the app knows how a text of Microsoft reads.
+            const label = labelIn(base, was) === labelIn(draft, button) ? shown.label : labelIn(draft, button);
+            const own = { label, command, conditions: conditionsFor(shown, was, button) };
             return { ...shown, ...own, icon, sequence, menu: listsOf(button, false) };
         }
         // What the app does not have of the published ribbon it will not have now either, unless it goes elsewhere or Dataverse kept it back.
         const isNew = isMenuNew || !was || was.list !== list || oldConditions(was).some(isOldClientRule);
         if (!isNew || command === null) return null;
-        return { id, label, icon, command, sequence, conditions: newConditions(button), menu: listsOf(button, true) };
+        return { id, label: labelIn(draft, button), icon, command, sequence, conditions: newConditions(button), menu: listsOf(button, true) };
     }
 
     const listsOf = ({ menu }: OwnButton, isMenuNew: boolean) => menu?.map((id) => filled(id, [], isMenuNew)) ?? null;
