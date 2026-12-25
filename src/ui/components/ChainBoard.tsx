@@ -347,6 +347,8 @@ export function ChainBoard({
     const conditionCount = selected[0]?.conditions.length;
     useEffect(() => {
         openChain.current?.scrollIntoView({ block: "nearest" });
+        // A chain taller than the board would show its end.
+        openChain.current?.querySelector("button")?.scrollIntoView({ block: "nearest" });
     }, [openId, conditionCount]);
     const isFocused = onlySelected && selected.length > 0;
     /** The chain alone. A menu keeps the place for its next entry. */

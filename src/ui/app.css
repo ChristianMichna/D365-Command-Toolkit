@@ -110,14 +110,14 @@ button[aria-disabled="true"] {
 
 /* Long names give way, so that the buttons of the header stay in one row. */
 .tile:has(.name) {
-    flex-shrink: 20;
+    flex-shrink: 1000;
     min-width: 128px;
 }
 
 /* The user must see where a publish goes. */
 .tile.environment {
     flex-shrink: 1;
-    min-width: 108px;
+    min-width: 0;
 }
 
 .tile .name {
@@ -2098,6 +2098,7 @@ button.version:hover {
         gap: 8px;
     }
 
+    .tile.brand:has(+ button),
     .tile.brand .name,
     .tile .spare,
     .chain-heads,
