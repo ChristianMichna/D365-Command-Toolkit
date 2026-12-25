@@ -25,16 +25,18 @@ function appWindow(url = "about:blank") {
     const blocked: Sent[] = [];
     const opened: string[] = [];
     const refused: string[] = [];
+    const kept: string[] = [];
     guard(realm, {
         blocked: ({ method, url, body }) => blocked.push({ method, url, body }),
         passed: () => {},
         refused: (what) => refused.push(what),
+        keptTab: (page) => kept.push(page),
         opened: (page) => opened.push(page),
         entered: () => {},
         ran: () => {},
     });
     const isUntouched = () => Object.values(network).every((way) => way.mock.calls.length === 0);
-    return { realm, network, blocked, opened, refused, isUntouched };
+    return { realm, network, blocked, opened, refused, kept, isUntouched };
 }
 afterEach(() => document.body.replaceChildren());
 
@@ -205,12 +207,20 @@ describe("the guard of the trial run", () => {
         ["Shift", "click", { shiftKey: true }],
         ["the middle button", "auxclick", { button: 1 }],
     ])("keeps the user from opening the unguarded app in a new tab with %s", (_, type, how) => {
-        const { realm, opened } = appWindow();
-        realm.document.body.innerHTML = '<a href="https://contoso.example/order"><span>Order</span></a>';
-        const event = new realm.MouseEvent(type, { bubbles: true, cancelable: true, ...how });
-        realm.document.querySelector("span")!.dispatchEvent(event);
-        expect(event.defaultPrevented).toBe(true);
-        expect(opened).toEqual(["https://contoso.example/order"]);
+        const { realm, opened, kept } = appWindow();
+        const LINK = '<a href="https://contoso.example/order"><span>Order</span></a>';
+        const component = realm.document.createElement("div");
+        component.attachShadow({ mode: "open" }).innerHTML = LINK;
+        realm.document.body.innerHTML = LINK;
+        realm.document.body.append(component);
+        for (const root of [realm.document, component.shadowRoot!]) {
+            const event = new realm.MouseEvent(type, { bubbles: true, cancelable: true, composed: true, ...how });
+            root.querySelector("span")!.dispatchEvent(event);
+            expect(event.defaultPrevented).toBe(true);
+        }
+        expect(kept).toEqual(Array(2).fill("https://contoso.example/order"));
+        // The user did that, no script.
+        expect(opened).toEqual([]);
     });
 
     it("knows a request that was opened with the functions of another window", () => {

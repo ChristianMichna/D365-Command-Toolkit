@@ -51,8 +51,10 @@ export function openPanel({ label, url, rules, getLog }: Shown, texts: Texts) {
         const say = (text: string) => () => (copy.textContent = text);
         void navigator.clipboard.writeText(getLog()).then(say(texts.copied), say(texts.notCopied));
     });
-    const checker = el("a", "", texts.checker);
-    Object.assign(checker, { href: `${url}&ribbondebug=true`, target: "_blank", rel: "noopener" });
+    // Taken before the guard replaces it. This tab shall open.
+    const openTab = window.open.bind(window);
+    const checker = el("button", "", texts.checker);
+    checker.addEventListener("click", () => openTab(`${url}&ribbondebug=true`, "_blank", "noopener"));
 
     const frame = el("iframe", "");
     frame.title = label;

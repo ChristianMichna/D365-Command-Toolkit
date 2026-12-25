@@ -40,6 +40,7 @@ async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = 
     const ticks: Array<() => void> = [];
     const fetched: string[] = [];
     const copied: string[] = [];
+    const tabs: string[] = [];
     const url = `${ORIGIN}/WebResources/cmdkit_/open.html?data=${encodeURIComponent(new URLSearchParams(asked).toString())}`;
     const { window } = new JSDOM(page, {
         url,
@@ -51,7 +52,7 @@ async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = 
                 return Promise.resolve(new Response(app));
             };
             const setInterval = (tick: () => void) => ticks.push(tick);
-            Object.assign(window, { fetch, Request: PageRequest, Response, setInterval });
+            Object.assign(window, { open: (page: string) => void tabs.push(page), fetch, Request: PageRequest, Response, setInterval });
             Object.defineProperty(window.navigator, "language", { value: "de-DE" });
             Object.defineProperty(window.navigator, "clipboard", { value: { writeText: (text: string) => Promise.resolve(copied.push(text)) } });
             // Unlike a browser, jsdom does not give a document the address of the page that has opened it. So it cannot change it either.
@@ -88,6 +89,7 @@ async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = 
         scripts,
         fetched,
         copied,
+        tabs,
         look: () => ticks[0]!(),
         panel: () => document.querySelector("aside")!.textContent,
         result: () => below("[role=status]")!.textContent,
@@ -345,6 +347,44 @@ describe("the page of the trial run", () => {
         goOn();
         await done;
         expect(trial.result()).toContain("würde in Produktion aber passieren: Datensatz anlegen");
+    });
+
+    it("does not take what the user opens for something the button did", async () => {
+        const answers = [() => 1, () => Promise.reject(new Error("Broken."))];
+        const { inApp, press, click, tabs, rows, result } = await openTrial({ functions: { approve: () => answers.shift()!() } });
+        const wantTab = () => {
+            const link = Object.assign(inApp.document.createElement("a"), { href: `${ORIGIN}/order` });
+            inApp.document.body.append(link);
+            link.dispatchEvent(new inApp.MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true }));
+        };
+        click();
+        press("Command Checker von Microsoft (dort wird gespeichert)");
+        wantTab();
+        expect(tabs).toEqual([expect.stringMatching(/^\/main\.aspx.*&ribbondebug=true$/)]);
+        expect(rows().at(-1)).toEqual(["Du wolltest einen neuen Tab öffnen", `${ORIGIN}/order`, "abgefangen"]);
+        expect(result()).toBe("Ohne Fehler durchgelaufen");
+        await expect(click()).rejects.toThrow("Broken.");
+        expect(result()).toBe("Mit einem Fehler beendet");
+    });
+
+    it("stops a tab that a script opens from the topmost window", async () => {
+        const { window, click, result } = await openTrial({
+            functions: {
+                approve() {
+                    for (const isAttached of [true, false]) {
+                        const link = Object.assign(window.document.createElement("a"), { href: `${ORIGIN}/order`, target: "_blank" });
+                        if (isAttached) window.document.body.append(link);
+                        const stopped = new Promise((resolve) => link.addEventListener("click", (event) => setTimeout(() => resolve(event.defaultPrevented))));
+                        link.click();
+                        isStopped.push(stopped);
+                    }
+                },
+            },
+        });
+        const isStopped: Array<Promise<unknown>> = [];
+        click();
+        expect(await Promise.all(isStopped)).toEqual([true, true]);
+        expect(result()).toContain("Seite öffnen");
     });
 
     it("does not forget with the next click that it had stepped in", async () => {

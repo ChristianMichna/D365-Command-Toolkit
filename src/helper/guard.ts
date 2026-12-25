@@ -29,6 +29,8 @@ export interface Reports {
     refused: (what: string) => void;
     /** A page was to open, in a new tab or inside the app, and did not. */
     opened: (url: string) => void;
+    /** The user wanted to open a link in a new tab, and could not. */
+    keptTab: (url: string) => void;
     /** A window has its guard now, and its own scripts have not run yet. */
     entered: (realm: Realm) => void;
     /** A script has just run in the window. */
@@ -174,7 +176,10 @@ function guardOtherWays(realm: Realm, { blocked, refused, opened }: Reports) {
     const { click } = realm.HTMLElement.prototype;
     realm.HTMLElement.prototype.click = function () {
         // The page never learns of a click on a link that is not part of it.
-        if (!this.isConnected && this.localName === "a" && opensTab(this as HTMLAnchorElement)) opened((this as HTMLAnchorElement).href);
+        if (!this.isConnected && this.localName === "a" && opensTab(this as HTMLAnchorElement)) {
+            opened((this as HTMLAnchorElement).href);
+            this.addEventListener("click", (event) => event.preventDefault(), { once: true });
+        }
         click.call(this);
     };
     // The app does without these where the browser has none.
@@ -256,13 +261,14 @@ function isNews(url: string): boolean {
 
 const listeners = new WeakMap<Document, Array<[name: string, listener: (event: Event) => void, isFirst: boolean]>>();
 
-const linkOf = ({ target }: Event) => (target as Partial<Element>).closest?.<HTMLAnchorElement>("a[href]");
+/** The path also names what is inside of a component that keeps its parts to itself. */
+const linkOf = (event: Event) => (event.composedPath()[0] as Partial<Element> | undefined)?.closest?.<HTMLAnchorElement>("a[href]");
 /** With a key held down or the middle button, the browser opens a link in a new tab, whatever the sandbox says. There the app would run without the guard. */
 function stopNewTab(event: MouseEvent, reports: Reports) {
     const link = linkOf(event);
     if (!link || !(event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1)) return;
     event.preventDefault();
-    reports.opened(link.href);
+    reports.keptTab(link.href);
 }
 
 /** Looks on what happens in a page. Doing it twice changes nothing. */
@@ -307,7 +313,11 @@ function listen(document: Document, realm: Realm, reports: Reports) {
                 // It would tell another address about the click.
                 link?.removeAttribute("ping");
                 // Whoever handles the click itself says so while the event is on its way.
-                if (link && opensTab(link)) setTimeout(() => event.defaultPrevented || reports.opened(link.href));
+                if (!link || event.defaultPrevented || !opensTab(link)) return;
+                // This page itself is in no sandbox that would stop the tab.
+                if (realm === window) event.preventDefault();
+                const isStopped = event.defaultPrevented;
+                setTimeout(() => (event.defaultPrevented && !isStopped) || reports.opened(link.href));
             },
             true,
         ],

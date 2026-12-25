@@ -66,6 +66,7 @@ function reportsTo(log: ClickLog, app: Realm, { button, rules, actions }: Trial,
             if (page.startsWith(POWER_APPS)) log.row("powerApps", texts.powerApps, texts.blockedTag);
             else log.hold("opened", page);
         },
+        keptTab: (page) => log.row("newTab", page, texts.blockedTag),
         entered: (realm) => {
             if (realm === window) return;
             if (realm === app) {
