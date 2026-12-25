@@ -10,12 +10,14 @@ import { everyControl, loadAppBar, type AppBar } from "../core/ribbon/appBar";
 import { addButton, addCondition, removeCondition, setFunction, type FunctionCall, type NewButton } from "../core/ribbon/commandEditing";
 import type { Condition } from "../core/ribbon/conditions";
 import { draftBar } from "../core/ribbon/draftBar";
-import { setImage, setText, type TextField } from "../core/ribbon/editing";
+import { imageOf, setImage, setText, type TextField } from "../core/ribbon/editing";
+import { webResourceImage } from "../core/ribbon/icon";
 import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
+import { referenceKey } from "../core/ribbon/references";
 import type { ButtonName } from "../core/ribbon/ribbonEdits";
 import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../core/scripts";
@@ -72,6 +74,11 @@ export interface RibbonState extends Slots {
     setText(button: ButtonName, field: TextField, value: string, isTyping?: boolean): void;
     /** @param image What the ribbon calls the icon. Null for none. */
     setImage(button: ButtonName, image: string | null): void;
+    /**
+     * A picture is new in the environment. The button gets it, unless the user has chosen another icon meanwhile.
+     * @param replaces The icon the button had when they chose the picture.
+     */
+    takePicture: (name: string, table: Table, button: ButtonName, replaces: string | null) => Promise<void>;
     /** To another place of the open bar or of a menu in it. */
     moveButton(button: ButtonName, place: Place): void;
     deleteButton(button: ButtonName): void;
@@ -344,9 +351,19 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 if (table) await Promise.all([showPictures(), fillBar(table, location)]);
             },
             setText: (button, field, value, isTyping = false) => typeText(button, field, value, isTyping),
-            setImage(button, image) {
-                edit((draft) => setImage(draft, button, image));
-                void showPictures();
+            setImage: (button, image) => edit((draft) => setImage(draft, button, image)),
+            async takePicture(name, table, button, replaces) {
+                // The ribbon may have named it before, when it was missing, and in another case.
+                const missing = [...asked].filter((each) => each.toLowerCase() === name.toLowerCase());
+                missing.forEach((each) => asked.delete(each));
+                await Promise.all([get().loadIcons(), loadPicturesNamed([name, ...missing])]);
+                // The user may be somewhere else by now.
+                if (get().table?.name !== table.name) return;
+                const wasLookedUp = lookedUp.delete(referenceKey({ what: "webResource", id: name }));
+                const { edits } = get();
+                edit((draft) => (imageOf(draft, button) === replaces ? setImage(draft, button, webResourceImage(name)) : draft));
+                // An edit has already started the check.
+                if (wasLookedUp && get().edits === edits) void checkOwn();
             },
             moveButton(button, place) {
                 const { own, bar, surroundings } = get();

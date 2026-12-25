@@ -120,6 +120,11 @@ export interface Messages {
         hints: Record<"webResources" | "microsoft", string>;
         none: string;
         noneHint: string;
+        upload: string;
+        uploading: string;
+        uploadFailed: (file: string, button: string) => string;
+        understood: string;
+        uploadHint: (solution: string) => string;
     };
     conditionGroups: Record<Condition["type"], { title: string; term: string; hint: string }>;
     preview: {
@@ -464,6 +469,11 @@ export const en: Messages = {
         hints: { webResources: "Only web resources of the type SVG are listed.", microsoft: "The names are short, such as “Save” or “Delete”." },
         none: "No icon",
         noneHint: "The app then shows a puzzle piece.",
+        upload: "Upload an SVG",
+        uploading: "Creating …",
+        uploadFailed: (file, button) => `${file} did not become the icon of “${button}”.`,
+        understood: "Got it",
+        uploadHint: (solution) => `Is created at once as a web resource in ${solution}.`,
     },
     conditionGroups: {
         display: { title: "Belongs here", term: "(Display Rule)", hint: "If it is not met, the button does not belong in this bar." },
@@ -736,6 +746,9 @@ export const en: Messages = {
             unreadable: "A part of this ribbon cannot be read. The tool shows none of it, so that nothing goes missing unnoticed.",
             incomplete: "The answer of Dataverse is incomplete.",
             otherEnvironment: "The tool is no longer connected with the environment this window was opened for. Connect it again, or open the tool anew.",
+            noSvg: "This is no SVG the app can draw.",
+            nameTaken: "Another web resource already has this name. Rename your file. Taken is:",
+            notInSolution: "The web resource exists now, but is not in the solution yet. Upload the same file again.",
             noBar: "The app has no bar for this place.",
         },
         retry: "Try again",

@@ -3,7 +3,8 @@ import { useStore } from "zustand";
 import { createOpenAppStore, type OpenAppHost } from "../app/openAppStore";
 import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
-import type { SaveFile } from "../core/ports";
+import { createUploadStore, type UploadHost } from "../app/uploadStore";
+import type { DataverseWriter, SaveFile } from "../core/ports";
 import { groupChanges } from "../core/ribbon/changeGroups";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
 import { ribbonText } from "../core/ribbon/ribbonDiff";
@@ -16,7 +17,8 @@ import { StartScreen } from "./components/StartScreen";
 import { Workspace } from "./components/Workspace";
 import { messagesFor, MessagesContext, type Locale } from "./i18n";
 
-export interface WindowHost extends PublishHost, OpenAppHost {
+export interface WindowHost extends PublishHost, OpenAppHost, UploadHost {
+    actions: DataverseWriter;
     saveFile: SaveFile;
 }
 
@@ -28,9 +30,11 @@ interface Props {
 export function App({ host, locale }: Props) {
     const [store] = useState(() => createRibbonStore({ client: host.client }));
     const [publishStore] = useState(() => createPublishStore(host, store));
+    const [uploadStore] = useState(() => createUploadStore(host, store));
     const [openAppStore] = useState(() => createOpenAppStore(host));
     const state = useStore(store);
     const openApp = useStore(openAppStore);
+    const uploads = useStore(uploadStore);
     const { environment, publishing, inDoubt, history, ...publisher } = useStore(publishStore);
     const [page, setPage] = useState<"start" | "ribbon" | "publish" | "history">("start");
     const m = messagesFor(locale);
@@ -139,7 +143,8 @@ export function App({ host, locale }: Props) {
                     }
                 />
             );
-        if (table && page !== "start") return <Workspace key={`${table.name}|${location}`} state={state} table={table} />;
+        if (table && page !== "start")
+            return <Workspace key={`${table.name}|${location}`} state={state} table={table} uploads={uploads} environment={environment} />;
         return (
             <StartScreen
                 state={state}

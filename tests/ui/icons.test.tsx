@@ -92,7 +92,33 @@ describe("the icon of a button", () => {
         });
         expect(details().getByText("Ohne Symbol")).toBeVisible();
         await user.click(details().getByRole("button", { name: "Symbol ändern" }));
-        expect(details().getByRole("button", { name: /^Ohne Symbol/ })).toHaveAttribute("aria-pressed", "true");
+        const none = details().getByRole("button", { name: /^Ohne Symbol/ });
+        expect(none).toHaveAttribute("aria-pressed", "true");
+        await user.click(none);
+        expect(undo()).toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("stays in sight when the list would not have it", async () => {
+        await openWindow(/^Formular/, ({ tables }) => {
+            const button = tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.CustomAction")!;
+            button.rdx = String(button.rdx).replace('ModernImage="Save"', 'ModernImage="$webresource:msdyn_/internal.svg"');
+        }).then(({ user }) => user.click(details().getByRole("button", { name: "Symbol ändern" })));
+        expect(await details().findByRole("button", { name: "internal" })).toHaveAttribute("aria-pressed", "true");
+        expect(offered()[0]).toBe("internal");
+    });
+
+    it("can be found with the arrow keys, and one step leaves the list", async () => {
+        const { user } = await openPicker();
+        await user.click(details().getByRole("searchbox"));
+        await user.tab();
+        expect(details().getByRole("button", { name: "Save" })).toHaveFocus();
+        const next = offered()[offered().indexOf("Save") + 1]!;
+        await user.keyboard("{ArrowDown}{ArrowUp}{ArrowRight}{Enter}");
+        expect(details().getByRole("button", { name: next })).toHaveAttribute("aria-pressed", "true");
+        // Also from an icon before the chosen one.
+        await user.keyboard("{ArrowUp}");
+        await user.tab();
+        expect(details().getByRole("button", { name: /^SVG hochladen/ })).toHaveFocus();
     });
 
     it("tells when the pictures cannot be loaded, and tries again", async () => {
@@ -105,5 +131,64 @@ describe("the icon of a button", () => {
         client.getJson = getJson;
         await user.click(details().getByRole("button", { name: "Nochmal versuchen" }));
         expect(await details().findByRole("button", { name: "star" })).toBeVisible();
+    });
+});
+
+describe("an own picture", () => {
+    const file = (name: string, content: string) => new File([content], name, { type: "image/svg+xml" });
+    const drawing = (color: string) => `<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg"><path fill="${color}" /></svg>`;
+    async function openUpload() {
+        const window = await openPicker();
+        // Microsoft's icons are open. The way to bring in a picture is there too.
+        const upload = (name: string, content: string) => window.user.upload(details().getByLabelText("SVG hochladen"), file(name, content));
+        return { ...window, upload };
+    }
+
+    it("goes into the solution and onto the button", async () => {
+        const { user, upload, world } = await openUpload();
+        expect(details().getByRole("button", { name: /^SVG hochladen/ })).toHaveTextContent("Wird sofort als Webressource in cmdkit_lab angelegt.");
+        await upload("Größe ändern.svg", drawing("red"));
+        expect(await details().findByRole("button", { name: "Grosse_andern" })).toHaveAttribute("aria-pressed", "true");
+        expect(details().getByRole("button", { name: "Webressourcen" })).toHaveAttribute("aria-pressed", "true");
+        const { webresourceid } = world.tables.webresourceset!.find(({ name }) => name === "cmdkit_/icons/Grosse_andern.svg")!;
+        expect(world.tables.solutioncomponents).toContainEqual(expect.objectContaining({ objectid: webresourceid }));
+        const picture = `data:image/svg+xml;base64,${btoa(drawing("red"))}`;
+        await vi.waitFor(() => shownAt("Eins & <Zwei>").forEach((pictures) => expect(pictures).toContain(picture)));
+        await user.click(details().getByRole("button", { name: "Fertig" }));
+        expect(details().getByText("cmdkit_/icons/Grosse_andern.svg")).toBeVisible();
+        await user.click(undo());
+        expect(details().getByText("Save")).toBeVisible();
+    });
+
+    it("must be one the app can draw", async () => {
+        const { upload, world } = await openUpload();
+        const before = world.tables.webresourceset!.length;
+        for (const content of ["<svg><path /></svg>", '<svg xmlns="http://www.w3.org/2000/svg"><path></svg>', "<html />", "hello", ""]) {
+            await upload("a.svg", content);
+            expect(await screen.findByRole("alert")).toHaveTextContent(
+                "a.svg ist nicht das Symbol von „Eins & <Zwei>“ geworden.Das ist kein SVG, das die App zeichnen kann.",
+            );
+        }
+        expect(world.tables.webresourceset).toHaveLength(before);
+        await upload("a.svg", drawing("red"));
+        expect(await details().findByRole("button", { name: "a" })).toBeVisible();
+        expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("never takes the place of another one", async () => {
+        const { user, upload, hold } = await openUpload();
+        await upload("a.svg", drawing("red"));
+        await details().findByRole("button", { name: "a" });
+        const uploading = hold("cmdkit_/icons/a.svg");
+        await upload("a.svg", drawing("blue"));
+        // The user may have moved on before the answer, and still learns which button it is about.
+        await user.click(details().getByRole("button", { name: "Fertig" }));
+        await user.click(within(screen.getByRole("navigation")).getByRole("button", { name: "Zwei" }));
+        uploading();
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+            /a\.svg ist nicht das Symbol von „Eins & <Zwei>“ .*Eine andere Webressource heißt schon so.*Vergeben ist:cmdkit_\/icons\/a\.svg/,
+        );
+        await user.click(screen.getByRole("button", { name: "Verstanden" }));
+        expect(screen.queryByRole("alert")).toBeNull();
     });
 });

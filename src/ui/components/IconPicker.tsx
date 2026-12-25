@@ -1,14 +1,19 @@
 /** Lets the user choose the icon of a button: a picture of the environment or one of Microsoft's. Every one is shown as the app draws it. */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import type { UploadState } from "../../app/uploadStore";
 import type { RibbonState } from "../../app/ribbonStore";
 import { iconOf, MICROSOFT_ICONS, webResourceImage } from "../../core/ribbon/icon";
 import { useMessages } from "../i18n";
 import { ButtonIcon } from "./ButtonIcon";
 import { DoneButton, Panel } from "./Details";
+import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
 
 /** More than Microsoft has, so that only a large environment needs the search. */
 const MOST = 400;
+
+/** As in the style of the grid. */
+const COLUMNS = 3;
 
 /** What stands below a picture: the end of its name, without the ending of the file. */
 const shortName = (name: string) => name.replace(/^.*\/(?=.)/, "").replace(/\.svg$/i, "");
@@ -20,18 +25,24 @@ interface Props {
     icons: RibbonState["icons"];
     loadIcons: RibbonState["loadIcons"];
     loadPictures: RibbonState["loadPictures"];
+    upload: UploadState["upload"];
+    /** The solution a new picture goes into. */
+    solution: string;
+    onUpload: (file: File) => void;
     /** Tells whether a picture is likely to be the one: those come first. */
     isLikely: (name: string) => boolean;
     onPick: (image: string | null) => void;
     onDone: () => void;
 }
 
-export function IconPicker({ button, current, icons, loadIcons, loadPictures, isLikely, onPick, onDone }: Props) {
+export function IconPicker({ button, current, icons, loadIcons, loadPictures, upload, solution, onUpload, isLikely, onPick, onDone }: Props) {
     const { iconPicker: m, pickList } = useMessages();
     const [source, setSource] = useState<"webResources" | "microsoft">(() =>
         current === null || iconOf(current).kind === "webResource" ? "webResources" : "microsoft",
     );
     const [text, setText] = useState("");
+    const isUploading = upload?.result.status === "loading";
+    const uploaded = upload?.result.status === "ready" ? upload.result.value : null;
     useEffect(() => {
         if (source === "webResources") void loadIcons();
     }, [source, loadIcons]);
@@ -39,20 +50,31 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, is
     // The current icon may be far down.
     const grid = useRef<HTMLDivElement>(null);
     const isReady = source === "microsoft" || icons.status === "ready";
-    useEffect(() => {
+    const scrollToCurrent = () => {
         const tile = grid.current?.querySelector<HTMLElement>("[aria-pressed=true]");
         if (grid.current && tile) grid.current.scrollTop = tile.offsetTop - grid.current.offsetTop;
-    }, [source, isReady]);
+    };
+    useEffect(scrollToCurrent, [source, isReady]);
+    useEffect(() => {
+        if (uploaded) scrollToCurrent();
+    }, [uploaded]);
 
-    const names = icons.status === "ready" ? icons.value : [];
+    // What the button had when the user came stays in sight, even if the list would not have it.
+    const [first] = useState(() => (current === null ? null : iconOf(current)));
+    const isFirst = (name: string) => first?.kind === "webResource" && first.name.toLowerCase() === name.toLowerCase();
+    const loaded = icons.status === "ready" ? icons.value : [];
+    const names = first?.kind === "webResource" && !loaded.some(isFirst) ? [first.name, ...loaded] : loaded;
+    const rank = (name: string) => (isFirst(name) ? 0 : isLikely(name) ? 1 : 2);
     const entries =
         source === "microsoft"
             ? MICROSOFT_ICONS.map((image) => ({ image, name: image, below: image }))
-            : [...names.filter(isLikely), ...names.filter((name) => !isLikely(name))].map((name) => ({
-                  image: webResourceImage(name),
-                  name,
-                  below: shortName(name),
-              }));
+            : [...names]
+                  .sort((a, b) => rank(a) - rank(b))
+                  .map((name) => ({
+                      image: webResourceImage(name),
+                      name,
+                      below: shortName(name),
+                  }));
     const found = entries.filter(({ name }) => name.toLowerCase().includes(text.trim().toLowerCase()));
     const shown = found.slice(0, MOST);
 
@@ -65,6 +87,25 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, is
     /** Another name of the same picture would only be a change nobody sees. */
     const pick = (image: string) => {
         if (keyOf(image) !== picked) onPick(image);
+    };
+    // The keyboard passes hundreds of icons in one step. The arrows go through them.
+    const [reached, setReached] = useState<string>();
+    const placeOf = (key: string | null | undefined) => shown.findIndex(({ image }) => keyOf(image) === key);
+    const stop = [placeOf(reached), placeOf(picked), 0].find((place) => place >= 0);
+    const moveFocus = (event: KeyboardEvent<HTMLElement>) => {
+        const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS }[event.key];
+        const tiles = [...event.currentTarget.querySelectorAll("button")];
+        const next = by && tiles[tiles.findIndex((tile) => tile === document.activeElement) + by];
+        if (!next) return;
+        event.preventDefault();
+        next.focus();
+    };
+    const chooser = useRef<HTMLInputElement>(null);
+    const bring = (file: File) => {
+        // Where the new picture will stand.
+        setSource("webResources");
+        setText("");
+        onUpload(file);
     };
     return (
         <Panel kicker={button} title={m.title}>
@@ -82,15 +123,44 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, is
                     {pickList.nothingFound} {m.hints[source]}
                 </p>
             )}
-            <div ref={grid} className="icon-grid" role="group" aria-label={m.icons}>
-                {shown.map(({ image, name, below }) => (
-                    <button key={image} type="button" className="icon-choice" title={name} aria-pressed={keyOf(image) === picked} onClick={() => pick(image)}>
+            <div ref={grid} className="icon-grid" role="group" aria-label={m.icons} onKeyDown={moveFocus}>
+                {shown.map(({ image, name, below }, index) => (
+                    <button
+                        key={image}
+                        type="button"
+                        className="icon-choice"
+                        tabIndex={index === stop ? 0 : -1}
+                        onFocus={() => setReached(keyOf(image))}
+                        title={name}
+                        aria-pressed={keyOf(image) === picked}
+                        onClick={() => pick(image)}
+                    >
                         <ButtonIcon icon={iconOf(image)} />
                         <span>{below}</span>
                     </button>
                 ))}
             </div>
             {found.length > MOST && <p className="hint">{pickList.more(found.length - MOST)}</p>}
+            <input
+                ref={chooser}
+                type="file"
+                accept=".svg"
+                hidden
+                aria-label={m.upload}
+                onChange={({ target }) => {
+                    const [file] = target.files ?? [];
+                    if (file) bring(file);
+                    // The same file counts again, for example after it was changed.
+                    target.value = "";
+                }}
+            />
+            <button type="button" className="button two-lines" aria-disabled={isUploading} onClick={() => !isUploading && chooser.current?.click()}>
+                <Icon name="plus" />
+                <span className="row-text wrap">
+                    <span>{isUploading ? m.uploading : m.upload}</span>
+                    <span className="secondary">{m.uploadHint(solution)}</span>
+                </span>
+            </button>
             <button type="button" className="button two-lines" aria-pressed={current === null} onClick={() => onPick(null)}>
                 <span className="row-text wrap">
                     <span>{m.none}</span>

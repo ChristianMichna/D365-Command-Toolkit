@@ -111,6 +111,11 @@ export const de: Messages = {
         },
         none: "Ohne Symbol",
         noneHint: "Die App zeigt dann ein Puzzleteil.",
+        upload: "SVG hochladen",
+        uploading: "Wird angelegt …",
+        uploadFailed: (file, button) => `${file} ist nicht das Symbol von „${button}“ geworden.`,
+        understood: "Verstanden",
+        uploadHint: (solution) => `Wird sofort als Webressource in ${solution} angelegt.`,
     },
     conditionGroups: {
         display: { title: "Gehört hierher", term: "(Display Rule)", hint: "Trifft sie nicht zu, gehört der Button nicht in diese Leiste." },
@@ -384,6 +389,9 @@ export const de: Messages = {
             incomplete: "Die Antwort von Dataverse ist unvollständig.",
             otherEnvironment:
                 "Das Tool ist nicht mehr mit der Umgebung verbunden, für die dieses Fenster geöffnet wurde. Verbinde es wieder, oder öffne das Tool neu.",
+            noSvg: "Das ist kein SVG, das die App zeichnen kann.",
+            nameTaken: "Eine andere Webressource heißt schon so. Benenne deine Datei um. Vergeben ist:",
+            notInSolution: "Die Webressource ist angelegt, aber noch nicht in der Solution. Lade dieselbe Datei nochmal hoch.",
             noBar: "Die App hat für diesen Ort keine Leiste.",
         },
         retry: "Nochmal versuchen",

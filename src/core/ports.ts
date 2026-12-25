@@ -19,6 +19,12 @@ export interface DataverseActions {
     execute(name: string, parameters: Record<string, unknown>): Promise<unknown>;
 }
 
+/** Creates single rows too. */
+export interface DataverseWriter extends DataverseActions {
+    /** Answers with the id. The table is named the way Dataverse names one row of it, e.g. "webresource". Rejects with the error of Dataverse. */
+    create(table: string, row: Record<string, unknown>): Promise<string>;
+}
+
 /**
  * Small data on the user's computer that outlives the window, such as the history of a ribbon. Values are plain JSON, never
  * tokens. Only a missing value reads as undefined or null; a read or write that fails rejects.

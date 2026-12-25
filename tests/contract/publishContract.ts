@@ -3,7 +3,7 @@
  * table `cmdkit_lab` and puts it back.
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import type { DataverseActions, DataverseClient } from "../../src/core/ports";
+import type { DataverseClient, DataverseWriter } from "../../src/core/ports";
 import { installPage, loadAppAccess } from "../../src/core/openApp";
 import { entriesIn, everyControl, loadAppBar, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
@@ -18,13 +18,20 @@ import { publishRibbon } from "../../src/core/ribbon/publish";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { loadSolutions } from "../../src/core/solutions";
+import { collectionUrl, getRows } from "../../src/core/webApi";
+import { loadIconNames, loadPictures, uploadIcon } from "../../src/core/webResources";
 import { withoutAddedRule } from "../support/bars";
 import { button, edited, hiddenGroup, menu, mixedMenu, mixedOrder, moved, overrides, ownGroup, withParts, without } from "../support/drafts";
 import { createFakeLocalStore } from "../../src/adapters/fake/fakeLocalStore";
 
 const table = "cmdkit_lab";
 
-export function describePublishContract(name: string, client: DataverseClient, actions: DataverseActions): void {
+export function describePublishContract(
+    name: string,
+    client: DataverseClient,
+    actions: DataverseWriter,
+    deletePicture: (name: string) => Promise<unknown>,
+): void {
     describe(`Publish contract: ${name}`, () => {
         let solutionId: string;
         let original: OwnRibbon;
@@ -178,6 +185,32 @@ export function describePublishContract(name: string, client: DataverseClient, a
                     .poll(async () => withoutAddedRule(await loadAppBar(client, lab, bar.location)), { timeout: 10_000, interval: 1000 })
                     .toEqual(withoutAddedRule(draftBar(bar, base, draft)));
         }, 180_000);
+
+        it("takes a new picture into the solution at once, never over another one", async () => {
+            const solution = (await loadSolutions(client)).find(({ id }) => id === solutionId)!;
+            const svg = (color: string) => new TextEncoder().encode(`<svg xmlns="http://www.w3.org/2000/svg"><!-- „ü“ --><path fill="${color}" /></svg>`);
+            const name = "cmdkit_/icons/Prufung_strasse_1-a.svg";
+            await deletePicture(name);
+            const upload = (color: string, file = "Prüfung (straße) 1-a.SVG") => uploadIcon(client, actions, solution, { name: file, content: svg(color) });
+            expect(await upload("red")).toBe(name);
+            expect(await loadIconNames(client)).toContain(name);
+            const { [name]: picture } = await loadPictures(client, [name]);
+            expect(Uint8Array.from(atob(picture!.split(",")[1]!), (character) => character.charCodeAt(0))).toEqual(svg("red"));
+            const [row] = await getRows<{ webresourceid: string }>(
+                client,
+                collectionUrl("webresourceset", { select: ["webresourceid"], filter: `name eq '${name}'` }),
+            );
+            const filter = `_solutionid_value eq ${solutionId} and componenttype eq 61 and objectid eq ${row!.webresourceid}`;
+            const inSolution = () => getRows(client, collectionUrl("solutioncomponents", { select: ["objectid"], filter }));
+            expect(await inSolution()).toHaveLength(1);
+            // The same file once more, as after a try that broke off.
+            expect(await upload("red")).toBe(name);
+            expect(await inSolution()).toHaveLength(1);
+            // Dataverse does not tell names apart by their case.
+            expect(await upload("red", "PRÜFUNG (straße) 1-a.svg")).toBe(name);
+            await expect(upload("blue")).rejects.toMatchObject({ problem: "nameTaken", message: name });
+            await deletePicture(name);
+        }, 60_000);
 
         it("takes the page that opens the app, also when it has it already", async () => {
             await installPage(actions);
