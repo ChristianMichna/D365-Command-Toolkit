@@ -110,13 +110,14 @@ button[aria-disabled="true"] {
 
 /* Long names give way, so that the buttons of the header stay in one row. */
 .tile:has(.name) {
-    flex-shrink: 1;
-    min-width: 0;
+    flex-shrink: 20;
+    min-width: 128px;
 }
 
 /* The user must see where a publish goes. */
 .tile.environment {
-    flex-shrink: 0.2;
+    flex-shrink: 1;
+    min-width: 108px;
 }
 
 .tile .name {
@@ -126,6 +127,7 @@ button[aria-disabled="true"] {
 
 .tile.brand {
     flex-shrink: 0;
+    min-width: auto;
     font-size: 14px;
     font-weight: 700;
 }
@@ -565,6 +567,9 @@ summary {
 
 .details > .button {
     align-self: flex-start;
+    height: auto;
+    min-height: 36px;
+    padding-block: 6px;
 }
 
 .assume button {
@@ -2096,9 +2101,17 @@ button.version:hover {
     .tile.brand .name,
     .tile .spare,
     .chain-heads,
-    .dock-head h2,
-    .dock-head > .secondary {
+    .dock-head h2 {
         display: none;
+    }
+
+    /* It stays for screen readers, all others get it as a tooltip. */
+    .dock-head > .secondary {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
     }
 
     .side {
@@ -2116,7 +2129,7 @@ button.version:hover {
         flex-basis: 300px;
     }
 
-    /* The name says more. */
+    /* There is no room for both, and the name matters more. */
     .side .count,
     .side .row > .pill:not(.missing) {
         display: none;
@@ -2264,6 +2277,11 @@ button.version:hover {
         border-color: var(--line-off);
     }
 
+    /* The line to the entries runs here already. */
+    .chain.open > .trunk ~ .connector {
+        border-color: transparent;
+    }
+
     .connector::before,
     .connector::after {
         display: none;
@@ -2316,11 +2334,17 @@ button.version:hover {
         white-space: normal;
     }
 
+    /* One row that goes on to the right. */
     .not-visible {
-        max-height: 28px;
+        flex-wrap: nowrap;
+        scrollbar-width: thin;
+    }
+
+    .not-visible > * {
+        flex: none;
     }
 
     .not-visible .chip {
-        max-width: 230px;
+        max-width: 240px;
     }
 }

@@ -249,7 +249,12 @@ export function App({ host, locale }: Props) {
                         <span className="name">Command Toolkit</span>
                     </div>
                     {table && page !== "start" && (
-                        <button type="button" className="tile" title={m.header.changeTable} onClick={() => show("start")}>
+                        <button
+                            type="button"
+                            className="tile"
+                            title={`${table.displayName}, ${solution?.displayName}: ${m.header.changeTable}`}
+                            onClick={() => show("start")}
+                        >
                             <span className="name">
                                 {table.displayName} <span className="secondary">{solution?.displayName}</span>
                             </span>

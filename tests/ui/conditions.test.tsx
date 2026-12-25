@@ -176,7 +176,7 @@ describe("a new condition", () => {
             for (const rule of tables.ribbonrules!) rule.ruledefinition = String(rule.ruledefinition).replaceAll("cmdkit_name", "cmdkit_kind");
         });
         const release = hold("AttributeMetadata");
-        await user.click(screen.getByTitle("Tabelle wechseln"));
+        await user.click(screen.getByTitle(/Tabelle wechseln$/));
         await openTable();
         await openButton(user, /^F4/);
         await user.click(await conditions("F4").findByRole("button", { name: /^cmdkit_kind ist „Vorschau 1“/ }));
