@@ -73,11 +73,6 @@ export function createProposalStore(host: Host, drafts: Pick<DraftState, "load">
                 .catch(() => undefined);
         }
 
-        /** The last answer counts only while the user still looks at the same proposal. */
-        function change(proposal: Proposal, next: Partial<Review>) {
-            set(({ review }) => (review?.proposal === proposal ? { review: { ...review, ...next } } : {}));
-        }
-
         return {
             waiting: [],
             async refresh() {
@@ -92,10 +87,11 @@ export function createProposalStore(host: Host, drafts: Pick<DraftState, "load">
             },
             review: null,
             async look(proposal) {
-                set({ review: { proposal, plan: { status: "loading" }, unwanted: new Set(), isTaking: false } });
+                const review: Review = { proposal, plan: { status: "loading" }, unwanted: new Set(), isTaking: false };
+                set({ review });
                 try {
                     const { solution, plan } = await within(timeLimitMs, prepare(proposal));
-                    if (get().review?.proposal !== proposal) return;
+                    if (get().review !== review) return;
                     // All of it worked when it was proposed. The user decides on the whole proposal or not at all.
                     const { problems } = carryOut(plan);
                     if (problems.length) throw new ProblemError("failingPlan", problems.map(({ problem }) => problem).join(" "));
@@ -106,14 +102,14 @@ export function createProposalStore(host: Host, drafts: Pick<DraftState, "load">
                     if (!isThere) void ribbon.selectSolution(solution);
                     if (!isOpen) void ribbon.openTable(plan.table, proposal.location);
                     else if (ribbon.location !== proposal.location) void ribbon.selectLocation(proposal.location);
-                    change(proposal, { plan: { status: "ready", value: plan } });
+                    set({ review: { ...review, plan: { status: "ready", value: plan } } });
                 } catch (error) {
-                    change(proposal, { plan: failureOf(error) });
+                    if (get().review === review) set({ review: { ...review, plan: failureOf(error) } });
                 }
             },
             toggle(place) {
                 const { review } = get();
-                if (!review || review.isTaking) return;
+                if (review?.plan.status !== "ready" || review.isTaking) return;
                 const unwanted = new Set(review.unwanted);
                 if (!unwanted.delete(place)) unwanted.add(place);
                 set({ review: { ...review, unwanted } });
@@ -123,19 +119,20 @@ export function createProposalStore(host: Host, drafts: Pick<DraftState, "load">
                 if (review?.plan.status !== "ready" || review.isTaking) return false;
                 const { proposal, unwanted } = review;
                 const plan = review.plan.value;
-                change(proposal, { isTaking: true });
+                // Leaving the page, or looking at the proposal again, puts another one in its place. Then this no longer counts.
+                const taking = { ...review, isTaking: true };
+                set({ review: taking });
                 try {
                     // Fails when the environment or the draft has changed while the user was reading.
                     await within(timeLimitMs, prepare(proposal));
-                    const current = get().review;
-                    if (current?.proposal !== proposal || !current.isTaking) return false;
+                    if (get().review !== taking) return false;
                     // Exactly what the user has seen, not what the plan would lead to by now.
                     const { result, taken } = choose(plan, unwanted);
                     if (!ribbons.getState().takePlan(plan.base, result.ribbon)) throw new ProblemError("outdatedPlan", "The table has changed meanwhile.");
                     settle(proposal, { status: "accepted", accepted: taken });
                     return true;
                 } catch (error) {
-                    change(proposal, { plan: failureOf(error), isTaking: false });
+                    if (get().review === taking) set({ review: { ...review, plan: failureOf(error) } });
                     return false;
                 }
             },

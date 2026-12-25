@@ -7,8 +7,19 @@ import { bar, board, field, openWindow, type } from "../support/openWindow";
 
 type Window = Awaited<ReturnType<typeof openWindow>>;
 
+const R1 = "cmdkit.lab.R1.Button";
+const R3 = "cmdkit.lab.R3.Button";
+const CHANGES = [
+    { do: "addButton", name: "new", label: "Neuling", place: { after: R1 } },
+    { do: "setIcon", button: "new", icon: "Edit" },
+    { do: "setText", button: R3, text: "label", value: "Three" },
+    { do: "hide", button: "Mscrm.Form.cmdkit_lab.Delete" },
+    // The tooltip would follow the label.
+    { do: "setText", button: R3, text: "tooltipTitle", value: "Drei" },
+];
+
 /** What an AI does beside the window, on the same computer. */
-async function propose({ fake: { client, localStore } }: Window) {
+async function propose({ fake: { client, localStore } }: Window, changes: object[] = CHANGES) {
     const url = "https://contoso.example";
     const ask = async (input: object) => {
         const answer = await runAgentTool({ solution: "cmdkit_lab", table: "cmdkit_lab", ...input }, () => ({
@@ -20,14 +31,6 @@ async function propose({ fake: { client, localStore } }: Window) {
         return answer.result as { version: string; proposal: { status: string } };
     };
     const { version } = await ask({ action: "read" });
-    const changes = [
-        { do: "addButton", name: "new", label: "Neuling", place: { after: "cmdkit.lab.R1.Button" } },
-        { do: "setIcon", button: "new", icon: "Edit" },
-        { do: "setText", button: "cmdkit.lab.R3.Button", text: "label", value: "Three" },
-        { do: "hide", button: "Mscrm.Form.cmdkit_lab.Delete" },
-        // The tooltip would follow the label.
-        { do: "setText", button: "cmdkit.lab.R3.Button", text: "tooltipTitle", value: "Drei" },
-    ];
     await ask({ action: "propose", version, changes, summary: "Ein Neuling neben Eins." });
     return async () => (await ask({ action: "read" })).proposal.status;
 }
@@ -72,6 +75,40 @@ it("shows what an AI proposes while the window is open, and takes over what the 
     expect(await status()).toBe("accepted");
     await user.click(screen.getByRole("button", { name: "Rückgängig" }));
     expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
+});
+
+it("lists what a change does to another button once the user leaves something out", async () => {
+    const window = await openWindow(/^Formular/);
+    const { user } = window;
+    const condition = { type: "display", id: "cmdkit.lab.NurAdmin" };
+    await propose(window, [
+        { do: "addCondition", button: R3, condition },
+        { do: "removeCondition", button: R1, condition },
+        { do: "changeCondition", button: R3, condition, to: { kind: "formState", state: "Create" }, forAll: true },
+    ]);
+    await user.click(await tile());
+    const first = await screen.findByRole("group", { name: "Eins & <Zwei>" });
+    const [removal, ...others] = within(first).getAllByRole("checkbox");
+    expect(others).toEqual([]);
+    await user.click(removal!);
+    // The condition both buttons share is another one now.
+    expect(within(first).getAllByRole("checkbox")).toHaveLength(2);
+    expect(within(first).getByRole("checkbox", { name: /^Bedingung geändert/ })).toBeChecked();
+    expect(within(first).getByRole("checkbox", { name: /^Bedingung entfernt/ })).not.toBeChecked();
+});
+
+it("keeps two new buttons apart when the user leaves one of them out", async () => {
+    const window = await openWindow(/^Formular/);
+    const { user } = window;
+    const add = (name: string) => ({ do: "addButton", name, label: "Neuling", place: { after: R1 } });
+    await propose(window, [add("first"), add("second"), { do: "setText", button: "second", text: "label", value: "Bert" }]);
+    await user.click(await tile());
+    const boxes = (name: string) => within(screen.getByRole("group", { name })).getAllByRole("checkbox");
+    await screen.findByRole("group", { name: "Bert" });
+    const [first] = boxes("Neuling");
+    await user.click(first!);
+    expect(boxes("Neuling").map((box) => (box as HTMLInputElement).checked)).toEqual([false]);
+    expect(boxes("Bert").map((box) => (box as HTMLInputElement).checked)).toEqual([true, true]);
 });
 
 it("leaves everything as it is when the user decides later or against it", async () => {

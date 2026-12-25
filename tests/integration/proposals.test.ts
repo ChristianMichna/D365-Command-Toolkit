@@ -223,6 +223,35 @@ describe("a plan an AI proposes", () => {
         expect(proposals().waiting).toHaveLength(1);
     });
 
+    it("stays with what the user picked last when an earlier try is still on its way", async () => {
+        const world = connect();
+        await propose();
+        const { client } = windowHost(world);
+        let release = () => {};
+        let isHeld = false;
+        const held = new Promise<void>((resolve) => (release = resolve));
+        const getJson = async (url: string) => {
+            if (isHeld && url.startsWith("GetClientMetadata")) await held;
+            return client.getJson(url);
+        };
+        const { proposals, labels, look, written } = openWindow(world, { getJson });
+        await look();
+        isHeld = true;
+        const first = proposals().accept();
+        await written();
+        isHeld = false;
+        proposals().close();
+        await look();
+        proposals().toggle(3);
+        const second = proposals().accept();
+        release();
+        expect(await first).toBe(false);
+        expect(await second).toBe(true);
+        expect(labels()).toEqual(expect.arrayContaining(["Zwei", "Fresh"]));
+        await written();
+        expect(await wasProposal()).toMatchObject({ accepted: [0, 1, 2] });
+    });
+
     it("does not wait for a computer that does not answer", async () => {
         const world = connect();
         await propose();

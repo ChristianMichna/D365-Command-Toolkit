@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ProposalState, Review } from "../../app/proposalStore";
 import type { RibbonState } from "../../app/ribbonStore";
 import { barWith } from "../../core/agent/shownBar";
-import { carryOut, choose, type PlanResult, type ReadyPlan } from "../../core/agent/checkPlan";
+import { carryOut, choose, type Choice, type PlanResult, type ReadyPlan } from "../../core/agent/checkPlan";
 import { groupChanges } from "../../core/ribbon/changeGroups";
 import { ownButtons } from "../../core/ribbon/ownButtons";
 import { ownChains } from "../../core/ribbon/ownChains";
@@ -20,10 +20,15 @@ import { RibbonDiff } from "./RibbonDiff";
 
 const NONE: ReadonlySet<string> = new Set();
 
-/** What each change of a plan does, by its place. */
-function effects(plan: ReadyPlan, { steps }: PlanResult, m: Messages) {
+/** What each change of a plan does to which button. */
+function effects(plan: ReadyPlan, { steps, newButtons }: PlanResult, m: Messages) {
+    // The id of a new button may be another one without the rest of the plan, its name in the plan is not.
+    const names = new Map(Object.entries(newButtons).map(([name, id]) => [id, `new ${name}`]));
     return steps.flatMap(({ change, ribbon }, index) =>
-        groupChanges(steps[index - 1]?.ribbon ?? plan.base.ribbon, ribbon).map((group) => ({ place: change, key: group.button?.id, ...groupText(group, m) })),
+        groupChanges(steps[index - 1]?.ribbon ?? plan.base.ribbon, ribbon).map((group) => {
+            const { title, facts } = groupText(group, m);
+            return { place: change, key: group.button ? (names.get(group.button.id) ?? group.button.id) : title, title, facts };
+        }),
     );
 }
 
@@ -33,16 +38,17 @@ interface About {
     changes: Array<{ place: number; facts: string[] }>;
 }
 
-/** The changes in the words of the user, under the button they are about. Without the others a change may do something else than with them. */
-function describe(plan: ReadyPlan, result: PlanResult, m: Messages): About[] {
-    const [all, taken] = [effects(plan, carryOut(plan), m), effects(plan, result, m)];
-    const factsOf = (place: number, key: string) => {
-        const [now, before] = [taken, all].map((each) => each.filter((effect) => effect.place === place && (effect.key ?? effect.title) === key));
-        return [...new Set((now?.length ? now : (before ?? [])).flatMap(({ facts }) => facts))];
-    };
-    return [...new Map(all.map(({ key, title }) => [key ?? title, title]))].map(([key, title]) => {
-        const places = new Set(all.flatMap((each) => ((each.key ?? each.title) === key ? [each.place] : [])));
-        return { key, title, changes: [...places].map((place) => ({ place, facts: factsOf(place, key) })) };
+/** The changes in the words of the user, under the buttons they are about. One that comes along may do something else than it would with all others. */
+function describe(plan: ReadyPlan, { result, taken }: Choice, m: Messages): About[] {
+    const now = effects(plan, result, m);
+    const others = effects(plan, carryOut(plan), m).filter(({ place }) => !taken.includes(place));
+    const all = [...now, ...others].sort((a, b) => a.place - b.place);
+    return [...new Set(all.map(({ key }) => key))].map((key) => {
+        const about = all.filter((effect) => effect.key === key);
+        const places = [...new Set(about.map(({ place }) => place))];
+        const factsOf = (place: number) => [...new Set(about.flatMap((effect) => (effect.place === place ? effect.facts : [])))];
+        const title = (now.filter((effect) => effect.key === key).at(-1) ?? about.at(-1))?.title ?? key;
+        return { key, title, changes: places.map((place) => ({ place, facts: factsOf(place) })) };
     });
 }
 
@@ -136,7 +142,7 @@ export function ProposalView({ state, review, proposals, onLeave }: Props) {
     const [isXmlShown, setIsXmlShown] = useState(false);
     const ready = plan.status === "ready" ? plan.value : null;
     const choice = useMemo(() => ready && choose(ready, unwanted), [ready, unwanted]);
-    const groups = useMemo(() => (ready && choice ? describe(ready, choice.result, m) : []), [ready, choice, m]);
+    const groups = useMemo(() => (ready && choice ? describe(ready, choice, m) : []), [ready, choice, m]);
     /** Why a change the user wants does not come along. */
     const missesOut = (place: number) => (choice?.blocked.includes(place) ? m.proposal.blocked : choice?.idle.includes(place) ? m.proposal.idle : null);
     const draftChanges = ready ? groupChanges(ready.base.published, ready.base.ribbon).length : 0;
