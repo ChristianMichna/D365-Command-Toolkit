@@ -23,7 +23,8 @@ Steps 1 and 2 of 6 are done: a window that reads and explains, and publishes saf
 - a check of the own ribbon, because Dataverse takes most broken ones without an error: every part against Microsoft's schema, and every name it
   points to (commands, rules, places, texts, web resources and the functions in them) against the environment. A function counts as there when a script
   of the ribbon, or one that such a script depends on, contains its name.
-- changes to own buttons (`src/core/ribbon/editing.ts`, `placing.ts`): label and tooltips in each language they have, the place in the bar, and deleting a button with
+- changes to own buttons (`src/core/ribbon/editing.ts`, `placing.ts`): label and tooltips in each language they have, the icon (an SVG web resource or
+  one of Microsoft's), the place in the bar, and deleting a button with
   everything only it used. Each change can be undone, and all of them stay as a draft until the window is closed. The preview shows the bar the way the app
   will have it, which the contract suite compares with a real environment. The bar is ordered by the numbers of the buttons (`barOrder.ts`). Where two of
   Microsoft's buttons leave no number between them, a button goes on to the next free place. The preview cannot show a button of Microsoft that comes back
@@ -31,7 +32,7 @@ Steps 1 and 2 of 6 are done: a window that reads and explains, and publishes saf
 - new buttons (`src/core/ribbon/commandEditing.ts`): label, the script function a click calls and what it gets, and conditions taken over from other
   buttons of the same bar. A command other buttons run too is copied first, so they keep theirs. The functions to pick from are read from the script itself
   (`src/core/scriptFunctions.ts`). The ones it declares at the top with `const`, `let` or `class` are left out, because the app does not find them. A name can
-  also be typed. Entirely new conditions and other icons are not possible yet.
+  also be typed. Entirely new conditions are not possible yet.
 - menus (flyouts): a new one takes in buttons of the bar and gets new entries, which change places, go back into the bar and are deleted like any button.
   Menus of Microsoft take own entries too. A menu opens in the preview. Own buttons can be dragged there, inside the bar and in and out of an open menu. The app shows no menu without entries, sorts the entries written inside a menu by
   their order and those added from outside by their number, and hides a menu for selected rows when nothing in it is made for them. The contract suite
@@ -76,7 +77,7 @@ The window opens in German on a German system and in English everywhere else, un
 
 Changes without an own button, such as hidden or replaced buttons of Microsoft, are listed by name only.
 
-Not included yet: hiding buttons of Microsoft, modern commands, other icons, entirely new conditions, the "related" variant of a subgrid,
+Not included yet: hiding buttons of Microsoft and changing their icons, modern commands, uploading a picture, entirely new conditions, the "related" variant of a subgrid,
 and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. A label with texts in several
 languages shows its first one.
 
@@ -96,6 +97,6 @@ Needs Node 22.13 or newer.
 
 The demo data is a recording of the lab table on the CDX test environment. It is not part of the build.
 
-The live contract only reads, unless `DATAVERSE_PUBLISH=1` is set: then it also publishes changed buttons of the lab table and puts it back. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
+The live contract only reads, unless `DATAVERSE_PUBLISH=1` is set: then it also publishes changed buttons of the lab table and puts it back. It also installs the helper page (`cmdkit_open`), which stays. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
 The environment must hold the lab table `cmdkit_lab` in a solution of the same name, which is the case on the CDX test environment. Behind a proxy set
 `NODE_USE_ENV_PROXY=1`.
