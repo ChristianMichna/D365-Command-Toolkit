@@ -2,9 +2,10 @@
 import { elementsOf, type XmlElement } from "../xml/xml";
 import { everyPlace, type AppBar, type BarControl } from "./appBar";
 import { checksOfXml, conditionKey, webResourceName, unknownRule, type Condition } from "./conditions";
-import { controlsIn, entriesOf, ownButtons, type OwnButton } from "./ownButtons";
+import { entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import { sameBar } from "./location";
 import type { OwnRibbon } from "./ownRibbon";
+import { isRestyledIn } from "./restyling";
 
 export type Action =
     /** `parameters` holds what the function gets, e.g. "PrimaryControl" for the form. */
@@ -103,7 +104,10 @@ function inOrder(buttons: OwnButton[]): OwnButton[] {
         .flatMap(withEntries);
 }
 
-/** The own buttons with their chains. The bar explains what comes from Microsoft; without it, those rules are only named. */
+/**
+ * The own buttons with their chains. A button of Microsoft that only has another icon is none of them. The bar explains what comes from
+ * Microsoft; without it, those rules are only named.
+ */
 export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
     const places = bar ? everyPlace(bar) : [];
     const controls = places.map((place) => place.control);
@@ -111,7 +115,8 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
 
     // A button may sit in a group or menu of an installed solution, which only the bar knows.
     const placeOf = new Map(places.map((place) => [place.control.id, place]));
-    const chains = inOrder(ownButtons(ribbon)).map((stored) => {
+    const isRestyled = isRestyledIn(ribbon);
+    const chains = inOrder(ownButtons(ribbon).filter((button) => !isRestyled(button))).map((stored) => {
         const place = placeOf.get(stored.id);
         const button = bar && place && !stored.location ? { ...stored, location: bar.location } : stored;
         const own = commands.get(button.command ?? "");
@@ -145,7 +150,7 @@ export function otherChanges({ parts }: OwnRibbon, chains: Chain[]) {
         const type = RULE_TYPES[xml.name];
         if (type) return !conditions.has(conditionKey({ type, id }));
         if (xml.name === "CommandDefinition") return !commands.has(id);
-        if (xml.name === "CustomAction") return !controlsIn(xml).length;
+        if (xml.name === "CustomAction") return !chains.some((chain) => chain.button.action === id);
         return xml.name !== "LocLabel";
     });
 }

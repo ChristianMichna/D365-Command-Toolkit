@@ -5,12 +5,15 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { DataverseClient, DataverseWriter } from "../../src/core/ports";
 import { installPage, loadAppAccess } from "../../src/core/openApp";
-import { entriesIn, everyControl, loadAppBar, loadOriginals, type AppBar } from "../../src/core/ribbon/appBar";
+import { entriesIn, everyControl, loadAppBar, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { addButton, addCondition, removeCondition, setFunction } from "../../src/core/ribbon/commandEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setImage, setText } from "../../src/core/ribbon/editing";
 import { hide, showAgain } from "../../src/core/ribbon/hiding";
+import { locationOf, sameBar } from "../../src/core/ribbon/location";
+import { iconOf } from "../../src/core/ribbon/icon";
+import { restyle, withoutRestyling } from "../../src/core/ribbon/restyling";
 import { createHistory, ribbonOf } from "../../src/core/ribbon/history";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
@@ -187,24 +190,26 @@ export function describePublishContract(
                     .toEqual(asInApp(draftBar(bar, base, draft)));
         }, 180_000);
 
-        it("hides buttons and entries of Microsoft and shows them again the way the preview did", async () => {
+        /** Publishes a change, and expects the bars that the preview has shown. */
+        async function arrives(change: (draft: OwnRibbon, bars: AppBar[]) => OwnRibbon): Promise<AppBar[]> {
             const lab = { name: table, displayName: "Command Lab", traits: [] };
-            const places = ["form", "view"] as const;
+            const places = ["form", "view", "subgrid"] as const;
             const originals = await Promise.all(places.map((location) => loadOriginals(client, lab, location)));
+            const base = await loadOwnRibbon(client, table);
+            const bars = await Promise.all(places.map((location) => loadAppBar(client, lab, location)));
+            const draft = change(base, bars);
+            await publish(() => draft);
+            const previews = bars.map((bar, index) => draftBar(bar, base, draft, originals[index]));
+            for (const preview of previews)
+                await expect
+                    .poll(async () => asInApp(await loadAppBar(client, lab, preview.location)), { timeout: 10_000, interval: 1000 })
+                    .toEqual(asInApp(preview));
+            return previews;
+        }
+        const idsIn = (bars: AppBar[]) => bars.flatMap((bar) => everyControl(bar).map(({ id }) => id));
+
+        it("hides buttons and entries of Microsoft and shows them again the way the preview did", async () => {
             const EXPORT = "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel";
-            /** Publishes a change, and expects the bars the preview has shown. */
-            const arrives = async (change: (draft: OwnRibbon, bars: AppBar[]) => OwnRibbon) => {
-                const base = await loadOwnRibbon(client, table);
-                const bars = await Promise.all(places.map((location) => loadAppBar(client, lab, location)));
-                const draft = change(base, bars);
-                await publish(() => draft);
-                const previews = bars.map((bar, index) => draftBar(bar, base, draft, originals[index]));
-                for (const preview of previews)
-                    await expect
-                        .poll(async () => asInApp(await loadAppBar(client, lab, preview.location)), { timeout: 10_000, interval: 1000 })
-                        .toEqual(asInApp(preview));
-                return previews.map((preview) => everyControl(preview).map(({ id }) => id));
-            };
             const entries: string[] = [];
             const inView = (key: string) => `Mscrm.HomepageGrid.cmdkit_lab.${key}`;
             const buttons = ["Mscrm.Form.cmdkit_lab.Close", "Mscrm.Form.cmdkit_lab.Deactivate", inView("OpenActiveStage"), inView("DeleteMenu")];
@@ -217,8 +222,54 @@ export function describePublishContract(
                 return showAgain(hidden, "Mscrm.Form.cmdkit_lab.SaveAndClose");
             });
             const after = await arrives((draft) => [...buttons, entries[0]!].reduce(showAgain, draft));
-            expect(after).toEqual(before);
-            expect(after.flat()).toEqual(expect.arrayContaining([...buttons, entries[0], "Mscrm.Form.cmdkit_lab.SaveAndClose"]));
+            expect(idsIn(after)).toEqual(idsIn(before));
+            expect(idsIn(after)).toEqual(expect.arrayContaining([...buttons, entries[0], "Mscrm.Form.cmdkit_lab.SaveAndClose"]));
+        }, 240_000);
+
+        it("gives buttons and entries of Microsoft another icon and the old one back, and nothing else changes", async () => {
+            const images = {
+                "Mscrm.Form.cmdkit_lab.Close": "Add",
+                // Its texts belong to an installed solution.
+                "AccessChecker.OpenDialog.cmdkit_lab.Button": "$webresource:cmdkit_/star.svg",
+                "Mscrm.HomepageGrid.cmdkit_lab.Edit": "$webresource:cmdkit_/star.svg",
+                "Mscrm.HomepageGrid.cmdkit_lab.StaticWorksheetAll": "Delete",
+            };
+            const looks = (bars: AppBar[]) =>
+                bars.flatMap((bar) => everyControl(asInApp(bar)).map(({ id, label, icon }) => ({ bar: bar.location, id, label, icon })));
+            /** Attribute by attribute, also what the preview does not show, such as the tooltips. */
+            const attributes = async () => {
+                const bars = await Promise.all((["form", "view"] as const).map(async (bar) => rawControls(await loadAppData(client, table, bar), bar)));
+                return bars.flat().flatMap(({ control }) => {
+                    const id = ribbonId(control.Id);
+                    const rest = { ...control, Id: id, Command: ribbonId(control.Command ?? ""), ModernImage: undefined, SolutionUniqueName: undefined };
+                    return id in images ? [rest] : [];
+                });
+            };
+            const oldAttributes = await attributes();
+            let old: ReturnType<typeof looks> = [];
+            const changed = await arrives((draft, bars) => {
+                old = looks(bars);
+                const controls = bars.flatMap(everyControl);
+                return Object.entries(images).reduce(
+                    (ribbon, [id, image]) =>
+                        restyle(
+                            ribbon,
+                            draft,
+                            controls.find((control) => control.id === id)!,
+                            image,
+                            "cmdkit",
+                            null,
+                        ),
+                    draft,
+                );
+            });
+            const wanted = new Map(Object.entries(images));
+            // The entry has the same id in the subgrid. The one there keeps its icon.
+            const iconIn = ({ id, bar, icon }: (typeof old)[number]) => (sameBar(locationOf(id), bar) ? iconOf(wanted.get(id)) : null) ?? icon;
+            expect(looks(changed)).toEqual(old.map((each) => (wanted.has(each.id) ? { ...each, icon: iconIn(each) } : each)));
+            expect(await attributes()).toEqual(oldAttributes);
+            const back = await arrives((draft) => Object.keys(images).reduce(withoutRestyling, draft));
+            expect(looks(back)).toEqual(old);
         }, 240_000);
 
         it("takes a new picture into the solution at once, never over another one", async () => {

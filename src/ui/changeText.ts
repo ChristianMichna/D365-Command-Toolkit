@@ -4,6 +4,7 @@ import type { OwnButton } from "../core/ribbon/ownButtons";
 import { placeOf } from "../core/ribbon/references";
 import type { PartName } from "../core/ribbon/ribbonChanges";
 import type { Messages } from "./i18n";
+import { restyledBy } from "../core/ribbon/restyling";
 import { conditionText, shortFunction, shortId } from "./ribbonText";
 
 function factText(fact: ButtonFact, m: Messages): string {
@@ -37,6 +38,12 @@ function hiddenBy({ button, changes: [change] }: ChangeGroup): string | null {
     return !button && xml?.name === "HideCustomAction" ? placeOf(xml) : null;
 }
 
+/** The button of Microsoft a group is about that only gives it another icon, or takes that back. */
+function restyledIn({ button, changes: [change] }: ChangeGroup): string | null {
+    const xml = change?.after ?? change?.before;
+    return !button && xml ? restyledBy(xml) : null;
+}
+
 /** A group as a title and what has happened. The facts about entries of a menu name the entry. */
 export function groupText(group: ChangeGroup, m: Messages): { title: string; facts: string[] } {
     const { button, facts, changes } = group;
@@ -45,6 +52,8 @@ export function groupText(group: ChangeGroup, m: Messages): { title: string; fac
         const { kind = "", id = "" } = first?.part ?? {};
         const place = hiddenBy(group);
         if (place !== null) return { title: shortId(place), facts: [first?.after ? m.changes.hidden : m.changes.shownAgain] };
+        const restyled = restyledIn(group);
+        if (restyled !== null) return { title: shortId(restyled), facts: [first?.after ? m.changes.icon : m.changes.originalIcon] };
         const fact = !first?.before ? m.changes.added : !first.after ? m.changes.deleted : m.changes.changed;
         return { title: `${m.list.kinds[kind] ?? kind}: ${id}`, facts: [fact] };
     }
@@ -58,6 +67,7 @@ export function effectText(group: ChangeGroup, m: Messages): { effect: "returns"
     const { title, facts: texts } = groupText(group, m);
     // With the part that hides a button, the button itself comes or goes the other way round.
     if (hiddenBy(group) !== null) return { effect: changes.every(({ after }) => after) ? "goes" : "returns", title, facts: texts };
+    if (restyledIn(group) !== null) return { effect: "changes", title, facts: texts };
     const isWhole = (kind: "added" | "deleted") => (fact: ButtonFact) => fact.button.id === button?.id && fact.kind === kind;
     const isNew = button ? facts.some(isWhole("added")) : changes.every(({ before }) => !before);
     const isGone = button ? facts.some(isWhole("deleted")) : changes.every(({ after }) => !after);

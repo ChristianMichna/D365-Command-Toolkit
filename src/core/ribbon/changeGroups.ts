@@ -6,6 +6,7 @@ import { ownChains, type Action, type Chain } from "./ownChains";
 import type { OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { definitionsIn, referenceKey, referencesIn } from "./references";
+import { restyledBy } from "./restyling";
 import { changesBetween, type RibbonChange } from "./ribbonChanges";
 
 export type ButtonFact = { button: OwnButton } & (
@@ -106,6 +107,8 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
         const take = (part: RibbonPart, home: string) => {
             if (owners.has(part.xml)) return;
             owners.set(part.xml, home);
+            // It runs the command of Microsoft. An own version of that is a change of its own.
+            if (restyledBy(part.xml) !== null) return;
             for (const reference of referencesIn(part.xml)) {
                 const needed = BELONGINGS.has(reference.what) && definers.get(referenceKey(reference));
                 if (needed) take(needed, home);

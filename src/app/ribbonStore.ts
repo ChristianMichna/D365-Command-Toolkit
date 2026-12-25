@@ -10,15 +10,16 @@ import { everyControl, loadAppBar, loadOriginals, type AppBar } from "../core/ri
 import { addButton, addCondition, removeCondition, setFunction, type FunctionCall, type NewButton } from "../core/ribbon/commandEditing";
 import type { Condition } from "../core/ribbon/conditions";
 import { draftBar } from "../core/ribbon/draftBar";
-import { imageOf, setImage, setText, type TextField } from "../core/ribbon/editing";
-import { hide, placesOfHides, showAgain } from "../core/ribbon/hiding";
+import { setImage, setText, type TextField } from "../core/ribbon/editing";
+import { hiddenPlaces, hide, placesOfHides, showAgain } from "../core/ribbon/hiding";
 import { webResourceImage } from "../core/ribbon/icon";
-import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
+import { BAR_LOCATIONS, sameBar, type BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import { referenceKey } from "../core/ribbon/references";
+import { givenImage, restyle, withoutRestyling, type IconOwner } from "../core/ribbon/restyling";
 import type { ButtonName } from "../core/ribbon/ribbonEdits";
 import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../core/scripts";
@@ -75,13 +76,13 @@ export interface RibbonState extends Slots {
     selectLocation: (location: BarLocation) => Promise<void>;
     /** @param isTyping The user goes on at this text. All of it is one step, which ends with the first value that is not, or with a publish. */
     setText(button: ButtonName, field: TextField, value: string, isTyping?: boolean): void;
-    /** @param image What the ribbon calls the icon. Null for none. */
-    setImage(button: ButtonName, image: string | null): void;
+    /** @param image What the ribbon calls the icon. Null for none; a button of Microsoft then has its own one again. */
+    setImage(button: IconOwner, image: string | null): void;
     /**
      * A picture is new in the environment. The button gets it, unless the user has chosen another icon meanwhile.
      * @param replaces The icon the button had when they chose the picture.
      */
-    takePicture: (name: string, table: Table, button: ButtonName, replaces: string | null) => Promise<void>;
+    takePicture: (name: string, table: Table, button: IconOwner, replaces: string | null) => Promise<void>;
     /** To another place of the open bar or of a menu in it. */
     moveButton(button: ButtonName, place: Place): void;
     deleteButton(button: ButtonName): void;
@@ -192,8 +193,11 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             if (!table || own.status !== "ready" || bar.status !== "ready" || originalsAsked.has(location)) return;
             const known = new Set(everyControl(bar.value).map(({ id }) => id));
             // Of a button that has only been moved the app has the own one. The other one is needed once the user deletes that.
-            for (const { id } of ownButtons(own.value)) known.delete(id);
-            if (placesOfHides(own.value).every((id) => known.has(id))) return;
+            const buttons = ownButtons(own.value);
+            for (const { id } of buttons) known.delete(id);
+            // So is the one an own button, or another icon, has taken the place of.
+            const isReplacing = buttons.some(({ list, location: place }) => list === null && sameBar(place, location));
+            if (!isReplacing && placesOfHides(own.value).every((id) => known.has(id))) return;
             const opening = originalsAsked;
             opening.add(location);
             try {
@@ -289,6 +293,15 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             if (draft && changesBetween(before, draft).length) showDraft({ draft, past: [...(edits?.past ?? []), before] });
             // Some changes bring buttons back, and a picture that did not load gets another try.
             void showPictures();
+        }
+
+        function withImage(draft: OwnRibbon, { id, action, written }: IconOwner, image: string | null): OwnRibbon {
+            if (action !== null) return setImage(draft, { id, action }, image);
+            if (image === null) return withoutRestyling(draft, id);
+            const { own, solution, surroundings } = get();
+            // The user may have hidden it while the picture was on its way.
+            if (own.status !== "ready" || hiddenPlaces(draft).has(id)) return draft;
+            return restyle(draft, own.value, { id, written }, image, solution?.prefix ?? "", surroundings);
         }
 
         /** The text the user is typing, with the edits from before and those of the last letter. */
@@ -391,7 +404,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             },
             setText: (button, field, value, isTyping = false) => typeText(button, field, value, isTyping),
             setImage(button, image) {
-                edit((draft) => setImage(draft, button, image));
+                edit((draft) => withImage(draft, button, image));
             },
             async takePicture(name, table, button, replaces) {
                 // The ribbon may have named it before, when it was missing, and in another case.
@@ -402,7 +415,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 if (get().table?.name !== table.name) return;
                 const wasLookedUp = lookedUp.delete(referenceKey({ what: "webResource", id: name }));
                 const { edits, findings } = get();
-                edit((draft) => (imageOf(draft, button) === replaces ? setImage(draft, button, webResourceImage(name)) : draft));
+                edit((draft) => (givenImage(draft, button) === replaces ? withImage(draft, button, webResourceImage(name)) : draft));
                 // A check that is on its way may have asked for the picture too early. Otherwise an edit has started a new one.
                 if (findings.status === "loading" || (wasLookedUp && get().edits === edits)) void checkOwn();
             },

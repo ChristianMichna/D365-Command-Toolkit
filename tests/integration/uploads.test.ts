@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDataverseActions";
 import { createUploadStore, type UploadHost } from "../../src/app/uploadStore";
+import { everyControl } from "../../src/core/ribbon/appBar";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { buttonOf, openLab } from "../support/openLab";
 import { LAB } from "../support/publishing";
@@ -138,6 +139,15 @@ describe("a picture from the user's computer", () => {
         expect(iconOfButton("R1")).toEqual({ kind: "image", file: "Delete" });
         expect(iconOfButton("R2")).toEqual({ kind: "image", file: "Save" });
         expect(state().edits?.past).toHaveLength(1);
+    });
+
+    it("reaches a button of Microsoft also when the user looks at another bar by then", async () => {
+        const { state, uploads, shown, xmlOf } = await openUploads();
+        const { id, label, written } = everyControl(shown()).find((control) => control.id === "Mscrm.Form.cmdkit_lab.Delete")!;
+        const uploading = uploads().uploadIcon({ id, action: null, label, written }, file(), CONTOSO);
+        await state().selectLocation("view");
+        await uploading;
+        expect(xmlOf(`cmdkit.${id}.Icon`)).toContain(`ModernImage="$webresource:${NAME}"`);
     });
 
     it("shows on every button that named it while it was missing", async () => {

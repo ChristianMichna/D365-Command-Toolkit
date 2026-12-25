@@ -7,12 +7,15 @@ import { addButton } from "../../src/core/ribbon/commandEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setText, textsOf } from "../../src/core/ribbon/editing";
 import { hide, showAgain } from "../../src/core/ribbon/hiding";
-import { sameBar } from "../../src/core/ribbon/location";
+import { iconOf } from "../../src/core/ribbon/icon";
+import { locationOf, sameBar } from "../../src/core/ribbon/location";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
+import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/placing";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { changesBetween, type RibbonChange } from "../../src/core/ribbon/ribbonChanges";
+import { restyle, withoutRestyling } from "../../src/core/ribbon/restyling";
 import { ribbonDiff } from "../../src/core/ribbon/ribbonDiff";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { parseXml, writeXml } from "../../src/core/xml/xml";
@@ -30,6 +33,7 @@ const step = fc.oneof(
     { weight: 2, arbitrary: fc.record({ kind: fc.constant("rename" as const), button: pick, text: fc.stringMatching(/^[A-Za-z<&"' ]{0,6}x$/) }) },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant("delete" as const), button: pick }) },
     { weight: 3, arbitrary: fc.record({ kind: fc.constant("toggle" as const), button: pick }) },
+    { weight: 3, arbitrary: fc.record({ kind: fc.constant("icon" as const), button: pick, image: fc.constantFrom("Add", "Delete", null) }) },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant("add" as const), button: pick, what: fc.constantFrom("button" as const, "menu" as const) }) },
 );
 
@@ -40,6 +44,12 @@ const PREPARED = {
     form: (ribbon: OwnRibbon) => withParts(ribbon, ...menus, ...ownGroup("Mscrm.Form.cmdkit_lab.MainTab.Own")),
     view: (ribbon: OwnRibbon) => withParts(ribbon, ...menus.map(inView), inExportMenu),
 };
+
+/** Has another icon from the start, so that its own one comes back. */
+const RESTYLED = { form: "Mscrm.Form.cmdkit_lab.Delete", view: "Mscrm.HomepageGrid.cmdkit_lab.StaticWorksheetAll" };
+
+/** The buttons that are own ones for the user. */
+const chainButtons = (ribbon: OwnRibbon) => ownChains(ribbon, null).map(({ button }) => button);
 
 const idsIn = (bar: AppBar, without?: string) =>
     Object.fromEntries(everyList(bar).map(({ id, controls }) => [id, controls.map((control) => control.id).filter((each) => each !== without)]));
@@ -65,7 +75,10 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
     it.each(["form", "view"] as const)(
         "a move does what it says, and the app shows the %s as the preview did",
         async (location) => {
-            const { stored, run, world } = await publish(PREPARED[location]);
+            const untouched = everyControl(await loadAppBar(createFakeDataverseClient(), LAB, location));
+            const written = new Map(untouched.flatMap((control) => (control.written ? [[control.id, control.written]] : [])));
+            const restyled = { id: RESTYLED[location], written: written.get(RESTYLED[location]) };
+            const { stored, run, world } = await publish((ribbon) => restyle(PREPARED[location](ribbon), ribbon, restyled, "Appointment", "cmdkit", null));
             const base = await stored();
             const client = createFakeDataverseClient(world);
             const published = await loadAppBar(client, LAB, location);
@@ -88,7 +101,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                     expect(from).toBeGreaterThanOrEqual(0);
                     expect(place.side === "after" ? to > from : to < from).toBe(true);
                     // Own buttons can always make room. Only one of Microsoft may be in the way.
-                    const own = new Set(ownButtons(next).map(({ id }) => id));
+                    const own = new Set(chainButtons(next).map(({ id }) => id));
                     const between = ids.slice(Math.min(from, to) + 1, Math.max(from, to));
                     expect(between.every((id) => own.has(id)) ? between : []).toEqual([]);
                 }
@@ -99,17 +112,29 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                 fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 12 }), async (steps) => {
                     let draft = base;
                     for (const each of steps) {
-                        const buttons = ownButtons(draft).filter((button) => sameBar(button.location, location));
+                        const buttons = chainButtons(draft).filter((button) => sameBar(button.location, location));
                         const button = buttons[each.button % buttons.length];
                         if (!button) break;
                         if (each.kind === "add")
                             draft = addButton(draft, base, { kind: each.what, location, prefix: "cmdkit", label: "New" }, surroundings).ribbon;
                         else if (each.kind === "delete") draft = deleteButton(draft, button, surroundings);
                         else if (each.kind === "toggle") {
-                            const own = new Set([...ownButtons(base), ...ownButtons(draft)].map(({ id }) => id));
+                            const own = new Set([base, draft].flatMap(chainButtons).map(({ id }) => id));
                             const others = everyControl(shown(draft)).filter(({ id }) => !own.has(id));
                             const { id, isHidden } = others[each.button % others.length]!;
                             draft = isHidden ? showAgain(draft, id) : hide(draft, base, id, "cmdkit", surroundings);
+                        } else if (each.kind === "icon") {
+                            const others = everyControl(shown(draft)).filter(
+                                ({ id, isHidden }) => written.has(id) && !isHidden && sameBar(locationOf(id), location),
+                            );
+                            const control = others[each.button % others.length]!;
+                            draft =
+                                each.image === null
+                                    ? withoutRestyling(draft, control.id)
+                                    : restyle(draft, base, { id: control.id, written: written.get(control.id) }, each.image, "cmdkit", surroundings);
+                            expect(everyControl(shown(draft)).find(({ id }) => id === control.id)!.icon).toEqual(
+                                iconOf(each.image ?? written.get(control.id)!.ModernImage),
+                            );
                         } else if (each.kind === "rename") {
                             const { language } = textsOf(draft, button, "LabelText")[0]!;
                             draft = setText(draft, button, { attribute: "LabelText", language }, each.text, surroundings);

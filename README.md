@@ -76,11 +76,14 @@ checks. The history also remembers what was not found in the app, so a later pub
 The window opens in German on a German system and in English everywhere else, until the tool has settings.
 
 Buttons and menu entries of Microsoft can be hidden for everybody and shown again. The app has no data about a hidden button, so its name and icon come from
-the bar of `contact` (or `account`), which has the same standard buttons. Hidden buttons that only one table has or that somebody has changed
-there, and other changes without an own button,
-such as replaced commands of Microsoft, are listed by name only.
+the bar of `contact` (for `contact` itself, of `account`), which has the same standard buttons. Two kinds of hidden buttons are listed by name only: those the
+other table does not have, and those somebody has changed there. So are other changes without an own button, such as replaced commands of Microsoft.
 
-Not included yet: changing the icons of buttons of Microsoft, modern commands, entirely new conditions, the "related" variant of a subgrid,
+They can also get another icon, and their own one back (`src/core/ribbon/restyling.ts`). For that the ribbon writes the button once more in its place, with
+everything else as the app has it. A menu keeps its icon: the app would no longer fill a copy of it. Some entries for Excel have the same id in the view and
+in the subgrid. Only the one of the view can change.
+
+Not included yet: modern commands, entirely new conditions, the "related" variant of a subgrid,
 and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. A label with texts in several
 languages shows its first one.
 

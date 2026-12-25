@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { everyControl } from "../../src/core/ribbon/appBar";
 import { groupChanges, type ChangeGroup } from "../../src/core/ribbon/changeGroups";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ribbonDiff } from "../../src/core/ribbon/ribbonDiff";
 import { carryOver, changesBetween } from "../../src/core/ribbon/ribbonChanges";
-import { edited, hiddenGroup, menu, moved, ownGroup, withParts, without } from "../support/drafts";
+import { edited, hiddenGroup, menu, moved, overrides, ownGroup, withParts, without } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
 
 const LABEL = { attribute: "LabelText", language: "1033" } as const;
@@ -50,6 +51,20 @@ describe("the changes of a draft by button", () => {
         );
         state().setText(buttonOf("R1"), { attribute: "LabelText", language: "1031" }, "Uno");
         expect(groupChanges(own(), draft())[0]!.facts).toMatchObject([{ kind: "text", language: "1031", before: "Eins", after: "Uno" }]);
+    });
+
+    it("tell another icon for a button of Microsoft from an own version of its command", async () => {
+        const { state, own, draft, shown } = await openLab();
+        const { id, written } = everyControl(shown()).find((control) => control.id === "Mscrm.Form.cmdkit_lab.Save")!;
+        state().setImage({ id, action: null, written }, "Add");
+        const both = withParts(draft(), overrides[1]!);
+        for (const groups of [groupChanges(own(), both), groupChanges(both, own())])
+            expect(groups.map(inShort)).toEqual(
+                expect.arrayContaining([
+                    { about: null, facts: [], parts: [`cmdkit.${id}.Icon`] },
+                    { about: null, facts: [], parts: ["Mscrm.SavePrimary"] },
+                ]),
+            );
     });
 
     it("tell a menu and its entries apart", async () => {

@@ -11,7 +11,9 @@ export type ButtonIcon =
     /** An image file of the app, without its ending. */
     | { kind: "image"; file: string }
     /** A character of the icon font of the app. */
-    | { kind: "glyph"; character: string };
+    | { kind: "glyph"; character: string }
+    /** Only the environment knows it. */
+    | { kind: "unknown" };
 
 const IMAGES = new Map(Object.entries(microsoftIcons.images));
 const GLYPHS = new Map(Object.entries(microsoftIcons.glyphs));

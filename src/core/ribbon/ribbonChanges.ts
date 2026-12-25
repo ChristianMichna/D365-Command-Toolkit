@@ -1,6 +1,7 @@
 /** What is different between two states of a ribbon. */
 import type { XmlElement, XmlNode } from "../xml/xml";
 import type { OwnRibbon } from "./ownRibbon";
+import { TABLE_NAME } from "./references";
 
 /** Names a part of a ribbon: its element, e.g. "CommandDefinition", and its id. */
 export interface PartName {
@@ -58,14 +59,25 @@ function byArrival(base: OwnRibbon, draft: OwnRibbon, current: OwnRibbon) {
     return { arrived: mine.filter((change) => !missing.has(nameOf(change))), open: mine.filter((change) => missing.has(nameOf(change))) };
 }
 
+/** The places a ribbon writes anew more than once, or hides as well. Only one of both can have an effect. */
+function contestedPlaces({ parts, table }: OwnRibbon): string[] {
+    const placesIn = (kind: string) => parts.flatMap(({ xml }) => (xml.name === kind ? [(xml.attributes.Location ?? "").replaceAll(TABLE_NAME, table)] : []));
+    const written = placesIn("CustomAction").filter((place) => !place.endsWith("._children"));
+    const hidden = new Set(placesIn("HideCustomAction"));
+    return written.filter((place, index) => hidden.has(place) || written.indexOf(place) !== index);
+}
+
 /**
  * Puts the changes of a draft onto a state somebody else has published in the meantime. Null when both have changed the same part
- * in different ways: then only the user can tell what is right.
+ * in different ways, or the same button by different parts: then only the user can tell what is right.
  */
 export function carryOver(base: OwnRibbon, draft: OwnRibbon, current: OwnRibbon): OwnRibbon | null {
     const { open } = byArrival(base, draft, current);
     const theirs = new Set(changesBetween(base, current).map(nameOf));
-    return open.some((change) => theirs.has(nameOf(change))) ? null : withChanges(current, open);
+    if (open.some((change) => theirs.has(nameOf(change)))) return null;
+    const both = withChanges(current, open);
+    const before = new Set([draft, current].flatMap(contestedPlaces));
+    return contestedPlaces(both).every((place) => before.has(place)) ? both : null;
 }
 
 /** The state a draft was made from, with the changes that have arrived. What is different in the current one comes from somebody else. */

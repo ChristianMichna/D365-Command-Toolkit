@@ -372,6 +372,66 @@
     "diffid": "Entity.btnAddtoconfiguration.LabelText",
     "rdx": "<LocLabel Id=\"Entity.btnAddtoconfiguration.LabelText\"><Titles><Title description=\"Add to Configuration\" languagecode=\"1033\" /></Titles></LocLabel>",
     "entity": null
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "diffid": "AppCommon.PDF"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "diffid": "AppCommon.PDFToolTip"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "diffid": "Mscrm.OpenRecordInSidePane.Button.Label"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "diffid": "Entity.btnAddtoconfiguration.ToolTipTitle"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "diffid": "Entity.btnAddtoconfiguration.ToolTipDescription"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "diffid": "AIBuilder.Flyout.Menu.MenuSection.Controls.CreateModel.Label"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "diffid": "AIBuilder.Flyout.Menu.MenuSection.Controls.CreateModel.Tooltip"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "diffid": "AIBuilder.Flyout.Menu.MenuSection.Controls.SeeModels.Label"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "diffid": "AIBuilder.Flyout.Menu.MenuSection.Controls.SeeModels.Tooltip"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "diffid": "AppCommon.ImportDataFromXML"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "diffid": "AppCommon.ImportDataFromXMLToolTip"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "diffid": "AccessChecker.OpenDialog.Button.Label"
    }
   ],
   "ribboncommands": [
@@ -587,6 +647,291 @@
     "command": "Mscrm.Form.{!EntityLogicalName}.MainTab",
     "commanddefinition": "<CommandDefinition Id=\"Mscrm.Form.{!EntityLogicalName}.MainTab\"><EnableRules><EnableRule Id=\"Mscrm.Form.{!EntityLogicalName}.MainTab\" /></EnableRules><DisplayRules><DisplayRule Id=\"Mscrm.OutlookRenderTypeWeb\" /></DisplayRules><Actions /></CommandDefinition>",
     "entity": null
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.SavePrimaryActivityAsComplete"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.NewRecordFromForm"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Form.NewRecordForBPFEntity"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Form.Activate"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Form.Deactivate"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Form.OpenActiveStage"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Modern.refreshCommand"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Form.PDFCommand"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.SwitchProcess"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Abandon"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Reactivate"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.FinishStage"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.AddPrimaryToQueue"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.QueueItemDetail"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.AssignPrimaryRecord"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ViewHierarchyForPrimaryRecord"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.SharePrimaryRecordRefresh"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ShareSecuredFieldsPrimaryRecordUCI"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.SendShortcutPrimary"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.NewRecordFromGrid"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.HomepageGrid.NewRecordForBPFEntity"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.HomepageGrid.Activate"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.HomepageGrid.Deactivate"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.HomepageGrid.OpenActiveStage"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.DeleteSelectedRecord"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.OpenRecordInSidePane"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.NavigateToHomepageGrid"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.HomepageGrid.MainTab.QuickPowerBI.Command"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.modern.AddEmailToSelectedRecord"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.AssignSelectedRecord"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ShareSelectedRecord"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ViewHierarchyForSelectedRecord"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Entity.btnAddtoconfiguration.Command"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.SendShortcutSelected"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.SendShortcutView"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.AddSelectedToQueue"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "AIBuilder.Command.CreateModel"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "AIBuilder.Command.SeeModels"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ExportToExcel.Online"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ExportToExcel.StaticXlsx"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ExportToExcel.DynamicXlsx"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ExportToExcel.PivotXlsx"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ExportSelectedToExcel"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ImportDataFromCSV"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ImportDataFromXML"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.RefreshGrid"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.VisualizationTab.EditChart"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.DeleteChart"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.SaveFilterForSystemQuery"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.AddNewRecordFromSubGridStandard"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.AddExistingRecordFromSubGridStandard"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.AddExistingRecordFromSubGridAssociated"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.EditSelectedRecord"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.RemoveSelectedRecord"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ExportToExcel.AllStaticXlsx"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "AccessChecker.OpenDialogCommand"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Form.CloseActivity"
    }
   ],
   "ribbonrules": [

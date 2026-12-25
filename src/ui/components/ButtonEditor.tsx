@@ -1,6 +1,6 @@
 /** What the user can change at an own button. Every change is a step of its own that can be undone. */
 import type { ButtonText, TextAttribute, TextField as Field } from "../../core/ribbon/editing";
-import { iconOf } from "../../core/ribbon/icon";
+import { iconOf, type ButtonIcon as IconReference } from "../../core/ribbon/icon";
 import type { Place } from "../../core/ribbon/placing";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
@@ -49,7 +49,7 @@ export function ButtonEditor({ texts, place, isMenu, isFresh, replaces, image, o
                         );
                     }),
                 )}
-                <IconField image={image} onChange={onChangeIcon} />
+                <IconField icon={iconOf(image ?? "")} name={image} onChange={onChangeIcon} />
                 {place && <PlaceField place={place} onMove={onMove} />}
             </div>
             {replaces && <p className="hint">{m.replacesHint}</p>}
@@ -82,14 +82,14 @@ export function ButtonEditor({ texts, place, isMenu, isFresh, replaces, image, o
     );
 }
 
-function IconField({ image, onChange }: { image: string | null; onChange: () => void }) {
+/** @param name What the ribbon calls the icon. Null for none. */
+export function IconField({ icon, name, onChange }: { icon: IconReference; name: string | null; onChange: () => void }) {
     const { iconPicker: m } = useMessages();
-    const icon = iconOf(image ?? "");
     return (
         <div className="icon-field">
             <span className="label">{m.icon}</span>
             <ButtonIcon icon={icon} />
-            <span className="technical">{image === null ? m.none : icon.kind === "webResource" ? icon.name : image}</span>
+            <span className="technical">{name === null ? m.none : icon.kind === "webResource" ? icon.name : name}</span>
             <button
                 type="button"
                 className="button"

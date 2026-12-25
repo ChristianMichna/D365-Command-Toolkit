@@ -8,7 +8,7 @@ import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { loadAppData, placesOf, rawControls, ribbonId, type RawControl } from "./appBar";
 import { factsOfCommand, factsOfRule, factsOfXml, type Facts } from "./facts";
 import { isOldClientRule } from "./conditions";
-import { BAR_LOCATIONS, sameBar, type BarLocation } from "./location";
+import { BAR_LOCATIONS, locationOf, sameBar, type BarLocation } from "./location";
 import { CONTROLS, locationFinder } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { definitionsIn, placeOf, referenceKey, TABLE_NAME } from "./references";
@@ -100,8 +100,9 @@ const isInside = (action: XmlElement) => placeOf(action) !== action.attributes.L
 /**
  * Tells what of a ribbon the app has to show, as far as the ribbon and the bars themselves tell.
  * @param shared The parts of the ribbon for all tables.
+ * @param oldBars Tell where a control stood that is gone.
  */
-function expectations(ribbon: OwnRibbon, bars: Bar[], shared: RibbonPart[]) {
+function expectations(ribbon: OwnRibbon, bars: Bar[], shared: RibbonPart[], oldBars: Bar[]) {
     const of = (kind: string) => [...shared, ...ribbon.parts].map(({ xml }) => xml).filter((xml) => xml.name === kind);
     const hidden = new Set([
         ...of("HideCustomAction").map((hide) => placeOf(hide).replaceAll(TABLE_NAME, ribbon.table)),
@@ -145,18 +146,23 @@ function expectations(ribbon: OwnRibbon, bars: Bar[], shared: RibbonPart[]) {
         if ([place, place.replace(/\.Controls$/, ""), ...around].some((id) => hidden.has(id))) return false;
         return tabs.some((tab) => place.startsWith(tab)) || bars.some(({ places }) => places.all.has(place));
     }
-    /**
-     * Whether the app shows the place an action puts something into. Where a replaced control stood cannot be told once it is
-     * gone. At least its bar has to be known.
-     */
-    function hasPlace(action: XmlElement, seen: string[] = []): boolean {
-        return isInside(action) ? isShown(placeOf(action), seen) : barAt(action.attributes.Location ?? "") !== null;
+    /** Whether the app shows the control an action replaces, as far as anybody knows where it stands. At least its bar has to be known. */
+    function hasReplaced(place: string): boolean {
+        const bar = barAt(place);
+        if (bar === null) return false;
+        const known = [...bars, ...oldBars].filter(({ location }) => sameBar(location, bar));
+        const around = known.flatMap(({ places }) => places.all.get(place) ?? []);
+        if (around.length) return !around.some((id) => id !== place && hidden.has(id));
+        // It may stand in a hidden menu or group, which the bars do not have either.
+        return ![...hidden].some((id) => sameBar(locationOf(id), bar) && !known.some(({ places }) => places.all.has(id)));
     }
+    const hasPlace = (action: XmlElement, seen: string[] = []): boolean =>
+        isInside(action) ? isShown(placeOf(action), seen) : hasReplaced(action.attributes.Location ?? "");
     return { barAt, isOut, hasPlace };
 }
 
-function controlsOf(ribbon: OwnRibbon, bars: Bar[], shared: RibbonPart[]): OwnControl[] {
-    const { barAt, isOut, hasPlace } = expectations(ribbon, bars, shared);
+function controlsOf(ribbon: OwnRibbon, bars: Bar[], shared: RibbonPart[], oldBars: Bar[] | null): OwnControl[] {
+    const { barAt, isOut, hasPlace } = expectations(ribbon, bars, shared, oldBars ?? []);
 
     return actionsOf(ribbon).flatMap((action) => {
         const { Id: id = "", Location: location = "" } = action.attributes;
@@ -253,7 +259,7 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
     const isSharedPlace = (id: string) => shared.has(referenceKey({ what: "place", id }));
 
     const others = mayShow.map((before) => ({ before, changes: changesBetween(before, after) })).filter(({ changes }) => changes.length);
-    const states = others.length ? others.map(({ before }) => controlsOf(before, bars, sharedParts)) : [controlsOf(after, bars, sharedParts)];
+    const states = others.length ? others.map(({ before }) => controlsOf(before, bars, sharedParts, oldBars)) : [controlsOf(after, bars, sharedParts, oldBars)];
     const isIn = (some: Bar[], { id, bar }: OwnControl) =>
         some.some(({ location, controls: shown }) => sameBar(bar, location) && shown.some((control) => control.own && control.id === id));
     /**
@@ -261,7 +267,7 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
      * did not show it then either. Old ribbons are full of such buttons.
      */
     const isDoubtful = (control: OwnControl) => !isIn(bars, control) && states.every((state) => state.some((old) => old.isExpected && isAlike(old, control)));
-    const planned = controlsOf(after, bars, sharedParts);
+    const planned = controlsOf(after, bars, sharedParts, oldBars);
     const doubtful = planned.filter((control) => control.isExpected && isDoubtful(control));
     const controls = planned.map((control) => (doubtful.includes(control) ? { ...control, isExpected: false } : control));
 
@@ -353,7 +359,7 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
      * it. Whether something belonged into the old one is only told by the old bars. Without them every absent control is named.
      */
     function absentControls(): Proof[] {
-        const lost = oldBars ? controlsOf(after, oldBars, sharedParts).filter((control) => control.isExpected && isIn(oldBars, control)) : [];
+        const lost = oldBars ? controlsOf(after, oldBars, sharedParts, null).filter((control) => control.isExpected && isIn(oldBars, control)) : [];
         const toProof = (evidence: Evidence) => (control: OwnControl) => ({ part: { kind: "CustomAction", id: control.action }, evidence });
         const isAbsent = (control: OwnControl) => !isIn(bars, control);
         const unexpected = oldBars ? doubtful : controls.filter(({ isExpected }) => !isExpected);

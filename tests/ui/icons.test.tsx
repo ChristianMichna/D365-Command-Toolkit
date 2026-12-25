@@ -137,6 +137,72 @@ describe("the icon of a button", () => {
     });
 });
 
+describe("the icon of a button of Microsoft", () => {
+    const others = () => within(screen.getByRole("region", { name: "Andere Buttons" }));
+    const pictureOfDelete = () =>
+        within(screen.getByRole("group", { name: "Leiste" }))
+            .getByRole("button", { name: "Delete" })
+            .querySelector("img")?.src;
+
+    it("can be another one, and the original again", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(others().getByRole("button", { name: "Delete" }));
+        const before = pictureOfDelete();
+        await user.click(details().getByRole("button", { name: "Symbol ändern" }));
+        // Its own icon is marked, and so is that it is the original.
+        expect(await details().findByRole("button", { name: "Delete" })).toHaveAttribute("aria-pressed", "true");
+        const original = details().getByRole("button", { name: "Original von Microsoft" });
+        expect(original).toHaveAttribute("aria-pressed", "true");
+        await user.click(details().getByRole("button", { name: "Appointment" }));
+        expect(original).toHaveAttribute("aria-pressed", "false");
+        expect(pictureOfDelete()).toContain("/uclient/resources/images/Calendar.svg");
+        await user.click(details().getByRole("button", { name: "Fertig" }));
+        expect(details().getByText("Appointment")).toBeVisible();
+        // It is still one of Microsoft's.
+        expect(others().getByRole("button", { name: "Delete" })).toHaveAttribute("aria-pressed", "true");
+        expect(screen.queryByRole("article", { name: "Delete" })).toBeNull();
+        expect(screen.queryByRole("region", { name: "Weitere Änderungen" })).toBeNull();
+
+        await user.click(screen.getByRole("button", { name: /^Veröffentlichen/ }));
+        const [change] = within(screen.getByRole("navigation")).getAllByRole("button");
+        expect(change).toHaveTextContent(/^DeleteAnderes Symbol$/);
+        await user.click(screen.getByRole("button", { name: "Zurück zum Entwurf" }));
+
+        await user.click(others().getByRole("button", { name: "Delete" }));
+        await user.click(details().getByRole("button", { name: "Symbol ändern" }));
+        await user.click(details().getByRole("button", { name: "Original von Microsoft" }));
+        expect(pictureOfDelete()).toBe(before);
+        expect(screen.getByRole("button", { name: /^Veröffentlichen/ })).toBeDisabled();
+    });
+
+    it("can be a picture of the user", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(others().getByRole("button", { name: "Delete" }));
+        await user.click(details().getByRole("button", { name: "Symbol ändern" }));
+        const content = '<svg xmlns="http://www.w3.org/2000/svg"><path /></svg>';
+        await user.upload(details().getByLabelText("SVG hochladen"), new File([content], "bin.svg", { type: "image/svg+xml" }));
+        expect(await details().findByRole("button", { name: "bin" })).toHaveAttribute("aria-pressed", "true");
+        await vi.waitFor(() => expect(pictureOfDelete()).toBe(`data:image/svg+xml;base64,${btoa(content)}`));
+    });
+
+    it("stays when the button is a menu or belongs to another bar, and the window says why", async () => {
+        const { user } = await openWindow(/^Subgrid/);
+        await user.click(others().getByRole("button", { name: /^Export Command Lab\s*Menü/ }));
+        expect(details().getByText("Das Symbol eines Menüs von Microsoft lässt sich nicht ändern.")).toBeVisible();
+        await user.click(others().getAllByRole("button", { name: "Static Worksheet" })[0]!);
+        expect(details().getByText("Das Symbol lässt sich hier nicht ändern. Dieser Button gehört zu „Hauptansicht“.")).toBeVisible();
+        expect(details().queryByRole("button", { name: "Symbol ändern" })).toBeNull();
+    });
+
+    it("waits until a button that was hidden is back in the app, which alone knows how it is written", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(await others().findByRole("button", { name: /^Save & Close\s*aus$/ }));
+        await user.click(details().getByRole("button", { name: "Wieder einblenden" }));
+        expect(details().getByText(/^Das Symbol lässt sich erst ändern, wenn/)).toBeVisible();
+        expect(details().queryByRole("button", { name: "Symbol ändern" })).toBeNull();
+    });
+});
+
 describe("an own picture", () => {
     const file = (name: string, content: string) => new File([content], name, { type: "image/svg+xml" });
     const drawing = (color: string) => `<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg"><path fill="${color}" /></svg>`;

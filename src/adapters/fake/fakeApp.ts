@@ -2,6 +2,7 @@
 import { ribbonId, type AppMetadata, type RawCommand, type RawControl, type RawControls, type RawParameter } from "../../core/ribbon/appBar";
 import { placeFor } from "../../core/ribbon/barOrder";
 import { labelIdOf, type RawRule } from "../../core/ribbon/conditions";
+import { APP_CONTEXT, locationOf } from "../../core/ribbon/location";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
 import { elementsOf, withDescendants, type XmlElement } from "../../core/xml/xml";
@@ -49,7 +50,7 @@ function rawControl(element: XmlElement): RawControl {
         const [list] = elementsOf(section).filter((child) => child.name === "Controls");
         return { Item: { Id: list?.attributes.Id, Items: list ? elementsOf(list).map(rawControl) : [] } };
     });
-    return { ...attributes, Id, ...OWN, ...(sections.length && { Menu: { MenuSection: sections } }) };
+    return { ControlType: element.name, ...attributes, Id, ...OWN, ...(sections.length && { Menu: { MenuSection: sections } }) };
 }
 
 const tabsOf = (bar: AppMetadata) => {
@@ -96,7 +97,10 @@ function insert<T extends { Id: string; Sequence?: string }>(others: T[], elemen
 }
 
 /** Adds a group or a control where an action wants it. Nothing happens when the bar has no such place. */
-function place(bar: AppMetadata, element: XmlElement, location: string) {
+function place(bar: AppMetadata, name: string, element: XmlElement, location: string) {
+    // Some entries have the same id in the view and in the subgrid. Only the one of the bar the id is made for is replaced.
+    const home = locationOf(location);
+    if (home && APP_CONTEXT[home] !== name) return;
     if (element.name !== "Group") {
         for (const { id, items } of listsOf(bar)) insert(items, rawControl(element), `${id}._children` === location, location);
         return;
@@ -170,7 +174,8 @@ export function redrawBar(recording: Recording, published: OwnRibbon): AppMetada
 
     const actions = parts.map((part) => part.xml).filter((xml) => xml.name === "CustomAction");
     const inOrder = [...actions].sort((a, b) => Number(a.attributes.Sequence) - Number(b.attributes.Sequence));
-    for (const action of inOrder) for (const element of elementsOf(action).flatMap(elementsOf)) place(bar, element, action.attributes.Location ?? "");
+    for (const action of inOrder)
+        for (const element of elementsOf(action).flatMap(elementsOf)) place(bar, recording.name, element, action.attributes.Location ?? "");
     const hides = parts.filter((part) => part.xml.name === "HideCustomAction");
     for (const { id, xml } of hides) sections.HideCustomAction[id] = { Location: xml.attributes.Location, ...OWN };
     const hidden = new Set(hides.map((part) => part.xml.attributes.Location));

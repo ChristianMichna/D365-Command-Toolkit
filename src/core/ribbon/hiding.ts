@@ -2,6 +2,7 @@
 import { withDescendants, type XmlElement } from "../xml/xml";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { placeOf, TABLE_NAME } from "./references";
+import { withoutRestyling } from "./restyling";
 import { newId } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
@@ -28,12 +29,14 @@ export function hiddenPlaces(ribbon: OwnRibbon): Set<string> {
  * @param prefix The one of the publisher of the solution.
  */
 export function hide(ribbon: OwnRibbon, published: OwnRibbon, id: string, prefix: string, surroundings: Surroundings | null): OwnRibbon {
-    if (hiddenPlaces(ribbon).has(id)) return ribbon;
+    // Written once more, the button would stay.
+    const rest = withoutRestyling(ribbon, id);
+    if (hiddenPlaces(rest).has(id)) return rest;
     const before = published.parts.filter((part) => hiddenPlace(part, ribbon.table) === id);
-    if (before.length) return { ...ribbon, parts: [...ribbon.parts, ...before] };
+    if (before.length) return { ...rest, parts: [...rest.parts, ...before] };
     const HideActionId = newId(ribbon, `${prefix}.${id}.Hide`, surroundings);
     const xml: XmlElement = { kind: "element", name: "HideCustomAction", attributes: { HideActionId, Location: id }, children: [] };
-    return { ...ribbon, parts: [...ribbon.parts, { id: HideActionId, xml }] };
+    return { ...rest, parts: [...rest.parts, { id: HideActionId, xml }] };
 }
 
 export const showAgain = (ribbon: OwnRibbon, id: string): OwnRibbon => ({

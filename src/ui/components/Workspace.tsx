@@ -6,19 +6,20 @@ import type { Environment } from "../../core/ports";
 import type { NewButton } from "../../core/ribbon/commandEditing";
 import { conditionKey, type Condition } from "../../core/ribbon/conditions";
 import { draftBar } from "../../core/ribbon/draftBar";
-import { replacesAnother, imageOf, textsOf } from "../../core/ribbon/editing";
+import { imageOf, replacesAnother, textsOf } from "../../core/ribbon/editing";
 import { hiddenPlace, hiddenPlaces } from "../../core/ribbon/hiding";
 import { locationOf, sameBar } from "../../core/ribbon/location";
 import { offersFor } from "../../core/ribbon/offers";
-import { entriesIn, everyControl } from "../../core/ribbon/appBar";
+import { entriesIn, everyControl, type BarControl } from "../../core/ribbon/appBar";
 import { otherChanges, ownChains, type Chain } from "../../core/ribbon/ownChains";
 import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { previewBar, previewOf, type PreviewButton, type Situation } from "../../core/ribbon/preview";
+import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyling";
 import type { Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
 import { chainStates, conditionStates, findingsOf, hasOwnCommand, openMenus, ownMenusOf, placeIn, withAnswer, type Selection } from "../workspace";
-import { ButtonEditor, TEXT_ATTRIBUTES } from "./ButtonEditor";
+import { ButtonEditor, IconField, TEXT_ATTRIBUTES } from "./ButtonEditor";
 import { ChainBoard } from "./ChainBoard";
 import { ConditionPicker } from "./ConditionPicker";
 import { ConditionDetails, Findings, OtherButtonDetails, OwnButtonDetails } from "./Details";
@@ -61,8 +62,11 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         // The buttons the ribbon hides stand among the others of their bar, as far as the tool knows them.
         const listed = new Set(appBar && everyControl(appBar).flatMap(({ id, isHidden }) => (isHidden ? [id] : [])));
         const isElsewhere = (place: string | null) => place !== null && (listed.has(place) || !sameBar(locationOf(place), location));
-        const all = ribbon ? otherChanges(ribbon, everyChain).map((part) => ({ ...part, hides: hiddenPlace(part, ribbon.table) })) : [];
-        return all.filter(({ hides }) => !isElsewhere(hides));
+        if (!ribbon) return [];
+        const inBar = new Set(appBar && everyControl(appBar).map(({ id }) => id));
+        const isShown = (restyled: string | null) => restyled !== null && (inBar.has(restyled) || !sameBar(locationOf(restyled), location));
+        const all = otherChanges(ribbon, everyChain).map((part) => ({ ...part, hides: hiddenPlace(part, ribbon.table) }));
+        return all.filter((part) => !isElsewhere(part.hides) && !isShown(restyledBy(part.xml)));
     }, [ribbon, everyChain, appBar, location]);
     const hidden = useMemo(() => (ribbon ? hiddenPlaces(ribbon) : NONE), [ribbon]);
     const findings = state.findings.status === "ready" ? state.findings.value : [];
@@ -162,11 +166,57 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         );
     };
 
+    const iconPicker = (draft: OwnRibbon, button: IconOwner & { label: string }, original?: BarControl) => {
+        const given = givenImage(draft, button);
+        return (
+            <IconPicker
+                key={button.id}
+                button={button.label}
+                current={given ?? original?.written?.ModernImage ?? null}
+                isOriginal={original && given === null}
+                icons={state.icons}
+                loadIcons={state.loadIcons}
+                loadPictures={state.loadPictures}
+                upload={uploads.upload}
+                solution={state.solution?.displayName ?? ""}
+                onUpload={(file) => void uploads.uploadIcon(button, file, environment)}
+                isLikely={(name) => name.startsWith(`${state.solution?.prefix}_`)}
+                onPick={(image) => state.setImage(button, image)}
+                onDone={() => setPicked({ button: button.id })}
+            />
+        );
+    };
+
+    /** The icon of a button of Microsoft. One the app fills or that belongs to another bar can only be looked at. */
+    const iconOfOther = (draft: OwnRibbon, control: BarControl) => {
+        const given = givenImage(draft, { id: control.id, action: null });
+        if (hidden.has(control.id)) return null;
+        if (control.menu) return <p className="hint">{m.details.menuIconHint}</p>;
+        const home = locationOf(control.id);
+        if (!sameBar(home, location)) return home && <p className="hint">{m.details.iconElsewhere(m.places[home].name)}</p>;
+        // How Microsoft writes a button that has just come back only the app will tell.
+        const isKnown = control.written !== undefined || given !== null || (base !== null && givenImage(base, { id: control.id, action: null }) !== null);
+        if (!isKnown) return base && hiddenPlaces(base).has(control.id) && <p className="hint">{m.details.iconLater}</p>;
+        return (
+            <IconField
+                icon={control.icon}
+                name={given ?? control.written?.ModernImage ?? m.iconPicker.original}
+                onChange={() => setPicked({ button: control.id, choosing: "icon" })}
+            />
+        );
+    };
+
     const details = () => {
         const chain = selected;
         if (!chain) {
             const button = [...preview, ...looks.flatMap(({ entries }) => entries)].find((each) => each.control.id === selection?.button);
             const list = button?.control.menu?.at(-1)?.id;
+            if (button && ribbon && selection?.choosing === "icon")
+                return iconPicker(
+                    ribbon,
+                    { id: button.control.id, action: null, written: button.control.written, label: button.control.label },
+                    button.control,
+                );
             return (
                 button && (
                     <OtherButtonDetails
@@ -176,29 +226,15 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                         isHidden={hidden.has(button.control.id)}
                         onToggle={ribbon && (() => (hidden.has(button.control.id) ? state.showAgain : state.hide)(button.control.id))}
                         onAddEntry={state.surroundings && list !== undefined ? () => addEntry(list) : null}
-                    />
+                    >
+                        {ribbon && iconOfOther(ribbon, button.control)}
+                    </OtherButtonDetails>
                 )
             );
         }
         const { button } = chain.chain;
         if (selection?.choosing === "function") return functionPicker(chain.chain, <Findings of={findingsOf(chain.chain, findings)} />);
-        if (selection?.choosing === "icon" && ribbon)
-            return (
-                <IconPicker
-                    key={button.id}
-                    button={button.label}
-                    current={imageOf(ribbon, button)}
-                    icons={state.icons}
-                    loadIcons={state.loadIcons}
-                    loadPictures={state.loadPictures}
-                    upload={uploads.upload}
-                    solution={state.solution?.displayName ?? ""}
-                    onUpload={(file) => void uploads.uploadIcon(button, file, environment)}
-                    isLikely={(name) => name.startsWith(`${state.solution?.prefix}_`)}
-                    onPick={(image) => state.setImage(button, image)}
-                    onDone={() => setPicked({ button: button.id })}
-                />
-            );
+        if (selection?.choosing === "icon" && ribbon) return iconPicker(ribbon, button);
         if (selection?.choosing === "condition")
             return <ConditionPicker button={button.label} offers={offers} onTake={take} onDone={() => setPicked({ button: button.id })} />;
         const condition = chain.conditions.find((each) => conditionKey(each.condition) === selection?.condition);

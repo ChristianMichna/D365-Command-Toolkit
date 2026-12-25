@@ -20,8 +20,10 @@ const shortName = (name: string) => name.replace(/^.*\/(?=.)/, "").replace(/\.sv
 
 interface Props {
     button: string;
-    /** What the ribbon says now. Null for no icon. */
+    /** What the button has now. Null for no icon, or one nobody knows. */
     current: string | null;
+    /** Whether a button of Microsoft has its own icon. Missing for own buttons. */
+    isOriginal?: boolean;
     icons: RibbonState["icons"];
     loadIcons: RibbonState["loadIcons"];
     loadPictures: RibbonState["loadPictures"];
@@ -31,11 +33,12 @@ interface Props {
     onUpload: (file: File) => void;
     /** Tells whether a picture is likely to be the one: those come first. */
     isLikely: (name: string) => boolean;
+    /** Null for no icon, or for the own one of a button of Microsoft. */
     onPick: (image: string | null) => void;
     onDone: () => void;
 }
 
-export function IconPicker({ button, current, icons, loadIcons, loadPictures, upload, solution, onUpload, isLikely, onPick, onDone }: Props) {
+export function IconPicker({ button, current, isOriginal, icons, loadIcons, loadPictures, upload, solution, onUpload, isLikely, onPick, onDone }: Props) {
     const { iconPicker: m, pickList } = useMessages();
     const [source, setSource] = useState<"webResources" | "microsoft">(() =>
         current === null || iconOf(current).kind === "webResource" ? "webResources" : "microsoft",
@@ -161,10 +164,10 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, up
                     <span className="secondary">{m.uploadHint(solution)}</span>
                 </span>
             </button>
-            <button type="button" className="button two-lines" aria-pressed={current === null} onClick={() => onPick(null)}>
+            <button type="button" className="button two-lines" aria-pressed={isOriginal ?? current === null} onClick={() => onPick(null)}>
                 <span className="row-text wrap">
-                    <span>{m.none}</span>
-                    <span className="secondary">{m.noneHint}</span>
+                    <span>{isOriginal === undefined ? m.none : m.original}</span>
+                    {isOriginal === undefined && <span className="secondary">{m.noneHint}</span>}
                 </span>
             </button>
             <DoneButton onDone={onDone} />
