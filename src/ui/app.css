@@ -2008,8 +2008,11 @@ button.version:hover {
     outline-offset: -2px;
 }
 
+/* It is still there now, so it is not crossed out. */
 .bar .gone {
-    text-decoration: line-through;
+    border-radius: 8px;
+    outline: 2px dashed var(--bad-mark);
+    outline-offset: -2px;
 }
 
 .proposed fieldset {
