@@ -20,7 +20,7 @@ export type ButtonFact = { button: OwnButton } & (
 export interface ChangeGroup {
     /** The button it is about; for a menu with entries, the menu. Null when no own button needs the changed part. */
     button: OwnButton | null;
-    /** What has changed at the button and at the entries written into it. Empty when only the XML can tell. */
+    /** What has changed at the button, at the entries written into it and at buttons that share a changed part with it. Empty when only the XML can tell. */
     facts: ButtonFact[];
     /** Every changed part of a ribbon is in exactly one group. */
     changes: RibbonChange[];
@@ -100,13 +100,14 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
         return moved[0]?.button.action ?? action;
     };
 
-    /** Whose each part is: the first button that needs it. */
-    const owners = new Map<RibbonPart["xml"], string>();
+    /** Who needs each part. It belongs to the first of them. */
+    const needing = new Map<RibbonPart["xml"], string[]>();
     for (const { parts } of [after, before]) {
         const definers = new Map(parts.flatMap((part) => definitionsIn(part.id, part.xml).map((each) => [referenceKey(each), part])));
         const take = (part: RibbonPart, home: string) => {
-            if (owners.has(part.xml)) return;
-            owners.set(part.xml, home);
+            const known = needing.get(part.xml) ?? [];
+            if (known.includes(home)) return;
+            needing.set(part.xml, [...known, home]);
             // It runs the command of Microsoft. An own version of that is a change of its own.
             if (restyledBy(part.xml) !== null) return;
             for (const reference of referencesIn(part.xml)) {
@@ -123,10 +124,11 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
         }
     }
 
+    const homesOf = ({ before, after }: RibbonChange) => [after, before].flatMap((xml) => (xml && needing.get(xml)) ?? []);
     const byHome = new Map<string, RibbonChange[]>();
     const others: ChangeGroup[] = [];
     for (const change of changes) {
-        const home = [change.after, change.before].flatMap((xml) => (xml && owners.get(xml)) ?? [])[0];
+        const [home] = homesOf(change);
         if (home === undefined) others.push({ button: null, facts: [], changes: [change] });
         else byHome.set(home, [...(byHome.get(home) ?? []), change]);
     }
@@ -143,12 +145,17 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
         );
         return [...textFacts([was.button, before], [button, after]), ...factsBetween(was, is), ...(order ? [{ button, kind: "entryOrder" as const }] : [])];
     };
+    const buttonsAt = (home: string) => [...current, ...old].map(({ button }) => button).filter((button) => homeOf(button.action) === home);
+    const named = new Set<string>();
     const homes = [...new Set([...current, ...old].map(({ button }) => homeOf(button.action)))];
     const withButton = [...new Set([...homes, ...byHome.keys()])].flatMap((home) => {
         const own = byHome.get(home);
         if (!own) return [];
-        const buttons = [...current, ...old].map(({ button }) => button).filter((button) => homeOf(button.action) === home);
-        return [{ button: buttons[0] ?? null, facts: [...new Set(buttons.map(keyOf))].flatMap(factsOf), changes: own }];
+        // Buttons that only change because they share a part with this one.
+        const sharing = own.flatMap(homesOf).filter((each) => !byHome.has(each) && !named.has(each));
+        sharing.forEach((each) => named.add(each));
+        const buttons = [home, ...new Set(sharing)].flatMap(buttonsAt);
+        return [{ button: buttonsAt(home)[0] ?? null, facts: [...new Set(buttons.map(keyOf))].flatMap(factsOf), changes: own }];
     });
     return [...withButton, ...others];
 }

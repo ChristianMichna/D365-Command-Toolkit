@@ -17,8 +17,8 @@ export interface Chain {
     foreignCommand: boolean;
     /** False while the ribbon only names a command or a rule. The bar brings what Microsoft's mean. */
     explained: boolean;
-    /** `usedBy` holds the ids of the other own buttons with the same condition. */
-    conditions: Array<Condition & { usedBy: string[] }>;
+    /** `usedBy` holds the other own buttons with the same condition. */
+    conditions: Array<Condition & { usedBy: OwnButton[] }>;
     actions: Action[];
     /** The menus of the bar around the button, the outermost first. */
     menus: BarControl[];
@@ -135,10 +135,10 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
         };
     });
     const users = (condition: Condition) =>
-        chains.filter((chain) => chain.conditions.some((other) => conditionKey(other) === conditionKey(condition))).map((chain) => chain.button.id);
+        chains.filter((chain) => chain.conditions.some((other) => conditionKey(other) === conditionKey(condition))).map((chain) => chain.button);
     return chains.map((chain) => ({
         ...chain,
-        conditions: chain.conditions.map((condition) => ({ ...condition, usedBy: users(condition).filter((id) => id !== chain.button.id) })),
+        conditions: chain.conditions.map((condition) => ({ ...condition, usedBy: users(condition).filter((button) => button !== chain.button) })),
     }));
 }
 

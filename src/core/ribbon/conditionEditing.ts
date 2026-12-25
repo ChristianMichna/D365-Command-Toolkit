@@ -134,6 +134,7 @@ export function changeCondition(
     const old = ribbon.parts.find(isRule(name))?.xml;
     if (!command || !old) return null;
     const rule = { ...old, children: elementsOf(old).map((child) => saying(child, demand)) };
+    if (JSON.stringify(rule) === JSON.stringify(old)) return { ribbon, name };
     const isShared = command.isShared || usersOf(ribbon, { what: RULES[name.type].what, id: name.id }).length > 1;
     if (!isOthersToo(ribbon, name, surroundings) && (forAll || !isShared)) return { ribbon: mapParts(ribbon, ({ xml }) => (xml === old ? rule : xml)), name };
     const copy = withRule(ribbon, name.type, demand, rule, prefix, surroundings);

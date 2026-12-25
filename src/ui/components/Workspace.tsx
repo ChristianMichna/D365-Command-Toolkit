@@ -275,7 +275,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
             <ConditionDetails
                 button={button.label}
                 state={condition}
-                sharedWith={everyChain.filter((each) => usedBy.includes(each.button.id)).map((each) => each.button.label)}
+                sharedWith={usedBy.map(({ label }) => label)}
                 onAnswer={(met) => setAnsweredNo(withAnswer(answeredNo, condition.condition, met))}
                 onRemove={
                     state.surroundings && hasOwnCommand(chain.chain)

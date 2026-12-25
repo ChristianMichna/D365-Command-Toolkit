@@ -100,11 +100,37 @@ describe("changing a condition", () => {
         expect([demandsOf(lab, R2), demandsOf(lab, R3)]).toEqual([[NEW], [EDITABLE]]);
         expect(lab.xmlOf(copy.id)).toContain('Default="false"');
         lab.state().undo();
-        expect(lab.state().setCondition(R2, NEW, { name: RULE, forAll: true })).toEqual(RULE);
+        expect(lab.state().setCondition(R3, NEW, { name: RULE, forAll: true })).toEqual(RULE);
         expect([demandsOf(lab, R2), demandsOf(lab, R3)]).toEqual([[NEW], [NEW]]);
         expect(lab.changes()).toEqual([{ kind: "DisplayRule", id: RULE.id }]);
-        const facts = groupChanges(lab.own(), lab.draft()).flatMap((group) => group.facts.map(({ button, kind }) => [button.id, kind]));
-        expect(facts).toContainEqual([R2.id, "conditionChanged"]);
+        const factsNow = () => groupChanges(lab.own(), lab.draft()).map(({ facts }) => facts.map(({ button, kind }) => [button.id, kind]));
+        const both = [
+            [R2.id, "conditionChanged"],
+            [R3.id, "conditionChanged"],
+        ];
+        expect(factsNow()).toEqual([both]);
+        // With another change of its own, each button is told apart again.
+        lab.state().setText(R3, { attribute: "LabelText", language: null }, "Anders");
+        expect(factsNow()).toEqual([[both[0]], expect.arrayContaining([[R3.id, "text"], both[1]])]);
+    });
+
+    it("stays shared when the change asks for what is there already", async () => {
+        const lab = await sharing();
+        expect(lab.state().setCondition(R2, EDITABLE, { name: RULE })).toEqual(RULE);
+        expect(lab.state().edits).toBeNull();
+    });
+
+    it("counts a button of the other bar with the same id", async () => {
+        const lab = await openLab((ribbon) => {
+            const twin = ribbon.parts.find(({ id }) => id === V1.action)!;
+            const inSubgrid = JSON.parse(JSON.stringify(twin.xml).replaceAll("HomepageGrid", "SubGrid")) as typeof twin.xml;
+            const id = `${V1.action}.SubGrid`;
+            return { ...ribbon, parts: [...ribbon.parts, { id, xml: { ...inSubgrid, attributes: { ...inSubgrid.attributes, Id: id } } }] };
+        }, "view");
+        const twin = { ...V1, action: `${V1.action}.SubGrid` };
+        const name = lab.state().setCondition(V1, ONE)!;
+        lab.state().addCondition(twin, name);
+        expect(conditionsOf(lab, V1).find(({ id }) => id === name.id)!.usedBy).toMatchObject([twin]);
     });
 
     it("leaves a button alone that runs the same command", async () => {

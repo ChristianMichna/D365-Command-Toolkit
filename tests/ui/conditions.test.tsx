@@ -106,6 +106,24 @@ describe("a condition other buttons have too", () => {
         expect((await openFirst(user)).getByRole("button", { name: /^Datensatz ist gespeichert\s*Formularstatus/ })).toBeVisible();
     });
 
+    it("waits with a number until the user has said for whom", async () => {
+        const { user } = await openWindow(/^Hauptansicht/);
+        const open = (name: string) =>
+            user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name: new RegExp(`^${name}`) }));
+        await open("V1");
+        await addCondition(user, "V1", /^Auswahl/);
+        await type(user, "Höchstens", "7{Enter}");
+        await open("V2");
+        await user.click(conditions("V2").getByRole("button", { name: "Bedingung hinzufügen" }));
+        await user.click(within(details().getByRole("region", { name: "Von deinen Buttons" })).getByRole("button", { name: /^1 bis 7 Zeilen/ }));
+        await user.click(conditions("V2").getByRole("button", { name: /^1 bis 7 Zeilen/ }));
+        await type(user, "Höchstens", "4");
+        await click(user, /^Alle \d+ Buttons/);
+        await user.keyboard("{Enter}");
+        await open("V1");
+        expect(conditions("V1").getByRole("button", { name: /^1 bis 4 Zeilen/ })).toBeVisible();
+    });
+
     it("changes for all when the user says so", async () => {
         const { user } = await openWindow(/^Formular/);
         await share(user);

@@ -12,8 +12,16 @@ interface Choice {
     choose: () => void;
 }
 
-const Choices = ({ name, of, look = "" }: { name: string; of: Choice[]; look?: string }) => (
-    <div className="editor" role="group" aria-label={name}>
+interface ChoicesProps {
+    name: string;
+    of: Choice[];
+    look?: string;
+    /** A click leaves the keyboard where it is, so that a text the user is typing is not taken over yet. */
+    keepsFocus?: boolean;
+}
+
+const Choices = ({ name, of, look = "", keepsFocus = false }: ChoicesProps) => (
+    <div className="editor" role="group" aria-label={name} onMouseDown={keepsFocus ? (event) => event.preventDefault() : undefined}>
         <span className="label">{name}</span>
         <div className={`segments ${look}`}>
             {of.map(({ text, isChosen, choose }) => (
@@ -114,6 +122,7 @@ export function ConditionEditor({ demand, others, onChange }: Props) {
                 <Choices
                     name={m.goesFor}
                     look="wide"
+                    keepsFocus
                     of={[
                         { text: m.onlyThis, isChosen: !forAll, choose: () => setForAll(false) },
                         { text: m.all(others + 1), isChosen: forAll, choose: () => setForAll(true) },
