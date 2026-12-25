@@ -1,10 +1,11 @@
 /** A running publish step by step, and afterwards what was found where. Nothing here says "done" unless it was looked up. */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Publishing } from "../../app/publishStore";
+import { groupChanges } from "../../core/ribbon/changeGroups";
 import { ownButtons } from "../../core/ribbon/ownButtons";
 import { verdictOf, type PublishProof } from "../../core/ribbon/publish";
 import { carryOver, type PartName } from "../../core/ribbon/ribbonChanges";
-import { partText } from "../changeText";
+import { groupText, partText } from "../changeText";
 import { useMessages } from "../i18n";
 import { problemText } from "../ribbonText";
 import { Icon } from "./Icon";
@@ -113,7 +114,7 @@ function Proof({ proof, publishing: { table, solution, base, draft } }: { proof:
 export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack, onStartFrom }: Props) {
     const messages = useMessages();
     const m = messages.publish;
-    const { steps, result, table, solution, draft, isStored, wasSent } = publishing;
+    const { steps, result, table, solution, base, draft, isStored, wasSent } = publishing;
     // What the user has changed since may not fit although the published draft would have.
     const [isRefused, setIsRefused] = useState(false);
     const now = useNow(!result);
@@ -123,6 +124,10 @@ export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack
     useEffect(() => heading.current?.focus(), [result]);
 
     const outcome = result?.kind === "written" ? outcomeOf(result.proof) : null;
+    const arrived = useMemo(
+        () => (result?.kind === "conflict" ? groupChanges(base, result.base).map((group) => groupText(group, messages).title) : []),
+        [result, base, messages],
+    );
     const isMerged = result?.kind === "conflict" && !isRefused && carryOver(result.base, draft, result.current) !== null;
 
     const [title, hint] = ((): [string, string] => {
@@ -155,6 +160,7 @@ export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack
                     </h1>
                     <p className="hint">{hint}</p>
                     {result?.kind === "conflict" && !isMerged && <p className="notice">{m.conflict.overlap}</p>}
+                    {arrived.length > 0 && <p className="hint">{m.conflict.arrived(arrived)}</p>}
                 </div>
                 {result?.kind !== "conflict" && steps.length > 0 && (
                     <ol className="plain steps">

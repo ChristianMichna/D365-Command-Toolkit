@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
-import { createPublishStore, type PublishHost } from "../app/publishStore";
+import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
 import { groupChanges } from "../core/ribbon/changeGroups";
 import { IconSourcesContext, useAppFont } from "./components/ButtonIcon";
@@ -20,7 +20,7 @@ export function App({ host, locale }: Props) {
     const [store] = useState(() => createRibbonStore({ client: host.client }));
     const [publishStore] = useState(() => createPublishStore(host, store));
     const state = useStore(store);
-    const { environment, publishing, ...publisher } = useStore(publishStore);
+    const { environment, publishing, inDoubt, ...publisher } = useStore(publishStore);
     const [page, setPage] = useState<"start" | "ribbon" | "publish">("start");
     const m = messagesFor(locale);
     const { table, solution, location, own } = state;
@@ -32,6 +32,8 @@ export function App({ host, locale }: Props) {
     const base = own.status === "ready" ? own.value : null;
     const draft = draftOf(state);
     const changes = useMemo(() => (base && draft ? groupChanges(base, draft).length : 0), [base, draft]);
+    // A publish that broke off may have brought something along that the user has taken back since.
+    const isInDoubt = useMemo(() => base !== null && sentFrom({ inDoubt }, base).length > 0, [base, inDoubt]);
     const isRunning = publishing !== null && !publishing.result;
 
     useEffect(() => void store.getState().loadSolutions(), [store]);
@@ -74,6 +76,7 @@ export function App({ host, locale }: Props) {
                     before={base}
                     draft={draft}
                     environment={environment}
+                    isInDoubt={isInDoubt}
                     onConnect={() => void publisher.loadEnvironment()}
                     onPublish={environment ? () => void publisher.publish() : null}
                     onBack={work}
@@ -124,7 +127,7 @@ export function App({ host, locale }: Props) {
                         </button>
                     )}
                     {table && page === "ribbon" && !publishing && (
-                        <button type="button" className="tile primary" disabled={!changes} onClick={() => setPage("publish")}>
+                        <button type="button" className="tile primary" disabled={!changes && !isInDoubt} onClick={() => setPage("publish")}>
                             {m.publish.open} {changes > 0 && <span className="counter">{changes}</span>}
                         </button>
                     )}

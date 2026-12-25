@@ -192,6 +192,8 @@ export const de: Messages = {
     changes: {
         count: (count) => (count === 1 ? "1 Änderung" : `${count} Änderungen`),
         none: "Es gibt nichts zu veröffentlichen. Der Entwurf ist gleich dem Ribbon in der Umgebung.",
+        inDoubt:
+            "Der Entwurf hat keine Änderungen. Der letzte Versuch ist aber abgebrochen, und was er gesendet hat, kann aktiv sein. Veröffentliche nochmal, um diesen Stand sicher herzustellen.",
         added: "Neu",
         deleted: "Gelöscht",
         changed: "Geändert",
@@ -284,6 +286,7 @@ export const de: Messages = {
             title: "Nichts gesendet: Jemand anderes hat veröffentlicht",
             hint: "Jemand hat die Buttons dieser Tabelle geändert, seit du sie geladen hast. Das ist jetzt anders:",
             overlap: "Ihr habt denselben Teil geändert. Deine Änderungen passen deshalb nicht auf den neuen Stand.",
+            arrived: (names) => `Von deinen eigenen Änderungen ist schon aktiv: ${names.join(", ")}.`,
             before: "Als du geladen hast",
             after: "Jetzt in der Umgebung",
             keep: "Meine Änderungen daraufsetzen",

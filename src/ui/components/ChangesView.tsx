@@ -19,13 +19,15 @@ interface Props {
     draft: OwnRibbon;
     /** Null when it is not known where the window is connected. */
     environment: Environment | null | undefined;
+    /** Whether an earlier draft may have arrived although its publish broke off. */
+    isInDoubt: boolean;
     onConnect: () => void;
     /** Null while nothing can be sent. */
     onPublish: (() => void) | null;
     onBack: () => void;
 }
 
-export function ChangesView({ state, before, draft, environment, onConnect, onPublish, onBack }: Props) {
+export function ChangesView({ state, before, draft, environment, isInDoubt, onConnect, onPublish, onBack }: Props) {
     const m = useMessages();
     const prefix = useId();
     const { findings, table, location } = state;
@@ -114,7 +116,7 @@ export function ChangesView({ state, before, draft, environment, onConnect, onPu
                         idOf={(index) => `${prefix}${index}`}
                     />
                 ) : (
-                    <p className="hint nothing-changed">{m.changes.none}</p>
+                    <p className="hint nothing-changed">{isInDoubt ? m.changes.inDoubt : m.changes.none}</p>
                 )}
                 {environment === null && (
                     <div className="failure" role="alert">
@@ -133,7 +135,12 @@ export function ChangesView({ state, before, draft, environment, onConnect, onPu
                     <button type="button" className="button" onClick={onBack}>
                         {m.publish.back}
                     </button>
-                    <button type="button" className="button primary" disabled={!onPublish || !isSound || !groups.length} onClick={() => onPublish?.()}>
+                    <button
+                        type="button"
+                        className="button primary"
+                        disabled={!onPublish || !isSound || !(groups.length || isInDoubt)}
+                        onClick={() => onPublish?.()}
+                    >
                         {environment ? m.publish.send(environment.name) : m.publish.open}
                     </button>
                 </footer>

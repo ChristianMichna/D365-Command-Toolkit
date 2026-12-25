@@ -245,6 +245,25 @@ describe("publishing from the window", () => {
         expect(textsOf(await lab.stored(), R1, "LabelText")).toEqual([{ language: "1033", text: "Uno" }]);
     });
 
+    it("brings the old state back, also when the table was read again before the own draft arrived", async () => {
+        const lab = await setup();
+        lab.rename("Uno");
+        lab.loseAnswerTo("PublishXml");
+        await lab.publishState().publish();
+        lab.publishState().dismiss();
+        lab.loseAnswerTo("");
+        lab.state().undo();
+        await lab.state().openTable(LAB, "form");
+        await lab.finishLate();
+        await lab.publishState().publish();
+        expect(lab.verdict()).toBe("proven");
+        expect(lab.labelOf(await lab.stored())).toBe("Eins & <Zwei>");
+        // Now nothing is in doubt any more, so there is nothing to send.
+        lab.publishState().dismiss();
+        await lab.publishState().publish();
+        expect(lab.publishState().publishing).toBeNull();
+    });
+
     it("sends nothing when the window works on another environment by now", async () => {
         const lab = await setup();
         lab.rename("Uno");
@@ -311,6 +330,29 @@ describe("somebody else has published", () => {
         expect(lab.state().startFrom(LAB, states, "keep")).toBe(true);
         expect(changesBetween(lab.own(), lab.draft()).map(({ part }) => part.id)).toEqual([R1_LABEL, "cmdkit.lab.R3.Label"]);
         expect(lab.labelOf(lab.draft())).toBe("Eins & <Zwei>");
+    });
+
+    it("on top of the first half of an own publish in two steps", async () => {
+        const lab = await setup();
+        const title = '<Title description="Eins" languagecode="1031" />';
+        lab.state().replaceDraft(edited(lab.own(), R1_LABEL, "</Titles>", `${title}</Titles>`));
+        await lab.publishState().publish();
+        lab.state().replaceDraft(edited(lab.own(), R1_LABEL, title, ""));
+        const wanted = lab.draft();
+        lab.loseAnswerTo("PublishXml");
+        await lab.publishState().publish();
+        lab.loseAnswerTo("");
+        await lab.finishLate();
+        await lab.publishElsewhere((ribbon) => without(ribbon, "cmdkit.lab.R2."));
+        const states = await conflict(lab);
+        expect(changesBetween(states.base, states.current).every(({ part }) => part.id.startsWith("cmdkit.lab.R2."))).toBe(true);
+        expect(lab.state().startFrom(LAB, states, "keep")).toBe(true);
+        await lab.settled();
+        await lab.publishState().publish();
+        // The first half shows the same words in the bar.
+        expect(lab.verdict()).toBe("notVisible");
+        expect(lab.publishing().result).toMatchObject({ proof: { app: { missing: [], unseen: [{ id: R1_LABEL }] } } });
+        expect(changesBetween(without(wanted, "cmdkit.lab.R2."), await lab.stored())).toEqual([]);
     });
 
     it("and the own changes stay when they do not fit, until the user drops them", async () => {

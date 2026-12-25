@@ -177,6 +177,32 @@ describe("when somebody else has published", () => {
         expect(screen.getByRole("button", { name: "Veröffentlichen 1" })).toBeEnabled();
     });
 
+    it("offers to bring the old state back when a publish broke off and the user has taken the change back", async () => {
+        const window = await renamed();
+        const { actions } = window.fake;
+        const execute = actions.execute.bind(actions);
+        let arrive = () => Promise.resolve();
+        const broken = vi.spyOn(actions, "execute").mockImplementation((name, parameters) => {
+            if (name !== "PublishXml") return execute(name, parameters);
+            arrive = () => execute(name, parameters).then(() => undefined);
+            return Promise.reject(new Error("504"));
+        });
+        await send(window);
+        await click(window, "Zurück zum Entwurf");
+        broken.mockRestore();
+        await arrive();
+        await screen.findByRole("group", { name: "Leiste" });
+        await window.user.click(undo());
+        await click(window, "Veröffentlichen");
+        expect(screen.getByText(/was er gesendet hat, kann aktiv sein/)).toBeVisible();
+        expect(screen.queryByText(/^Es gibt nichts zu veröffentlichen/)).toBeNull();
+        await click(window, "In Contoso veröffentlichen");
+        expect(await heading(/^Angekommen/)).toBeVisible();
+        expect(window.world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.Label")!.rdx).toContain("Eins");
+        await click(window, "Weiterarbeiten");
+        expect(await screen.findByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
+    });
+
     it.each([
         ["", "Veröffentlichen"],
         ["and changed once more", "Veröffentlichen 1"],
@@ -206,6 +232,7 @@ describe("when somebody else has published", () => {
         expect(await heading("Nichts gesendet: Jemand anderes hat veröffentlicht")).toBeVisible();
         expect(screen.getAllByRole("table")).toHaveLength(1);
         expect(rowsOf("LocLabel cmdkit.lab.R3.Label")[2]![3]).toContain('description="Tre"');
+        expect(screen.getByText("Von deinen eigenen Änderungen ist schon aktiv: Uno & <Zwei>.")).toBeVisible();
         expect(screen.queryByText(/^Ihr habt denselben Teil geändert/)).toBeNull();
         await click(window, "Meine Änderungen daraufsetzen");
         expect(await screen.findByRole("article", { name: "Tre" })).toBeVisible();

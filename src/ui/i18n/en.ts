@@ -183,6 +183,7 @@ export interface Messages {
     changes: {
         count: (count: number) => string;
         none: string;
+        inDoubt: string;
         added: string;
         deleted: string;
         changed: string;
@@ -238,6 +239,7 @@ export interface Messages {
             title: string;
             hint: string;
             overlap: string;
+            arrived: (names: string[]) => string;
             before: string;
             after: string;
             keep: string;
@@ -476,6 +478,7 @@ export const en: Messages = {
     changes: {
         count: (count) => (count === 1 ? "1 change" : `${count} changes`),
         none: "There is nothing to publish. The draft is the same as the ribbon in the environment.",
+        inDoubt: "The draft has no changes. But the last publish broke off, and what it sent may be live. Publish once more to bring this state back for sure.",
         added: "New",
         deleted: "Deleted",
         changed: "Changed",
@@ -568,6 +571,7 @@ export const en: Messages = {
             title: "Nothing was sent: somebody else has published",
             hint: "Somebody has changed the buttons of this table since you loaded them. This is what is different:",
             overlap: "You both have changed the same part, so your changes do not fit on top of the new state.",
+            arrived: (names) => `Of your own changes, these are live already: ${names.join(", ")}.`,
             before: "When you loaded it",
             after: "In the environment now",
             keep: "Put my changes on top",
