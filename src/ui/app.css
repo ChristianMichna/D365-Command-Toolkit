@@ -1776,6 +1776,13 @@ button.version:hover {
     overflow: hidden;
 }
 
+.trial-run {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
 .open-app {
     display: flex;
     flex-direction: column;
@@ -1794,6 +1801,15 @@ button.version:hover {
     flex-wrap: wrap;
     gap: 10px;
     margin-top: 6px;
+}
+
+/* The names of apps can be longer than the details are wide. */
+.open-app .button {
+    flex: 0 1 auto;
+    height: auto;
+    min-height: 36px;
+    padding-block: 7px;
+    text-align: left;
 }
 
 .steps {

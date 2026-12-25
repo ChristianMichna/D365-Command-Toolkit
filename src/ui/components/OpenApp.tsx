@@ -8,16 +8,16 @@ import { LoadState } from "./LoadState";
 export const OpenApp = ({ question, ...actions }: OpenAppState) => (question?.isAsked ? <Asking question={question} {...actions} /> : null);
 
 function Asking({ question, look, install, skipPage, open }: OpenAppState & { question: NonNullable<OpenAppState["question"]> }) {
-    const { openApp: m, load } = useMessages();
+    const { openApp: m, trial: t, load } = useMessages();
     const section = useRef<HTMLElement>(null);
     // The button that led here is out of use now.
-    const { table, environment, access, way, isOpening, failure } = question;
+    const { table, environment, trial, access, way, isOpening, failure } = question;
     const isInstalling = way === "installing";
     const isAboutPage = way === "ask" || isInstalling;
     useEffect(() => section.current?.focus(), [isAboutPage]);
     return (
-        <section ref={section} tabIndex={-1} className="open-app" aria-label={m.open}>
-            <LoadState of={access} onRetry={() => void look(table, environment)} />
+        <section ref={section} tabIndex={-1} className="open-app" aria-label={trial ? t.title : m.open}>
+            <LoadState of={access} onRetry={() => void look(table, environment, trial)} />
             {failure && (
                 <p className="failure" role="alert">
                     {m.failed} <span>{failure.reason === "error" ? failure.message : load.problems[failure.reason]}</span>
@@ -27,19 +27,22 @@ function Asking({ question, look, install, skipPage, open }: OpenAppState & { qu
             {access.status === "ready" && access.value.apps.length > 0 && isAboutPage && (
                 <>
                     <h2>{m.pageTitle(environment.name)}</h2>
-                    <p>{m.page}</p>
+                    <p>{trial ? t.page : m.page}</p>
                     <p className="hint">{m.pageHint}</p>
                     <div className="choices">
                         <button type="button" className="button primary" disabled={isInstalling} onClick={() => void install()}>
                             {isInstalling ? m.installing : m.install(environment.name)}
                         </button>
-                        <button type="button" className="button" disabled={isInstalling} onClick={() => void skipPage()}>
-                            {m.skip}
-                        </button>
+                        {!trial && (
+                            <button type="button" className="button" disabled={isInstalling} onClick={() => void skipPage()}>
+                                {m.skip}
+                            </button>
+                        )}
                     </div>
                 </>
             )}
-            {access.status === "ready" && access.value.apps.length > 0 && !isAboutPage && (
+            {trial && way === "direct" && <p>{t.onlyDev}</p>}
+            {access.status === "ready" && access.value.apps.length > 0 && !isAboutPage && !(trial && way === "direct") && (
                 <>
                     <h2>{m.which}</h2>
                     {!access.value.isTableInApp && <p>{m.notInApp(table.displayName)}</p>}

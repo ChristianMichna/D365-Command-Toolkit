@@ -33,6 +33,7 @@ export default defineConfig(
                 { type: "app", pattern: "src/app/**" },
                 { type: "ui", pattern: "src/ui/**" },
                 { type: "adapters", pattern: "src/adapters/**" },
+                { type: "helper", pattern: "src/helper/**" },
             ],
             "import/resolver": { typescript: true },
         },
@@ -44,6 +45,7 @@ export default defineConfig(
                     default: "disallow",
                     policies: [
                         layer("core", ["core"]),
+                        layer("helper", ["helper"]),
                         layer("adapters", ["core", "adapters"]),
                         layer("app", ["core", "app"]),
                         layer("ui", ["core", "app", "ui"]),
@@ -54,7 +56,7 @@ export default defineConfig(
             "no-restricted-globals": ["error", "window", "document", "fetch", "localStorage", "toolboxAPI", "dataverseAPI"],
         },
     },
-    { files: ["src/adapters/**", "src/ui/**", "src/main.tsx", "src/headless.ts"], rules: { "no-restricted-globals": "off" } },
+    { files: ["src/adapters/**", "src/helper/**", "src/ui/**", "src/main.tsx", "src/headless.ts"], rules: { "no-restricted-globals": "off" } },
     {
         files: ["tests/**", "scripts/**", "*.config.{js,ts}"],
         languageOptions: { globals: { ...globals.node } },

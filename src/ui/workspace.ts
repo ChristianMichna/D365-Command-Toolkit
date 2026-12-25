@@ -16,8 +16,8 @@ export interface Selection {
     condition?: string;
     /** What the condition was when the user came to it. A change may give it another id or type, and it is still the same to them. */
     openedAs?: string;
-    /** What the user is choosing for the button. */
-    choosing?: "condition" | "action" | "icon";
+    /** What the user is choosing for the button, or that they want to try it. */
+    choosing?: "condition" | "action" | "icon" | "trial";
     /** The user has just added the button. */
     isNew?: true;
 }

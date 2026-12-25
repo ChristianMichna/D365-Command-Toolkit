@@ -16,8 +16,12 @@ export const createFakeHost = (world = demoWorld(), localStore = createFakeLocal
         link.click();
         return Promise.resolve();
     },
-    /** The demo has no app, so it only says what would open. */
+    /** Only the server of `npm run dev` has a stand-in for the app. Any other demo says what would open. */
     openPage: (url: string) => {
+        if (import.meta.env.DEV) {
+            window.open(url, "_blank", "noopener");
+            return Promise.resolve();
+        }
         const text = `Demo. In a real environment the app opens here:\n\n${url}`;
         window.open(URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" })), "_blank", "noopener");
         return Promise.resolve();

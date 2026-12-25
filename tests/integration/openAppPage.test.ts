@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import page from "../../src/core/openApp.html?raw";
+import page from "virtual:helper-page";
 
 const APP = "a1a1a1a1-0000-4000-8000-000000000001";
 
@@ -12,6 +12,7 @@ async function visit(search: string, workers: "one" | "none that ends" | "not su
         location: { search, replace: (url: string) => log.push(`go ${url}`) },
         navigator: workers === "not supported" ? { language } : { language, serviceWorker: { getRegistrations: () => Promise.resolve([{ unregister }]) } },
         localStorage: { clear: () => log.push("local storage") },
+        window: {},
         document: { getElementById: () => message, documentElement: {} },
     };
     const script = /<script>([\s\S]*)<\/script>/.exec(page)?.[1] ?? "";

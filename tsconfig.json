@@ -13,6 +13,7 @@
         "isolatedModules": true,
         "resolveJsonModule": true,
         "noEmit": true,
+        "allowImportingTsExtensions": true,
         "types": ["@pptb/types", "vite/client", "node"],
         "allowJs": true,
         "jsx": "react-jsx"
