@@ -424,11 +424,12 @@ describe("what the app does not know is never taken for published", () => {
 
     it("does not trust the first server that has the new state while another one still answers with the old one", async () => {
         const old = createFakeDataverseClient(demoWorld());
-        /** The first look, number 0, is the one before the publish. Each asks for the three bars. */
-        const publishWith = (isOld: (look: number) => boolean) => {
+        /** The first look, number 0, is the one before the publish and asks for the three bars once, the others three times at the same time. */
+        const publishWith = (isOld: (look: number, answer: number) => boolean) => {
             let asked = 0;
+            const isOldNow = (index: number) => (index < 3 ? isOld(0, 0) : isOld(1 + Math.floor((index - 3) / 9), (index - 3) % 9));
             const wrapClient = (client: DataverseClient): DataverseClient => ({
-                getJson: (url) => (url.startsWith("GetClientMetadata") && isOld(Math.floor(asked++ / 3)) ? old : client).getJson(url),
+                getJson: (url) => (url.startsWith("GetClientMetadata") && isOldNow(asked++) ? old : client).getJson(url),
             });
             return publish(uno, { wrapClient });
         };
@@ -436,6 +437,8 @@ describe("what the app does not know is never taken for published", () => {
         expect(slow.result).toEqual(PROVEN);
         expect(slow.waited()).toBeGreaterThan(10_000);
         expect(proofOf(await publishWith((look) => look > 1)).verdict).toBe("missing");
+        // A single old answer for the form is enough: the user may get that one.
+        for (const answer of [0, 3, 6]) expect((await publishWith((look, each) => look < 3 && each === answer)).waited()).toBeGreaterThan(10_000);
         // The last look counts no more than the others when it is the first that finds everything.
         const LAST = 5;
         expect((await publishWith((look) => look > 0 && look < LAST)).result).toEqual(PROVEN);

@@ -72,12 +72,23 @@ interface Tools {
 const PAUSES = [2_000, 4_000, 8_000, 16_000];
 /** Before one more look when the last one was the first that missed nothing. */
 const LAST_PAUSE = 4_000;
+/** How often each look asks the app at once. One slow server showed an old text for up to 20 seconds, in about every fourth answer. */
+const ANSWERS = 3;
 
 const isSame = (a: OwnRibbon, b: OwnRibbon) => !changesBetween(a, b).length;
 
+/** The app as the least advanced of several answers shows it, because the user may get any of them. */
+async function proveInAnswers(...what: Parameters<typeof proveInApp>): Promise<AppProof> {
+    const [first, ...others] = await Promise.all([proveInApp(...what), ...Array.from({ length: ANSWERS - 1 }, () => proveInApp(...what))]);
+    return others.reduce((worst, next) => {
+        const isWorse = next.missing.length - worst.missing.length || next.unseen.length - worst.unseen.length;
+        return isWorse > 0 ? next : worst;
+    }, first);
+}
+
 async function prove(client: DataverseClient, draft: OwnRibbon, before: Before): Promise<PublishProof> {
     // A look that fails proves nothing. It must not hide what the other one found.
-    const [stored, app] = await Promise.allSettled([loadOwnRibbon(client, draft.table), proveInApp(client, draft, before)]);
+    const [stored, app] = await Promise.allSettled([loadOwnRibbon(client, draft.table), proveInAnswers(client, draft, before)]);
     return {
         environment: stored.status === "fulfilled" ? changesBetween(draft, stored.value).map((change) => change.part) : null,
         app: app.status === "fulfilled" ? app.value : null,
@@ -148,7 +159,7 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         begin("prove");
         const look = () => prove(client, draft, { mayShow, oldBars, sharedParts });
         // The servers of Dataverse take a new state up one after the other. So one look may see the new one and the user still the
-        // old one, or the other way around. Only two looks in a row that miss nothing count.
+        // old one, or the other way around. Only two looks in a row that miss nothing count, each with several answers.
         let proof = await look();
         const missesNothing = () => verdictOf(proof) !== "missing";
         const isConfirmedAfter = async (pause: number) => {

@@ -50,7 +50,7 @@ When a text loses a language it takes about 40: an import never removes a langua
 plain words meanwhile.
 
 "Published" is only said when the ribbon tables hold exactly the draft and the data the app draws from holds every change. When something is not found,
-the parts are named, and it is no success. The servers of Dataverse take a new state up one after the other, so only two looks in a row count. Some changes cannot show in the data of the app, such as a rule nobody uses, another language, or a button
+the parts are named, and it is no success. The servers of Dataverse take a new state up one after the other, so only two looks in a row count, each with three answers. Some changes cannot show in the data of the app, such as a rule nobody uses, another language, or a button
 with one of Microsoft's rules `Mscrm.HideOnModern` and `Mscrm.HideOnCommandBar` or without a command. They are named too, as "not visible". Something deleted counts as arrived when the app does not have it, and as "not visible" when the ribbon for all tables has the same. Publishing a
 ribbon again without any change proves nothing new, so it ends as "not visible" at best.
 Every proof looks at all own parts, not only the changed ones: an old form of any of them, or an own button that was there before and is gone, counts as
