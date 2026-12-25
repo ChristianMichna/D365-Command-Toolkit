@@ -295,6 +295,7 @@ function AddEntry({ row, buttons, ...props }: { row: Extract<BoardRow, { kind: "
         );
     return (
         <div className="card take-in" role="group" aria-label={m.takeInTitle}>
+            {add}
             <strong>{m.takeInTitle}</strong>
             <span className="secondary">{m.takeInHint}</span>
             <div className="offers">
@@ -314,7 +315,6 @@ function AddEntry({ row, buttons, ...props }: { row: Extract<BoardRow, { kind: "
                     </button>
                 ))}
             </div>
-            {add}
         </div>
     );
 }
