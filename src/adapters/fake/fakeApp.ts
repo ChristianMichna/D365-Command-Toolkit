@@ -50,7 +50,7 @@ function rawControl(element: XmlElement): RawControl {
         const [list] = elementsOf(section).filter((child) => child.name === "Controls");
         return { Item: { Id: list?.attributes.Id, Items: list ? elementsOf(list).map(rawControl) : [] } };
     });
-    return { ...attributes, Id, ...OWN, ...(sections.length && { Menu: { MenuSection: sections } }) };
+    return { ControlType: element.name, ...attributes, Id, ...OWN, ...(sections.length && { Menu: { MenuSection: sections } }) };
 }
 
 const tabsOf = (bar: AppMetadata) => {

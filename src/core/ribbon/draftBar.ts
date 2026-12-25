@@ -4,7 +4,6 @@ import { everyControl, everyList, type AppBar, type BarControl, type BarList } f
 import { sortedIn } from "./barOrder";
 import { textsOf } from "./editing";
 import { hiddenPlaces, placesOfHides } from "./hiding";
-import type { ButtonIcon } from "./icon";
 import { sameBar } from "./location";
 import { ownButtons, type OwnButton } from "./ownButtons";
 import { conditionsWith, ownCommands } from "./ownChains";
@@ -71,14 +70,21 @@ function marked(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): 
  */
 function withOriginals(bar: AppBar, hides: { before: Set<string>; now: Set<string> }, ribbon: OwnRibbon, originals: AppBar | undefined): AppBar {
     if (!originals) return bar;
-    const own = ownButtons(ribbon).filter(({ location }) => sameBar(location, bar.location));
+    const restyled = restyledIn(ribbon);
+    const inBar = ownButtons(ribbon).filter(({ location }) => sameBar(location, bar.location));
+    const own = inBar.filter(({ id }) => !restyled.has(id));
+    const icons = new Map(inBar.flatMap(({ id, icon }) => (restyled.has(id) ? [[id, icon]] : [])));
     const ownLists = new Set(own.flatMap(({ menu }) => menu ?? []));
     const known = new Set([...everyControl(bar), ...own].map(({ id }) => id));
     const isLeftOut = ({ id }: BarControl) => (hides.before.has(id) || hides.now.has(id)) && !known.has(id);
     const lists = new Map(everyList(originals).map(({ id, controls }) => [id, controls]));
 
     /** A button comes back with its entries, but not with those that stand somewhere else now. */
-    const returning = (control: BarControl): BarControl => ({ ...control, menu: control.menu?.map(allOf) ?? null });
+    const returning = (control: BarControl): BarControl => ({
+        ...control,
+        icon: icons.get(control.id) ?? control.icon,
+        menu: control.menu?.map(allOf) ?? null,
+    });
     const allOf = ({ id, controls }: BarList): BarList => ({ id, controls: controls.filter((control) => !known.has(control.id)).map(returning) });
 
     function inList({ id, controls }: BarList): BarList {
@@ -123,11 +129,11 @@ function placeLike(original: BarControl[], others: BarControl[], control: BarCon
 /**
  * @param bar What the app has, with the hidden buttons.
  * @param inApp Only what the app has.
- * @param originals Knows the icon a button of Microsoft gets back.
+ * @param originals Knows how a button of Microsoft looks that comes back.
  */
 function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon, originals?: AppBar): AppBar {
     const restyled = { before: restyledIn(base), now: restyledIn(draft) };
-    const originalIcon = (id: string): ButtonIcon => (originals && everyControl(originals).find((control) => control.id === id)?.icon) ?? { kind: "unknown" };
+    const originalOf = (id: string) => originals && everyControl(originals).find((control) => control.id === id);
     // Another bar may have a button with the same id.
     const buttonsOf = (ribbon: OwnRibbon) => ownButtons(ribbon).filter(({ location }) => sameBar(location, bar.location));
     const buttons = buttonsOf(draft);
@@ -194,9 +200,10 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     function changed({ id, controls }: BarList): BarList {
         const others = controls.flatMap((control) => {
             const button = current.get(control.id);
-            // Only its icon is another one.
-            if (button && restyled.now.has(control.id)) return { ...control, icon: button.icon };
-            if (!button && restyled.before.has(control.id)) return { ...control, icon: originalIcon(control.id) };
+            const wasReplaced = old.has(control.id) && !restyled.before.has(control.id);
+            // Everything but its icon is what Microsoft has.
+            if (button && restyled.now.has(control.id)) return { ...((wasReplaced && originalOf(control.id)) || control), icon: button.icon };
+            if (!button && old.has(control.id) && !wasReplaced) return originalOf(control.id) ?? { ...control, icon: { kind: "unknown" as const } };
             // It takes the place of another one, and keeps it.
             if (button) return button.list === null ? (controlOf(button, false) ?? []) : [];
             return old.has(control.id) ? [] : { ...control, menu: control.menu?.map(changed) ?? null };

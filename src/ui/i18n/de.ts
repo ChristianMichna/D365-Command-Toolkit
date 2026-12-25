@@ -150,6 +150,7 @@ export const de: Messages = {
         hiddenForAll: "Im Ribbon dieser Tabelle für alle ausgeblendet.",
         hide: "Für alle ausblenden",
         menuIconHint: "Das Symbol eines Menüs von Microsoft lässt sich nicht ändern.",
+        iconLater: "Das Symbol lässt sich erst ändern, wenn der Button nach dem Veröffentlichen wieder da ist.",
         iconElsewhere: (place) => `Das Symbol lässt sich hier nicht ändern. Dieser Button gehört zu „${place}“.`,
         showAgain: "Wieder einblenden",
         hideThis: (label) => `„${label}“ für alle ausblenden`,

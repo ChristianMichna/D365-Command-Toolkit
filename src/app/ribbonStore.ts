@@ -11,15 +11,15 @@ import { addButton, addCondition, removeCondition, setFunction, type FunctionCal
 import type { Condition } from "../core/ribbon/conditions";
 import { draftBar } from "../core/ribbon/draftBar";
 import { setImage, setText, type TextField } from "../core/ribbon/editing";
-import { hide, placesOfHides, showAgain } from "../core/ribbon/hiding";
+import { hiddenPlaces, hide, placesOfHides, showAgain } from "../core/ribbon/hiding";
 import { webResourceImage } from "../core/ribbon/icon";
-import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
+import { BAR_LOCATIONS, sameBar, type BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import { referenceKey } from "../core/ribbon/references";
-import { givenImage, restyle, restyledIn, withoutRestyling, type IconOwner } from "../core/ribbon/restyling";
+import { givenImage, restyle, withoutRestyling, type IconOwner } from "../core/ribbon/restyling";
 import type { ButtonName } from "../core/ribbon/ribbonEdits";
 import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../core/scripts";
@@ -193,9 +193,11 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             if (!table || own.status !== "ready" || bar.status !== "ready" || originalsAsked.has(location)) return;
             const known = new Set(everyControl(bar.value).map(({ id }) => id));
             // Of a button that has only been moved the app has the own one. The other one is needed once the user deletes that.
-            for (const { id } of ownButtons(own.value)) known.delete(id);
-            // So is the icon of a button that has got another one.
-            if (!restyledIn(own.value).size && placesOfHides(own.value).every((id) => known.has(id))) return;
+            const buttons = ownButtons(own.value);
+            for (const { id } of buttons) known.delete(id);
+            // So is the one an own button, or another icon, has taken the place of.
+            const isReplacing = buttons.some(({ list, location: place }) => list === null && sameBar(place, location));
+            if (!isReplacing && placesOfHides(own.value).every((id) => known.has(id))) return;
             const opening = originalsAsked;
             opening.add(location);
             try {
@@ -293,13 +295,13 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             void showPictures();
         }
 
-        function withImage(draft: OwnRibbon, { id, action }: IconOwner, image: string | null): OwnRibbon {
+        function withImage(draft: OwnRibbon, { id, action, written }: IconOwner, image: string | null): OwnRibbon {
             if (action !== null) return setImage(draft, { id, action }, image);
             if (image === null) return withoutRestyling(draft, id);
             const { own, solution, surroundings } = get();
-            const bar = barWith(draft);
-            const control = bar && everyControl(bar).find((each) => each.id === id);
-            return own.status === "ready" && control ? restyle(draft, own.value, control, image, solution?.prefix ?? "", surroundings) : draft;
+            // The user may have hidden it while the picture was on its way.
+            if (own.status !== "ready" || hiddenPlaces(draft).has(id)) return draft;
+            return restyle(draft, own.value, { id, written }, image, solution?.prefix ?? "", surroundings);
         }
 
         /** The text the user is typing, with the edits from before and those of the last letter. */

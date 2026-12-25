@@ -2,32 +2,42 @@
  * Another icon for a button of Microsoft or an installed solution. For that the ribbon writes the button once more, in its own place and
  * with everything else as it was. For the user it stays the button of Microsoft.
  */
-import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
+import { elementsOf, type XmlElement } from "../xml/xml";
 import { labelIdOf } from "./conditions";
 import { imageOf, setImage } from "./editing";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
-import { placeOf } from "./references";
 import { newId, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
-/** A button whose icon can change. One of Microsoft has no action of its own. */
-export type IconOwner = Omit<ButtonName, "action"> & { action: string | null };
+/** A button whose icon can change. One of Microsoft has no action of its own, but the attributes it is written with, as far as they are known. */
+export type IconOwner = Omit<ButtonName, "action"> & { action: string | null; written?: XmlElement["attributes"] };
 
-/** How the ids of the parts end that this tool makes. */
+/** How the ids of the parts go on that this tool makes, behind the prefix of the publisher and the id of the button. */
 const ENDING = ".Icon";
-const TEXTS = ["LabelText", "ToolTipTitle", "ToolTipDescription"];
+const TEXTS = ["LabelText", "ToolTipTitle", "ToolTipDescription", "Alt"];
+
+/** What a part of this tool consists of. Whatever other tools write in the place of a button may differ in more than the icon. */
+function madeHere(xml: XmlElement) {
+    const [button, ...others] = xml.name === "CustomAction" ? elementsOf(xml).flatMap(elementsOf) : [];
+    const id = button?.attributes.Id;
+    if (!id || others.length || button.name !== "Button" || xml.attributes.Location !== id) return null;
+    const [prefix = "", number] = (xml.attributes.Id ?? "").split(`.${id}${ENDING}`);
+    return number !== undefined && /^(\.\d+)?$/.test(number) ? { id, prefix, button: button.attributes } : null;
+}
+
+/** The button of Microsoft a part gives another icon, as far as the part itself tells. */
+export const restyledId = (xml: XmlElement): string | null => madeHere(xml)?.id ?? null;
 
 /** The id of the button a part only gives another icon, or null for every other part. */
-export function restyledBy({ id, xml }: RibbonPart, { parts }: OwnRibbon): string | null {
-    if (xml.name !== "CustomAction") return null;
-    const [button, ...others] = elementsOf(xml).flatMap(elementsOf);
-    if (!button || others.length || button.name !== "Button" || button.attributes.Id !== placeOf(xml)) return null;
-    // With a text or a command of the ribbon it is more than another icon.
-    const isOwn = (kind: string, id: string | null | undefined) => parts.some((part) => part.xml.name === kind && part.id === id);
-    // A text that is written into the button may be an own one, unless this tool has made the part.
-    const isOfOthers = (text = "") => !text || (text.startsWith("$") ? !isOwn("LocLabel", labelIdOf(text)) : id.endsWith(ENDING));
-    if (!TEXTS.every((name) => isOfOthers(button.attributes[name])) || isOwn("CommandDefinition", button.attributes.Command)) return null;
-    return button.attributes.Id;
+export function restyledBy({ xml }: RibbonPart, { parts }: OwnRibbon): string | null {
+    const made = madeHere(xml);
+    if (!made) return null;
+    const { id, prefix, button } = made;
+    const labels = new Set(parts.flatMap((part) => (part.xml.name === "LocLabel" ? [part.id] : [])));
+    // Somebody may have changed more at it since. A command of Microsoft may have an own definition, and the button is still theirs.
+    const hasOwnText = TEXTS.some((name) => labels.has(labelIdOf(button[name] ?? "") ?? ""));
+    const hasOwnCommand = Boolean(prefix) && button.Command?.toLowerCase().startsWith(`${prefix}.`.toLowerCase());
+    return hasOwnText || hasOwnCommand ? null : id;
 }
 
 const partFor = (ribbon: OwnRibbon, id: string) => ribbon.parts.find((part) => restyledBy(part, ribbon) === id);
@@ -50,13 +60,12 @@ export const withoutRestyling = (ribbon: OwnRibbon, id: string): OwnRibbon => ({
 
 /**
  * @param published What it says about the button already comes back.
- * @param written The attributes Microsoft writes the button with, as far as they are known.
  * @param prefix The one of the publisher of the solution.
  */
 export function restyle(
     ribbon: OwnRibbon,
     published: OwnRibbon,
-    { id, written }: { id: string; written?: XmlElement["attributes"] },
+    { id, written }: Pick<IconOwner, "id" | "written">,
     image: string,
     prefix: string,
     surroundings: Surroundings | null,
@@ -76,7 +85,3 @@ export function restyle(
     };
     return { ...ribbon, parts: [...ribbon.parts, { id: action, xml }] };
 }
-
-/** The button a changed part gives another icon. Only for a part no own button needs. */
-export const restyledId = (xml: XmlElement): string | null =>
-    xml.name === "CustomAction" ? (withDescendants(xml).find(({ name }) => name === "Button")?.attributes.Id ?? null) : null;

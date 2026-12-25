@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { DataverseClient, DataverseWriter } from "../../src/core/ports";
 import { installPage, loadAppAccess } from "../../src/core/openApp";
-import { entriesIn, everyControl, loadAppBar, loadOriginals, type AppBar } from "../../src/core/ribbon/appBar";
+import { entriesIn, everyControl, loadAppBar, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { addButton, addCondition, removeCondition, setFunction } from "../../src/core/ribbon/commandEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
@@ -190,7 +190,7 @@ export function describePublishContract(
                     .toEqual(asInApp(draftBar(bar, base, draft)));
         }, 180_000);
 
-        /** Publishes a change, and expects the bars of the form and the view that the preview has shown. */
+        /** Publishes a change, and expects the bars that the preview has shown. */
         async function arrives(change: (draft: OwnRibbon, bars: AppBar[]) => OwnRibbon): Promise<AppBar[]> {
             const lab = { name: table, displayName: "Command Lab", traits: [] };
             const places = ["form", "view", "subgrid"] as const;
@@ -236,6 +236,16 @@ export function describePublishContract(
             };
             const looks = (bars: AppBar[]) =>
                 bars.flatMap((bar) => everyControl(asInApp(bar)).map(({ id, label, icon }) => ({ bar: bar.location, id, label, icon })));
+            /** Attribute by attribute, also what the preview does not show, such as the tooltips. */
+            const attributes = async () => {
+                const bars = await Promise.all((["form", "view"] as const).map(async (bar) => rawControls(await loadAppData(client, table, bar), bar)));
+                return bars.flat().flatMap(({ control }) => {
+                    const id = ribbonId(control.Id);
+                    const rest = { ...control, Id: id, Command: ribbonId(control.Command ?? ""), ModernImage: undefined, SolutionUniqueName: undefined };
+                    return id in images ? [rest] : [];
+                });
+            };
+            const oldAttributes = await attributes();
             let old: ReturnType<typeof looks> = [];
             const changed = await arrives((draft, bars) => {
                 old = looks(bars);
@@ -257,6 +267,7 @@ export function describePublishContract(
             // The entry has the same id in the subgrid. The one there keeps its icon.
             const iconIn = ({ id, bar, icon }: (typeof old)[number]) => (sameBar(locationOf(id), bar) ? iconOf(wanted.get(id)) : null) ?? icon;
             expect(looks(changed)).toEqual(old.map((each) => (wanted.has(each.id) ? { ...each, icon: iconIn(each) } : each)));
+            expect(await attributes()).toEqual(oldAttributes);
             const back = await arrives((draft) => Object.keys(images).reduce(withoutRestyling, draft));
             expect(looks(back)).toEqual(old);
         }, 240_000);

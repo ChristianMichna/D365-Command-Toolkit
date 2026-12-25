@@ -194,15 +194,15 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         if (control.menu) return <p className="hint">{m.details.menuIconHint}</p>;
         const home = locationOf(control.id);
         if (!sameBar(home, location)) return home && <p className="hint">{m.details.iconElsewhere(m.places[home].name)}</p>;
-        const isKnown = control.written !== undefined || (base !== null && restyledIn(base).has(control.id));
+        // How Microsoft writes a button that has just come back only the app will tell.
+        const isKnown = control.written !== undefined || given !== null || (base !== null && restyledIn(base).has(control.id));
+        if (!isKnown) return base && hiddenPlaces(base).has(control.id) && <p className="hint">{m.details.iconLater}</p>;
         return (
-            isKnown && (
-                <IconField
-                    icon={control.icon}
-                    name={given ?? control.written?.ModernImage ?? m.iconPicker.original}
-                    onChange={() => setPicked({ button: control.id, choosing: "icon" })}
-                />
-            )
+            <IconField
+                icon={control.icon}
+                name={given ?? control.written?.ModernImage ?? m.iconPicker.original}
+                onChange={() => setPicked({ button: control.id, choosing: "icon" })}
+            />
         );
     };
 
@@ -212,7 +212,11 @@ export function Workspace({ state, table, uploads, environment }: Props) {
             const button = [...preview, ...looks.flatMap(({ entries }) => entries)].find((each) => each.control.id === selection?.button);
             const list = button?.control.menu?.at(-1)?.id;
             if (button && ribbon && selection?.choosing === "icon")
-                return iconPicker(ribbon, { id: button.control.id, action: null, label: button.control.label }, button.control);
+                return iconPicker(
+                    ribbon,
+                    { id: button.control.id, action: null, written: button.control.written, label: button.control.label },
+                    button.control,
+                );
             return (
                 button && (
                     <OtherButtonDetails

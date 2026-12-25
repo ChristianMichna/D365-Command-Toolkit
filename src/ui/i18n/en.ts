@@ -157,6 +157,7 @@ export interface Messages {
         hide: string;
         /** Changing it would mean to copy the menu, and the app could not fill it any more. */
         menuIconHint: string;
+        iconLater: string;
         iconElsewhere: (place: string) => string;
         showAgain: string;
         hideThis: (label: string) => string;
@@ -529,6 +530,7 @@ export const en: Messages = {
         hiddenForAll: "Hidden for everybody in the ribbon of this table.",
         hide: "Hide for everybody",
         menuIconHint: "The icon of a menu of Microsoft cannot change.",
+        iconLater: "The icon can only change once the button is back after publishing.",
         iconElsewhere: (place) => `The icon cannot change here. This button belongs to “${place}”.`,
         showAgain: "Show again",
         hideThis: (label) => `Hide “${label}” for everybody`,

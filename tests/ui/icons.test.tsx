@@ -193,6 +193,14 @@ describe("the icon of a button of Microsoft", () => {
         expect(details().getByText("Das Symbol lässt sich hier nicht ändern. Dieser Button gehört zu „Hauptansicht“.")).toBeVisible();
         expect(details().queryByRole("button", { name: "Symbol ändern" })).toBeNull();
     });
+
+    it("waits until a button that was hidden is back in the app, which alone knows how it is written", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(await others().findByRole("button", { name: /^Save & Close\s*aus$/ }));
+        await user.click(details().getByRole("button", { name: "Wieder einblenden" }));
+        expect(details().getByText(/^Das Symbol lässt sich erst ändern, wenn/)).toBeVisible();
+        expect(details().queryByRole("button", { name: "Symbol ändern" })).toBeNull();
+    });
 });
 
 describe("an own picture", () => {
