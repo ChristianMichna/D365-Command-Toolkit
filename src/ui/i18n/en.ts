@@ -463,7 +463,7 @@ export const en: Messages = {
             noAnswer: { name: "Behaviour on errors", hint: "What counts when a condition gets no answer", term: "Default" },
         },
         done: "Done",
-        notKept: "Your settings could not be read or saved. They count until you close the window.",
+        notKept: "Your settings could not be read or saved. What you choose here counts until you close the window.",
     },
     places: {
         form: { name: "Form", hint: "Bar above a record" },

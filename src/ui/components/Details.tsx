@@ -1,4 +1,4 @@
-/** Everything about the selected button or condition, with the technical names. */
+/** Everything about the selected button or condition. */
 import type { ReactNode } from "react";
 import type { Finding } from "../../core/ribbon/check";
 import { conditionKey, scriptsIn } from "../../core/ribbon/conditions";
@@ -183,20 +183,18 @@ export function OwnButtonDetails({
             {status === "missing" && <p className="notice">{m.details.notInBarHint}</p>}
             {status === "hidden" && <HiddenNotice visibility={visibility} />}
             {children}
-            <dl>
-                {chain.actions.map((action, index) => (
-                    <div key={index}>
-                        {action.kind === "javascript" && <Field name={m.details.functionName}>{action.functionName}</Field>}
-                        {action.kind === "javascript" && <Field name={m.details.library}>{action.library}</Field>}
-                        {action.kind === "javascript" && (
-                            <Field name={m.parameters.title}>
-                                {parametersText(action.parameters, chain.button.location, m.parameters) || m.parameters.nothing}
-                            </Field>
-                        )}
-                        {action.kind === "url" && <Field name={m.details.address}>{action.address}</Field>}
-                    </div>
-                ))}
-            </dl>
+            {chain.actions.map((action, index) => (
+                <dl key={index}>
+                    {action.kind === "javascript" && <Field name={m.details.functionName}>{action.functionName}</Field>}
+                    {action.kind === "javascript" && <Field name={m.details.library}>{action.library}</Field>}
+                    {action.kind === "javascript" && (
+                        <Field name={m.parameters.title}>
+                            {parametersText(action.parameters, chain.button.location, m.parameters) || m.parameters.nothing}
+                        </Field>
+                    )}
+                    {action.kind === "url" && <Field name={m.details.address}>{action.address}</Field>}
+                </dl>
+            ))}
             <TechnicalNames
                 of={[
                     [m.details.id, chain.button.id],
@@ -263,6 +261,7 @@ export function OtherButtonDetails({
                 of={[
                     [m.details.id, control.id],
                     [m.details.command, control.command],
+                    [m.details.sequence, control.sequence],
                 ]}
             />
         </Panel>

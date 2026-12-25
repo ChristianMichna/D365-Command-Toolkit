@@ -1,8 +1,9 @@
 /** How much of the tool the user wants to see. */
-import { isShown, type Feature, type SettingsState } from "../../app/settingsStore";
+import { FEATURES, isShown, type Feature, type SettingsState } from "../../app/settingsStore";
 import { useMessages } from "../i18n";
 
-const GROUPS: Record<"daily" | "rare", Feature[]> = { daily: ["technicalNames"], rare: ["noAnswer"] };
+const GROUP_OF: Record<Feature, "daily" | "rare"> = { technicalNames: "daily", noAnswer: "rare" };
+const featuresIn = (group: "daily" | "rare") => FEATURES.filter((feature) => GROUP_OF[feature] === group);
 
 export function SettingsView({ settings, onDone }: { settings: SettingsState; onDone: () => void }) {
     const { settings: m } = useMessages();
@@ -36,7 +37,7 @@ export function SettingsView({ settings, onDone }: { settings: SettingsState; on
                 {(["daily", "rare"] as const).map((group) => (
                     <section key={group}>
                         <h2>{m.groups[group]}</h2>
-                        {GROUPS[group].map((feature) => {
+                        {featuresIn(group).map((feature) => {
                             const { name, hint, term } = m.features[feature];
                             return (
                                 <button

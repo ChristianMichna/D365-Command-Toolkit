@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { createOpenAppStore, type OpenAppHost } from "../app/openAppStore";
 import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
@@ -45,6 +45,7 @@ export function App({ host, locale }: Props) {
     const [page, setPage] = useState<"start" | "ribbon" | "publish" | "history">("start");
     /** They lie over the page, so that the user comes back to what was open. */
     const [isInSettings, setIsInSettings] = useState(false);
+    const settingsButton = useRef<HTMLButtonElement>(null);
     const m = useMemo(() => withColumnNames(messagesFor(locale), state.columns.status === "ready" ? state.columns.value : []), [locale, state.columns]);
     const { table, solution, location, own } = state;
 
@@ -200,7 +201,7 @@ export function App({ host, locale }: Props) {
                             {m.history.open}
                         </button>
                     )}
-                    <button type="button" className="tile" aria-pressed={isInSettings} onClick={() => setIsInSettings(!isInSettings)}>
+                    <button ref={settingsButton} type="button" className="tile" aria-pressed={isInSettings} onClick={() => setIsInSettings(!isInSettings)}>
                         {m.settings.open}
                     </button>
                     {environment && (
@@ -220,7 +221,15 @@ export function App({ host, locale }: Props) {
                         </button>
                     )}
                 </header>
-                {isInSettings && <SettingsView settings={settings} onDone={() => setIsInSettings(false)} />}
+                {isInSettings && (
+                    <SettingsView
+                        settings={settings}
+                        onDone={() => {
+                            setIsInSettings(false);
+                            settingsButton.current?.focus();
+                        }}
+                    />
+                )}
                 <div className="page" hidden={isInSettings}>
                     <IconSourcesContext value={icons}>
                         <FeaturesContext value={settings.features}>{content()}</FeaturesContext>

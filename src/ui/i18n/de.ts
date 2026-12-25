@@ -28,7 +28,7 @@ export const de: Messages = {
             noAnswer: { name: "Verhalten bei Fehlern", hint: "Was gilt, wenn eine Bedingung keine Antwort bekommt", term: "Default" },
         },
         done: "Fertig",
-        notKept: "Deine Einstellungen ließen sich nicht lesen oder speichern. Sie gelten, bis du das Fenster schließt.",
+        notKept: "Deine Einstellungen ließen sich nicht lesen oder speichern. Was du hier wählst, gilt, bis du das Fenster schließt.",
     },
     places: {
         form: { name: "Formular", hint: "Leiste über dem Datensatz" },

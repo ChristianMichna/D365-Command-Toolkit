@@ -4,7 +4,7 @@ import type { LocalStore } from "../core/ports";
 import { messageOf } from "../core/errors";
 
 /** What only shows when the user wants it. Whatever a ribbon holds stays in it either way. */
-const FEATURES = ["technicalNames", "noAnswer"] as const;
+export const FEATURES = ["technicalNames", "noAnswer"] as const;
 export type Feature = (typeof FEATURES)[number];
 
 const KEY = "settings";
