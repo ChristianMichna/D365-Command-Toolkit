@@ -533,8 +533,8 @@ export const en: Messages = {
                 hint: "The environment has your state. The bar of the app does not show it yet. Try again: that renews the bar once more.",
             },
             notInEnvironment: {
-                title: () => "Not everything has arrived",
-                hint: "The environment holds something else than your draft. Somebody else may have published at the same time.",
+                title: () => "The environment has another state than your draft",
+                hint: "Somebody else may have published at the same time. Try again to see what is different.",
             },
             notRead: {
                 title: () => "Sent, but not confirmed",

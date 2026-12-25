@@ -81,9 +81,10 @@ export interface RibbonState extends Slots {
     settle: (table: Table, published: OwnRibbon) => void;
     /**
      * Somebody else has published: goes on from their state, with the own changes on top or without them.
+     * @param states What the environment holds now, and the state from before with the own changes that have arrived.
      * @returns False when the changes do not fit on top. Then everything stays as it is.
      */
-    startFrom: (table: Table, current: OwnRibbon, changes: "keep" | "drop") => boolean;
+    startFrom: (table: Table, states: { base: OwnRibbon; current: OwnRibbon }, changes: "keep" | "drop") => boolean;
 }
 
 /** A ribbon as it was loaded, and what the user has changed at it. */
@@ -337,10 +338,10 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             },
             replaceDraft: (ribbon) => edit(() => ribbon),
             settle: (table, published) => void takeStored(table, published, (kept) => rebased(kept, published)),
-            startFrom: (table, current, changes) =>
+            startFrom: (table, { base, current }, changes) =>
                 takeStored(table, current, ({ own, edits }) => {
-                    if (changes === "drop" || !edits) return null;
-                    const draft = carryOver(own, edits.draft, current);
+                    if (changes === "drop") return null;
+                    const draft = carryOver(base, edits?.draft ?? own, current);
                     if (!draft) return "stop";
                     return changesBetween(current, draft).length ? { draft, past: [current] } : null;
                 }),

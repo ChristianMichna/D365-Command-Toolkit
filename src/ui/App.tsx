@@ -61,7 +61,7 @@ export function App({ host, locale }: Props) {
                     }
                     onStartFrom={(own) => {
                         if (publishing.result?.kind !== "conflict") return false;
-                        const isDone = state.startFrom(publishing.table, publishing.result.current, own);
+                        const isDone = state.startFrom(publishing.table, publishing.result, own);
                         if (isDone) work();
                         return isDone;
                     }}

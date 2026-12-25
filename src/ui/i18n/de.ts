@@ -249,8 +249,8 @@ export const de: Messages = {
                 hint: "Die Umgebung hat deinen Stand. Die Leiste der App zeigt ihn noch nicht. Versuch es nochmal, das erneuert die Leiste ein weiteres Mal.",
             },
             notInEnvironment: {
-                title: () => "Nicht alles ist angekommen",
-                hint: "In der Umgebung steht etwas anderes als in deinem Entwurf. Vielleicht hat jemand gleichzeitig veröffentlicht.",
+                title: () => "Die Umgebung hat einen anderen Stand als dein Entwurf",
+                hint: "Vielleicht hat jemand gleichzeitig veröffentlicht. Versuch es nochmal, dann siehst du, was anders ist.",
             },
             notRead: {
                 title: () => "Gesendet, aber nicht bestätigt",

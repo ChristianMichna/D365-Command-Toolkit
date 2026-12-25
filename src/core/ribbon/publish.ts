@@ -10,7 +10,7 @@ import { loadBars, proveInApp, type AppProof, type Before } from "./appProof";
 import { checkRibbon, type Finding } from "./check";
 import type { History } from "./history";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "./ownRibbon";
-import { changesBetween, type PartName } from "./ribbonChanges";
+import { changesBetween, withArrived, type PartName } from "./ribbonChanges";
 import { emptyFile, ribbonFile } from "./solutionFile";
 import { loadSurroundings } from "./surroundings";
 import { stepBetween } from "./translations";
@@ -51,8 +51,11 @@ export type PublishResult =
     | { kind: "blocked"; findings: Finding[] }
     /** The table, which carries the ribbon, is not part of the solution. Nothing was sent. */
     | { kind: "notInSolution" }
-    /** Somebody else has published since the draft was begun. Nothing was sent. */
-    | { kind: "conflict"; current: OwnRibbon }
+    /**
+     * Somebody else has published since the draft was begun. Nothing was sent. `base` is the state the draft was made from, with everything
+     * of the own drafts that has arrived, so the rest of the difference comes from somebody else.
+     */
+    | { kind: "conflict"; current: OwnRibbon; base: OwnRibbon }
     /** Before the import nothing has changed. After it, the environment may hold a part of the way. */
     | { kind: "failed"; step: PublishStep; message: string }
     | { kind: "written"; proof: PublishProof };
@@ -118,7 +121,7 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         // A publish that broke off may have left the draft there already, or the step before it. An earlier draft may have arrived late.
         const known = [base, draft, stepBetween(base, draft)].some(isThere);
         const start = known ? base : sent.flatMap((earlier) => [earlier, stepBetween(base, earlier), stepBetween(earlier, draft)]).find(isThere);
-        if (!start) return { kind: "conflict", current };
+        if (!start) return { kind: "conflict", current, base: [...sent, draft].reduce((from, own) => withArrived(from, own, current), base) };
         const between = stepBetween(start, draft);
         const fileBetween = between && ribbonFile(between);
 

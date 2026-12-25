@@ -177,28 +177,40 @@ describe("when somebody else has published", () => {
         expect(screen.getByRole("button", { name: "Veröffentlichen 1" })).toBeEnabled();
     });
 
-    it("does not blame them for the own change that has arrived", async () => {
+    it.each([
+        ["", "Veröffentlichen"],
+        ["and changed once more", "Veröffentlichen 1"],
+    ])("does not blame them for the own change that has arrived %s", async (again, left) => {
         const window = await renamed();
         const { actions } = window.fake;
         const execute = actions.execute.bind(actions);
+        let release = () => {};
+        const held = new Promise<void>((resolve) => (release = resolve));
         // They publish right after the own publish, before anybody has looked.
         let publishes = 0;
         vi.spyOn(actions, "execute").mockImplementation(async (name, parameters) => {
+            await held;
             await execute(name, parameters);
             if (name === "PublishXml" && !publishes++) meddle(window, "cmdkit.lab.R3.Label", "Drei", "Tre");
         });
         await send(window);
-        expect(await heading("Nicht alles ist angekommen")).toBeVisible();
-        await click(window, "Nochmal versuchen");
+        await click(window, "Weiterarbeiten");
+        const label = again ? "Due" : "Uno & <Zwei>";
+        if (again) await type(window.user, "Beschriftung", `${label}{Enter}`);
+        release();
+        await click(window, "Ergebnis ansehen");
+        expect(await heading("Die Umgebung hat einen anderen Stand als dein Entwurf")).toBeVisible();
+        await click(window, "Zurück zum Entwurf");
+        await click(window, "Veröffentlichen 1");
+        await click(window, "In Contoso veröffentlichen");
         expect(await heading("Nichts gesendet: Jemand anderes hat veröffentlicht")).toBeVisible();
         expect(screen.getAllByRole("table")).toHaveLength(1);
         expect(rowsOf("LocLabel cmdkit.lab.R3.Label")[2]![3]).toContain('description="Tre"');
         expect(screen.queryByText(/^Ihr habt denselben Teil geändert/)).toBeNull();
         await click(window, "Meine Änderungen daraufsetzen");
-        // Nothing of the own is left to do.
         expect(await screen.findByRole("article", { name: "Tre" })).toBeVisible();
-        expect(screen.getByRole("article", { name: "Uno & <Zwei>" })).toBeVisible();
-        expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
+        expect(screen.getByRole("article", { name: label })).toBeVisible();
+        expect(screen.getByRole("button", { name: left })).toBeVisible();
     });
 
     it("says so when what was changed meanwhile does not fit on top", async () => {

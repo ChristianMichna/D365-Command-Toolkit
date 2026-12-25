@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Publishing } from "../../app/publishStore";
 import { ownButtons } from "../../core/ribbon/ownButtons";
 import { verdictOf, type PublishProof } from "../../core/ribbon/publish";
-import { carryOver, withArrived, type PartName } from "../../core/ribbon/ribbonChanges";
+import { carryOver, type PartName } from "../../core/ribbon/ribbonChanges";
 import { partText } from "../changeText";
 import { useMessages } from "../i18n";
 import { problemText } from "../ribbonText";
@@ -113,7 +113,7 @@ function Proof({ proof, publishing: { table, solution, base, draft } }: { proof:
 export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack, onStartFrom }: Props) {
     const messages = useMessages();
     const m = messages.publish;
-    const { steps, result, table, solution, base, draft, isStored, wasSent } = publishing;
+    const { steps, result, table, solution, draft, isStored, wasSent } = publishing;
     // What the user has changed since may not fit although the published draft would have.
     const [isRefused, setIsRefused] = useState(false);
     const now = useNow(!result);
@@ -123,7 +123,7 @@ export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack
     useEffect(() => heading.current?.focus(), [result]);
 
     const outcome = result?.kind === "written" ? outcomeOf(result.proof) : null;
-    const isMerged = result?.kind === "conflict" && !isRefused && carryOver(base, draft, result.current) !== null;
+    const isMerged = result?.kind === "conflict" && !isRefused && carryOver(result.base, draft, result.current) !== null;
 
     const [title, hint] = ((): [string, string] => {
         if (!result) return [m.title(environment), m.since(time)];
@@ -193,11 +193,7 @@ export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack
                     ))}
                 {result?.kind === "written" && <Proof proof={result.proof} publishing={publishing} />}
                 {result?.kind === "conflict" && (
-                    <RibbonDiff
-                        before={withArrived(base, draft, result.current)}
-                        after={result.current}
-                        names={{ before: m.conflict.before, after: m.conflict.after }}
-                    />
+                    <RibbonDiff before={result.base} after={result.current} names={{ before: m.conflict.before, after: m.conflict.after }} />
                 )}
                 {isStored && result?.kind === "written" && <p className="hint">{m.othersHint}</p>}
                 <footer>

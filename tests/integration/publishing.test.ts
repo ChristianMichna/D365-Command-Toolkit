@@ -260,7 +260,7 @@ describe("somebody else has published", () => {
         await lab.publishState().publish();
         const { result } = lab.publishing();
         if (result?.kind !== "conflict") throw new Error(result?.kind);
-        return result.current;
+        return result;
     };
 
     it("and the own changes go on top of theirs", async () => {
@@ -296,14 +296,31 @@ describe("somebody else has published", () => {
         expect([lab.labelOf(stored), lab.labelOf(stored, R3)]).toEqual(["Uno", "Tre"]);
     });
 
+    it("and a late own change that was taken back meanwhile is named as a change", async () => {
+        const lab = await setup();
+        lab.rename("Uno");
+        lab.loseAnswerTo("PublishXml");
+        await lab.publishState().publish();
+        lab.loseAnswerTo("");
+        await lab.finishLate();
+        await lab.publishElsewhere((ribbon) => without(ribbon, "cmdkit.lab.R2."));
+        lab.state().undo();
+        lab.rename("Tre", R3);
+        const states = await conflict(lab);
+        expect(changesBetween(states.base, states.current).every(({ part }) => part.id.startsWith("cmdkit.lab.R2."))).toBe(true);
+        expect(lab.state().startFrom(LAB, states, "keep")).toBe(true);
+        expect(changesBetween(lab.own(), lab.draft()).map(({ part }) => part.id)).toEqual([R1_LABEL, "cmdkit.lab.R3.Label"]);
+        expect(lab.labelOf(lab.draft())).toBe("Eins & <Zwei>");
+    });
+
     it("and the own changes stay when they do not fit, until the user drops them", async () => {
         const lab = await setup();
         lab.rename("Uno");
         await lab.publishElsewhere((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "Eins", "One"));
-        const current = await conflict(lab);
-        expect(lab.state().startFrom(LAB, current, "keep")).toBe(false);
+        const states = await conflict(lab);
+        expect(lab.state().startFrom(LAB, states, "keep")).toBe(false);
         expect(lab.labelOf(lab.draft())).toBe("Uno");
-        lab.state().startFrom(LAB, current, "drop");
+        lab.state().startFrom(LAB, states, "drop");
         expect(lab.state().edits).toBeNull();
         expect(lab.labelOf(lab.own())).toBe("One & <Zwei>");
     });
