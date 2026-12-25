@@ -139,7 +139,8 @@ function Alternatives({ of, chosen, onChoose, onRemove }: AlternativesProps) {
             <span className="label">{checks.anyOf}</span>
             <ol className="parameters">
                 {of.map((each, index) => {
-                    const text = checkText(each, checks);
+                    const check = checkText(each, checks);
+                    const text = each.kind === "privilege" ? `${check} (${checks.privilegeKind(each.table)})` : check;
                     return (
                         <li key={index}>
                             <button type="button" className="row" aria-pressed={index === chosen} onClick={() => onChoose(index)}>

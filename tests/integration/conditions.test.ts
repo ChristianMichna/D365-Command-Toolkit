@@ -6,6 +6,7 @@ import { changeCondition, demandIn, FORM_STATE_DEMANDS, type Demand, type Single
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import { writeXml } from "../../src/core/xml/xml";
 import { asInApp } from "../support/bars";
 import { filledIn } from "../../src/core/ribbon/parameters";
 import { edited, EVERY_KIND, ownGroup, withParts } from "../support/drafts";
@@ -315,6 +316,18 @@ describe("changing a condition", () => {
         expect(lab.xmlOf(RULE.id)).toBe(`<DisplayRule Id="${RULE.id}">${write}</DisplayRule>`);
     });
 
+    it("tells rules apart by what they ask for, however they write it", async () => {
+        const several = '<SelectionCountRule AppliesTo="PrimaryEntity" Minimum="2" />';
+        const atMostOne = '<SelectionCountRule AppliesTo="SelectedEntity" Maximum="1" />';
+        const lab = await openLab();
+        const name = { type: "enable", id: "cmdkit.lab.R1.Enable" } as const;
+        const ribbon = edited(lab.own(), name.id, "<CustomRule.*</CustomRule>", `<OrRule><Or>${several}</Or><Or>${atMostOne}</Or></OrRule>`);
+        const second = { ...ONE, minimum: 0 };
+        expect(demandIn(ribbon, name)).toEqual(either({ ...ONE, minimum: 2, maximum: null }, second));
+        const changed = changeCondition(ribbon, R1, second, { name }, "cmdkit", new Set())!;
+        expect(changed.ribbon.parts.map(({ xml }) => writeXml(xml)).join("")).toContain(`<EnableRule Id="${changed.name.id}">${atMostOne}</EnableRule>`);
+    });
+
     it.each(["only this button", "all"])("moves to where the schema allows all of it, for %s", async (who) => {
         const lab = await sharing('<FormStateRule State="Create" />');
         const name = lab.state().setCondition(R2, either(NEW, CAN_RUN), { name: RULE, forAll: who === "all" })!;
@@ -342,7 +355,11 @@ describe("changing a condition", () => {
             expect(demandIn(ribbon, enable)).toBeNull();
             expect(changeCondition(ribbon, R1, NEW, { name: enable }, "cmdkit", new Set())).toBeNull();
         }
-        for (const rule of [two, `<OrRule><Or>${two}</Or><Or><FormStateRule State="Disabled" /></Or></OrRule>`])
+        // The tool sees no difference between them, so it could change the wrong one.
+        const twins = ["PrimaryEntity", "SelectedEntity"].map(
+            (which) => `<Or><EntityPrivilegeRule PrivilegeType="Write" PrivilegeDepth="Basic" AppliesTo="${which}" /></Or>`,
+        );
+        for (const rule of [`<OrRule>${twins.join("")}</OrRule>`, two, `<OrRule><Or>${two}</Or><Or><FormStateRule State="Disabled" /></Or></OrRule>`])
             expect(demandsOf(await sharing(rule), R2)).toEqual([]);
         const lab = await openLab(undefined, "view");
         lab.state().addCondition(V1, { type: "enable", id: "Mscrm.SelectionCountExactlyOne" });

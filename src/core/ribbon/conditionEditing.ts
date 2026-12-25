@@ -104,9 +104,13 @@ function rulesFor(demand: Demand, before: XmlElement[]): XmlElement[] {
         const index = rest.findIndex(isIt);
         return index < 0 ? undefined : rest.splice(index, 1)[0];
     };
+    const asksFor = (rule: XmlElement, each: SingleDemand) => {
+        const now = singleDemandIn(rule);
+        return now?.kind === each.kind && JSON.stringify(saying(rule, now)) === JSON.stringify(saying(rule, each));
+    };
     const wanted = alternativesIn(demand).map((each) => {
         const { element: name, needs } = ruleOf(each);
-        return { each, name, needs, same: take((rule) => rule.name === name && JSON.stringify(saying(rule, each)) === JSON.stringify(rule)) };
+        return { each, name, needs, same: take((rule) => asksFor(rule, each)) };
     });
     const rules = wanted.map(({ each, name, needs, same }) => same ?? saying(take((rule) => rule.name === name) ?? element(name, needs), each));
     return demand.kind === "anyOf"
@@ -146,13 +150,16 @@ function singleDemandIn(rule: XmlElement): SingleDemand | null {
     return demand && ruleOf(demand).element === rule.name ? demand : null;
 }
 
+/** Null for one that says more than a demand does, also when two of its rules only differ in what a demand leaves out. */
 function demandOf(condition: XmlElement): Demand | null {
     const [rule, ...others] = elementsOf(condition);
     if (!rule || others.length) return null;
     const groups = rule.name === "OrRule" ? elementsOf(rule).map(elementsOf) : [[rule]];
     const demands = groups.map(([first, ...more]) => (first && !more.length ? singleDemandIn(first) : null));
     const known = demands.filter((demand) => demand !== null);
-    return known.length && known.length === demands.length ? demandFor(known) : null;
+    const different = (all: unknown[]) => new Set(all.map((each) => JSON.stringify(each))).size;
+    if (!known.length || known.length < demands.length || different(known) < different(groups)) return null;
+    return demandFor(known);
 }
 
 /** What the user can change about a condition. Null for one of Microsoft, and for one that says more than a demand does. */

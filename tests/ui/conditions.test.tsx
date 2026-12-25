@@ -391,6 +391,15 @@ describe("for experts", () => {
         expect(alternatives()).toEqual(["Datensatz ist inaktiv", "canRun", "Datensatz ist gespeichert"]);
     });
 
+    it("says which table a privilege is about, because others may stand beside it", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await addCondition(user, "Eins & <Zwei>", /^Recht/);
+        await click(user, "„Oder“ und „Nicht“ einblenden");
+        await click(user, "Oder eine andere Bedingung");
+        await click(user, /^Formularstatus/);
+        expect(alternatives()[0]).toBe("Benutzer darf ändern (Recht auf cmdkit_lab)");
+    });
+
     it("the opposite of a condition counts, also for a value the app does not know", async () => {
         const { user } = await openWindow(/^Formular/);
         await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
