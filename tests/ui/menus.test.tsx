@@ -26,7 +26,7 @@ describe("a new menu", () => {
     it("takes in buttons of the bar and gets new entries", async () => {
         const { user } = await withMenu();
         expect(screen.getByText("Noch leer: Eintrag fehlt")).toBeVisible();
-        expect(chain("Dokumente").getByText("noch ohne Einträge")).toBeVisible();
+        expect(chain("Dokumente").getByText("Ersten Eintrag anlegen")).toBeVisible();
         expect(chain("Dokumente").getByText("die App hat keinen Eintrag darin")).toBeVisible();
         // The app shows no menu without entries.
         expect(bar()).not.toContain("Dokumente");
@@ -49,6 +49,13 @@ describe("a new menu", () => {
         await click(user, details(), "cmdkit_/lab.js");
         await click(user, details(), "cmdkit.hello");
         expect(chain("Vertrag").getByRole("button", { name: /^hello/ })).toBeVisible();
+    });
+
+    it.each(["on its card", "in its details"])("offers the first entry %s", async (where) => {
+        const { user } = await withMenu();
+        await (where === "on its card" ? click(user, chain("Dokumente"), /^Öffnet ein Menü/) : click(user, details(), "Neuer Eintrag"));
+        await user.keyboard("Vertrag{Enter}");
+        expect(opened("Dokumente")).toEqual(["Vertrag"]);
     });
 
     it("lets its entries change places, go back into the bar and be deleted", async () => {

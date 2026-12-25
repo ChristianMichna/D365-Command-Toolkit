@@ -160,7 +160,7 @@ describe("the preview", () => {
         // It grows with every condition.
         seen.mockClear();
         await user.click(screen.getByRole("button", { name: "Bedingung hinzufügen" }));
-        await user.click(within(details().getByRole("region", { name: "Neu" })).getByRole("button", { name: /^Formularstatus/ }));
+        await user.click(within(details().getByRole("region", { name: "Neu" })).getByRole("button", { name: /^Recht/ }));
         expect(seen.mock.contexts.at(-1)).toBe(screen.getByRole("article", { name: "Drei" }));
         seen.mockRestore();
     });

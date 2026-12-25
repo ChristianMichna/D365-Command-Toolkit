@@ -1,7 +1,7 @@
 /** In a narrow window the details are a drawer: they come when the user needs them and leave the chain in sight otherwise. */
 import { screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { field, openWindow } from "../support/openWindow";
+import { field, openWindow, undo } from "../support/openWindow";
 
 const drawer = () => screen.queryByRole("complementary", { name: "Details" });
 const card = (name: string) => within(screen.getByRole("article", { name })).getAllByRole("button")[0]!;
@@ -45,6 +45,37 @@ describe("the details in a narrow window", () => {
         expect(field("Beschriftung")).toHaveValue("Zwei");
         await user.keyboard("{Escape}");
         expect(drawer()).toBeNull();
+    });
+
+    it("come with a second click in the list", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(own(/^Zwei/));
+        await user.click(own(/^Zwei/));
+        expect(field("Beschriftung")).toHaveValue("Zwei");
+    });
+
+    it("go together with their button, and stay away until the user wants them", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(screen.getByRole("button", { name: "Neuer Button" }));
+        await user.click(undo());
+        expect(drawer()).toBeNull();
+        await user.click(own(/^Zwei/));
+        expect(drawer()).toBeNull();
+        await user.click(card("Zwei"));
+        await user.click(screen.getByRole("button", { name: "Button löschen" }));
+        expect(drawer()).toBeNull();
+        expect(document.body).not.toHaveFocus();
+    });
+
+    it("do not take along what the user is typing for something new", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(card("Eins & <Zwei>"));
+        await user.click(screen.getByRole("button", { name: "Symbol ändern" }));
+        const search = await screen.findByRole("searchbox", { name: "Symbol suchen" });
+        await user.type(search, "sav{Escape}");
+        expect(search).toBeVisible();
+        await user.click(screen.getByRole("article", { name: "Zwei" }));
+        expect(search).toBeVisible();
     });
 
     it("come at once for something new, and for a button without a card", async () => {

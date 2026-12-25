@@ -141,6 +141,7 @@ function Conditions({
 function ActionCard({
     chain,
     entries,
+    onAddEntry,
     open,
     choosing,
     onChoose,
@@ -148,6 +149,8 @@ function ActionCard({
     chain: ChainState["chain"];
     /** How many the menu has. */
     entries: number;
+    /** Null when the menu cannot get any. */
+    onAddEntry: (() => void) | null;
     open: boolean;
     choosing: boolean;
     /** Null when the user cannot choose what a click does. */
@@ -156,7 +159,9 @@ function ActionCard({
     const { chain: m, details } = useMessages();
     const { menu, command } = chain.button;
     const actions = chain.foreignCommand ? [{ title: m.foreignCommand, hint: command ?? "" }] : chain.actions.map((action) => actionText(action, details));
-    if (menu) actions.push({ title: m.opensMenu, hint: menu.length ? m.entries(entries) : m.filledByApp });
+    // Without an entry nobody sees the menu, so that is what comes next.
+    const onAddFirst = entries === 0 ? onAddEntry : null;
+    if (menu) actions.push({ title: m.opensMenu, hint: onAddFirst ? m.addFirst : menu.length ? m.entries(entries) : m.filledByApp });
     const nothing = open && onChoose ? { title: m.whatHappens, hint: m.pickAction } : { title: m.noAction, hint: "" };
     const content = (
         <>
@@ -175,9 +180,15 @@ function ActionCard({
             ))}
         </>
     );
-    if (!onChoose) return <div className="card action">{content}</div>;
+    const onClick = onAddFirst ?? onChoose;
+    if (!onClick) return <div className="card action">{content}</div>;
     return (
-        <button type="button" className={open && !actions.length ? "card action dashed" : "card action"} aria-pressed={choosing} onClick={onChoose}>
+        <button
+            type="button"
+            className={(onAddFirst ?? (open && !actions.length)) ? "card action dashed" : "card action"}
+            aria-pressed={choosing}
+            onClick={onClick}
+        >
             {content}
         </button>
     );
@@ -442,6 +453,7 @@ export function ChainBoard({
                         );
                     const each = row.chain;
                     const { button } = each.chain;
+                    const list = button.menu?.at(-1);
                     const open = button.id === selection?.button;
                     const mark = marks?.get(button.id);
                     const off = each.status === "hidden" || each.status === "missing";
@@ -484,6 +496,7 @@ export function ChainBoard({
                             <ActionCard
                                 chain={each.chain}
                                 entries={row.entries}
+                                onAddEntry={canEdit && list !== undefined ? () => onAddEntry(list) : null}
                                 open={open}
                                 choosing={open && selection.choosing === "action"}
                                 onChoose={canEdit && canAct(each.chain) ? () => onSelect({ button: button.id, choosing: "action" }) : null}

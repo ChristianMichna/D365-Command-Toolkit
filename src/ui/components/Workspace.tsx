@@ -153,7 +153,7 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
         };
         const same = demand.kind === "javascript" ? undefined : conditions.find(isSame);
         // The user has chosen the value, while the others only begin with a usual one.
-        if (same && demand.kind === "value") setCondition(button, demand, { name: same });
+        if (same && (demand.kind === "value" || demand.kind === "formState")) setCondition(button, demand, { name: same });
         else if (same) setPicked({ button: button.id, condition: conditionKey(same) });
         else setCondition(button, demand);
     };
@@ -170,12 +170,18 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
     });
     const openedMenus = looks.filter((each) => each.isOpen);
 
+    // An undo may take the button away.
+    const isDrawerOpen = isNarrow && isOpen && Boolean(isThere);
     const open = (next: Selection) => {
         setPicked(next);
         setIsOpen(true);
     };
-    /** Outside of the board. Its chain says more than the details, but only the own buttons have one. */
-    const find = (next: Selection) => (chains.some(({ chain }) => chain.button.id === next.button) ? setPicked(next) : open(next));
+    /** From outside of the board. The first click shows the chain, as far as the button has one, and the second one the details. */
+    const find = (next: Selection) => {
+        const hasChain = chains.some(({ chain }) => chain.button.id === next.button);
+        setPicked(next);
+        setIsOpen(isDrawerOpen || !hasChain || next.button === selection?.button);
+    };
     const close = () => {
         setIsOpen(false);
         (center.current?.querySelector<HTMLElement>('article [aria-pressed="true"]') ?? center.current)?.focus();
@@ -193,6 +199,7 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
 
     const editor = (draft: OwnRibbon, button: OwnButton) => {
         const isMovable = button.list !== null && appBar !== null;
+        const list = button.menu?.at(-1);
         return (
             <ButtonEditor
                 key={button.id}
@@ -200,6 +207,7 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
                 texts={TEXT_ATTRIBUTES.map((attribute) => ({ attribute, values: textsOf(draft, button, attribute) }))}
                 place={isMovable ? placeIn(appBar, button.id, assumptions) : null}
                 isMenu={button.menu !== null}
+                onAddEntry={state.surroundings && list !== undefined ? () => addEntry(list) : null}
                 isFresh={selection?.isNew ?? false}
                 replaces={replacesAnother(draft, button)}
                 onText={(...change) => state.setText(button, ...change)}
@@ -212,6 +220,7 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
                         ? () => {
                               state.deleteButton(button);
                               setPicked(null);
+                              if (isDrawerOpen) center.current?.focus();
                               setIsOpen(false);
                           }
                         : null
@@ -375,7 +384,14 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
     const failed = uploads.upload?.result.status === "failed" ? uploads.upload : null;
 
     return (
-        <main className="workspace" onKeyDown={({ key, defaultPrevented }) => key === "Escape" && !defaultPrevented && isNarrow && isOpen && close()}>
+        <main
+            className="workspace"
+            onKeyDown={({ key, target, defaultPrevented }) => {
+                // In a search field it empties the field.
+                const isSearching = target instanceof HTMLInputElement && target.type === "search" && target.value !== "";
+                if (key === "Escape" && !defaultPrevented && !isSearching && isDrawerOpen) close();
+            }}
+        >
             <SideList
                 location={location}
                 own={buttons && { buttons, chains, changes, others: preview.filter((button) => !ownIds?.has(button.control.id)) }}
@@ -396,8 +412,8 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
                 ref={center}
                 className="center"
                 tabIndex={-1}
-                // A click beside the cards puts the drawer away.
-                onClick={({ target }) => isNarrow && isOpen && target instanceof Element && !target.closest("button") && close()}
+                // A click beside the cards puts the drawer away, but not what the user is about to choose there.
+                onClick={({ target }) => isDrawerOpen && !selection?.choosing && target instanceof Element && !target.closest("button") && close()}
             >
                 <LoadState of={own} onRetry={() => void state.openTable(table, location)} />
                 {own.status === "failed" && own.reason === "draftUnread" && (
@@ -468,7 +484,7 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
                     onRetry={() => void state.selectLocation(location)}
                 />
             </div>
-            {panel && (isOpen || !isNarrow) && <DetailsPanel onClose={isNarrow ? close : null}>{panel}</DetailsPanel>}
+            {panel && (isDrawerOpen || !isNarrow) && <DetailsPanel onClose={isNarrow ? close : null}>{panel}</DetailsPanel>}
         </main>
     );
 }

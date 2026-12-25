@@ -43,6 +43,11 @@ export function NewText({
                     aria-describedby={problemWith && problemId}
                     value={text}
                     onChange={({ target }) => setText(fitForXml(target.value))}
+                    onKeyDown={(event) => {
+                        if (event.key !== "Escape" || !text) return;
+                        event.preventDefault();
+                        setText("");
+                    }}
                 />
             </label>
             {problemWith && <Problem id={problemId} text={problem} />}

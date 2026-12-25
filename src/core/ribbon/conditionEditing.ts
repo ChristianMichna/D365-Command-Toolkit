@@ -38,6 +38,9 @@ export const FORM_STATE_DEMANDS = {
     inactive: inState("Disabled"),
 };
 
+/** "New" and "saved" are the opposite of each other. */
+export const isAboutNew = (demand: SingleDemand) => demand.kind === "formState" && demand.state === FORM_STATE_DEMANDS.new.state;
+
 /**
  * Where each demand can stand, its usual place first. The schema decides that; the app looks at both types of rules whenever it draws the
  * bar, so the rest only keeps the ribbon tidy.

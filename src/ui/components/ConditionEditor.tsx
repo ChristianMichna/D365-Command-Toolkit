@@ -1,29 +1,19 @@
 /** What a condition asks for, the way the user can change it. */
 import { Fragment, useState } from "react";
-import {
-    alternativesIn,
-    demandFor,
-    FORM_STATE_DEMANDS,
-    typeFor,
-    type ConditionChange,
-    type Demand,
-    type SingleDemand,
-} from "../../core/ribbon/conditionEditing";
+import { alternativesIn, demandFor, isAboutNew, typeFor, type ConditionChange, type Demand, type SingleDemand } from "../../core/ribbon/conditionEditing";
 import { PRIVILEGES } from "../../core/ribbon/conditions";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
 import { checkText } from "../ribbonText";
 import { Choices } from "./Choices";
 import { FeatureHint } from "./FeatureHint";
+import { FormStateField } from "./FormStateField";
 import { Icon } from "./Icon";
 import { KINDS, NewDemand, type Sources } from "./NewDemand";
 import { RowButton } from "./RowButton";
 import { ScriptField } from "./ScriptField";
 import { TextField } from "./TextField";
 import { ValueField } from "./ValueField";
-
-/** "New" and "saved" are the opposite of each other. */
-const isAboutNew = (demand: SingleDemand) => demand.kind === "formState" && demand.state === FORM_STATE_DEMANDS.new.state;
 
 type SelectionDemand = Extract<SingleDemand, { kind: "selection" }>;
 /** The numbers of rows most buttons ask for. Null for no limit. */
@@ -70,17 +60,7 @@ function DemandField({ demand, sources, onChange }: { demand: SingleDemand; sour
     const { checks, conditionEditor: m } = useMessages();
     switch (demand.kind) {
         case "formState":
-            return (
-                <Choices
-                    name={checks.formState}
-                    look="vertical"
-                    of={Object.values(FORM_STATE_DEMANDS).map((each) => ({
-                        text: checkText(each, checks),
-                        isChosen: each.state === demand.state && (each.inverted === demand.inverted || !isAboutNew(demand)),
-                        choose: () => onChange(isAboutNew(each) || isAboutNew(demand) ? each : { ...each, inverted: demand.inverted }),
-                    }))}
-                />
-            );
+            return <FormStateField demand={demand} onChange={onChange} />;
         case "selection":
             return <SelectionField demand={demand} onChange={onChange} />;
         case "value":

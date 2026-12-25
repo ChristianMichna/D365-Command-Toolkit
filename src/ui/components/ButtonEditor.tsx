@@ -14,6 +14,8 @@ interface Props extends TextsProps {
     isMenu: boolean;
     /** What the ribbon calls the icon. Null for none. */
     image: string | null;
+    /** Null for a button without a menu, and while nothing can be added. */
+    onAddEntry: (() => void) | null;
     onChangeIcon: () => void;
     onMove: (place: Place) => void;
     /** The button stands where another one was. */
@@ -22,10 +24,16 @@ interface Props extends TextsProps {
     onDelete: (() => void) | null;
 }
 
-export function ButtonEditor({ place, isMenu, replaces, image, onChangeIcon, onMove, onDelete, ...texts }: Props) {
-    const { details: m } = useMessages();
+export function ButtonEditor({ place, isMenu, replaces, image, onAddEntry, onChangeIcon, onMove, onDelete, ...texts }: Props) {
+    const { details: m, chain } = useMessages();
     return (
         <>
+            {onAddEntry && (
+                <button type="button" className="button dashed" onClick={onAddEntry}>
+                    <Icon name="plus" />
+                    {chain.newEntry}
+                </button>
+            )}
             <div className="editor">
                 <TextsField {...texts} />
                 <IconField icon={iconOf(image ?? "")} name={image} onChange={onChangeIcon} />
