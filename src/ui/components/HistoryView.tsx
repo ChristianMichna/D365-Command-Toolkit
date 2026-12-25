@@ -205,9 +205,10 @@ export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) 
         [history, current],
     );
     // Somebody who opens the history mostly wants the state before. It stays chosen when a publish ends meanwhile.
-    // A newer one than that of the environment is on its way or has failed.
+    // One that was only sent may never have been in the environment.
     const others = entries.filter((entry) => entry !== inEnvironment && entry.ribbon);
-    const first = others.find(({ number }) => !inEnvironment || number < inEnvironment.number) ?? others[0] ?? inEnvironment;
+    const older = others.filter(({ number }) => !inEnvironment || number < inEnvironment.number);
+    const first = older.find(({ state }) => state !== "open") ?? older[0] ?? others[0] ?? inEnvironment;
     const inApp = entries.find((entry) => !isUnconfirmed(entry) && entry.state !== "found");
     if (picked === null && first) setPicked(first.number);
     const selected = entries.find(({ number }) => number === picked);

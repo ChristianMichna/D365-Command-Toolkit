@@ -13,12 +13,10 @@ function factText(fact: ButtonFact, m: Messages): string {
         case "icon":
         case "entryOrder":
             return m.changes[fact.kind];
-        case "text":
-            return m.changes.text(
-                fact.language === null ? m.details.texts[fact.attribute] : m.details.inLanguage(m.details.texts[fact.attribute], fact.language),
-                fact.before,
-                fact.after,
-            );
+        case "text": {
+            const names = fact.attributes.map((attribute) => m.details.texts[attribute]).join(", ");
+            return m.changes.text(fact.language === null ? names : m.details.inLanguage(names, fact.language), fact.before, fact.after);
+        }
         case "conditionAdded":
         case "conditionRemoved":
         case "conditionChanged":

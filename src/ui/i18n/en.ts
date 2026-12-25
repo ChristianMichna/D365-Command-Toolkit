@@ -116,7 +116,8 @@ export interface Messages {
         bar: string;
         records: Record<RecordState, string>;
         rows: (count: number) => string;
-        more: (count: number) => string;
+        /** `selected` is the label of the selected button when it is one of them. */
+        more: (count: number, selected: string | null) => string;
         less: string;
         notVisible: string;
         nothingHidden: string;
@@ -454,7 +455,7 @@ export const en: Messages = {
         hint: "Without modern commands. Click a button to select it, or a menu to open it. Drag your own buttons to their place.",
         records: { existing: "Existing record", new: "New record", inactive: "Inactive record" },
         rows: (count) => (count === 0 ? "Nothing selected" : count === 1 ? "1 row" : `${count} rows`),
-        more: (count) => `${count} more`,
+        more: (count, selected) => (selected === null ? `${count} more` : `${count} more, also “${selected}”`),
         less: "Show less",
         notVisible: "Not visible:",
         nothingHidden: "none of your buttons",

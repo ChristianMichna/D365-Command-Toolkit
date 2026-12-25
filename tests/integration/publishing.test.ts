@@ -128,7 +128,7 @@ describe("publishing from the window", () => {
         await publish;
         expect(lab.labelOf(lab.own())).toBe("Uno");
         expect(lab.labelOf(lab.draft())).toBe("Eins & <Zwei>");
-        expect(changesBetween(lab.own(), lab.draft())).toHaveLength(1);
+        expect(changesBetween(lab.own(), lab.draft())).toHaveLength(2);
     });
 
     it("reaches a table that is no longer open", async () => {
@@ -142,7 +142,7 @@ describe("publishing from the window", () => {
         await publish;
         expect(lab.state()).toMatchObject({ table: { name: "account" }, edits: null });
         await lab.state().openTable(LAB, "form");
-        expect(changesBetween(lab.own(), lab.draft()).map(({ part }) => part.id)).toEqual(["cmdkit.lab.R3.Label"]);
+        expect(changesBetween(lab.own(), lab.draft()).map(({ part }) => part.id)).toEqual(["cmdkit.lab.R3.CustomAction", "cmdkit.lab.R3.Label"]);
         expect(changesBetween(lab.own(), await lab.stored())).toEqual([]);
     });
 
@@ -334,7 +334,7 @@ describe("somebody else has published", () => {
         await lab.publishElsewhere((ribbon) => without(ribbon, "cmdkit.lab.R2."));
         lab.rename("Tre", R3);
         expect(lab.state().startFrom(LAB, await conflict(lab), "keep")).toBe(true);
-        expect(changesBetween(lab.own(), lab.draft()).map(({ part }) => part.id)).toEqual(["cmdkit.lab.R3.Label"]);
+        expect(changesBetween(lab.own(), lab.draft()).map(({ part }) => part.id)).toEqual(["cmdkit.lab.R3.CustomAction", "cmdkit.lab.R3.Label"]);
         lab.rename("Drei", R3);
         await lab.settled();
         lab.rename("Tre", R3);
@@ -357,7 +357,7 @@ describe("somebody else has published", () => {
         const states = await conflict(lab);
         expect(changesBetween(states.base, states.current).every(({ part }) => part.id.startsWith("cmdkit.lab.R2."))).toBe(true);
         expect(lab.state().startFrom(LAB, states, "keep")).toBe(true);
-        expect(changesBetween(lab.own(), lab.draft()).map(({ part }) => part.id)).toEqual([R1_LABEL, "cmdkit.lab.R3.Label"]);
+        expect(changesBetween(lab.own(), lab.draft()).map(({ part }) => part.id)).toEqual([R1.action, R3.action, R1_LABEL, "cmdkit.lab.R3.Label"]);
         expect(lab.labelOf(lab.draft())).toBe("Eins & <Zwei>");
     });
 

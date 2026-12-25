@@ -108,7 +108,10 @@ export const de: Messages = {
         hint: "Ohne moderne Befehle. Klick auf einen Button wählt ihn aus, ein Menü klappt dabei auf. Deine Buttons kannst du an ihren Platz ziehen.",
         records: { existing: "Vorhandener Datensatz", new: "Neuer Datensatz", inactive: "Inaktiver Datensatz" },
         rows: (count) => (count === 0 ? "Nichts ausgewählt" : count === 1 ? "1 Zeile" : `${count} Zeilen`),
-        more: (count) => (count === 1 ? "1 weiterer" : `${count} weitere`),
+        more: (count, selected) => {
+            const more = count === 1 ? "1 weiterer" : `${count} weitere`;
+            return selected === null ? more : `${more}, auch „${selected}“`;
+        },
         less: "Weniger zeigen",
         notVisible: "Nicht zu sehen:",
         nothingHidden: "keiner deiner Buttons",

@@ -9,8 +9,8 @@ import { changesBetween, type RibbonChange } from "./ribbonChanges";
 
 export type ButtonFact = { button: OwnButton } & (
     | { kind: "added" | "deleted" | "moved" | "icon" | "entryOrder" }
-    /** `language` is null when the text has only one, or none. */
-    | { kind: "text"; attribute: TextAttribute; language: string | null; before: string; after: string }
+    /** `language` is null when the text has only one, or none. Texts that have changed in the same way are one fact. */
+    | { kind: "text"; attributes: TextAttribute[]; language: string | null; before: string; after: string }
     | { kind: "conditionAdded" | "conditionRemoved" | "conditionChanged"; condition: Condition }
     | { kind: "function"; actions: Action[] }
 );
@@ -33,7 +33,7 @@ const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(
 const keyOf = ({ id, location }: OwnButton) => `${id}|${location}`;
 
 function textFacts([old, before]: [OwnButton, OwnRibbon], [button, after]: [OwnButton, OwnRibbon]): ButtonFact[] {
-    return TEXTS.flatMap((attribute) => {
+    const changed = TEXTS.flatMap((attribute) => {
         const [was, is] = [textsOf(before, old, attribute), textsOf(after, button, attribute)];
         const languages = [...new Set([...was, ...is].map(({ language }) => language))];
         const textIn = (texts: typeof was, language: string | null) => texts.find((each) => each.language === language)?.text ?? "";
@@ -42,8 +42,15 @@ function textFacts([old, before]: [OwnButton, OwnRibbon], [button, after]: [OwnB
             before: textIn(was, language),
             after: textIn(is, language),
         }));
-        return pairs.filter((pair) => pair.before !== pair.after).map((pair) => ({ button, kind: "text" as const, attribute, ...pair }));
+        return pairs.filter((pair) => pair.before !== pair.after).map((pair) => ({ attribute, pair }));
     });
+    const pairs = changed.map(({ pair }) => pair).filter((pair, index, all) => all.findIndex((other) => isSame(other, pair)) === index);
+    return pairs.map((pair) => ({
+        button,
+        kind: "text",
+        attributes: changed.filter((each) => isSame(each.pair, pair)).map(({ attribute }) => attribute),
+        ...pair,
+    }));
 }
 
 function factsBetween(old: Chain, current: Chain): ButtonFact[] {

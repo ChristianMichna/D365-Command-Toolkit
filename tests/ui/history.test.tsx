@@ -9,6 +9,8 @@ import { bar, openWindow, type, undo } from "../support/openWindow";
 import { LAB } from "../support/publishing";
 
 const HISTORY = "history|https://contoso.example|cmdkit_lab";
+/** The tooltip of a lab button says the same as its label, so it goes along. */
+const TEXTS = "Beschriftung, Tooltip, Weiterer Text im Tooltip";
 const APP_BEHIND = /^Die App hat den jetzigen Stand noch nicht bestätigt/;
 
 type Window = Awaited<ReturnType<typeof openWindow>>;
@@ -63,7 +65,7 @@ describe("the history of a table", () => {
         expect(await heading("Stand 2")).toBeVisible();
         expect(versions()).toEqual([
             expect.stringMatching(/^3.*Freigeben: Neu.*in der Umgebung/),
-            expect.stringMatching(/^2.*Uno: Beschriftung: „Eins & <Zwei>“ ist jetzt „Uno“/),
+            expect.stringMatching(/^2.*Uno: Beschriftung, Tooltip.*: „Eins & <Zwei>“ ist jetzt „Uno“/),
             expect.stringMatching(/^1.*Original vor der ersten Änderung.*wird nie gelöscht/),
         ]);
         expect(oldBar()).toContain("Uno");
@@ -73,7 +75,7 @@ describe("the history of a table", () => {
         await click(window, /^1 /);
         expect(await heading("Stand 1")).toBeVisible();
         expect(oldBar()).toContain("Eins & <Zwei>");
-        expect(effects()).toEqual(["Geändert Eins & <Zwei> Beschriftung: „Uno“ ist jetzt „Eins & <Zwei>“", "Entfällt Freigeben"]);
+        expect(effects()).toEqual([`Geändert Eins & <Zwei> ${TEXTS}: „Uno“ ist jetzt „Eins & <Zwei>“`, "Entfällt Freigeben"]);
     });
 
     it("goes back to an old state by the same way as every publish", async () => {
@@ -111,7 +113,7 @@ describe("the history of a table", () => {
     it("tells when somebody has changed the ribbon elsewhere", async () => {
         const window = await published();
         const changeElsewhere = async (from: string, to: string) => {
-            labelRow(window).rdx = String(labelRow(window).rdx).replace(from, to);
+            for (const row of window.world.tables.ribbondiffs!) row.rdx = String(row.rdx).replaceAll(from, to);
             await click(window, /^Command Lab/);
             await window.openTable();
         };
@@ -121,7 +123,7 @@ describe("the history of a table", () => {
         expect(await screen.findByText("Jetziger Stand der Umgebung")).toBeVisible();
         expect(versions().map((name) => name.includes("in der Umgebung"))).toEqual([false, false]);
         await click(window, /^2 /);
-        expect(effects()).toEqual(["Geändert Uno Beschriftung: „Tre“ ist jetzt „Uno“"]);
+        expect(effects()).toEqual([`Geändert Uno ${TEXTS}: „Tre“ ist jetzt „Uno“`]);
         expect(screen.getByText(APP_BEHIND)).toBeVisible();
 
         await click(window, "Verlauf");
@@ -130,6 +132,22 @@ describe("the history of a table", () => {
         // The app still shows what came after it.
         expect(await screen.findByRole("button", { name: /^1 .*in der Umgebung/ })).toBeVisible();
         expect(screen.getByText(APP_BEHIND)).toBeVisible();
+    });
+
+    it("does not take a change made elsewhere for shown by the app when a publish on top of it has failed", async () => {
+        const window = await published();
+        labelRow(window).rdx = String(labelRow(window).rdx).replace("Uno", "Tre");
+        await click(window, /^Command Lab/);
+        await window.openTable();
+        await screen.findByRole("article", { name: "Tre" });
+        const refuse = vi.spyOn(window.fake.actions, "execute").mockRejectedValueOnce(new Error("Timeout."));
+        await publishLabel(window, "Due");
+        await heading("Das Veröffentlichen hat nicht geklappt");
+        refuse.mockRestore();
+        await click(window, "Zurück zum Entwurf");
+        await click(window, "Verlauf");
+        expect(await screen.findByRole("button", { name: /^3 .*in der Umgebung/ })).toBeVisible();
+        expect(await screen.findByText(APP_BEHIND)).toBeVisible();
     });
 
     it("takes a change only for dropped when going back would drop it", async () => {
@@ -212,6 +230,36 @@ describe("the history of a table", () => {
         release();
         expect(await screen.findByRole("button", { name: /^3 .*in der Umgebung/ })).toBeVisible();
         expect(screen.queryByText(/Wird veröffentlicht/)).toBeNull();
+    });
+
+    it("offers the state before the one of the environment, not one that has failed", async () => {
+        const window = await published();
+        const refuse = vi.spyOn(window.fake.actions, "execute").mockRejectedValueOnce(new Error("Timeout."));
+        await publishLabel(window, "Due");
+        await heading("Das Veröffentlichen hat nicht geklappt");
+        refuse.mockRestore();
+        await click(window, "Zurück zum Entwurf");
+        await click(window, "Verlauf");
+        expect(await heading("Stand 1")).toBeVisible();
+        expect(screen.getByRole("button", { name: /^2 .*in der Umgebung/ })).toBeVisible();
+
+        await click(window, "Verlauf");
+        await publishLabel(window, "Tre");
+        await click(window, "Weiterarbeiten");
+        await click(window, "Verlauf");
+        expect(await heading("Stand 2")).toBeVisible();
+        expect(screen.getByRole("button", { name: /^4 .*in der Umgebung/ })).toBeVisible();
+    });
+
+    it("tells that the app is behind once its bar is there", async () => {
+        const window = await published((world) => (world.appRefreshes = false));
+        const answer = window.hold("GetClientMetadata");
+        await click(window, /^Hauptansicht/);
+        await click(window, "Verlauf");
+        await click(window, /^2 .*in der App nicht bestätigt/);
+        expect(screen.queryByText(APP_BEHIND)).toBeNull();
+        answer();
+        expect(await screen.findByText(APP_BEHIND)).toBeVisible();
     });
 
     it("does not take the publish of another table for one of this table", async () => {

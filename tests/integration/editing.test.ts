@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyControl, loadAppBar, type AppMetadata } from "../../src/core/ribbon/appBar";
 import { textsOf } from "../../src/core/ribbon/editing";
+import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { edited, menu, overrides, ownGroup, withParts } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
@@ -12,10 +13,10 @@ const LABEL = { attribute: "LabelText", language: "1033" } as const;
 const LABEL_PART = { kind: "LocLabel", id: "cmdkit.lab.R1.Label" };
 
 describe("the texts of a button", () => {
-    it("change nothing but the text, and the preview shows it", async () => {
+    it("change nothing else, and the preview shows it", async () => {
         const { state, changes, xmlOf, shown } = await openLab();
         state().setText(R1, LABEL, "Genehmigen <jetzt>");
-        expect(changes()).toEqual([LABEL_PART]);
+        expect(changes()).toEqual([action("cmdkit.lab.R1"), LABEL_PART]);
         expect(xmlOf("cmdkit.lab.R1.Label")).toContain('description="Genehmigen &lt;jetzt&gt;" languagecode="1033"');
         expect(shown().groups[0]!.list.controls.find(({ id }) => id === R1.id)!.label).toBe("Genehmigen <jetzt>");
     });
@@ -49,6 +50,71 @@ describe("the texts of a button", () => {
         state().setText(R1, tooltip, "");
         expect(xmlOf(R1.action)).not.toContain("ToolTipTitle");
         expect(textsOf(draft(), R1, "ToolTipTitle")).toEqual([{ language: null, text: "" }]);
+    });
+
+    it("take a tooltip along that says the same, until it says something else", async () => {
+        const { state, draft } = await openLab();
+        const says = () => (["LabelText", "ToolTipTitle", "ToolTipDescription"] as const).map((each) => textsOf(draft(), R1, each)[0]!.text);
+        state().setText(R1, LABEL, "Uno");
+        expect(says()).toEqual(["Uno", "Uno", "Uno"]);
+        state().setText(R1, { attribute: "ToolTipTitle", language: null }, "Gibt frei");
+        state().setText(R1, LABEL, "Due");
+        expect(says()).toEqual(["Due", "Gibt frei", "Due"]);
+    });
+
+    it("give nobody a tooltip in the wrong language", async () => {
+        const second = (text: string) => (ribbon: OwnRibbon) =>
+            edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", `<Title description="${text}" languagecode="1031" /></Titles>`);
+        const same = await openLab(second("Eins &amp; &lt;Zwei&gt;"));
+        same.state().setText(R1, { attribute: "LabelText", language: "1031" }, "Uno");
+        expect(textsOf(same.draft(), R1, "ToolTipTitle")[0]!.text).toBe("Eins & <Zwei>");
+
+        const none = await openLab((ribbon) => edited(second("")(ribbon), R1.action, 'ToolTipTitle="[^"]*" ToolTipDescription="[^"]*"', ""));
+        none.state().setText(R1, { attribute: "LabelText", language: "1031" }, "Uno");
+        expect(none.xmlOf(R1.action)).not.toContain("ToolTip");
+    });
+
+    it("stay one text when the label and its tooltip are one", async () => {
+        const { state, draft, changes } = await openLab((ribbon) =>
+            edited(ribbon, R1.action, 'ToolTipTitle="[^"]*" ToolTipDescription="[^"]*"', 'ToolTipTitle="$$LocLabels:cmdkit.lab.R1.Label"'),
+        );
+        state().setText(R1, LABEL, "Uno");
+        expect(changes()).toEqual([LABEL_PART]);
+        expect(textsOf(draft(), R1, "ToolTipTitle")).toEqual([{ language: "1033", text: "Uno" }]);
+    });
+
+    it("stay one text also when another button uses it, and that one keeps it", async () => {
+        const shared = "$$LocLabels:cmdkit.lab.R1.Label";
+        const { state, draft, xmlOf } = await openLab((ribbon) =>
+            edited(
+                edited(ribbon, R1.action, 'ToolTipTitle="[^"]*"', `ToolTipTitle="${shared}"`),
+                "cmdkit.lab.R2.CustomAction",
+                'LabelText="[^"]*"',
+                `LabelText="${shared}"`,
+            ),
+        );
+        state().setText(R1, LABEL, "Uno");
+        const own = "$LocLabels:cmdkit.lab.R1.Button.LabelText";
+        expect(xmlOf(R1.action)).toContain(`LabelText="${own}" ToolTipTitle="${own}"`);
+        expect(textsOf(draft(), buttonOf("R2"), "LabelText")[0]!.text).toBe("Eins & <Zwei>");
+    });
+
+    it("leave a tooltip in another language alone", async () => {
+        const { state, draft } = await openLab((ribbon) =>
+            edited(
+                edited(ribbon, R1.action, 'ToolTipTitle="[^"]*"', 'ToolTipTitle="$$LocLabels:cmdkit.lab.R1.Label"'),
+                "cmdkit.lab.R1.Label",
+                "</Titles>",
+                '<Title description="Eins &amp; &lt;Zwei&gt;" languagecode="1031" /></Titles>',
+            ),
+        );
+        state().setText(R1, LABEL, "Uno");
+        const now = [
+            { language: "1033", text: "Uno" },
+            { language: "1031", text: "Eins & <Zwei>" },
+        ];
+        expect(textsOf(draft(), R1, "LabelText")).toEqual(now);
+        expect(textsOf(draft(), R1, "ToolTipTitle")).toEqual(now);
     });
 
     it("leave no unused text behind", async () => {
@@ -194,7 +260,7 @@ describe("deleting a button", () => {
         await other;
         state().setText(R1, LABEL, "Uno");
         expect(state().findings).toEqual({ status: "ready", value: [] });
-        expect(changes()).toEqual([LABEL_PART]);
+        expect(changes()).toContainEqual(LABEL_PART);
     });
 
     it("leaves the group it stands in, and what others have put there", async () => {
@@ -220,6 +286,39 @@ describe("the draft", () => {
         expect(state().edits).toBeNull();
         state().undo();
         expect(draft()).toEqual(own());
+    });
+
+    it("takes a word that is being typed for one step, and the next word for another", async () => {
+        const { state, draft, own } = await openLab();
+        const typeIn = (word: string) => {
+            for (let end = 1; end < word.length; end++) state().setText(R1, LABEL, word.slice(0, end), true);
+            state().setText(R1, LABEL, word);
+            return draft();
+        };
+        const first = typeIn("Uno");
+        typeIn("Due");
+        state().undo();
+        expect(draft()).toEqual(first);
+        state().undo();
+        expect(state().edits).toBeNull();
+        expect(draft()).toEqual(own());
+    });
+
+    it("does not lose what happens while a word is being typed", async () => {
+        const { state, draft } = await openLab();
+        state().setText(R1, LABEL, "Un", true);
+        state().setText(buttonOf("R2"), LABEL, "Due", true);
+        state().setText(R1, LABEL, "Uno", true);
+        const says = () => [R1, buttonOf("R2")].map((button) => textsOf(draft(), button, "LabelText")[0]!.text);
+        expect(says()).toEqual(["Uno", "Due"]);
+        state().undo();
+        expect(says()).toEqual(["Un", "Due"]);
+    });
+
+    it("links a tooltip to the label only by what they said before the typing", async () => {
+        const { state, draft } = await openLab((ribbon) => edited(ribbon, R1.action, 'ToolTipTitle="[^"]*"', 'ToolTipTitle="Uno"'));
+        for (const typed of ["Un", "Uno", "Unos", "Unos dos"]) state().setText(R1, LABEL, typed, true);
+        expect(textsOf(draft(), R1, "ToolTipTitle")[0]!.text).toBe("Uno");
     });
 
     it("is still there when the user comes back to the table, on the state it was made from", async () => {

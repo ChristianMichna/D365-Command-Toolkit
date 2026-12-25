@@ -38,7 +38,9 @@ describe("before the publish", () => {
         const window = await renamed();
         await click(window, "Veröffentlichen 1");
         expect(await heading("1 Änderung")).toBeVisible();
-        expect(screen.getByRole("button", { name: /^Uno & <Zwei>/ })).toHaveTextContent("Beschriftung: „Eins & <Zwei>“ ist jetzt „Uno & <Zwei>“");
+        expect(screen.getByRole("button", { name: /^Uno & <Zwei>/ })).toHaveTextContent(
+            "Beschriftung, Tooltip, Weiterer Text im Tooltip: „Eins & <Zwei>“ ist jetzt „Uno & <Zwei>“",
+        );
         const lines = rowsOf(LABEL_PART);
         expect(lines).toHaveLength(5);
         const [oldNumber, oldText, newNumber, newText] = lines[2]!;
