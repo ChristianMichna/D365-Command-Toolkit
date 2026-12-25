@@ -31,7 +31,7 @@ export const text: Reader<string> = (value, path) => {
 };
 /** Nothing in it means that there is no such text. */
 const anyText: Reader<string> = (value, path) => (value === "" ? value : text(value, path));
-const flag: Reader<boolean> = (value = false, path) => {
+export const flag: Reader<boolean> = (value = false, path) => {
     if (typeof value !== "boolean") throw new PlanError(`${path} must be true or false.`);
     return value;
 };

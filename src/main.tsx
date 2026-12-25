@@ -6,7 +6,9 @@ import "./ui/theme/graphit.css";
 import "./ui/app.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { demoWorld } from "./adapters/fake/fakeDataverseClient";
 import { createFakeHost } from "./adapters/fake/fakeHost";
+import { createFakeLocalStore } from "./adapters/fake/fakeLocalStore";
 import {
     createPptbDataverseActions,
     createPptbDataverseClient,
@@ -38,8 +40,8 @@ const createPptbHost = (): WindowHost => ({
 if (import.meta.env.PROD && !inPptb) {
     root.textContent = "D365 Command Toolkit runs inside the Power Platform ToolBox.";
 } else {
-    // Outside PPTB (`npm run dev`) the window works on the demo environment. The build holds no demo data.
-    const host = inPptb || import.meta.env.PROD ? createPptbHost() : createFakeHost();
+    // Outside PPTB (`npm run dev`) the window works on the demo environment. The build holds no demo data. A draft is still there after a reload.
+    const host = inPptb || import.meta.env.PROD ? createPptbHost() : createFakeHost(demoWorld(), createFakeLocalStore(sessionStorage));
     createRoot(root).render(
         <StrictMode>
             <App host={host} locale={locale} />

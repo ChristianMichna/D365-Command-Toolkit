@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
+import { createDraftKeeper } from "../app/draftKeeper";
 import { createOpenAppStore, type OpenAppHost } from "../app/openAppStore";
 import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
@@ -33,7 +34,7 @@ interface Props {
 }
 
 export function App({ host, locale }: Props) {
-    const [store] = useState(() => createRibbonStore({ client: host.client }));
+    const [store] = useState(() => createRibbonStore({ client: host.client, drafts: createDraftKeeper(host) }));
     const [publishStore] = useState(() => createPublishStore(host, store));
     const [uploadStore] = useState(() => createUploadStore(host, store));
     const [tableStore] = useState(() => createTableStore(host, store));

@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import type { PlanReport } from "../../src/core/agent/checkPlan";
 import { loadAppBar } from "../../src/core/ribbon/appBar";
-import { call, connect, disconnect, logs, read, resultOf, store, withoutBar } from "../support/agent";
-import { button, menu, placedIn } from "../support/drafts";
+import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import { breakDraft, call, connect, disconnect, leaveDraft, logs, read, resultOf, store, withoutBar } from "../support/agent";
+import { button, edited, menu, placedIn, withParts } from "../support/drafts";
 import { LAB } from "../support/publishing";
 
 const { invocation, agents } = JSON.parse(readFileSync("pptb.config.json", "utf8")) as {
@@ -14,6 +15,82 @@ const { invocation, agents } = JSON.parse(readFileSync("pptb.config.json", "utf8
 };
 
 afterEach(disconnect);
+
+describe("an AI and the open draft of the user", () => {
+    const R3 = "cmdkit.lab.R3.Button";
+    const renamed = (ribbon: OwnRibbon) => withParts(edited(ribbon, "cmdkit.lab.R3.Label", "Drei", "Three"), ...button("own.New", "Fresh"));
+    const labelIn = ({ ownButtons }: Awaited<ReturnType<typeof read>>) => ownButtons.find(({ id }) => id === R3)!.label;
+
+    it("reads the buttons as the user has them now, what is different from the published ones, and those as well", async () => {
+        const world = connect();
+        const before = await read({ table: "cmdkit_lab" });
+        expect(before.draft).toBeUndefined();
+        await leaveDraft(world, renamed);
+        const now = await read({ table: "cmdkit_lab" });
+        expect(labelIn(now)).toBe("Three");
+        expect(now.bar!.map(({ label }) => label)).toContain("Fresh");
+        expect(now.draft).toEqual({
+            savedAt: expect.stringMatching(/^\d{4}-/) as string,
+            changes: [
+                ...["CustomAction", "CommandDefinition", "EnableRule", "LocLabel"].map((kind) => ({
+                    button: "own.New.Button",
+                    part: { kind, id: expect.stringMatching(/^own\.New\./) as string },
+                    change: "added",
+                })),
+                { button: R3, part: { kind: "LocLabel", id: "cmdkit.lab.R3.Label" }, change: "changed" },
+            ],
+        });
+        const published = await read({ table: "cmdkit_lab", published: true });
+        expect(labelIn(published)).toBe("Drei");
+        // Both make up the state a plan is for.
+        expect(published.version).toBe(now.version);
+        expect(now.version).not.toBe(before.version);
+    });
+
+    it("has a plan checked that builds on the draft, and only for this one", async () => {
+        const world = connect();
+        const stale = await read({ table: "cmdkit_lab" });
+        await leaveDraft(world, renamed);
+        const { version } = await read({ table: "cmdkit_lab" });
+        const changes = [{ do: "moveButton", button: "own.New.Button", place: { before: R3 } }];
+        const plan = { action: "check", solution: "cmdkit_lab", table: "cmdkit_lab", changes };
+        const report = (await resultOf({ ...plan, version })) as PlanReport;
+        if (!report.valid) throw new Error(JSON.stringify(report.problems));
+        const labels = report.after.bar!.map(({ label }) => label);
+        expect(labels[labels.indexOf("Fresh") + 1]).toBe("Three");
+        expect(await call({ ...plan, version: stale.version })).toMatchObject({ status: "error", error: expect.stringMatching(/read again/) as string });
+        await leaveDraft(world, (ribbon) => ribbon);
+        expect(await call({ ...plan, version })).toMatchObject({ status: "error", error: expect.stringMatching(/read again/) as string });
+    });
+
+    it("goes on from what others have published since, as long as the draft fits", async () => {
+        const world = connect();
+        await leaveDraft(world, renamed);
+        const publish = (key: string, from: string, to: string) => {
+            const row = world.tables.ribbondiffs!.find(({ diffid }) => diffid === `cmdkit.lab.${key}.Label`)!;
+            row.rdx = String(row.rdx).replace(from, to);
+        };
+        publish("R2", "Zwei", "Two");
+        const both = await read({ table: "cmdkit_lab" });
+        expect(both.ownButtons.map(({ label }) => label)).toEqual(expect.arrayContaining(["Two", "Three"]));
+        publish("R3", "Drei", "Trois");
+        const problem = expect.stringMatching(/^The user has a draft .* does not fit .* open the table in the window/) as string;
+        const apart = await read({ table: "cmdkit_lab" });
+        expect([labelIn(apart), apart.draft]).toEqual(["Trois", { problem }]);
+        const plan = { action: "check", solution: "cmdkit_lab", table: "cmdkit_lab", changes: [{ do: "deleteButton", button: R3 }] };
+        expect(await call({ ...plan, version: apart.version })).toMatchObject({ status: "error", error: problem });
+    });
+
+    it("tells when the draft cannot be read", async () => {
+        connect();
+        await breakDraft();
+        const { draft, version } = await read({ table: "cmdkit_lab" });
+        const problem = expect.stringMatching(/^The draft of the user cannot be read/) as string;
+        expect(draft).toEqual({ problem });
+        const plan = { action: "check", solution: "cmdkit_lab", table: "cmdkit_lab", changes: [{ do: "deleteButton", button: R3 }] };
+        expect(await call({ ...plan, version })).toMatchObject({ status: "error", error: problem });
+    });
+});
 
 describe("an AI that reads", () => {
     it("finds its way from the solutions over their tables", async () => {
@@ -235,7 +312,7 @@ describe("the answer to a call that does not work", () => {
             expect(properties.status!.enum).toContain(answer.status);
         }
         expect(invocation.prefill.properties.action!.enum).toEqual(["read", "check"]);
-        expect(Object.keys(invocation.prefill.properties)).toEqual(["action", "solution", "table", "bar", "version", "changes"]);
+        expect(Object.keys(invocation.prefill.properties)).toEqual(["action", "solution", "table", "bar", "published", "version", "changes"]);
         expect(agents).toMatchObject({ headlessEntry: "dist/headless.cjs", executionModes: ["headless"] });
         expect(logs.join("\n")).not.toContain("secret");
     });

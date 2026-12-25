@@ -101,16 +101,17 @@ before publishing call a button by the first text of its label, whatever languag
 ## For AI agents
 
 PPTB offers the tool to an AI through its MCP server (`pptb.config.json`). The AI calls it without a window (`src/headless.ts`, built to `dist/headless.cjs`)
-and gets plain data, never XML. It can read what is published, and have a plan checked:
+and gets plain data, never XML. It can read the buttons, and have a plan checked:
 
 - `{ "action": "read" }` lists the solutions, and with `"solution"` the tables of one,
 - `{ "action": "read", "table": "account", "bar": "form" }` names the own buttons with their texts, icons, conditions and what a click does, the classic buttons of
   the bar in its order, and for the whole table the hidden buttons, other changes such as an own version of a command of Microsoft, and what is wrong with the
-  ribbon. `version` names the state of the ribbon and changes with it. Modern commands are not included, nor what the ribbon for all tables or an
+  ribbon. What the user has changed and not published is part of it, and
+  `draft` tells it apart; `"published": true` leaves it out. `version` names the state of the ribbon with this draft and changes with it. Modern commands are not included, nor what the ribbon for all tables or an
   installed solution hides or changes,
 - `{ "action": "check", "solution": "…", "table": "account", "bar": "form", "version": "…", "changes": [ … ] }` makes the changes of a plan one after the other on a
   copy, with the same steps and checks as the window. The answer is the ribbon and its bar as they would be, or everything that is wrong with the plan. A
-  plan for another `version` than the published one is refused. `pptb.config.json` describes every change, such as
+  plan for another `version` than the current one is refused. `pptb.config.json` describes every change, such as
   `{ "do": "hide", "button": "Mscrm.Form.account.Delete" }`.
 
 Nothing the AI can call writes to an environment (`src/core/agent/`). The log of PPTB gets the name of the action and how it ended, nothing from the input.

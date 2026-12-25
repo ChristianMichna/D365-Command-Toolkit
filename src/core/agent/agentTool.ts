@@ -1,11 +1,10 @@
 /** What an AI can call. It gets plain data in English and never XML; nothing here can write to an environment. */
 import { messageOf } from "../errors";
-import type { DataverseClient } from "../ports";
 import { BAR_LOCATIONS, type BarLocation } from "../ribbon/location";
 import { findTable, loadSolutions, loadTables, type Solution, type Table } from "../solutions";
 import { checkPlan } from "./checkPlan";
-import { text } from "./planLanguage";
-import { readRibbon } from "./readRibbon";
+import { flag, text } from "./planLanguage";
+import { readRibbon, type AgentHost } from "./readRibbon";
 
 export type AgentAnswer = { status: "success"; result: unknown } | { status: "error"; error: string };
 
@@ -35,14 +34,15 @@ function pick(solutions: Solution[], wanted: string): Solution {
 }
 
 /** The way to a ribbon in steps: all solutions, the tables of one, the buttons of a table. */
-async function read(client: DataverseClient, input: Input): Promise<unknown> {
+async function read(host: AgentHost, input: Input): Promise<unknown> {
+    const { client } = host;
     const tableName = textOf(input, "table");
     const solutionName = textOf(input, "solution");
     if (tableName) {
         const bar = barOf(input);
         const table = await findTable(client, tableName);
         if (!table) throw new Error(`There is no table "${tableName}". Call read with a solution to list its tables.`);
-        return readRibbon(client, table, bar);
+        return readRibbon(host, table, bar, flag(input.published, "published"));
     }
     const solutions = await loadSolutions(client);
     if (!solutionName) return { solutions: solutions.map(named) };
@@ -50,7 +50,8 @@ async function read(client: DataverseClient, input: Input): Promise<unknown> {
     return { solution: solution.name, tables: (await loadTables(client, solution.id)).map(named) };
 }
 
-async function check(client: DataverseClient, input: Input): Promise<unknown> {
+async function check(host: AgentHost, input: Input): Promise<unknown> {
+    const { client } = host;
     const solutionName = text(input.solution, "solution");
     const tableName = text(input.table, "table");
     const version = text(input.version, "version");
@@ -60,10 +61,10 @@ async function check(client: DataverseClient, input: Input): Promise<unknown> {
     const solution = pick(await loadSolutions(client), solutionName);
     const table = (await loadTables(client, solution.id)).find(({ name }) => name === tableName);
     if (!table) throw new Error(`There is no table "${tableName}" in the solution "${solutionName}". Call read with the solution to list its tables.`);
-    return checkPlan(client, { solution, table, location, version, changes });
+    return checkPlan(host, { solution, table, location, version, changes });
 }
 
-const ACTIONS: Record<string, (client: DataverseClient, input: Input) => Promise<unknown>> = { read, check };
+const ACTIONS: Record<string, (host: AgentHost, input: Input) => Promise<unknown>> = { read, check };
 
 /** The name of the wanted action, or null when there is no such thing. */
 export function actionIn(input: unknown): string | null {
@@ -72,7 +73,7 @@ export function actionIn(input: unknown): string | null {
 }
 
 /** @param connect Rejects or throws when no environment is connected. */
-export async function runAgentTool(input: unknown, connect: () => DataverseClient): Promise<AgentAnswer> {
+export async function runAgentTool(input: unknown, connect: () => AgentHost): Promise<AgentAnswer> {
     try {
         const action = ACTIONS[actionIn(input) ?? ""];
         if (!action) throw new Error(`The action must be "${Object.keys(ACTIONS).join('" or "')}".`);

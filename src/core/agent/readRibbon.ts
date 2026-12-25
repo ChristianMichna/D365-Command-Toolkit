@@ -1,6 +1,8 @@
 /** The buttons of a table the way an AI gets them. */
 import { messageOf } from "../errors";
 import type { DataverseClient } from "../ports";
+import { groupChanges } from "../ribbon/changeGroups";
+import type { KeptDraft } from "../ribbon/drafts";
 import { loadAppBar, shownIn, type AppBar, type BarControl } from "../ribbon/appBar";
 import { checkRibbon, type Finding } from "../ribbon/check";
 import { demandIn, type Demand } from "../ribbon/conditionEditing";
@@ -10,9 +12,10 @@ import { hiddenPlaces, placesOfHides } from "../ribbon/hiding";
 import { sameBar, type BarLocation } from "../ribbon/location";
 import { otherChanges, ownChains, ownMenusOf, type Action, type Chain } from "../ribbon/ownChains";
 import { loadOwnRibbon, type OwnRibbon } from "../ribbon/ownRibbon";
-import { versionOf, type PartName } from "../ribbon/ribbonChanges";
+import { carryOver, changesBetween, versionOf, type PartName } from "../ribbon/ribbonChanges";
 import { loadSurroundings, type Surroundings } from "../ribbon/surroundings";
 import type { Table } from "../solutions";
+import { barWith, gapsIn, withHidden, type PublishedBar } from "./shownBar";
 
 interface OwnButtonReport {
     id: string;
@@ -113,22 +116,9 @@ function barReport({ groups }: AppBar, own: Set<string>): BarButton[] {
 }
 
 /** A ribbon with the bar it makes. */
-export interface Shown {
+interface Shown extends Pick<PublishedBar, "location" | "bar" | "barProblem"> {
     table: Table;
-    location: BarLocation;
     ribbon: OwnRibbon;
-    bar: AppBar | null;
-    /** Why there is no bar, or what is missing in it. */
-    barProblem: string | null;
-}
-
-export async function loadShown(client: DataverseClient, table: Table, location: BarLocation): Promise<Shown> {
-    const [ribbon, bar] = await Promise.all([
-        loadOwnRibbon(client, table.name),
-        // Microsoft does not document this one, so the own buttons must come without it, too.
-        loadAppBar(client, table, location).catch((error: unknown) => messageOf(error)),
-    ]);
-    return { table, location, ribbon, ...(typeof bar === "string" ? { bar: null, barProblem: bar } : { bar, barProblem: null }) };
 }
 
 export function reportOf({ table, location, ribbon, bar, barProblem }: Shown, surroundings: Surroundings): RibbonReport {
@@ -145,8 +135,91 @@ export function reportOf({ table, location, ribbon, bar, barProblem }: Shown, su
     };
 }
 
-/** @returns The version with it: it changes with every change of the own ribbon, whichever bar that is in. */
-export async function readRibbon(client: DataverseClient, table: Table, location: BarLocation): Promise<RibbonReport & { version: string }> {
-    const shown = await loadShown(client, table, location);
-    return { version: versionOf(shown.ribbon), ...reportOf(shown, await loadSurroundings(client, shown.ribbon)) };
+/** What an AI works with: the environment, and what the window keeps on the computer of the user. */
+export interface AgentHost {
+    client: DataverseClient;
+    loadDraft: (table: string) => Promise<KeptDraft | null>;
+}
+
+/** The state of a ribbon a plan builds on. */
+interface RibbonState {
+    shown: PublishedBar;
+    /** The ribbon as the user has it: the published one with their draft. */
+    ribbon: OwnRibbon;
+    /** Null when nothing waits to be published. */
+    draft: { savedAt: string } | { problem: string } | null;
+}
+
+/** The draft of the user, on top of what is published now, as the window has it. */
+async function loadDraftOnto({ loadDraft }: AgentHost, published: OwnRibbon): Promise<Pick<RibbonState, "ribbon" | "draft">> {
+    const without = (problem: string) => ({ ribbon: published, draft: { problem } });
+    let kept: KeptDraft | null;
+    try {
+        kept = await loadDraft(published.table);
+    } catch (error) {
+        return without(`The draft of the user cannot be read (${messageOf(error)}). Ask them to open the table in the window.`);
+    }
+    if (!kept) return { ribbon: published, draft: null };
+    const ribbon = carryOver(kept.base, kept.draft, published);
+    if (!ribbon)
+        return without(
+            "The user has a draft from an earlier state that does not fit what has been published since. Ask them to open the table in the window and to publish or discard it first.",
+        );
+    return changesBetween(published, ribbon).length ? { ribbon, draft: { savedAt: kept.savedAt } } : { ribbon: published, draft: null };
+}
+
+export async function loadState(host: AgentHost, table: Table, location: BarLocation): Promise<RibbonState> {
+    const loadOwn = async () => {
+        const published = await loadOwnRibbon(host.client, table.name);
+        return { published, ...(await loadDraftOnto(host, published)) };
+    };
+    const [{ published, ribbon, draft }, bar] = await Promise.all([
+        loadOwn(),
+        // Microsoft does not document this one, so the own buttons must come without it, too.
+        loadAppBar(host.client, table, location).catch((error: unknown) => messageOf(error)),
+    ]);
+    const shown = { published, location, ...(typeof bar === "string" ? { bar: null, barProblem: bar } : { bar, barProblem: null }) };
+    return { shown, ribbon, draft };
+}
+
+/** It changes with every change of the own ribbon, whichever bar that is in, and with every one of the draft. */
+export const versionOfState = ({ shown: { published }, ribbon }: RibbonState) =>
+    [published, ...(ribbon === published ? [] : [ribbon])].map(versionOf).join(".");
+
+interface DraftReport {
+    savedAt: string;
+    /** `button` is the id of the button a part belongs to, or null when the part tells itself. */
+    changes: Array<{ button: string | null; part: PartName; change: "added" | "changed" | "removed" }>;
+}
+
+export interface TableReport extends RibbonReport {
+    version: string;
+    /** What the user has changed and not published. Missing without a draft. */
+    draft?: DraftReport | { problem: string };
+}
+
+/** @param isPublished The buttons as they are published, without the draft of the user. */
+export async function readRibbon(host: AgentHost, table: Table, location: BarLocation, isPublished = false): Promise<TableReport> {
+    const state = await loadState(host, table, location);
+    const { shown, draft } = state;
+    const { published } = shown;
+    const ribbon = isPublished ? published : state.ribbon;
+    const { bar, barProblem } = shown;
+    const drawn = async () => {
+        const base = await withHidden(host.client, table, shown);
+        return { bar: barWith(base, ribbon), barProblem: gapsIn(base, ribbon) };
+    };
+    const [seen, surroundings] = await Promise.all([ribbon === published ? { bar, barProblem } : drawn(), loadSurroundings(host.client, ribbon)]);
+    const changes = groupChanges(published, state.ribbon).flatMap(({ button, changes: ofButton }) =>
+        ofButton.map(({ part, before, after }) => ({
+            button: button?.id ?? null,
+            part,
+            change: !before ? ("added" as const) : after ? ("changed" as const) : ("removed" as const),
+        })),
+    );
+    return {
+        version: versionOfState(state),
+        ...(draft && { draft: "problem" in draft ? draft : { ...draft, changes } }),
+        ...reportOf({ table, location, ribbon, ...seen }, surroundings),
+    };
 }

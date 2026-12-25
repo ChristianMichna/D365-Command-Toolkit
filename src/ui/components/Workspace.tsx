@@ -366,6 +366,12 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                 {state.findings.status === "failed" && (
                     <LoadState of={state.findings} what={m.findings.failed} onRetry={() => void state.openTable(table, location)} />
                 )}
+                {state.keepingFailure && <LoadState of={state.keepingFailure} what={m.drafts.notKept} onRetry={state.retryKeeping} />}
+                {state.restoredFrom && (
+                    <p className="hint" role="status" aria-label={m.drafts.title}>
+                        {m.drafts.restored(m.history.when(state.restoredFrom))}
+                    </p>
+                )}
                 {failed && (
                     <LoadState
                         of={failed.result}

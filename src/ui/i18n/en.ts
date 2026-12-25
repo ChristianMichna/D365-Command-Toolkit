@@ -309,6 +309,8 @@ export interface Messages {
         replacesHint: string;
     };
     reasons: { unmet: (condition: string) => string; ignoresSelection: string; menu: (label: string) => string; emptyMenu: string; hiddenForAll: string };
+    /** The changes nobody has published yet. */
+    drafts: { title: string; restored: (when: string) => string; notKept: string };
     findings: {
         count: (count: number) => string;
         checking: string;
@@ -837,6 +839,11 @@ export const en: Messages = {
         menu: (label) => `the menu “${label}” is not visible`,
         emptyMenu: "the app has no entry in it",
         hiddenForAll: "hidden for everybody",
+    },
+    drafts: {
+        title: "Draft",
+        restored: (when) => `This goes on with your draft from ${when}. It has not been published yet.`,
+        notKept: "The tool cannot keep your draft right now. What you change is lost with the window.",
     },
     findings: {
         count: (count) => (count === 1 ? "1 problem" : `${count} problems`),

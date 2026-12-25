@@ -348,6 +348,11 @@ export const de: Messages = {
         emptyMenu: "die App hat keinen Eintrag darin",
         hiddenForAll: "für alle ausgeblendet",
     },
+    drafts: {
+        title: "Entwurf",
+        restored: (when) => `Hier geht es mit deinem Entwurf vom ${when} weiter. Er ist noch nicht veröffentlicht.`,
+        notKept: "Das Tool kann sich deinen Entwurf gerade nicht merken. Was du änderst, geht mit dem Fenster verloren.",
+    },
     findings: {
         count: (count) => (count === 1 ? "1 Problem" : `${count} Probleme`),
         checking: "Wird geprüft …",

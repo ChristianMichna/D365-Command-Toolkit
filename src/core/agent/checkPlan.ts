@@ -1,25 +1,22 @@
 /** Checks a plan of an AI against the environment, with everything the window checks before it publishes, and shows what would come out. */
 import { loadColumns } from "../columns";
-import { messageOf } from "../errors";
 import { loadLanguages } from "../languages";
 import type { DataverseClient } from "../ports";
-import { loadOriginals } from "../ribbon/appBar";
 import { checkRibbon } from "../ribbon/check";
 import { alternativesIn, demandIn, type SingleDemand } from "../ribbon/conditionEditing";
 import { webResourceName } from "../ribbon/conditions";
-import { lacksOriginals } from "../ribbon/draftBar";
 import type { BarLocation } from "../ribbon/location";
 import { RULE_TYPES } from "../ribbon/ownChains";
 import type { OwnRibbon, RibbonPart } from "../ribbon/ownRibbon";
-import { versionOf } from "../ribbon/ribbonChanges";
 import { BUILT_IN, loadSurroundings } from "../ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../scripts";
 import { findTable, type Solution, type Table } from "../solutions";
 import { loadIconNames } from "../webResources";
 import { withDescendants } from "../xml/xml";
-import { applyPlan, type PlanBase, type Unusable } from "./applyPlan";
+import { applyPlan, type Unusable } from "./applyPlan";
 import { changeFrom, isObject, listed, PlanError, type PlannedChange } from "./planLanguage";
-import { loadShown, reportOf, type RibbonReport, type Shown } from "./readRibbon";
+import { loadState, reportOf, versionOfState, type AgentHost, type RibbonReport } from "./readRibbon";
+import { withHidden } from "./shownBar";
 
 export interface Plan {
     solution: Solution;
@@ -123,25 +120,17 @@ function createLookUp(client: DataverseClient, table: Table, published: OwnRibbo
     return { check, languages };
 }
 
-/** How the buttons look that the published ribbon hides. A plan may bring them back, and then the bar has to have them. */
-async function hiddenOnes(client: DataverseClient, { table, location, ribbon, bar, barProblem }: Shown): Promise<Pick<PlanBase, "originals" | "barProblem">> {
-    if (!bar || !lacksOriginals(bar, ribbon)) return { originals: undefined, barProblem };
-    try {
-        return { originals: await loadOriginals(client, table, location), barProblem };
-    } catch (error) {
-        return { originals: undefined, barProblem: `The hidden buttons are missing: ${messageOf(error)}` };
-    }
-}
-
-export async function checkPlan(client: DataverseClient, { solution, table, location, version, changes }: Plan): Promise<PlanReport> {
-    const shown = await loadShown(client, table, location);
-    const { ribbon: published, bar } = shown;
-    if (versionOf(published) !== version)
-        throw new Error("The ribbon of this table is not the one the plan builds on. Call read again and make the plan from there.");
-    const lookUp = createLookUp(client, table, published);
-    const [surroundings, { originals, barProblem }, planned] = await Promise.all([
-        loadSurroundings(client, published),
-        hiddenOnes(client, shown),
+export async function checkPlan(host: AgentHost, { solution, table, location, version, changes }: Plan): Promise<PlanReport> {
+    const { client } = host;
+    const state = await loadState(host, table, location);
+    const { ribbon: start, shown } = state;
+    if (versionOfState(state) !== version)
+        throw new Error("The ribbon of this table, or the draft of the user, is not the one the plan builds on. Call read again and make the plan from there.");
+    if (state.draft && "problem" in state.draft) throw new Error(state.draft.problem);
+    const lookUp = createLookUp(client, table, start);
+    const [surroundings, withOriginals, planned] = await Promise.all([
+        loadSurroundings(client, start),
+        withHidden(client, table, shown),
         Promise.all(
             changes.map(async (each): Promise<PlannedChange | Unusable> => {
                 try {
@@ -158,14 +147,14 @@ export async function checkPlan(client: DataverseClient, { solution, table, loca
     ]);
     const namesLanguage = planned.some((change) => "do" in change && change.do === "setText" && change.language !== null);
     const languages = namesLanguage ? await lookUp.languages() : [];
-    const base = { published, location, bar, originals, barProblem, prefix: solution.prefix, surroundings, languages };
+    const base = { ...withOriginals, ribbon: start, prefix: solution.prefix, surroundings, languages };
     const { steps, newButtons, ...after } = applyPlan(base, planned);
-    const draft = steps.at(-1)?.ribbon ?? published;
+    const draft = steps.at(-1)?.ribbon ?? start;
 
     // The changes may have named something new.
     const around = await loadSurroundings(client, draft);
     const blocking = (ribbon: OwnRibbon) => checkRibbon(ribbon, around).flatMap((finding) => (finding.blocks ? [JSON.stringify(finding)] : []));
-    const before = new Set(blocking(published));
+    const before = new Set(blocking(start));
     const broken = blocking(draft).filter((finding) => !before.has(finding));
     const found = steps.map(({ ribbon }) => new Set(broken.length ? blocking(ribbon) : []));
     const problems = [
@@ -173,5 +162,5 @@ export async function checkPlan(client: DataverseClient, { solution, table, loca
         ...broken.map((finding) => ({ change: found.findIndex((each) => each.has(finding)), problem: `This would break the ribbon: ${finding}` })),
     ].sort((a, b) => a.change - b.change);
     if (problems.length) return { valid: false, problems };
-    return { valid: true, newButtons, after: reportOf({ ...shown, ...after, ribbon: draft }, around) };
+    return { valid: true, newButtons, after: reportOf({ table, location, ...after, ribbon: draft }, around) };
 }
