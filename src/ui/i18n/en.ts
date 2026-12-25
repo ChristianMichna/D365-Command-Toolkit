@@ -540,6 +540,7 @@ export interface Messages {
         privilege: (name: string, depth: string | undefined) => string;
         depths: Named;
         privilegeKind: (table: string | null) => string;
+        recordPrivilegeKind: string;
         tableProperty: (property: string, expected: boolean) => string;
         tableName: (name: string) => string;
         tableKind: string;
@@ -1203,6 +1204,7 @@ export const en: Messages = {
         privilege: (name, depth) => (depth === undefined ? `User may ${name}` : `User may ${name} (${depth})`),
         depths: { Local: "in the business unit", Deep: "in the business unit and those below", Global: "in the whole organization" },
         privilegeKind: (table) => (table ? `Privilege on ${table}` : "Privilege"),
+        recordPrivilegeKind: "Privilege on this record",
         tableProperty: (property, expected) => `${property} is ${expected ? "on" : "off"}`,
         tableName: (name) => `Table is ${name}`,
         tableKind: "Table",

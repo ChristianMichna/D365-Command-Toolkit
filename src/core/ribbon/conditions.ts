@@ -38,8 +38,11 @@ export type Check = { inverted: boolean } & (
     | { kind: "javascript"; library: string; functionName: string; orUnknown: boolean }
     | { kind: "tableProperty"; of: WhichTable; property: string; expected: boolean }
     | { kind: "tableName"; of: WhichTable; name: string }
-    /** `depth`: how far it has to go, where the own records of the user are not enough. */
-    | { kind: "privilege"; privilege: string; table: string | null; depth?: Depth }
+    /**
+     * `depth`: how far it has to go, where the own records of the user are not enough. `ofRecord`: the user must have it on the very record,
+     * and not just on some of the table.
+     */
+    | { kind: "privilege"; privilege: string; table: string | null; depth?: Depth; ofRecord?: true }
     | { kind: "relationship"; type: string }
     | { kind: "app"; asks: AppQuestion }
     | { kind: "feature"; name: string; expected: boolean }
@@ -74,11 +77,7 @@ export const isInverted = ({ InvertResult }: XmlElement["attributes"]) => isOn(I
 /** Whether a rule without an answer is met. The app takes `Default` for the answer, yes where it is missing, and then inverts it like any other. */
 export const isMetUnknown = (attributes: XmlElement["attributes"]) => isOn(attributes.Default, true) !== isInverted(attributes);
 
-/** The depth of a rule, by its number. */
-function reaching(number: number): { depth?: Depth } {
-    const depth = DEPTHS[number];
-    return depth && depth !== "Basic" ? { depth } : {};
-}
+const reaching = (depth: Depth | undefined) => (depth && depth !== "Basic" ? { depth } : {});
 
 function questionOfXml(rule: XmlElement): Question {
     const { name, attributes: a } = rule;
@@ -102,16 +101,12 @@ function questionOfXml(rule: XmlElement): Question {
         case "EntityRule":
             // With a context it asks for more than the table.
             return a.EntityName && !a.Context ? { kind: "tableName", of, name: a.EntityName } : other;
-        case "EntityPrivilegeRule":
+        case "EntityPrivilegeRule": {
+            const depth = DEPTHS.find((each) => each === a.PrivilegeDepth);
+            return a.PrivilegeType ? { kind: "privilege", privilege: a.PrivilegeType, table: a.EntityName ?? null, ...reaching(depth) } : other;
+        }
         case "RecordPrivilegeRule":
-            return a.PrivilegeType
-                ? {
-                      kind: "privilege",
-                      privilege: a.PrivilegeType,
-                      table: a.EntityName ?? null,
-                      ...reaching(DEPTHS.findIndex((depth) => depth === a.PrivilegeDepth)),
-                  }
-                : other;
+            return a.PrivilegeType ? { kind: "privilege", privilege: a.PrivilegeType, table: null, ofRecord: true } : other;
         case "MiscellaneousPrivilegeRule":
             return { kind: "privilege", privilege: a.PrivilegeName ?? "", table: null };
         case "RelationshipTypeRule":
@@ -208,7 +203,10 @@ function questionOfApp(rule: RawRule): Question {
             return text("EntityLogicalName") && !text("EntityContextName") ? { kind: "tableName", of, name: text("EntityLogicalName") } : other;
         case "Privilege": {
             const privilege = PRIVILEGES[Math.log2(number("PrivilegeType"))];
-            return privilege ? { kind: "privilege", privilege, table: text("EntityLogicalName") || null, ...reaching(number("PrivilegeDepth")) } : other;
+            if (!privilege) return other;
+            // The app gets the rules about the record and those about its table as one kind, but only the latter have a depth.
+            if (number("PrivilegeDepth") < 0) return { kind: "privilege", privilege, table: null, ofRecord: true };
+            return { kind: "privilege", privilege, table: text("EntityLogicalName") || null, ...reaching(DEPTHS[number("PrivilegeDepth")]) };
         }
         case "MiscellaneousPrivilege":
             return { kind: "privilege", privilege: text("PrivilegeName"), table: null };

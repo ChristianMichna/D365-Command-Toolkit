@@ -3,7 +3,7 @@
  * tests/integration/preview.test.ts.
  */
 import type { RecordValues } from "../records";
-import { mayBeAboutRecord, privilegeKey, type Rights } from "../rights";
+import { privilegeKey, type Rights } from "../rights";
 import { isNowhere, type Screen } from "../screens";
 import type { Table, TableTrait } from "../solutions";
 import { shownIn, type AppBar, type BarControl } from "./appBar";
@@ -108,13 +108,13 @@ function valueAnswer({ column, value, orUnknown, inverted }: Extract<Check, { ki
 }
 
 function privilegeAnswer(check: Extract<Check, { kind: "privilege" }>, { rights }: Situation, table: Table): Answer {
-    const depth = rights?.depths.get(privilegeKey(check, table.name));
+    if (!rights) return "assumed";
+    if (check.ofRecord) return known(rights.onRecord.has(check.privilege));
+    const depth = rights.depths.get(privilegeKey(check, table.name));
     if (depth === undefined) return "assumed";
     if (depth === null) return "no";
     // Dataverse says "Basic" for whatever comes from a team, however far it goes.
-    if (DEPTHS.indexOf(depth) < DEPTHS.indexOf(check.depth ?? "Basic")) return "assumed";
-    // For a record of somebody else it matters whether the rule is about the record or the table. The data of the app does not tell.
-    return mayBeAboutRecord(check, table.name) && !rights?.onRecord.has(check.privilege) ? "assumed" : "yes";
+    return DEPTHS.indexOf(depth) < DEPTHS.indexOf(check.depth ?? "Basic") ? "assumed" : "yes";
 }
 
 function answer(check: Check, situation: Situation, table: Table): Answer {

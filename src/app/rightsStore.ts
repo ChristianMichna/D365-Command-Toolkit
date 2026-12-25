@@ -17,13 +17,15 @@ export interface RightsState {
     rights: Loadable<Rights>;
     /** Asks nothing twice in a row, so the window can call it whenever something changes. */
     load: (question: Omit<RightsQuestion, "user">) => Promise<void>;
+    /** Asks the last question again. */
+    retry: () => Promise<void>;
     /** The preview goes on without a user. */
     leave: () => void;
 }
 
 export function createRightsStore({ client, timeLimitMs = TIME_LIMIT_MS }: { client: DataverseClient; timeLimitMs?: number }): StoreApi<RightsState> {
     /** What the rights in the store are the answer to. */
-    let last = "";
+    let last: RightsQuestion | null = null;
 
     return createStore<RightsState>((set, get) => ({
         found: { status: "idle" },
@@ -38,16 +40,19 @@ export function createRightsStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         rights: { status: "idle" },
         async load(asked) {
             const question = { ...asked, user: get().user?.id ?? null };
-            const key = JSON.stringify(question);
-            if (key === last && get().rights.status !== "failed") return;
-            last = key;
+            if (JSON.stringify(question) === JSON.stringify(last)) return;
+            last = question;
+            await get().retry();
+        },
+        async retry() {
+            if (!last) return;
             const request: RightsState["rights"] = { status: "loading" };
             set({ rights: request });
-            const rights = await loaded(timeLimitMs, loadRights(client, question));
+            const rights = await loaded(timeLimitMs, loadRights(client, last));
             if (get().rights === request) set({ rights });
         },
         leave() {
-            last = "";
+            last = null;
             set({ user: null, rights: { status: "idle" } });
         },
     }));

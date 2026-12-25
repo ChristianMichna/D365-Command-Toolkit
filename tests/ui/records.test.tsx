@@ -1,7 +1,7 @@
 /** The preview with a real record: what depends on its values is no longer an assumption. */
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { bar, details, openWindow } from "../support/openWindow";
+import { bar, details, openWindow, type } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
 const preview = () => within(screen.getByRole("region", { name: "Vorschau" }));
@@ -132,11 +132,14 @@ describe("the preview with the rights of a user", () => {
     });
 
     it("takes a right as given while it did not load, and says so", async () => {
-        const { user } = await openWindow(/^Formular/, (world) => {
+        const { user, requests } = await openWindow(/^Formular/, (world) => {
             world.me = "nobody";
         });
         await pick(user, "Vorschau 1");
         expect(await preview().findByText(/^Die Rechte des Benutzers ließen sich nicht laden/)).toBeVisible();
+        const sent = requests.length;
+        await type(user, "Beschriftung", "Eins & <Zwei>");
+        expect(requests).toHaveLength(sent);
         expect(bar()).toContain("Eins & <Zwei>");
     });
 });

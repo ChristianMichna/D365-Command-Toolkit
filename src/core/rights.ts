@@ -11,7 +11,7 @@ export interface Rights {
     onRecord: ReadonlySet<string>;
 }
 
-/** The privileges some rules ask for: those on tables, by the table, and those without one. */
+/** The privileges some rules ask for: those on other tables, by the table, and those without one. */
 export interface AskedPrivileges {
     tables: string[];
     others: string[];
@@ -33,17 +33,15 @@ const keyOf = (table: string, privilege: string) => `${table}|${privilege}`;
 /** `table`: the one a rule without a table means. */
 export const privilegeKey = (check: PrivilegeCheck, table: string) => (isOnTable(check) ? keyOf(check.table ?? table, check.privilege) : check.privilege);
 
-export const mayBeAboutRecord = (check: PrivilegeCheck, table: string) => isOnTable(check) && (check.table ?? table) === table && check.privilege !== "Create";
-
 const privilegeChecks = (checks: Check[]): PrivilegeCheck[] =>
     checks.flatMap((check) => (check.kind === "privilege" ? [check] : check.kind === "anyOf" ? check.groups.flatMap(privilegeChecks) : []));
 
-export function privilegesIn(checks: Check[]): AskedPrivileges {
-    const all = privilegeChecks(checks);
-    return {
-        tables: [...new Set(all.flatMap((check) => (isOnTable(check) && check.table !== null ? [check.table] : [])))].sort(),
-        others: [...new Set(all.flatMap((check) => (isOnTable(check) ? [] : [check.privilege])))].sort(),
-    };
+/** `table`: the one of the bar, which belongs to every question anyway. */
+export function privilegesIn(checks: Check[], table: string): AskedPrivileges {
+    const all = privilegeChecks(checks).filter(({ ofRecord }) => !ofRecord);
+    const tables = all.flatMap((check) => (isOnTable(check) && check.table !== null && check.table !== table ? [check.table] : []));
+    const others = all.flatMap((check) => (isOnTable(check) ? [] : [check.privilege]));
+    return { tables: [...new Set(tables)].sort(), others: [...new Set(others)].sort() };
 }
 
 /** People who sign in, not the accounts of programs. */
@@ -63,7 +61,7 @@ async function loadNames(client: DataverseClient, table: string, { tables, other
             client,
             collectionUrl("EntityDefinitions", {
                 select: ["LogicalName", "EntitySetName", "Privileges"],
-                filter: anyOf("LogicalName", [...new Set([table, ...tables])]),
+                filter: anyOf("LogicalName", [table, ...tables]),
             }),
         ),
         others.length

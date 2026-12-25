@@ -661,6 +661,7 @@ export const de: Messages = {
         privilege: (name, depth) => (depth === undefined ? `Benutzer darf ${name}` : `Benutzer darf ${name} (${depth})`),
         depths: { Local: "in der Unternehmenseinheit", Deep: "in der Unternehmenseinheit und darunter", Global: "in der ganzen Organisation" },
         privilegeKind: (table) => (table ? `Recht auf ${table}` : "Recht"),
+        recordPrivilegeKind: "Recht auf diesen Datensatz",
         tableProperty: (property, expected) => `${property} ist ${expected ? "an" : "aus"}`,
         tableName: (name) => `Tabelle ist ${name}`,
         tableKind: "Tabelle",

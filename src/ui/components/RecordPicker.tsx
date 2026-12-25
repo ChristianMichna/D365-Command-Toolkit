@@ -62,19 +62,20 @@ function Search({
                 onChange={(event) => setText(event.target.value)}
             />
             <LoadState of={found} onRetry={() => onFind(text)} />
-            {found.status === "ready" && (
+            {(first ?? found.status === "ready") && (
                 <div className="pick-list">
-                    {!found.value.length && <p className="hint">{pickList.nothingFound}</p>}
+                    {found.status === "ready" && !found.value.length && <p className="hint">{pickList.nothingFound}</p>}
                     {first && !text && (
                         <button type="button" className="row" onClick={first.onPick}>
                             <span className="row-text">{first.name}</span>
                         </button>
                     )}
-                    {found.value.map((record) => (
-                        <button key={record.id} type="button" className="row" onClick={() => onPick(record)}>
-                            <span className="row-text">{record.name}</span>
-                        </button>
-                    ))}
+                    {found.status === "ready" &&
+                        found.value.map((record) => (
+                            <button key={record.id} type="button" className="row" onClick={() => onPick(record)}>
+                                <span className="row-text">{record.name}</span>
+                            </button>
+                        ))}
                 </div>
             )}
         </div>

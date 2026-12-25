@@ -29,10 +29,10 @@ function start() {
 /** What the tool says about one rule, the way the window asks for it. */
 async function answerFor(user: string | null, record: string, rule: string) {
     const { client, getState, recordOf, userOf } = start();
-    const checks = checksOfXml(parseXml(`<DisplayRule Id="x">${rule}</DisplayRule>`));
+    const checks = checksOfXml(parseXml(`<Rule>${rule}</Rule>`));
     getState().seeAs(user === null ? null : await userOf(user));
     const id = await recordOf(record);
-    await getState().load({ table: LAB.name, record: id, asked: privilegesIn(checks) });
+    await getState().load({ table: LAB.name, record: id, asked: privilegesIn(checks, LAB.name) });
     const { rights } = getState();
     if (rights.status !== "ready") throw new Error(`the rights are ${rights.status}`);
     const values = valuesIn(await loadRecord(client, LAB, id), await loadColumns(client, LAB.name));
@@ -40,6 +40,7 @@ async function answerFor(user: string | null, record: string, rule: string) {
 }
 
 const may = (privilege: string, more = "") => `<EntityPrivilegeRule PrivilegeType="${privilege}" PrivilegeDepth="Basic" EntityName="cmdkit_lab" ${more}/>`;
+const onRecord = (privilege: string) => `<RecordPrivilegeRule PrivilegeType="${privilege}" AppliesTo="PrimaryEntity" />`;
 const misc = (name: string) => `<MiscellaneousPrivilegeRule PrivilegeName="${name}" />`;
 
 describe("a rule about a privilege", () => {
@@ -49,9 +50,11 @@ describe("a rule about a privilege", () => {
         ["for a privilege the user does not have", "Amy Alberts", AMYS, may("Delete"), "no"],
         ["the opposite of it", "Amy Alberts", AMYS, may("Delete", 'InvertResult="true" '), "yes"],
         ["for a record of their own", "Amy Alberts", AMYS, may("Write"), "yes"],
-        ["for the record of somebody else, which a rule about the table does not mind", "Amy Alberts", SOMEBODY_ELSES, may("Write"), "assumed"],
+        ["for the record of somebody else, which a rule about the table does not mind", "Amy Alberts", SOMEBODY_ELSES, may("Write"), "yes"],
+        ["for the record of somebody else, which a rule about the record does mind", "Amy Alberts", SOMEBODY_ELSES, onRecord("Write"), "no"],
+        ["for a record of their own, by a rule about the record", "Amy Alberts", AMYS, onRecord("Write"), "yes"],
         ["for a new record, which is nobody's yet", "Amy Alberts", SOMEBODY_ELSES, may("Create"), "yes"],
-        ["without a table, which means the one of the bar", "Dan Jump", AMYS, '<RecordPrivilegeRule PrivilegeType="Write" PrivilegeDepth="Basic" />', "no"],
+        ["without a table, which means the one of the bar", "Dan Jump", AMYS, may("Write").replace('EntityName="cmdkit_lab"', ""), "no"],
         ["for everything, by an administrator", null, AMYS, may("Write").replace("Basic", "Global"), "yes"],
         // Dataverse says "Basic" for whatever comes from a team, so the user may still have it.
         ["for more records than the answer of Dataverse names", "Amy Alberts", AMYS, may("Write").replace("Basic", "Global"), "assumed"],
@@ -67,7 +70,7 @@ describe("a rule about a privilege", () => {
 });
 
 describe("loading the rights", () => {
-    const asked = privilegesIn([]);
+    const asked = privilegesIn([], LAB.name);
 
     it("finds only users who can open the app", async () => {
         const { getState } = start();
@@ -77,7 +80,7 @@ describe("loading the rights", () => {
         expect(getState().found).toMatchObject({ value: [{ name: "Amy Alberts" }] });
     });
 
-    it("does not ask again for what it has just asked, unless that failed", async () => {
+    it("does not ask again for what it has just asked, unless the user wants it", async () => {
         const { getState, requests, recordOf } = start();
         const question = { table: LAB.name, record: await recordOf(AMYS), asked };
         await getState().load(question);
@@ -88,6 +91,8 @@ describe("loading the rights", () => {
         expect(getState().rights.status).toBe("failed");
         const failed = requests.length;
         await getState().load({ ...question, record: "00000000-0000-4000-8000-000000000000" });
+        expect(requests).toHaveLength(failed);
+        await getState().retry();
         expect(requests.length).toBeGreaterThan(failed);
     });
 

@@ -164,7 +164,14 @@ export function Workspace({ state, table, drafts, uploads, records, rights, envi
     const aboutUser = useMemo(() => {
         if (!record || !appBar) return null;
         const conditions = [...everyChain, ...everyControl(appBar)].flatMap((each) => each.conditions);
-        return { table: table.name, record: record.name.id, asked: privilegesIn(conditions.flatMap(({ checks }) => checks)) };
+        return {
+            table: table.name,
+            record: record.name.id,
+            asked: privilegesIn(
+                conditions.flatMap(({ checks }) => checks),
+                table.name,
+            ),
+        };
     }, [record, appBar, everyChain, table]);
     const { user } = rights;
     useEffect(() => {
@@ -536,7 +543,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, envi
                                       user,
                                       rights: rights.rights,
                                       onPick: rights.seeAs,
-                                      onRetry: () => aboutUser && void loadRights(aboutUser),
+                                      onRetry: () => void rights.retry(),
                                   },
                               }
                     }
