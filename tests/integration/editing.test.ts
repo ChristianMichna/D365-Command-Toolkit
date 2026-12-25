@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyControl, loadAppBar, type AppMetadata } from "../../src/core/ribbon/appBar";
 import { textsOf } from "../../src/core/ribbon/editing";
+import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { edited, menu, overrides, ownGroup, withParts } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
@@ -61,6 +62,18 @@ describe("the texts of a button", () => {
         expect(says()).toEqual(["Due", "Gibt frei", "Due"]);
     });
 
+    it("give nobody a tooltip in the wrong language", async () => {
+        const second = (text: string) => (ribbon: OwnRibbon) =>
+            edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", `<Title description="${text}" languagecode="1031" /></Titles>`);
+        const same = await openLab(second("Eins &amp; &lt;Zwei&gt;"));
+        same.state().setText(R1, { attribute: "LabelText", language: "1031" }, "Uno");
+        expect(textsOf(same.draft(), R1, "ToolTipTitle")[0]!.text).toBe("Eins & <Zwei>");
+
+        const none = await openLab((ribbon) => edited(second("")(ribbon), R1.action, 'ToolTipTitle="[^"]*" ToolTipDescription="[^"]*"', ""));
+        none.state().setText(R1, { attribute: "LabelText", language: "1031" }, "Uno");
+        expect(none.xmlOf(R1.action)).not.toContain("ToolTip");
+    });
+
     it("stay one text when the label and its tooltip are one", async () => {
         const { state, draft, changes } = await openLab((ribbon) =>
             edited(ribbon, R1.action, 'ToolTipTitle="[^"]*" ToolTipDescription="[^"]*"', 'ToolTipTitle="$$LocLabels:cmdkit.lab.R1.Label"'),
@@ -68,6 +81,22 @@ describe("the texts of a button", () => {
         state().setText(R1, LABEL, "Uno");
         expect(changes()).toEqual([LABEL_PART]);
         expect(textsOf(draft(), R1, "ToolTipTitle")).toEqual([{ language: "1033", text: "Uno" }]);
+    });
+
+    it("stay one text also when another button uses it, and that one keeps it", async () => {
+        const shared = "$$LocLabels:cmdkit.lab.R1.Label";
+        const { state, draft, xmlOf } = await openLab((ribbon) =>
+            edited(
+                edited(ribbon, R1.action, 'ToolTipTitle="[^"]*"', `ToolTipTitle="${shared}"`),
+                "cmdkit.lab.R2.CustomAction",
+                'LabelText="[^"]*"',
+                `LabelText="${shared}"`,
+            ),
+        );
+        state().setText(R1, LABEL, "Uno");
+        const own = "$LocLabels:cmdkit.lab.R1.Button.LabelText";
+        expect(xmlOf(R1.action)).toContain(`LabelText="${own}" ToolTipTitle="${own}"`);
+        expect(textsOf(draft(), buttonOf("R2"), "LabelText")[0]!.text).toBe("Eins & <Zwei>");
     });
 
     it("leave a tooltip in another language alone", async () => {

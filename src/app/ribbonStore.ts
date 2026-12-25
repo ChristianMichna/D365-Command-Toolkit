@@ -66,7 +66,7 @@ export interface RibbonState extends Slots {
     /** Opening the open table again reads it afresh. */
     openTable(table: Table, location: BarLocation): Promise<void>;
     selectLocation: (location: BarLocation) => Promise<void>;
-    /** @param isTyping The user goes on at this text. All of it is one step, which ends with the first value that is not. */
+    /** @param isTyping The user goes on at this text. All of it is one step, which ends with the first value that is not, or with a publish. */
     setText(button: ButtonName, field: TextField, value: string, isTyping?: boolean): void;
     /** To another place of the open bar or of a menu in it. */
     moveButton(button: ButtonName, place: Place): void;
@@ -233,14 +233,15 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         /** The text the user is typing, with the edits from before and those of the last letter. */
         let typing: { field: string; before: RibbonState["edits"]; after: RibbonState["edits"] } | null = null;
 
-        /** Every letter starts again from the state before the first one, so that nothing is left of the ones between. */
+        /** Every letter starts again from the state before the first one, so that nothing is left of the ones between. A publish that ends meanwhile makes a new start. */
         function typeText(button: ButtonName, field: TextField, value: string, isTyping: boolean) {
             const { own, edits, surroundings } = get();
             const name = [button.action, button.id, field.attribute, field.language].join("|");
             const before = typing?.field === name && typing.after === edits ? typing.before : edits;
             const from = draftOf({ own, edits: before });
             if (!from) return;
-            const draft = setText(from, button, field, value, surroundings);
+            // Without its last text a tooltip is taken away. The user who empties the field mostly wants to write another one.
+            const draft = isTyping && !value ? from : setText(from, button, field, value, surroundings);
             const after = changesBetween(from, draft).length ? { draft, past: [...(before?.past ?? []), from] } : before;
             if (after !== edits) showDraft(after);
             typing = isTyping ? { field: name, before, after } : null;

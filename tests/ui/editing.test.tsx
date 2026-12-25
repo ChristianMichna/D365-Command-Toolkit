@@ -58,6 +58,28 @@ describe("editing a button", () => {
         expect(board()[0]).toBe("Eins & <Zwei>");
     });
 
+    it("lets the user empty a tooltip that is a text of its own, and go on typing", async () => {
+        const { user } = await openWindow(/^Formular/, ({ tables }) => {
+            const rows = tables.ribbondiffs!;
+            const button = rows.find(({ diffid }) => diffid === "cmdkit.lab.R1.CustomAction")!;
+            button.rdx = String(button.rdx).replace(/ToolTipTitle="[^"]*"/, 'ToolTipTitle="$$LocLabels:cmdkit.lab.R1.Tip"');
+            const label = rows.find(({ diffid }) => diffid === "cmdkit.lab.R1.Label")!;
+            const rdx = '<LocLabel Id="cmdkit.lab.R1.Tip"><Titles><Title description="Tipp" languagecode="1033" /></Titles></LocLabel>';
+            rows.push({ ...label, diffid: "cmdkit.lab.R1.Tip", ribbondiffid: "00000000-0000-4000-8000-0000000000aa", rdx });
+        });
+        await user.clear(field("Tooltip"));
+        expect(field("Tooltip")).toHaveFocus();
+        await user.keyboard("Neu");
+        expect(field("Tooltip")).toHaveValue("Neu");
+        await user.keyboard("{Escape}");
+        expect(field("Tooltip")).toHaveValue("Tipp");
+        expect(undo()).toHaveAttribute("aria-disabled", "true");
+        await user.clear(field("Tooltip"));
+        await user.keyboard("{Enter}");
+        expect(field("Tooltip")).toHaveValue("");
+        expect(undo()).toHaveAttribute("aria-disabled", "false");
+    });
+
     it("does not take away the label", async () => {
         const { user } = await openWindow(/^Formular/);
         await type(user, "Beschriftung", " {Enter}");

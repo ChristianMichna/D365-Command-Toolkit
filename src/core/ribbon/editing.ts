@@ -43,19 +43,22 @@ export function setText(ribbon: OwnRibbon, button: ButtonName, field: TextField,
     const text = wanted.replace(NOT_IN_XML, "");
     if (field.attribute !== "LabelText") return withText(ribbon, button, [field.attribute], field.language, text, surroundings);
     if (!text.trim()) return ribbon;
-    const before = textsOf(ribbon, button, "LabelText").find(({ language }) => language === field.language)?.text;
-    // A text without a language shows in every one.
-    const isShownWith = (language: string | null) => language === field.language || language === null || field.language === null;
+    const labels = textsOf(ribbon, button, "LabelText");
+    const before = labels.find(({ language }) => language === field.language)?.text;
+    // A tooltip without a language shows in every one, so it stays while another language still says the same.
+    const isInOthers = labels.some((label) => label.language !== field.language && label.text === before);
+    const isShownWith = (language: string | null) => language === field.language || field.language === null || (language === null && !isInOthers);
     const along = TOOLTIP.flatMap((attribute) =>
         textsOf(ribbon, button, attribute)
-            .filter((tooltip) => tooltip.text === before && isShownWith(tooltip.language))
+            .filter((tooltip) => tooltip.text && tooltip.text === before && isShownWith(tooltip.language))
             .map(({ language }) => ({ attribute, language })),
     );
     // Those that are one and the same text in the ribbon stay one.
     const texts = new Map<string, { attributes: [TextAttribute, ...TextAttribute[]]; language: string | null }>();
     for (const { attribute, language } of [field, ...along]) {
         const stored = `${attributesOf(ribbon, button)[attribute]}|${language}`;
-        texts.set(stored, { attributes: [attribute, ...(texts.get(stored)?.attributes ?? [])], language });
+        const known = texts.get(stored);
+        texts.set(stored, { attributes: known ? [...known.attributes, attribute] : [attribute], language });
     }
     return [...texts.values()].reduce((draft, { attributes, language }) => withText(draft, button, attributes, language, text, surroundings), ribbon);
 }
