@@ -89,6 +89,8 @@ export interface RibbonState extends Slots {
     selectSolution(solution: Solution): Promise<unknown>;
     /** Opening the open table again reads it afresh. */
     openTable(table: Table, location: BarLocation): Promise<void>;
+    /** The solution has other tables now. */
+    takeTables: (solution: Solution, tables: Table[]) => void;
     selectLocation: (location: BarLocation) => Promise<void>;
     /**
      * @param isTyping The user goes on at this text. All of it is one step, which ends with the first value that is not, or with a publish.
@@ -428,6 +430,11 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 latest.delete("columns");
                 set({ solution, tables: LOADING, table: null, own: IDLE, findings: IDLE, bar: IDLE, columns: IDLE, edits: null, surroundings: null });
                 return fill("tables", () => loadTables(client, solution.id));
+            },
+            takeTables(solution, tables) {
+                if (get().solution?.id !== solution.id) return;
+                latest.delete("tables");
+                set({ tables: { status: "ready", value: tables } });
             },
             async openTable(table, location) {
                 asked = new Set();

@@ -383,6 +383,12 @@ button[aria-disabled="true"] {
     overflow: auto;
 }
 
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 .row.place {
     min-height: 52px;
     border: 1px solid var(--border);

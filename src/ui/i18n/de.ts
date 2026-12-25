@@ -14,6 +14,17 @@ export const de: Messages = {
         placeHint: "Deine Buttons sind sofort da, alle anderen kommen kurz danach.",
         pickTable: "Wähle zuerst eine Tabelle.",
     },
+    addTable: {
+        open: "Weitere Tabelle aufnehmen",
+        title: "Tabelle aufnehmen",
+        search: "In allen Tabellen suchen",
+        hint: "In die Solution kommt nur die Tabelle mit ihren Buttons, ohne Spalten, Formulare und Ansichten.",
+        none: "Diese Solution hat schon alle Tabellen, die eigene Buttons haben können.",
+        add: "In die Solution aufnehmen",
+        adding: "Wird aufgenommen …",
+        failed: (table) => `${table} ist nicht in die Solution gekommen.`,
+        back: "Zurück",
+    },
     pickList: { nothingFound: "Nichts gefunden.", more: (count) => `${count} weitere. Such nach dem Namen.` },
     header: { changeTable: "Tabelle wechseln" },
     settings: {
@@ -493,7 +504,8 @@ export const de: Messages = {
         blocked: { title: "Nichts gesendet: Der Entwurf hat Fehler", hint: "Dieses Ribbon wäre kaputt." },
         notInSolution: {
             title: "Nichts gesendet: Die Tabelle ist nicht in der Solution",
-            hint: (table, solution) => `${table} gehört nicht mehr zu ${solution}. Nimm die Tabelle in die Solution auf und veröffentliche dann nochmal.`,
+            hint: (table, solution) => `${table} gehört nicht mehr zu ${solution}. Nimm sie wieder auf, dann geht es weiter.`,
+            add: "Aufnehmen und veröffentlichen",
         },
         otherEnvironment: {
             title: "Nichts gesendet: Die Verbindung passt nicht",

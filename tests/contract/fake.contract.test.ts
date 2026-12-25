@@ -6,7 +6,14 @@ import { describeRibbonContract } from "./ribbonContract";
 describeRibbonContract("fake", createFakeDataverseClient());
 
 const world = demoWorld();
-describePublishContract("fake", createFakeDataverseClient(world), createFakeDataverseActions(world), (name) => {
-    world.tables.webresourceset = world.tables.webresourceset!.filter((row) => row.name !== name);
-    return Promise.resolve();
+describePublishContract("fake", createFakeDataverseClient(world), createFakeDataverseActions(world), {
+    deletePicture(name) {
+        world.tables.webresourceset = world.tables.webresourceset!.filter((row) => row.name !== name);
+        return Promise.resolve();
+    },
+    async withEmptySolution(work) {
+        const solution = { id: crypto.randomUUID(), name: "cmdkit_empty", displayName: "Empty", prefix: "cmdkit" };
+        world.tables.solutions!.push({ solutionid: solution.id, uniquename: solution.name });
+        await work(solution);
+    },
 });

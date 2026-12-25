@@ -137,10 +137,13 @@ function withoutOwn(recorded: AppMetadata, own: OwnRibbon): AppMetadata {
 /** Rules that keep a button from the app. Measured on a real environment. */
 const NOT_FOR_THE_APP = ["Mscrm.HideOnModern", "Mscrm.HideOnCommandBar"];
 
+/** What was recorded at the lab table, as another table has it. */
+const forTable = <T>(recorded: T, table: string) => JSON.parse(JSON.stringify(recorded).replaceAll("cmdkit_lab", table)) as T;
+
 /** Adds the button of Microsoft that the recorded ribbon hides. It was recorded at the bar of another table. */
 function withHidden(bar: AppMetadata, context: string, table: string) {
     if (context !== "Form") return;
-    const { list, control, ResourceStrings, ...definitions } = structuredClone(recorded.hidden.Form);
+    const { list, control, ResourceStrings, ...definitions } = forTable(recorded.hidden.Form, table);
     const items = listsOf(bar).find(({ id }) => id === list)?.items;
     if (items) insert<RawControl>(items, control, true, list);
     const sections = sectionsOf(bar, table);
@@ -150,20 +153,19 @@ function withHidden(bar: AppMetadata, context: string, table: string) {
     bar.ResourceStrings = [...(bar.ResourceStrings ?? []), ResourceStrings];
 }
 
-/** The data of a bar of a table that nobody has changed. Microsoft gives the same buttons to every table. */
-export function untouchedBar(context: string, table: string): AppMetadata {
-    const bar = structuredClone(recorded.bars[context as keyof typeof recorded.bars]) as AppMetadata;
-    for (const { items } of listsOf(bar)) items.splice(0, items.length, ...items.filter((control) => !isOwn(control)));
-    withHidden(bar, context, "cmdkit_lab");
-    return JSON.parse(JSON.stringify(bar).replaceAll("cmdkit_lab", table)) as AppMetadata;
-}
-
 /** The data of a bar as it was recorded, and the ribbon it was recorded with. */
 export interface Recording {
     /** What the app calls the bar. */
     name: string;
     bar: AppMetadata;
     ribbon: OwnRibbon;
+}
+
+/** A table without an own ribbon. Microsoft gives the same buttons to every table. */
+export function untouched(name: string, table: string): Recording {
+    const lab = structuredClone(recorded.bars[name as keyof typeof recorded.bars]) as AppMetadata;
+    for (const { items } of listsOf(lab)) items.splice(0, items.length, ...items.filter((control) => !isOwn(control)));
+    return { name, bar: forTable(lab, table), ribbon: { table, parts: [] } };
 }
 
 /** The data of a bar once a ribbon has arrived. An own command, rule or text gets there only when a button of the bar needs it. */

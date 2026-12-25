@@ -71,7 +71,12 @@
     "IsConnectionsEnabled": {
      "Value": true
     },
-    "HasActivities": true
+    "HasActivities": true,
+    "IsCustomizable": {
+     "Value": true
+    },
+    "IsIntersect": false,
+    "IsPrivate": false
    },
    {
     "MetadataId": "608861bc-50a4-4c5f-a02c-21fe1943e2cf",
@@ -91,7 +96,12 @@
     "IsConnectionsEnabled": {
      "Value": true
     },
-    "HasActivities": true
+    "HasActivities": true,
+    "IsCustomizable": {
+     "Value": true
+    },
+    "IsIntersect": false,
+    "IsPrivate": false
    },
    {
     "MetadataId": "84a117ed-cb61-4ba7-b913-4a4d4c99e3d6",
@@ -111,7 +121,12 @@
     "IsConnectionsEnabled": {
      "Value": false
     },
-    "HasActivities": false
+    "HasActivities": false,
+    "IsCustomizable": {
+     "Value": true
+    },
+    "IsIntersect": false,
+    "IsPrivate": false
    },
    {
     "MetadataId": "e3bd700e-31e0-f111-84e8-6045bdf971ce",
@@ -128,7 +143,62 @@
     "IsConnectionsEnabled": {
      "Value": false
     },
-    "HasActivities": false
+    "HasActivities": false,
+    "IsCustomizable": {
+     "Value": true
+    },
+    "IsIntersect": true,
+    "IsPrivate": false
+   },
+   {
+    "MetadataId": "5f1c9b1e-0000-4000-8000-000000000001",
+    "LogicalName": "appaction",
+    "DisplayName": {
+     "UserLocalizedLabel": {
+      "Label": "App Action",
+      "LanguageCode": 1033
+     }
+    },
+    "IsBPFEntity": false,
+    "IsActivity": false,
+    "IsBusinessProcessEnabled": false,
+    "IsValidForQueue": {
+     "Value": false
+    },
+    "IsConnectionsEnabled": {
+     "Value": false
+    },
+    "HasActivities": false,
+    "IsCustomizable": {
+     "Value": false
+    },
+    "IsIntersect": false,
+    "IsPrivate": false
+   },
+   {
+    "MetadataId": "5f1c9b1e-0000-4000-8000-000000000002",
+    "LogicalName": "comment",
+    "DisplayName": {
+     "UserLocalizedLabel": {
+      "Label": "Comment",
+      "LanguageCode": 1033
+     }
+    },
+    "IsBPFEntity": false,
+    "IsActivity": false,
+    "IsBusinessProcessEnabled": false,
+    "IsValidForQueue": {
+     "Value": false
+    },
+    "IsConnectionsEnabled": {
+     "Value": false
+    },
+    "HasActivities": false,
+    "IsCustomizable": {
+     "Value": true
+    },
+    "IsIntersect": false,
+    "IsPrivate": true
    }
   ],
   "ribbondiffs": [
