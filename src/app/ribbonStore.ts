@@ -4,6 +4,7 @@
  */
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { messageOf, ProblemError, type Problem } from "../core/errors";
+import { loadColumns, type Column } from "../core/columns";
 import type { DataverseClient } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
 import { everyControl, loadAppBar, loadOriginals, type AppBar } from "../core/ribbon/appBar";
@@ -52,6 +53,8 @@ interface Loaded {
     scripts: string[];
     /** The functions of the script the user has asked for last. */
     functions: string[];
+    /** The columns of the open table a condition can ask for. */
+    columns: Column[];
     /** The names of all pictures a button can use as its icon. */
     icons: string[];
 }
@@ -105,6 +108,8 @@ export interface RibbonState extends Slots {
     removeCondition(button: ButtonName, condition: ConditionName): void;
     loadScripts: () => Promise<unknown>;
     loadFunctions: (script: string) => Promise<unknown>;
+    /** Reads the columns of the open table, unless they are known. */
+    loadColumns: () => Promise<unknown>;
     loadIcons: () => Promise<unknown>;
     /** Loads pictures that are not known yet. */
     loadPictures: (names: string[]) => Promise<void>;
@@ -378,6 +383,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             scripts: IDLE,
             icons: IDLE,
             functions: IDLE,
+            columns: IDLE,
             edits: null,
             surroundings: null,
             loadSolutions() {
@@ -389,18 +395,20 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 latest.delete("own");
                 latest.delete("findings");
                 latest.delete("bar");
-                set({ solution, tables: LOADING, table: null, own: IDLE, findings: IDLE, bar: IDLE, edits: null, surroundings: null });
+                latest.delete("columns");
+                set({ solution, tables: LOADING, table: null, own: IDLE, findings: IDLE, bar: IDLE, columns: IDLE, edits: null, surroundings: null });
                 return fill("tables", () => loadTables(client, solution.id));
             },
             async openTable(table, location) {
                 asked = new Set();
                 originalsAsked = new Set();
                 latest.delete("findings");
+                latest.delete("columns");
                 const kept = open.get(table.name);
                 // Somebody who has taken every change back starts afresh.
                 if (kept?.edits && !changesBetween(kept.own, kept.edits.draft).length) open.delete(table.name);
                 const edits = open.get(table.name)?.edits ?? null;
-                set({ table, location, own: LOADING, findings: IDLE, bar: seenBar(table, location), originals: {}, edits, surroundings: null });
+                set({ table, location, own: LOADING, findings: IDLE, columns: IDLE, bar: seenBar(table, location), originals: {}, edits, surroundings: null });
                 await Promise.all([fillOwn(table), fillBar(table, location)]);
             },
             async selectLocation(location) {
@@ -465,6 +473,12 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 // Somebody may have added one since the last look.
                 set({ scripts: scripts.status === "ready" ? { ...scripts, outdated: true } : LOADING });
                 return fill("scripts", () => loadScripts(client));
+            },
+            async loadColumns() {
+                const { table, columns } = get();
+                if (!table || columns.status === "loading" || columns.status === "ready") return;
+                set({ columns: LOADING });
+                await fill("columns", () => loadColumns(client, table.name));
             },
             loadIcons() {
                 const { icons } = get();

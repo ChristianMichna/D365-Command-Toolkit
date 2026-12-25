@@ -1,7 +1,7 @@
 /** Conditions the user makes with the tool. They say what must hold, the tool picks the rule for it. */
 import { elementsOf, type XmlElement } from "../xml/xml";
 import { addCondition, changeRules, commandOf, element, RULES, type ConditionName } from "./commandEditing";
-import { PRIVILEGES, type Check, type Condition, type Question } from "./conditions";
+import { checksOfXml, PRIVILEGES, type Check, type Condition, type Question } from "./conditions";
 import { RULE_TYPES } from "./ownChains";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { referenceKey, referencesIn, type Reference } from "./references";
@@ -11,7 +11,7 @@ import type { Surroundings } from "./surroundings";
 type FormStateDemand = Extract<Check, { kind: "formState" }>;
 
 /** What a condition can ask for that the tool writes itself. */
-export type Demand = FormStateDemand | Extract<Question, { kind: "selection" | "privilege" }>;
+export type Demand = FormStateDemand | Extract<Question, { kind: "selection" | "value" | "privilege" }>;
 
 const inState = (state: string, inverted = false): FormStateDemand => ({ kind: "formState", state, inverted });
 /** "Existing" leaves inactive records out. So "saved" is what is not new. */
@@ -27,6 +27,7 @@ export const FORM_STATE_DEMANDS = {
 const KINDS = {
     formState: { type: "display", name: "FormState" },
     selection: { type: "enable", name: "Selection" },
+    value: { type: "enable", name: "Value" },
     privilege: { type: "display", name: "Privilege" },
 } as const;
 
@@ -38,6 +39,10 @@ function ruleOf(demand: Demand): { element: string; says: Record<string, string 
         case "selection": {
             const says = { Minimum: String(demand.minimum), Maximum: demand.maximum === null ? null : String(demand.maximum) };
             return { element: "SelectionCountRule", says, needs: { AppliesTo: "SelectedEntity" } };
+        }
+        case "value": {
+            const says = { Field: demand.column, Value: demand.value, ...(!demand.orUnknown && { Default: "false" }) };
+            return { element: "ValueRule", says, needs: {} };
         }
         case "privilege":
             return { element: "EntityPrivilegeRule", says: { PrivilegeType: demand.privilege, EntityName: demand.table }, needs: { PrivilegeDepth: "Basic" } };
@@ -68,7 +73,7 @@ export function demandIn({ parts }: OwnRibbon, condition: Condition): Demand | n
         return Object.values(FORM_STATE_DEMANDS).find(({ state, inverted }) => state === check.state && inverted === check.inverted) ?? null;
     const { inverted, ...demand } = check;
     if (inverted) return null;
-    if (demand.kind === "selection") return demand;
+    if (demand.kind === "selection" || demand.kind === "value") return demand;
     return demand.kind === "privilege" && PRIVILEGES.includes(demand.privilege) ? demand : null;
 }
 
@@ -120,7 +125,8 @@ export interface ConditionChange {
 
 /**
  * Changes a condition of a button. The rule itself only changes when nobody else goes by it, or the user wants it for all. Otherwise the
- * button gets a copy. Buttons of others never change. Null when the command of the button or the rule is not part of this ribbon.
+ * button gets a copy. Buttons of others never change. Null when the command of the button or the rule is not part of this ribbon, or when the
+ * rule is about something else than the demand.
  */
 export function changeCondition(
     ribbon: OwnRibbon,
@@ -132,7 +138,7 @@ export function changeCondition(
 ): Changed | null {
     const command = commandOf(ribbon, button, surroundings);
     const old = ribbon.parts.find(isRule(name))?.xml;
-    if (!command || !old) return null;
+    if (!command || !old || checksOfXml(old).some(({ kind }) => kind !== demand.kind)) return null;
     const rule = { ...old, children: elementsOf(old).map((child) => saying(child, demand)) };
     if (JSON.stringify(rule) === JSON.stringify(old)) return { ribbon, name };
     const isShared = command.isShared || usersOf(ribbon, { what: RULES[name.type].what, id: name.id }).length > 1;

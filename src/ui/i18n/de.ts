@@ -86,6 +86,7 @@ export const de: Messages = {
         new: "Neu",
         kinds: {
             formState: { title: "Formularstatus", hint: "Neu, gespeichert oder inaktiv" },
+            value: { title: "Spaltenwert", hint: "Zum Beispiel: Status ist „Aktiv“" },
             selection: { title: "Auswahl", hint: "Wie viele Zeilen markiert sind" },
             privilege: { title: "Recht", hint: "Was der Benutzer darf" },
         },
@@ -100,6 +101,16 @@ export const de: Messages = {
         maximum: "Höchstens",
         noMaximum: "ohne Grenze",
         mayDo: "Benutzer darf",
+        column: "Spalte",
+        findColumn: "Spalte suchen",
+        otherColumn: "Andere Spalte",
+        value: "ist gleich",
+        add: "Hinzufügen",
+        ifUnknown: {
+            no: "Die Spalte muss auf dem Formular oder in der Ansicht sein. Sonst erscheint der Button nie.",
+            yes: "Ist die Spalte leer oder nicht auf dem Formular oder in der Ansicht, trifft die Bedingung auch zu.",
+        },
+        followsLater: "Ändert jemand den Wert, folgt die Leiste erst nach dem Speichern.",
         goesFor: "Änderung gilt für",
         onlyThis: "Nur diesen Button",
         all: (count) => `Alle ${count} Buttons`,
@@ -453,7 +464,7 @@ export const de: Messages = {
             return `${minimum} bis ${maximum} Zeilen ausgewählt`;
         },
         selectionKind: "Auswahl",
-        value: (column, value) => `${column} ist „${value}“`,
+        value: (column, value) => (value ? `${column} ist „${value}“` : `${column} ist leer`),
         valueKind: "Spaltenwert",
         script: "JavaScript",
         privileges: {

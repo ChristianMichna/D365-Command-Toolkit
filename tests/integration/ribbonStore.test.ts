@@ -161,6 +161,21 @@ describe("when Dataverse is slow or fails", () => {
         expect(state().bar).toMatchObject({ status: "ready", value: { table: "account" } });
     });
 
+    it("reads the columns once, and ignores those of a table the user has left", async () => {
+        const { state, hold, requests } = setup();
+        await state().openTable(LAB, "form");
+        const release = hold("LogicalName='cmdkit_lab'");
+        const late = state().loadColumns();
+        await state().openTable(ACCOUNT, "form");
+        release();
+        await late;
+        expect(state().columns).toEqual({ status: "idle" });
+        await Promise.all([state().loadColumns(), state().loadColumns()]);
+        await state().loadColumns();
+        expect(state().columns).toMatchObject(ready);
+        expect(requests.filter((url) => url.includes("StateAttributeMetadata") && url.includes("'account'"))).toHaveLength(1);
+    });
+
     it("ignores the late bar of a location the user has left", async () => {
         const { state, hold } = setup();
         const release = hold('"MetadataNames":["Form"]');

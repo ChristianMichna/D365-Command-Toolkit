@@ -47,11 +47,12 @@ export function createFakeDataverseClient(world: FakeWorld = demoWorld()): Datav
         const [path = "", search = ""] = url.split("?");
         const parameters = new URLSearchParams(search);
         if (path === "GetClientMetadata(ClientMetadataQuery=@q)") return appData(JSON.parse(parameters.get("@q") ?? "{}") as Parameters<typeof appData>[0]);
-        const table = world.tables[path];
+        // Every table has the columns of the lab table.
+        const table = world.tables[path.replace(/^EntityDefinitions\(LogicalName='\w+'\)/, "EntityDefinitions(LogicalName='cmdkit_lab')")];
         if (!table) throw new Error(`The fake does not know: ${url}`);
         const filter = parameters.get("$filter");
         const rows = filter === null ? table : table.filter(rowFilter(filter));
-        const columns = (parameters.get("$select") ?? "").split(",");
+        const columns = `${parameters.get("$select") ?? ""},${parameters.get("$expand") ?? ""}`.split(",").filter(Boolean);
         const start = Number(parameters.get("$skiptoken") ?? 0);
         const value = rows.slice(start, start + world.pageSize).map((row) => Object.fromEntries(columns.map((column) => [column, row[column]])));
         const next = start + world.pageSize;

@@ -34,9 +34,9 @@ const rawCommand = (command: XmlElement): RawCommand => ({
 });
 
 function rawRule(rule: XmlElement): RawRule {
-    const { InvertResult, Field, Value, FunctionName, Library, Minimum = -1, Maximum = -1, State = "" } = rule.attributes;
+    const { InvertResult, Field, Value, Default, FunctionName, Library, Minimum = -1, Maximum = -1, State = "" } = rule.attributes;
     const inverted = { InvertResult: InvertResult === "true" };
-    if (rule.name === "ValueRule") return { __type: "ValueRulePart", ...inverted, Field, Value };
+    if (rule.name === "ValueRule") return { __type: "ValueRulePart", ...inverted, Field, Value, DefaultValue: Default !== "false" };
     if (rule.name === "CustomRule") return { __type: "JavaScriptRulePart", ...inverted, FunctionName, Library, Parameters: elementsOf(rule).map(rawParameter) };
     if (rule.name === "SelectionCountRule") return { __type: "SelectionCountRulePart", ...inverted, Minimum: Number(Minimum), Maximum: Number(Maximum) };
     if (rule.name === "FormStateRule") return { __type: "FormStateRulePart", ...inverted, FormState: FORM_STATES.indexOf(State) + 1 };

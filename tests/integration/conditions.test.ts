@@ -7,7 +7,7 @@ import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { asInApp } from "../support/bars";
-import { edited, withParts } from "../support/drafts";
+import { edited, ownGroup, withParts } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
 import { LAB, PROVEN } from "../support/publishing";
 
@@ -16,6 +16,7 @@ const [R1, R2, R3, V1] = [buttonOf("R1"), buttonOf("R2"), buttonOf("R3"), button
 const CLEAN = { status: "ready", value: [] };
 const { new: NEW, saved: SAVED, editable: EDITABLE } = FORM_STATE_DEMANDS;
 const ONE: Demand = { kind: "selection", minimum: 1, maximum: 1 };
+const BIG: Demand = { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false };
 const MAY_WRITE: Demand = { kind: "privilege", privilege: "Write", table: LAB.name };
 
 const conditionsOf = ({ draft }: Lab, { id }: { id: string }) => ownChains(draft(), null).find((chain) => chain.button.id === id)!.conditions;
@@ -31,7 +32,7 @@ const sharing = (rule = '<FormStateRule State="Existing" Default="false" />') =>
 
 describe("a new condition", () => {
     it.each([
-        ["form", R3, [SAVED, MAY_WRITE]],
+        ["form", R3, [SAVED, MAY_WRITE, BIG]],
         ["view", V1, [ONE, { kind: "selection", minimum: 2, maximum: null }, { kind: "privilege", privilege: "AppendTo", table: "account" }]],
     ] as const)("on the %s arrives in the app the way the preview has shown it", async (location, button, demands) => {
         const lab = await openLab(undefined, location);
@@ -112,6 +113,36 @@ describe("changing a condition", () => {
         // With another change of its own, each button is told apart again.
         lab.state().setText(R3, { attribute: "LabelText", language: null }, "Anders");
         expect(factsNow()).toEqual([[both[0]], expect.arrayContaining([[R3.id, "text"], both[1]])]);
+    });
+
+    it("names the buttons also when a group without any goes by the same rule", async () => {
+        const lab = await openLab((ribbon) => {
+            const [group] = ownGroup("own.Group").map((xml) => xml.replace("Mscrm.Enabled", "own.Group.Command").replace(/<Button[^>]*>/, ""));
+            const command = `<CommandDefinition Id="own.Group.Command"><EnableRules /><DisplayRules><DisplayRule Id="${RULE.id}" /></DisplayRules><Actions /></CommandDefinition>`;
+            const added = withParts(
+                ["R2", "R3"].reduce(withRule, ribbon),
+                group!,
+                command,
+                `<DisplayRule Id="${RULE.id}"><FormStateRule State="Existing" /></DisplayRule>`,
+            );
+            // The first part that needs the rule is the one it belongs to.
+            return { ...added, parts: [...added.parts].sort((a, b) => Number(b.id.startsWith("own.")) - Number(a.id.startsWith("own."))) };
+        });
+        lab.state().setCondition(R2, NEW, { name: RULE, forAll: true });
+        const [group, ...others] = groupChanges(lab.own(), lab.draft());
+        expect(others).toEqual([]);
+        expect(group!.button).toMatchObject({ id: R2.id });
+        expect(group!.facts.map(({ button }) => button.id)).toEqual([R2.id, R3.id]);
+    });
+
+    it("keeps a button away while the app does not know the value, unless a rule of another tool says otherwise", async () => {
+        const lab = await openLab();
+        const name = lab.state().setCondition(R1, BIG)!;
+        expect(lab.xmlOf(name.id)).toContain('Default="false"');
+        const other = await sharing('<ValueRule Field="cmdkit_kind" Value="1" />');
+        expect(demandsOf(other, R2)).toEqual([{ ...BIG, value: "1", orUnknown: true }]);
+        other.state().setCondition(R2, { ...BIG, orUnknown: true }, { name: RULE, forAll: true });
+        expect(other.xmlOf(RULE.id)).toBe(`<DisplayRule Id="${RULE.id}"><ValueRule Field="cmdkit_kind" Value="2" /></DisplayRule>`);
     });
 
     it("stays shared when the change asks for what is there already", async () => {

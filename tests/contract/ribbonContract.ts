@@ -5,6 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { entriesIn, everyControl, loadAppBar, loadOriginals, type BarControl } from "../../src/core/ribbon/appBar";
+import { loadColumns } from "../../src/core/columns";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import type { Condition } from "../../src/core/ribbon/conditions";
@@ -61,6 +62,22 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
                 button("V1", "V1", "view", 101),
             ]);
             expect(buttons).toHaveLength(27);
+        });
+
+        it("knows the columns a condition can ask for, with the values a rule compares them to", async () => {
+            const columns = await loadColumns(client, lab.name);
+            const choice = (name: string, displayName: string, ...values: Array<[value: string, displayName: string]>) => ({
+                name,
+                displayName,
+                values: values.map(([value, text]) => ({ value, displayName: text })),
+            });
+            expect(columns).toEqual([
+                choice("cmdkit_kind", "Kind", ["1", "Small"], ["2", "Big"]),
+                { name: "cmdkit_name", displayName: "Name", values: null },
+                choice("cmdkit_ready", "Ready", ["1", "Yes"], ["0", "No"]),
+                choice("statecode", "Status", ["0", "Active"], ["1", "Inactive"]),
+                choice("statuscode", "Status Reason", ["1", "Active"], ["2", "Inactive"]),
+            ]);
         });
 
         it("names the same icon in the own ribbon and in the data of the app", async () => {
