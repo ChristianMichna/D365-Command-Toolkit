@@ -47,6 +47,8 @@ export interface PublishState {
     /** The published states of the table asked for last, the newest first. */
     history: { table: string; states: Loadable<HistoryEntry[]> } | null;
     loadHistory: (table: Table) => Promise<void>;
+    /** The next look at a history starts afresh. */
+    closeHistory: () => void;
 }
 
 /** What publishing needs from outside, besides reading. */
@@ -160,6 +162,10 @@ export function createPublishStore(
                     failureOf,
                 );
                 if (request === asked) set({ history: { table: table.name, states } });
+            },
+            closeHistory() {
+                asked = Symbol();
+                set({ history: null });
             },
             dismiss: () => set(({ publishing }) => (publishing?.result ? { publishing: null } : {})),
         };

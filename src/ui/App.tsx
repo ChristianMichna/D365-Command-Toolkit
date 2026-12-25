@@ -54,6 +54,9 @@ export function App({ host, locale }: Props) {
     useEffect(() => {
         if (page === "history" && table) void publishStore.getState().loadHistory(table);
     }, [page, table, isSent, result, publishStore]);
+    useEffect(() => {
+        if (page === "history") return () => publishStore.getState().closeHistory();
+    }, [page, publishStore]);
 
     const work = () => {
         publisher.dismiss();

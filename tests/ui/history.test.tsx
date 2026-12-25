@@ -88,6 +88,8 @@ describe("the history of a table", () => {
         await click(window, "Verlauf");
         await waitFor(() => expect(versions()).toHaveLength(3));
         expect(versions()[0]).toMatch(/^3.*in der Umgebung/);
+        // The state before is chosen, whatever was before it on the last visit.
+        expect(await heading("Stand 2")).toBeVisible();
     });
 
     it("tells that open changes make way for the old state, and undo brings them back", async () => {
@@ -229,11 +231,15 @@ describe("the history of a table", () => {
         await click(window, "Verlauf");
         await click(window, /^2 .*in der App nicht bestätigt/);
         expect(screen.queryByRole("button", { name: "Vergleichen und zurückkehren" })).toBeNull();
+        expect(screen.getByText(/kann diese Leiste noch alte Buttons zeigen/)).toBeVisible();
         window.world.appRefreshes = true;
         await click(window, "Nochmal veröffentlichen");
         expect(await heading(/^Angekommen|^Veröffentlicht, aber nicht alles/)).toBeVisible();
         await click(window, "Weiterarbeiten");
         expect(bar()).toContain("Uno");
+        await click(window, "Verlauf");
+        await heading("Stand 1");
+        expect(screen.queryByText(/kann diese Leiste noch alte Buttons zeigen/)).toBeNull();
     });
 
     it("hands a state over as a file, and says when that fails", async () => {

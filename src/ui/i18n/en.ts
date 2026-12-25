@@ -216,7 +216,7 @@ export interface Messages {
         notKept: string;
         changed: (first: string, others: number) => string;
         /** For a state nobody knows the changes of any more. */
-        published: string;
+        unknown: string;
         unpublished: (changes: string) => string;
         unconfirmed: string;
         onlySent: string;
@@ -228,6 +228,7 @@ export interface Messages {
         export: string;
         notExported: string;
         bar: (place: string) => string;
+        appBehind: string;
         effects: string;
         returns: string;
         goes: string;
@@ -550,9 +551,9 @@ export const en: Messages = {
         neverDeleted: "is never deleted",
         found: "Changed elsewhere",
         now: "What the environment holds now",
-        notKept: "Not in the history yet. The next publish keeps it.",
+        notKept: "Not in the history",
         changed: (first, others) => (others ? `${first} and ${others} more ${others === 1 ? "change" : "changes"}` : first),
-        published: "Published",
+        unknown: "Changes unknown",
         unpublished: (changes) => `${changes}, not published yet`,
         unconfirmed: "not confirmed in the app",
         onlySent: "sent, but not confirmed",
@@ -563,6 +564,7 @@ export const en: Messages = {
         export: "Export XML",
         notExported: "The file could not be saved.",
         bar: (place) => `The bar with this state: ${place}`,
+        appBehind: "The app has not confirmed the current state yet, so this bar may still show old buttons.",
         effects: "What changes when you go back",
         returns: "Comes back",
         goes: "Goes",

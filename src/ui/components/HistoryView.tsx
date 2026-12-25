@@ -43,13 +43,13 @@ function titleOf({ state, changes }: HistoryEntry, m: Messages): string {
         const { title, facts } = groupText(group, m);
         return facts.map((fact) => `${title}: ${fact}`);
     });
-    return first ? m.history.changed(first, others.length) : m.history.published;
+    return first ? m.history.changed(first, others.length) : m.history.unknown;
 }
 
 const NONE: ReadonlySet<string> = new Set();
 
 /** The bar as the app would draw it with a state, in the place and the first situation of the window. */
-function OldBar({ state, table, current, ribbon }: Pick<Props, "state" | "table" | "current"> & { ribbon: OwnRibbon }) {
+function OldBar({ state, table, current, ribbon, isAppBehind }: Pick<EntryProps, "state" | "table" | "current" | "ribbon" | "isAppBehind">) {
     const m = useMessages();
     const { bar, location, loadPicturesOf, selectLocation } = state;
     useEffect(() => void loadPicturesOf(ribbon), [loadPicturesOf, ribbon, bar.status]);
@@ -62,6 +62,7 @@ function OldBar({ state, table, current, ribbon }: Pick<Props, "state" | "table"
         <section>
             <h2>{m.history.bar(m.places[location].name)}</h2>
             <LoadState of={bar} onRetry={() => void selectLocation(location)} />
+            {isAppBehind && <p className="notice">{m.history.appBehind}</p>}
             {bar.status === "ready" && (
                 <div className="bar expanded">
                     <ul className="bar-buttons" aria-label={m.preview.bar}>
@@ -88,9 +89,11 @@ interface EntryProps extends Omit<Props, "history" | "isPublishing" | "onLoad"> 
     ribbon: OwnRibbon;
     /** Whether the environment got the current state with it. An older one may hold the same. */
     isCurrent: boolean;
+    /** Whether the app may show an older state than the environment holds. The bar is drawn from what the app shows. */
+    isAppBehind: boolean;
 }
 
-function Entry({ entry, ribbon, isCurrent, state, table, current, draft, onExport, onOpenAsDraft, onGoBack, onRepeat }: EntryProps) {
+function Entry({ entry, ribbon, isCurrent, isAppBehind, state, table, current, draft, onExport, onOpenAsDraft, onGoBack, onRepeat }: EntryProps) {
     const m = useMessages();
     const { number } = entry;
     const [isXmlShown, setIsXmlShown] = useState(false);
@@ -125,7 +128,7 @@ function Entry({ entry, ribbon, isCurrent, state, table, current, draft, onExpor
                         {m.history.notExported} <span>{failure}</span>
                     </p>
                 )}
-                <OldBar state={state} table={table} current={current} ribbon={ribbon} />
+                <OldBar state={state} table={table} current={current} ribbon={ribbon} isAppBehind={isAppBehind} />
                 {!isSame && (
                     <section className={isXmlShown ? "with-diff" : undefined}>
                         <div className="state-title">
@@ -258,7 +261,16 @@ export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) 
                     </button>
                 ))}
             </nav>
-            {selected?.ribbon && <Entry key={selected.number} entry={selected} ribbon={selected.ribbon} isCurrent={selected === inEnvironment} {...props} />}
+            {selected?.ribbon && (
+                <Entry
+                    key={selected.number}
+                    entry={selected}
+                    ribbon={selected.ribbon}
+                    isCurrent={selected === inEnvironment}
+                    isAppBehind={inEnvironment !== undefined && isUnconfirmed(inEnvironment)}
+                    {...props}
+                />
+            )}
         </main>
     );
 }
