@@ -12,7 +12,7 @@ import { hiddenPlace, hiddenPlaces } from "../../core/ribbon/hiding";
 import { locationOf, sameBar } from "../../core/ribbon/location";
 import { offersFor } from "../../core/ribbon/offers";
 import { entriesIn, everyControl, type BarControl } from "../../core/ribbon/appBar";
-import { otherChanges, ownChains, type Chain } from "../../core/ribbon/ownChains";
+import { otherChanges, ownChains, ownMenusOf, type Chain } from "../../core/ribbon/ownChains";
 import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { previewBar, previewOf, type PreviewButton, type Situation } from "../../core/ribbon/preview";
@@ -20,7 +20,7 @@ import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyl
 import type { Table } from "../../core/solutions";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
-import { chainStates, conditionStates, findingsOf, findingsOn, hasOwnCommand, openMenus, ownMenusOf, placeIn, withAnswer, type Selection } from "../workspace";
+import { chainStates, conditionStates, findingsOf, findingsOn, hasOwnCommand, openMenus, placeIn, withAnswer, type Selection } from "../workspace";
 import { ActionPicker } from "./ActionPicker";
 import { ButtonEditor, IconField } from "./ButtonEditor";
 import { TEXT_ATTRIBUTES } from "./TextsField";

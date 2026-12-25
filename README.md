@@ -104,8 +104,9 @@ PPTB offers the tool to an AI through its MCP server (`pptb.config.json`). The A
 and gets plain data, never XML. So far it can only read, always what is published:
 
 - `{ "action": "read" }` lists the solutions, and with `"solution"` the tables of one,
-- `{ "action": "read", "table": "account", "bar": "form" }` names the own buttons with their texts, icons, conditions and what a click does, every button of the
-  bar in its order, the hidden buttons and what is wrong with the ribbon. `version` names the state of the ribbon and changes with it.
+- `{ "action": "read", "table": "account", "bar": "form" }` names the own buttons with their texts, icons, conditions and what a click does, the classic buttons of
+  the bar in its order, and for the whole table the hidden buttons, other changes such as an own version of a command of Microsoft, and what is wrong with the
+  ribbon. `version` names the state of the ribbon and changes with it. Modern commands are not included.
 
 Nothing the AI can call writes to an environment (`src/core/agent/`). The log of PPTB gets the name of the action and how it ended, nothing from the input.
 

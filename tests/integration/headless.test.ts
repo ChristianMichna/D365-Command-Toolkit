@@ -3,8 +3,12 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import type { RibbonReport } from "../../src/core/agent/readRibbon";
+import { loadAppBar } from "../../src/core/ribbon/appBar";
+import { partOf } from "../../src/core/ribbon/ownRibbon";
+import { parseXml } from "../../src/core/xml/xml";
 import { invokeHeadless } from "../../src/headless";
-import { button } from "../support/drafts";
+import { button, menu } from "../support/drafts";
+import { LAB } from "../support/publishing";
 
 const { invocation, agents } = JSON.parse(readFileSync("pptb.config.json", "utf8")) as {
     invocation: Record<"prefill" | "returnTopic", { properties: Record<string, { enum?: string[] }> }>;
@@ -21,6 +25,18 @@ function connect(change: (world: FakeWorld) => void = () => {}, wrap = (getJson:
     Object.assign(globalThis, { dataverseAPI: { queryData: wrap(getJson) }, toolboxAPI: {} });
     return world;
 }
+const withoutBar = (getJson: (url: string) => Promise<unknown>) => (url: string) =>
+    url.startsWith("GetClientMetadata") ? Promise.reject(new Error("Gone.")) : getJson(url);
+
+function store(world: FakeWorld, ...parts: string[]) {
+    for (const text of parts) {
+        const { id, xml } = partOf(parseXml(text));
+        const row = { ismanaged: false, entity: LAB.name };
+        if (xml.name === "CommandDefinition") world.tables.ribboncommands!.push({ ...row, command: id, commanddefinition: text });
+        else world.tables.ribbondiffs!.push({ ...row, diffid: id, rdx: text });
+    }
+}
+
 async function read(input: Record<string, unknown>): Promise<RibbonReport> {
     const answer = await invokeHeadless({ action: "read", ...input }, context);
     if (answer.status !== "success") throw new Error(answer.error);
@@ -83,9 +99,11 @@ describe("an AI that reads", () => {
             inMenus: [],
             isMenu: false,
             label: "Drei",
-            tooltip: {
-                text: "Drei",
-                title: "Drei",
+            command: { id: "cmdkit.lab.R3.Command", isOwn: true },
+            texts: {
+                label: [{ language: "1033", text: "Drei" }],
+                tooltipTitle: [{ language: null, text: "Drei" }],
+                tooltip: [{ language: null, text: "Drei" }],
             },
         });
         // Those of the other bars belong to other questions.
@@ -96,15 +114,46 @@ describe("an AI that reads", () => {
         connect();
         const { bar, hidden } = await read({ table: "cmdkit_lab", bar: "view" });
         const labels = bar!.map(({ label }) => label);
-        expect(labels).toContain("Delete");
-        expect(bar!.find(({ id }) => id === "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel")?.entries?.length).toBeGreaterThan(1);
-        expect(bar!.filter(({ isOwn }) => isOwn).length).toBeGreaterThan(1);
+        const { groups } = await loadAppBar(createFakeDataverseClient(), LAB, "view");
+        expect(labels).toEqual(groups.flatMap(({ list }) => list.controls).map(({ label }) => label));
+        const exportMenu = bar!.find(({ id }) => id === "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel")!;
+        expect(exportMenu.entries!.length).toBeGreaterThan(1);
+        expect(bar!.filter(({ isOwn }) => isOwn).map(({ label }) => label)).toEqual(["V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9"]);
         expect(hidden).toEqual(["Mscrm.Form.cmdkit_lab.SaveAndClose"]);
+    });
+
+    it.each([
+        ["with", (getJson: (url: string) => Promise<unknown>) => getJson],
+        ["without", withoutBar],
+    ])("is told %s the bar of the app what it does not get", async (_name, wrap) => {
+        connect((world) => {
+            const [action, , , label] = button("own.Foreign", "Foreign");
+            const icon =
+                '<CustomAction Id="cmdkit.Mscrm.Form.cmdkit_lab.Save.Icon" Location="Mscrm.Form.cmdkit_lab.Save" Sequence="10"><CommandUIDefinition><Button Id="Mscrm.Form.cmdkit_lab.Save" ModernImage="Edit" /></CommandUIDefinition></CustomAction>';
+            const save = '<CommandDefinition Id="Mscrm.SavePrimary"><EnableRules /><DisplayRules /><Actions /></CommandDefinition>';
+            store(
+                world,
+                action!.replace("own.Foreign.Command", "Mscrm.Foreign").replace('ToolTipTitle="Foreign"', 'ToolTipTitle="$LocLabels:own.Foreign.Label"'),
+            );
+            store(world, label!, menu("own.M", "A"), icon, save);
+        }, wrap);
+        const { ownButtons, otherChanges } = await read({ table: "cmdkit_lab" });
+        const get = (wanted: string) => ownButtons.find(({ id }) => id === wanted);
+        // Doing nothing is not the same as doing something nobody here knows.
+        expect(get("own.Foreign.Button")).toMatchObject({ command: { id: "Mscrm.Foreign", isOwn: false }, conditions: null, click: null });
+        expect(get("cmdkit.lab.F1.Button")).toMatchObject({ command: { isOwn: true }, click: [] });
+        expect(get("own.Foreign.Button")!.texts.tooltipTitle).toEqual([{ language: "1033", text: "Foreign" }]);
+        expect(get("own.M.A")!.inMenus).toEqual(["own.M.Menu"]);
+        // To the user these are changes, though no own button shows them.
+        expect(otherChanges).toEqual([
+            { kind: "CustomAction", id: "cmdkit.Mscrm.Form.cmdkit_lab.Save.Icon" },
+            { kind: "CommandDefinition", id: "Mscrm.SavePrimary" },
+        ]);
     });
 
     it("learns what is wrong with the ribbon", async () => {
         connect((world) => {
-            world.tables.ribbondiffs!.push({ ismanaged: false, entity: "cmdkit_lab", diffid: "own.New.CustomAction", rdx: button("own.New", "New")[0] });
+            store(world, button("own.New", "New")[0]!);
             world.tables.ribboncommands = world.tables.ribboncommands!.filter(({ command }) => command !== "cmdkit.lab.R1.Command");
         });
         const { problems } = await read({ table: "cmdkit_lab" });
@@ -127,7 +176,7 @@ describe("an AI that reads", () => {
     });
 
     it("still gets the own buttons when the app does not tell its bar", async () => {
-        connect(undefined, (getJson) => (url) => (url.startsWith("GetClientMetadata") ? Promise.reject(new Error("Gone.")) : getJson(url)));
+        connect(undefined, withoutBar);
         const { bar, barProblem, ownButtons } = await read({ table: "cmdkit_lab" });
         expect(bar).toBeNull();
         expect(barProblem).toBe("Gone.");
