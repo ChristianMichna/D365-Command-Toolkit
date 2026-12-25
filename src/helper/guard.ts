@@ -189,16 +189,18 @@ function guardOtherWays(realm: Realm, { blocked, refused, opened }: Reports) {
     const links = realm.HTMLAnchorElement.prototype;
     const { click, dispatchEvent } = links;
     const stopDetached = (link: HTMLAnchorElement) => {
-        if (link.isConnected || !opensTab(link)) return;
+        if (link.isConnected || !opensTab(link)) return false;
         opened(link.href);
         link.addEventListener("click", (event) => event.preventDefault(), { once: true });
+        return true;
     };
     links.click = function () {
         stopDetached(this);
         click.call(this);
     };
     links.dispatchEvent = function (event) {
-        if (event.type === "click") stopDetached(this);
+        // An event that nobody can cancel would open the tab, so it does not even start.
+        if (event.type === "click" && stopDetached(this) && !event.cancelable) return true;
         return dispatchEvent.call(this, event);
     };
     // The app does without these where the browser has none.

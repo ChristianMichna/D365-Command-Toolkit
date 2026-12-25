@@ -16,6 +16,8 @@ export interface Click {
     hasMadeUp: boolean;
     /** What was blocked, in the words of the user. */
     held: Set<string>;
+    /** The same after the user has gone on. Nobody can tell whose doing it is. */
+    heldLater: Set<string>;
     lines: string[];
 }
 
@@ -29,6 +31,7 @@ export const newClick = (functions: readonly string[]): Click => ({
     isDoubtful: false,
     hasMadeUp: false,
     held: new Set(),
+    heldLater: new Set(),
     lines: [],
 });
 

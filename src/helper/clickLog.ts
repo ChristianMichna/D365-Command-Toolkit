@@ -29,7 +29,12 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
         const held = click.held.size > 0 && texts.held([...click.held].join(", "));
         // What it would have done says more than that nothing went wrong.
         if (result === "clean" && held) return panel.showResult("warn", held, texts.results.clean);
-        const hints = [result === "failed" && click.isDoubtful && texts.doubtful, result === "silent" && texts.silent([...click.missing].join(", ")), held];
+        const later = click.heldLater.size > 0 && texts.heldLater([...click.heldLater].join(", "));
+        const hints = [
+            result === "failed" && click.isDoubtful && texts.doubtful,
+            result === "silent" && texts.silent([...click.missing].join(", ")),
+            held || later,
+        ];
         panel.showResult(LOOKS[result], texts.results[result], hints.filter(Boolean).join(" "));
     };
     const row = (kind: Kind, text: string, tag = "") => {
@@ -44,7 +49,7 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
         row(kind, text, texts.blockedTag);
         if (isAnswered && !click.hasMadeUp) row("madeUp", texts.madeUp);
         click.hasMadeUp ||= isAnswered;
-        if (!click.isOver || click.running > 0) click.held.add(texts.kinds[kind]);
+        (click.isOver && !click.running ? click.heldLater : click.held).add(texts.kinds[kind]);
         settle();
     };
     const fail = (kind: Kind, error: unknown, name = "") => {
@@ -71,7 +76,7 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
             }, SILENT_AFTER_MS);
         },
         /** The user does something in the app. Early on, that may still be about the button. */
-        busy: () => {
+        wentOn: () => {
             if (click?.isOverdue && !click.running) click.isOver = true;
         },
         /** The user has gone on to something else in the bar. */

@@ -192,7 +192,10 @@ describe("the guard of the trial run", () => {
         const { realm, opened } = appWindow();
         const page = (name: string) => `https://contoso.example/${name}`;
         link(realm, { href: page("detached"), target: "_blank" }).click();
-        link(realm, { href: page("dispatched"), target: "_blank" }).dispatchEvent(new realm.MouseEvent("click"));
+        // Nobody can cancel this event, so it must not even arrive.
+        const arrived = vi.fn();
+        link(realm, { href: page("dispatched"), target: "_blank", onclick: arrived }).dispatchEvent(new realm.MouseEvent("click"));
+        expect(arrived).not.toHaveBeenCalled();
         const attached = link(realm, { href: page("attached"), target: "_blank" });
         const handled = link(realm, { href: page("handled"), target: "_blank", onclick: () => false });
         const file = link(realm, { href: page("file"), target: "_blank", download: "orders.csv" });

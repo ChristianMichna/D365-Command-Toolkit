@@ -34,6 +34,7 @@ const en = {
     blockedTag: "blocked",
     passedTag: "sent for real",
     held: (kinds: string) => `Blocked, but it would happen in production: ${kinds}`,
+    heldLater: (kinds: string) => `Blocked after you had gone on in the app, so probably not from the button: ${kinds}`,
     kinds: {
         click: "Click",
         started: "Function started",
@@ -105,6 +106,7 @@ const de: typeof en = {
     blockedTag: "abgefangen",
     passedTag: "wirklich gesendet",
     held: (kinds) => `Abgefangen, würde in Produktion aber passieren: ${kinds}`,
+    heldLater: (kinds) => `Abgefangen, nachdem du in der App weitergemacht hast, also wohl nicht vom Button: ${kinds}`,
     kinds: {
         click: "Klick",
         started: "Funktion gestartet",

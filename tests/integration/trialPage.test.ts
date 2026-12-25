@@ -420,24 +420,27 @@ describe("the page of the trial run", () => {
             ["Klick auf einen anderen Befehl", "Speichern"],
             ["Datensatz anlegen", "orders: x", "abgefangen"],
         ]);
-        expect(result()).toBe("Ohne Fehler durchgelaufen");
+        expect(result()).toBe("Ohne Fehler durchgelaufenAbgefangen, nachdem du in der App weitergemacht hast, also wohl nicht vom Button: Datensatz anlegen");
     });
 
-    it("does not count what is saved while the user goes on in the form, unless it answers a question of the button", async () => {
+    it("does not count what is saved while the user goes on in the form, unless the button has asked something", async () => {
         const { inApp, scripts, click, rows, result } = await openTrial({
             asked: { ...ASKED, actions: "Contoso.approve,Contoso.late" },
-            app: `${BAR}<main><button>Phase</button></main><div role="dialog"><button>Ja</button></div>`,
+            app: `${BAR}<main></main><div role="dialog"></div>`,
             functions: { approve: () => 1 },
         });
-        const press = (part: string) => inApp.document.querySelector(`${part} button`)!.dispatchEvent(new inApp.Event("pointerdown", { bubbles: true }));
+        const used = (type: string, how = {}) => inApp.document.querySelector("main")!.dispatchEvent(new inApp.KeyboardEvent(type, { bubbles: true, ...how }));
+        const save = (batch = false) => beacon(scripts, `/api/data/v9.2/${batch ? "$batch" : "orders"}`);
         click();
-        press("main");
         await vi.waitFor(() => expect(result()).toMatch(/^Noch nicht alles gestartet/), { timeout: 4000 });
-        press("[role=dialog]");
-        beacon(scripts, "/api/data/v9.2/orders");
+        // The app shows the list of a lookup beside its dialog.
+        used("pointerdown");
+        inApp.document.querySelector("[role=dialog]")!.remove();
+        used("keydown", { key: "Alt" });
+        save();
         expect(result()).toContain("würde in Produktion aber passieren: Datensatz anlegen");
-        press("main");
-        beacon(scripts, "/api/data/v9.2/$batch");
+        used("keydown", { key: "a" });
+        save(true);
         expect(rows().at(-1)).toEqual(["Mehrere Anfragen auf einmal", "x", "abgefangen"]);
         expect(result()).not.toContain("Mehrere Anfragen");
     });
