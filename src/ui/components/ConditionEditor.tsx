@@ -5,37 +5,11 @@ import { PRIVILEGES } from "../../core/ribbon/conditions";
 import type { BarLocation } from "../../core/ribbon/location";
 import { useMessages } from "../i18n";
 import { checkText } from "../ribbonText";
+import { Choices } from "./Choices";
 import { TextField } from "./TextField";
 import { ValueField, type Columns } from "./ValueField";
 import type { Scripts } from "./FunctionField";
 import { ScriptField } from "./ScriptField";
-
-interface Choice {
-    text: string;
-    isChosen: boolean;
-    choose: () => void;
-}
-
-interface ChoicesProps {
-    name: string;
-    of: Choice[];
-    look?: string;
-    /** A click leaves the keyboard where it is, so that a text the user is typing is not taken over yet. */
-    keepsFocus?: boolean;
-}
-
-const Choices = ({ name, of, look = "", keepsFocus = false }: ChoicesProps) => (
-    <div className="editor" role="group" aria-label={name} onMouseDown={keepsFocus ? (event) => event.preventDefault() : undefined}>
-        <span className="label">{name}</span>
-        <div className={`segments ${look}`}>
-            {of.map(({ text, isChosen, choose }) => (
-                <button key={text} type="button" aria-pressed={isChosen} onClick={() => isChosen || choose()}>
-                    {text}
-                </button>
-            ))}
-        </div>
-    </div>
-);
 
 type SelectionDemand = Extract<Demand, { kind: "selection" }>;
 /** The numbers of rows most buttons ask for. Null for no limit. */

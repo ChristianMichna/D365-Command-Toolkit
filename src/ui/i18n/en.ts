@@ -1,3 +1,4 @@
+import type { Feature } from "../../app/settingsStore";
 import type { FilledIn, Fixed } from "../../core/ribbon/parameters";
 import type { Demand } from "../../core/ribbon/conditionEditing";
 import type { Problem } from "../../core/errors";
@@ -27,6 +28,19 @@ export interface Messages {
     };
     pickList: { nothingFound: string; more: (count: number) => string };
     header: { changeTable: string };
+    settings: {
+        open: string;
+        title: string;
+        hint: string;
+        simple: { name: string; hint: string };
+        expert: { name: string; hint: string };
+        active: string;
+        groups: Record<"daily" | "rare", string>;
+        /** The term is the word of the ribbon for it. */
+        features: Record<Feature, { name: string; hint: string; term: string }>;
+        done: string;
+        notKept: string;
+    };
     places: Record<BarLocation, { name: string; hint: string }>;
     list: {
         place: string;
@@ -114,9 +128,10 @@ export interface Messages {
         otherColumn: string;
         value: string;
         add: string;
-        /** What the condition says while the app does not know the value. */
-        ifUnknown: Record<"yes" | "no", string>;
-        ifNoAnswer: Record<"yes" | "no", string>;
+        /** What counts while the app does not know the value, or the function gives no answer. */
+        noAnswer: Record<"value" | "javascript", { title: string; met: string; notMet: string }>;
+        met: string;
+        notMet: string;
         followsLater: string;
         /** Which buttons a change is for. */
         goesFor: string;
@@ -205,6 +220,8 @@ export interface Messages {
         removeCondition: string;
         sharedWith: (buttons: string) => string;
         id: string;
+        sequence: string;
+        technicalNamesHint: string;
         command: string;
         library: string;
         functionName: string;
@@ -433,6 +450,21 @@ export const en: Messages = {
     },
     pickList: { nothingFound: "Nothing found.", more: (count) => `${count} more. Search by name.` },
     header: { changeTable: "Change table" },
+    settings: {
+        open: "Settings",
+        title: "How much should the tool show?",
+        hint: "What is off only disappears from the window. Whatever is in your ribbon always stays.",
+        simple: { name: "Simple", hint: "Create, move and hide buttons, set conditions, call a function. Enough for most tasks." },
+        expert: { name: "Expert", hint: "Also shows everything from the lists below. You can switch on single items too." },
+        active: "active",
+        groups: { daily: "Useful every day", rare: "Rarely needed" },
+        features: {
+            technicalNames: { name: "Show technical names", hint: "Ids and sequence numbers next to the button", term: "Id, Sequence" },
+            noAnswer: { name: "Behaviour on errors", hint: "What counts when a condition gets no answer", term: "Default" },
+        },
+        done: "Done",
+        notKept: "Your settings could not be read or saved. They count until you close the window.",
+    },
     places: {
         form: { name: "Form", hint: "Bar above a record" },
         view: { name: "View", hint: "Bar above the list" },
@@ -525,14 +557,20 @@ export const en: Messages = {
         otherColumn: "Another column",
         value: "equals",
         add: "Add",
-        ifUnknown: {
-            no: "The column must be on the form or in the view. Otherwise the button never shows.",
-            yes: "The condition is also met while the column is empty, or not on the form or in the view.",
+        noAnswer: {
+            value: {
+                title: "When the column is empty or missing",
+                notMet: "The column must be on the form or in the view. Otherwise the button never shows.",
+                met: "The condition is also met while the column is empty, or not on the form or in the view.",
+            },
+            javascript: {
+                title: "When the function gives no answer",
+                notMet: "The button only shows when the function returns true. When it returns nothing or fails, the button stays away.",
+                met: "The condition is also met when the function returns nothing or fails.",
+            },
         },
-        ifNoAnswer: {
-            no: "The button only shows when the function returns true. When it returns nothing or fails, the button stays away.",
-            yes: "The condition is also met when the function returns nothing or fails.",
-        },
+        met: "Condition is met",
+        notMet: "Condition is not met",
         followsLater: "When somebody changes the value, the bar only follows after saving.",
         goesFor: "Change applies to",
         onlyThis: "Only this button",
@@ -646,6 +684,8 @@ export const en: Messages = {
         removeCondition: "Remove condition",
         sharedWith: (buttons) => `Also used by ${buttons}.`,
         id: "Id",
+        sequence: "Sequence",
+        technicalNamesHint: "You can show technical names in the settings.",
         command: "Command",
         library: "File",
         functionName: "Function",

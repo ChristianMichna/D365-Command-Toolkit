@@ -15,6 +15,21 @@ export const de: Messages = {
     },
     pickList: { nothingFound: "Nichts gefunden.", more: (count) => `${count} weitere. Such nach dem Namen.` },
     header: { changeTable: "Tabelle wechseln" },
+    settings: {
+        open: "Einstellungen",
+        title: "Wie viel soll das Tool zeigen?",
+        hint: "Ausgeschaltetes verschwindet nur aus der Oberfläche. Was schon in deinem Ribbon steht, bleibt immer erhalten.",
+        simple: { name: "Einfach", hint: "Buttons anlegen, verschieben, ausblenden, Bedingungen setzen, Funktion aufrufen. Reicht für die meisten Aufgaben." },
+        expert: { name: "Experte", hint: "Zeigt zusätzlich alles aus den Listen unten. Du kannst auch nur einzelne Punkte einschalten." },
+        active: "aktiv",
+        groups: { daily: "Im Alltag nützlich", rare: "Selten gebraucht" },
+        features: {
+            technicalNames: { name: "Technische Namen zeigen", hint: "IDs und Reihenfolgenummern neben dem Button", term: "Id, Sequence" },
+            noAnswer: { name: "Verhalten bei Fehlern", hint: "Was gilt, wenn eine Bedingung keine Antwort bekommt", term: "Default" },
+        },
+        done: "Fertig",
+        notKept: "Deine Einstellungen ließen sich nicht lesen oder speichern. Sie gelten, bis du das Fenster schließt.",
+    },
     places: {
         form: { name: "Formular", hint: "Leiste über dem Datensatz" },
         view: { name: "Hauptansicht", hint: "Leiste über der Liste" },
@@ -107,14 +122,20 @@ export const de: Messages = {
         otherColumn: "Andere Spalte",
         value: "ist gleich",
         add: "Hinzufügen",
-        ifUnknown: {
-            no: "Die Spalte muss auf dem Formular oder in der Ansicht sein. Sonst erscheint der Button nie.",
-            yes: "Ist die Spalte leer oder nicht auf dem Formular oder in der Ansicht, trifft die Bedingung auch zu.",
+        noAnswer: {
+            value: {
+                title: "Wenn die Spalte leer ist oder fehlt",
+                notMet: "Die Spalte muss auf dem Formular oder in der Ansicht sein. Sonst erscheint der Button nie.",
+                met: "Ist die Spalte leer oder nicht auf dem Formular oder in der Ansicht, trifft die Bedingung auch zu.",
+            },
+            javascript: {
+                title: "Wenn die Funktion keine Antwort gibt",
+                notMet: "Der Button erscheint nur, wenn die Funktion wahr liefert. Liefert sie nichts oder hat sie einen Fehler, bleibt er weg.",
+                met: "Liefert die Funktion nichts oder hat sie einen Fehler, trifft die Bedingung auch zu.",
+            },
         },
-        ifNoAnswer: {
-            no: "Der Button erscheint nur, wenn die Funktion wahr liefert. Liefert sie nichts oder hat sie einen Fehler, bleibt er weg.",
-            yes: "Liefert die Funktion nichts oder hat sie einen Fehler, trifft die Bedingung auch zu.",
-        },
+        met: "Bedingung trifft zu",
+        notMet: "Bedingung trifft nicht zu",
         followsLater: "Ändert jemand den Wert, folgt die Leiste erst nach dem Speichern.",
         goesFor: "Änderung gilt für",
         onlyThis: "Nur diesen Button",
@@ -230,6 +251,8 @@ export const de: Messages = {
         removeCondition: "Bedingung entfernen",
         sharedWith: (buttons) => `Wird auch von ${buttons} benutzt.`,
         id: "Id",
+        sequence: "Sequence",
+        technicalNamesHint: "Technische Namen kannst du in den Einstellungen einblenden.",
         command: "Command",
         library: "Datei",
         functionName: "Funktion",

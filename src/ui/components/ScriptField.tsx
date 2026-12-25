@@ -2,8 +2,8 @@
 import type { ComponentProps } from "react";
 import type { FunctionCall } from "../../core/ribbon/commandEditing";
 import type { Demand } from "../../core/ribbon/conditionEditing";
-import { useMessages } from "../i18n";
 import { FunctionField } from "./FunctionField";
+import { NoAnswerField } from "./NoAnswerField";
 
 interface Props extends Pick<ComponentProps<typeof FunctionField>, "location" | "scripts"> {
     /** Null for a new condition. */
@@ -12,14 +12,13 @@ interface Props extends Pick<ComponentProps<typeof FunctionField>, "location" | 
 }
 
 export function ScriptField({ demand, onChange, ...field }: Props) {
-    const { conditionEditor: m } = useMessages();
     const orUnknown = demand?.orUnknown ?? false;
     const take = ({ library, functionName, parameters = demand?.parameters ?? [] }: FunctionCall) =>
         onChange({ kind: "javascript", library, functionName, parameters, orUnknown });
     return (
         <>
             <FunctionField current={demand} onPick={take} {...field} />
-            <p className="hint">{m.ifNoAnswer[orUnknown ? "yes" : "no"]}</p>
+            <NoAnswerField of="javascript" isMet={orUnknown} onChange={demand && ((isMet) => onChange({ ...demand, orUnknown: isMet }))} />
         </>
     );
 }

@@ -69,12 +69,15 @@ const CLIENTS: Record<string, AppQuestion> = { Modern: "modernApp", Refresh: "ol
 /** XML writes a yes as "true" or "1". */
 const isOn = (value: string | undefined, otherwise: boolean) => (value === undefined ? otherwise : value === "true" || value === "1");
 
+/** Whether a rule without an answer is met. The app takes it for a yes where the rule says nothing about it. */
+export const countsUnknown = ({ Default }: XmlElement["attributes"]) => isOn(Default, true);
+
 function questionOfXml(rule: XmlElement): Question {
     const { name, attributes: a } = rule;
     const of = a.AppliesTo === "SelectedEntity" ? "selected" : "primary";
     const other: Question = { kind: "other", name };
     const app = (asks: AppQuestion | undefined): Question => (asks ? { kind: "app", asks } : other);
-    const orUnknown = isOn(a.Default, true);
+    const orUnknown = countsUnknown(a);
     switch (name) {
         case "OrRule":
             return { kind: "anyOf", groups: elementsOf(rule).map(checksOfXml) };

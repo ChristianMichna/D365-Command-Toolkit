@@ -1,7 +1,7 @@
 /** Conditions the user makes with the tool. They say what must hold, the tool picks the rule for it. */
 import { elementsOf, type XmlElement } from "../xml/xml";
 import { addCondition, changeRules, commandOf, element, RULES, type ConditionName } from "./commandEditing";
-import { checksOfXml, libraryReference, PRIVILEGES, type Check, type Condition, type Question } from "./conditions";
+import { checksOfXml, countsUnknown, libraryReference, PRIVILEGES, type Check, type Condition, type Question } from "./conditions";
 import { RULE_TYPES } from "./ownChains";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { parametersOf, withParameters, type Parameter } from "./parameters";
@@ -36,9 +36,6 @@ const KINDS = {
     javascript: { type: "enable", name: "Script" },
 } as const;
 
-/** Left out, the app takes no answer as a yes. */
-const unlessUnknown = ({ orUnknown }: { orUnknown: boolean }): Record<string, string> => (orUnknown ? {} : { Default: "false" });
-
 /** The rule for a demand: its element, what the demand says about it, and what a new one needs besides. */
 function ruleOf(demand: Demand): { element: string; says: Record<string, string | null>; needs: Record<string, string> } {
     switch (demand.kind) {
@@ -49,9 +46,9 @@ function ruleOf(demand: Demand): { element: string; says: Record<string, string 
             return { element: "SelectionCountRule", says, needs: { AppliesTo: "SelectedEntity" } };
         }
         case "value":
-            return { element: "ValueRule", says: { Field: demand.column, Value: demand.value, ...unlessUnknown(demand) }, needs: {} };
+            return { element: "ValueRule", says: { Field: demand.column, Value: demand.value }, needs: {} };
         case "javascript": {
-            const says = { Library: libraryReference(demand.library), FunctionName: demand.functionName, ...unlessUnknown(demand) };
+            const says = { Library: libraryReference(demand.library), FunctionName: demand.functionName };
             return { element: "CustomRule", says, needs: {} };
         }
         case "privilege":
@@ -67,6 +64,7 @@ function saying(rule: XmlElement, demand: Demand): XmlElement {
         if (value === null) Reflect.deleteProperty(attributes, name);
         else attributes[name] = value;
     }
+    if ("orUnknown" in demand && demand.orUnknown !== countsUnknown(attributes)) attributes.Default = String(demand.orUnknown);
     const changed = { ...rule, attributes };
     return demand.kind === "javascript" ? withParameters(changed, demand.parameters) : changed;
 }

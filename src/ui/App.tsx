@@ -3,6 +3,7 @@ import { useStore } from "zustand";
 import { createOpenAppStore, type OpenAppHost } from "../app/openAppStore";
 import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
+import { createSettingsStore } from "../app/settingsStore";
 import { createUploadStore, type UploadHost } from "../app/uploadStore";
 import type { DataverseWriter, SaveFile } from "../core/ports";
 import { groupChanges } from "../core/ribbon/changeGroups";
@@ -13,9 +14,11 @@ import { ChangesView } from "./components/ChangesView";
 import { HistoryView } from "./components/HistoryView";
 import { Icon } from "./components/Icon";
 import { PublishView } from "./components/PublishView";
+import { SettingsView } from "./components/SettingsView";
 import { StartScreen } from "./components/StartScreen";
 import { Workspace } from "./components/Workspace";
 import { withColumnNames } from "./columnNames";
+import { FeaturesContext } from "./features";
 import { messagesFor, MessagesContext, type Locale } from "./i18n";
 
 export interface WindowHost extends PublishHost, OpenAppHost, UploadHost {
@@ -33,11 +36,15 @@ export function App({ host, locale }: Props) {
     const [publishStore] = useState(() => createPublishStore(host, store));
     const [uploadStore] = useState(() => createUploadStore(host, store));
     const [openAppStore] = useState(() => createOpenAppStore(host));
+    const [settingsStore] = useState(() => createSettingsStore(host.localStore));
     const state = useStore(store);
+    const settings = useStore(settingsStore);
     const openApp = useStore(openAppStore);
     const uploads = useStore(uploadStore);
     const { environment, publishing, inDoubt, history, ...publisher } = useStore(publishStore);
     const [page, setPage] = useState<"start" | "ribbon" | "publish" | "history">("start");
+    /** They lie over the page, so that the user comes back to what was open. */
+    const [isInSettings, setIsInSettings] = useState(false);
     const m = useMemo(() => withColumnNames(messagesFor(locale), state.columns.status === "ready" ? state.columns.value : []), [locale, state.columns]);
     const { table, solution, location, own } = state;
 
@@ -53,6 +60,7 @@ export function App({ host, locale }: Props) {
     const isRunning = publishing !== null && !publishing.result;
 
     useEffect(() => void store.getState().loadSolutions(), [store]);
+    useEffect(() => void settingsStore.getState().load(), [settingsStore]);
     // Only for the header, the icons and publishing, so the window neither waits for it nor fails with it.
     useEffect(() => void publishStore.getState().loadEnvironment(), [publishStore]);
 
@@ -66,6 +74,10 @@ export function App({ host, locale }: Props) {
         if (page === "history") return () => publishStore.getState().closeHistory();
     }, [page, publishStore]);
 
+    const show = (next: typeof page) => {
+        setIsInSettings(false);
+        setPage(next);
+    };
     const work = () => {
         publisher.dismiss();
         setPage(table ? "ribbon" : "start");
@@ -171,7 +183,7 @@ export function App({ host, locale }: Props) {
                         Command Toolkit
                     </div>
                     {table && page !== "start" && (
-                        <button type="button" className="tile" title={m.header.changeTable} onClick={() => setPage("start")}>
+                        <button type="button" className="tile" title={m.header.changeTable} onClick={() => show("start")}>
                             {table.displayName}
                             <span className="secondary">{solution?.displayName}</span>
                             <Icon name="down" size={14} />
@@ -182,12 +194,15 @@ export function App({ host, locale }: Props) {
                         <button
                             type="button"
                             className="tile"
-                            aria-pressed={page === "history"}
-                            onClick={() => setPage(page === "history" ? "ribbon" : "history")}
+                            aria-pressed={page === "history" && !isInSettings}
+                            onClick={() => show(page === "history" && !isInSettings ? "ribbon" : "history")}
                         >
                             {m.history.open}
                         </button>
                     )}
+                    <button type="button" className="tile" aria-pressed={isInSettings} onClick={() => setIsInSettings(!isInSettings)}>
+                        {m.settings.open}
+                    </button>
                     {environment && (
                         <div className="tile">
                             <span className="pill stage">{environment.stage}</span>
@@ -195,17 +210,22 @@ export function App({ host, locale }: Props) {
                         </div>
                     )}
                     {publishing && page !== "publish" && (
-                        <button type="button" className="tile" onClick={() => setPage("publish")}>
+                        <button type="button" className="tile" onClick={() => show("publish")}>
                             {isRunning ? m.publish.running : m.publish.seeResult}
                         </button>
                     )}
                     {table && (page === "ribbon" || page === "history") && !publishing && (
-                        <button type="button" className="tile primary" disabled={!changes && !isInDoubt} onClick={() => setPage("publish")}>
+                        <button type="button" className="tile primary" disabled={!changes && !isInDoubt} onClick={() => show("publish")}>
                             {m.publish.open} {changes > 0 && <span className="counter">{changes}</span>}
                         </button>
                     )}
                 </header>
-                <IconSourcesContext value={icons}>{content()}</IconSourcesContext>
+                {isInSettings && <SettingsView settings={settings} onDone={() => setIsInSettings(false)} />}
+                <div className="page" hidden={isInSettings}>
+                    <IconSourcesContext value={icons}>
+                        <FeaturesContext value={settings.features}>{content()}</FeaturesContext>
+                    </IconSourcesContext>
+                </div>
             </div>
         </MessagesContext>
     );
