@@ -1,10 +1,10 @@
 /** Conditions the user makes with the tool. They say what must hold, the tool picks the rule for it. */
 import { elementsOf, type XmlElement } from "../xml/xml";
-import { changeRules, commandOf, element, RULES, type ConditionName } from "./commandEditing";
+import { addCondition, changeRules, commandOf, element, RULES, type ConditionName } from "./commandEditing";
 import { PRIVILEGES, type Check, type Condition, type Question } from "./conditions";
 import { RULE_TYPES } from "./ownChains";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
-import { referenceKey, referencesIn } from "./references";
+import { referenceKey, referencesIn, type Reference } from "./references";
 import { mapParts, newId, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
@@ -72,51 +72,71 @@ export function demandIn({ parts }: OwnRibbon, condition: Condition): Demand | n
     return demand.kind === "privilege" && PRIVILEGES.includes(demand.privilege) ? demand : null;
 }
 
-/** Whether Microsoft or an installed solution has the same rule. Their buttons go by the own version of it. */
-export const isOthersToo = ({ type, id }: ConditionName, surroundings: Surroundings) => surroundings.has(referenceKey({ what: RULES[type].what, id }));
+/** The parts that name a rule. */
+function usersOf({ parts }: OwnRibbon, rule: Reference): RibbonPart[] {
+    const key = referenceKey(rule);
+    return parts.filter(({ xml }) => referencesIn(xml).some((each) => referenceKey(each) === key));
+}
+
+/**
+ * Whether buttons of Microsoft or an installed solution go by a rule: theirs has the same id, or an own version of one of their commands
+ * names it.
+ */
+export function isOthersToo(ribbon: OwnRibbon, { type, id }: ConditionName, surroundings: Surroundings): boolean {
+    const rule: Reference = { what: RULES[type].what, id };
+    const commands = usersOf(ribbon, rule).map((user): Reference => ({ what: "command", id: user.id }));
+    return [rule, ...commands].some((each) => surroundings.has(referenceKey(each)));
+}
+
+/** What a changed ribbon is now, and the condition the button has in it. */
+interface Changed {
+    ribbon: OwnRibbon;
+    name: ConditionName;
+}
+
+/** Adds a rule under an id of its own. */
+function withRule(ribbon: OwnRibbon, type: ConditionName["type"], demand: Demand, rule: XmlElement, prefix: string, surroundings: Surroundings): Changed {
+    const id = newId(ribbon, [prefix, ribbon.table, KINDS[demand.kind].name, RULES[type].rule].filter(Boolean).join("."), surroundings);
+    const xml = { ...rule, attributes: { ...rule.attributes, Id: id } };
+    return { ribbon: { ...ribbon, parts: [...ribbon.parts, { id, xml }] }, name: { type, id } };
+}
+
+/** Gives a button a new condition. Null when its command is not part of this ribbon. */
+export function makeCondition(ribbon: OwnRibbon, button: ButtonName, demand: Demand, prefix: string, surroundings: Surroundings): Changed | null {
+    if (!commandOf(ribbon, button, surroundings)) return null;
+    const { type } = KINDS[demand.kind];
+    const { element: name, needs } = ruleOf(demand);
+    const rule = element(RULES[type].rule, {}, [saying(element(name, needs), demand)]);
+    const added = withRule(ribbon, type, demand, rule, prefix, surroundings);
+    return { ...added, ribbon: addCondition(added.ribbon, button, added.name, surroundings) };
+}
 
 export interface ConditionChange {
+    /** One that `demandIn` can tell. */
     name: ConditionName;
-    /** Every button with this condition gets the change. Otherwise the others keep what they have. */
+    /** Every own button with this condition gets the change. Otherwise the others keep what they have. */
     forAll?: boolean;
 }
 
 /**
- * Gives a button a new condition, or changes one it has.
- * @returns The ribbon, and the condition the button has now. Null when its command is not part of this ribbon.
+ * Changes a condition of a button. The rule itself only changes when nobody else goes by it, or the user wants it for all. Otherwise the
+ * button gets a copy. Buttons of others never change. Null when the command of the button or the rule is not part of this ribbon.
  */
-export function setCondition(
+export function changeCondition(
     ribbon: OwnRibbon,
     button: ButtonName,
     demand: Demand,
+    { name, forAll = false }: ConditionChange,
     prefix: string,
     surroundings: Surroundings,
-    change?: ConditionChange,
-): { ribbon: OwnRibbon; name: ConditionName } | null {
+): Changed | null {
     const command = commandOf(ribbon, button, surroundings);
-    if (!command) return null;
-    const changed = change && ribbon.parts.find(isRule(change.name))?.xml;
-    const inside = (rule: XmlElement) => ({ ...rule, children: elementsOf(rule).map((child) => saying(child, demand)) });
-
-    if (change && changed && !isOthersToo(change.name, surroundings)) {
-        const key = referenceKey({ what: RULES[change.name.type].what, id: change.name.id });
-        const users = ribbon.parts.filter(({ xml }) => referencesIn(xml).some((each) => referenceKey(each) === key));
-        if (change.forAll || (users.length === 1 && !command.isShared))
-            return { ribbon: mapParts(ribbon, ({ xml }) => (xml === changed ? inside(xml) : xml)), name: change.name };
-    }
-
-    const { type, name } = change ? { type: change.name.type, name: KINDS[demand.kind].name } : KINDS[demand.kind];
-    const { rule: kind } = RULES[type];
-    const id = newId(ribbon, [prefix, ribbon.table, name, kind].filter(Boolean).join("."), surroundings);
-    const { element: child, needs } = ruleOf(demand);
-    const rule = changed ? inside(changed) : inside(element(kind, {}, [element(child, needs)]));
-    const parts = [...ribbon.parts, { id, xml: { ...rule, attributes: { ...rule.attributes, Id: id } } }];
-    const reference = element(kind, { Id: id });
-    const isOld = ({ attributes }: XmlElement) => attributes.Id === change?.name.id;
-    return {
-        ribbon: changeRules({ ...ribbon, parts }, button, type, surroundings, (rules) =>
-            change ? rules.map((each) => (isOld(each) ? reference : each)) : [...rules, reference],
-        ),
-        name: { type, id },
-    };
+    const old = ribbon.parts.find(isRule(name))?.xml;
+    if (!command || !old) return null;
+    const rule = { ...old, children: elementsOf(old).map((child) => saying(child, demand)) };
+    const isShared = command.isShared || usersOf(ribbon, { what: RULES[name.type].what, id: name.id }).length > 1;
+    if (!isOthersToo(ribbon, name, surroundings) && (forAll || !isShared)) return { ribbon: mapParts(ribbon, ({ xml }) => (xml === old ? rule : xml)), name };
+    const copy = withRule(ribbon, name.type, demand, rule, prefix, surroundings);
+    const inItsPlace = (each: XmlElement) => (each.attributes.Id === name.id ? { ...each, attributes: { ...each.attributes, Id: copy.name.id } } : each);
+    return { ...copy, ribbon: changeRules(copy.ribbon, button, name.type, surroundings, (rules) => rules.map(inItsPlace)) };
 }

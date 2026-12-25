@@ -286,11 +286,12 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                         : null
                 }
             >
-                {demand && state.surroundings && (
+                {ribbon && demand && state.surroundings && (
                     <ConditionEditor
-                        key={conditionKey(name)}
+                        // The copy for one button takes the place of the shared one.
+                        key={`${button.id}|${chain.conditions.indexOf(condition)}`}
                         demand={demand}
-                        others={isOthersToo(name, state.surroundings) ? 0 : usedBy.length}
+                        others={isOthersToo(ribbon, name, state.surroundings) ? 0 : usedBy.length}
                         onChange={(next, change) => setCondition(button, next, { name, ...change })}
                     />
                 )}

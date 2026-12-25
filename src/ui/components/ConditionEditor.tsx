@@ -17,7 +17,7 @@ const Choices = ({ name, of, look = "" }: { name: string; of: Choice[]; look?: s
         <span className="label">{name}</span>
         <div className={`segments ${look}`}>
             {of.map(({ text, isChosen, choose }) => (
-                <button key={text} type="button" aria-pressed={isChosen} onClick={choose}>
+                <button key={text} type="button" aria-pressed={isChosen} onClick={() => isChosen || choose()}>
                     {text}
                 </button>
             ))}

@@ -8,7 +8,7 @@ import type { DataverseClient } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
 import { everyControl, loadAppBar, loadOriginals, type AppBar } from "../core/ribbon/appBar";
 import { addButton, addCondition, removeCondition, setFunction, type ConditionName, type FunctionCall, type NewButton } from "../core/ribbon/commandEditing";
-import { setCondition, type ConditionChange, type Demand } from "../core/ribbon/conditionEditing";
+import { changeCondition, makeCondition, type ConditionChange, type Demand } from "../core/ribbon/conditionEditing";
 import { draftBar } from "../core/ribbon/draftBar";
 import { setImage, setText, type TextField } from "../core/ribbon/editing";
 import { hiddenPlaces, hide, placesOfHides, showAgain } from "../core/ribbon/hiding";
@@ -450,7 +450,11 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             setCondition(button, demand, change) {
                 const { solution, surroundings } = get();
                 const draft = draftOf(get());
-                const result = draft && surroundings && setCondition(draft, button, demand, solution?.prefix ?? "", surroundings, change);
+                if (!draft || !surroundings) return null;
+                const prefix = solution?.prefix ?? "";
+                const result = change
+                    ? changeCondition(draft, button, demand, change, prefix, surroundings)
+                    : makeCondition(draft, button, demand, prefix, surroundings);
                 if (!result) return null;
                 edit(() => result.ribbon);
                 return result.name;

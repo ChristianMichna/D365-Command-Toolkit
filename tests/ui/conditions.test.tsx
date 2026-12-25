@@ -96,8 +96,12 @@ describe("a condition other buttons have too", () => {
         const { user } = await openWindow(/^Formular/);
         await share(user);
         expect(choice("Änderung gilt für", "Nur diesen Button")).toHaveAttribute("aria-pressed", "true");
+        // What is chosen already changes nothing, so the buttons go on sharing it.
+        await click(user, "Datensatz ist gespeichert");
+        expect(choice("Änderung gilt für", "Nur diesen Button")).toBeVisible();
         await click(user, "Datensatz ist neu");
         expect(details().getByRole("heading", { name: "Datensatz ist neu" })).toBeVisible();
+        expect(choice("Formularstatus", "Datensatz ist neu")).toHaveFocus();
         expect(details().queryByRole("group", { name: "Änderung gilt für" })).toBeNull();
         expect((await openFirst(user)).getByRole("button", { name: /^Datensatz ist gespeichert\s*Formularstatus/ })).toBeVisible();
     });

@@ -128,6 +128,20 @@ describe("changing a condition", () => {
         expect(demandsOf(lab, R2)).toEqual([NEW]);
     });
 
+    it("never touches a rule that an own version of a command of Microsoft names, and the preview and the app agree about its button", async () => {
+        const lab = await openLab((ribbon) => {
+            const save =
+                '<CommandDefinition Id="Mscrm.SavePrimary"><EnableRules /><DisplayRules><DisplayRule Id="own.Saved" /></DisplayRules><Actions /></CommandDefinition>';
+            return withParts(["R2", "R3"].reduce(withRule, ribbon), save, '<DisplayRule Id="own.Saved"><FormStateRule State="Existing" /></DisplayRule>');
+        });
+        lab.state().setCondition(R2, NEW, { name: RULE, forAll: true });
+        expect([demandsOf(lab, R2), demandsOf(lab, R3)]).toEqual([[NEW], [EDITABLE]]);
+        expect(lab.xmlOf(RULE.id)).toContain("Existing");
+        const preview = lab.shown();
+        expect(await lab.run(lab.own(), lab.draft())).toEqual(PROVEN);
+        expect(asInApp(await loadAppBar(createFakeDataverseClient(lab.world), LAB, "form"))).toEqual(asInApp(preview));
+    });
+
     it("is not offered for what the tool would have to simplify, nor for a rule of Microsoft", async () => {
         for (const rule of ['<FormStateRule State="Existing" InvertResult="true" />', '<FormStateRule State="Create" /><FormStateRule State="Existing" />'])
             expect(demandsOf(await sharing(rule), R2)).toEqual([]);

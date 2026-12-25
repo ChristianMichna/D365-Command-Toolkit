@@ -8,7 +8,7 @@ import { installPage, loadAppAccess } from "../../src/core/openApp";
 import { entriesIn, everyControl, loadAppBar, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { addButton, addCondition, removeCondition, setFunction } from "../../src/core/ribbon/commandEditing";
-import { FORM_STATE_DEMANDS, setCondition } from "../../src/core/ribbon/conditionEditing";
+import { FORM_STATE_DEMANDS, makeCondition } from "../../src/core/ribbon/conditionEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setImage, setText } from "../../src/core/ribbon/editing";
 import { hide, showAgain } from "../../src/core/ribbon/hiding";
@@ -134,7 +134,7 @@ export function describePublishContract(
                 draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: rule }, surroundings);
                 for (const each of [demand, { kind: "privilege", privilege: "Append", table }] as const)
-                    draft = setCondition(draft, added, each, "cmdkit", surroundings)!.ribbon;
+                    draft = makeCondition(draft, added, each, "cmdkit", surroundings)!.ribbon;
             }
             // Buttons the app has already lose and get conditions too.
             draft = addCondition(draft, buttonOf("F1"), { type: "enable", id: "Mscrm.CanWritePrimary" }, surroundings);

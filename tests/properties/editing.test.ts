@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyControl, everyList, loadAppBar, loadOriginals, type AppBar } from "../../src/core/ribbon/appBar";
 import { checkRibbon } from "../../src/core/ribbon/check";
-import { demandIn, FORM_STATE_DEMANDS, setCondition } from "../../src/core/ribbon/conditionEditing";
-import { addButton } from "../../src/core/ribbon/commandEditing";
+import { changeCondition, demandIn, FORM_STATE_DEMANDS, makeCondition } from "../../src/core/ribbon/conditionEditing";
+import { addButton, addCondition } from "../../src/core/ribbon/commandEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setText, textsOf } from "../../src/core/ribbon/editing";
 import { hide, showAgain } from "../../src/core/ribbon/hiding";
@@ -21,7 +21,7 @@ import { ribbonDiff } from "../../src/core/ribbon/ribbonDiff";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { parseXml, writeXml } from "../../src/core/xml/xml";
 import { asInApp } from "../support/bars";
-import { menu, mixedMenu, ownGroup, withParts } from "../support/drafts";
+import { edited, menu, mixedMenu, ownGroup, withParts } from "../support/drafts";
 import { inExportMenu, LAB, publish } from "../support/publishing";
 
 const pick = fc.nat({ max: 1000 });
@@ -36,12 +36,11 @@ const step = fc.oneof(
     { weight: 3, arbitrary: fc.record({ kind: fc.constant("toggle" as const), button: pick }) },
     { weight: 3, arbitrary: fc.record({ kind: fc.constant("icon" as const), button: pick, image: fc.constantFrom("Add", "Delete", null) }) },
     {
-        weight: 4,
+        weight: 6,
         arbitrary: fc.record({
             kind: fc.constant("condition" as const),
             button: pick,
-            condition: pick,
-            forAll: fc.boolean(),
+            does: fc.constantFrom("make" as const, "take" as const, "change" as const, "changeAll" as const),
             demand: fc.constantFrom(...Object.values(FORM_STATE_DEMANDS)),
         }),
     },
@@ -51,9 +50,45 @@ const step = fc.oneof(
 const inView = (xml: string) =>
     xml.replace("Mscrm.Form.cmdkit_lab.MainTab.Save", "Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management").replaceAll("cmdkit.lab.R1", "cmdkit.lab.V1");
 const menus = [...mixedMenu("own.First"), menu("own.Second", "A"), menu("own.Third")];
+const naming = (id: string) => `<DisplayRules><DisplayRule Id="${id}" /></DisplayRules>`;
+/** Two groups of buttons with a condition of their own. A command of Microsoft has got the one of the second group too. */
+function sharing(ribbon: OwnRibbon, [first, second]: [string[], string[]], microsofts: string): OwnRibbon {
+    const giving = (rule: string) => (before: OwnRibbon, key: string) =>
+        edited(before, `cmdkit.lab.${key}.Command`, "<DisplayRules( />|></DisplayRules>)", naming(rule));
+    return withParts(
+        second.reduce(giving("own.Saved"), first.reduce(giving("own.New"), ribbon)),
+        `<CommandDefinition Id="${microsofts}"><EnableRules />${naming("own.Saved")}<Actions /></CommandDefinition>`,
+        '<DisplayRule Id="own.New"><FormStateRule State="Create" /></DisplayRule>',
+        '<DisplayRule Id="own.Saved"><FormStateRule State="Existing" /></DisplayRule>',
+    );
+}
 const PREPARED = {
-    form: (ribbon: OwnRibbon) => withParts(ribbon, ...menus, ...ownGroup("Mscrm.Form.cmdkit_lab.MainTab.Own")),
-    view: (ribbon: OwnRibbon) => withParts(ribbon, ...menus.map(inView), inExportMenu),
+    form: (ribbon: OwnRibbon) =>
+        withParts(
+            sharing(
+                ribbon,
+                [
+                    ["R2", "F4", "F6", "F8", "FB"],
+                    ["R3", "FE"],
+                ],
+                "Mscrm.SavePrimary",
+            ),
+            ...menus,
+            ...ownGroup("Mscrm.Form.cmdkit_lab.MainTab.Own"),
+        ),
+    view: (ribbon: OwnRibbon) =>
+        withParts(
+            sharing(
+                ribbon,
+                [
+                    ["V1", "V3", "V5", "V6", "V9"],
+                    ["V2", "V4"],
+                ],
+                "Mscrm.NewRecordFromGrid",
+            ),
+            ...menus.map(inView),
+            inExportMenu,
+        ),
 };
 
 /** Has another icon from the start, so that its own one comes back. */
@@ -147,24 +182,34 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                                 iconOf(each.image ?? written.get(control.id)!.ModernImage),
                             );
                         } else if (each.kind === "condition") {
-                            const before = draft;
-                            const chainsBefore = ownChains(before, null);
-                            const isIt = (chain: Chain) => chain.button.id === button.id && chain.button.action === button.action;
-                            const mine = chainsBefore.find(isIt)!.conditions.filter((condition) => demandIn(before, condition)?.kind === "formState");
-                            const name = each.condition % 2 ? mine[each.condition % mine.length] : undefined;
+                            const before = ownChains(draft, null);
+                            const ribbon = draft;
+                            const statesOf = ({ conditions }: Chain) => conditions.filter((condition) => demandIn(ribbon, condition)?.kind === "formState");
+                            const withState = before.filter((chain) => sameBar(chain.button.location, location) && statesOf(chain).length);
+                            const other = withState[each.button % withState.length];
+                            const name = other && statesOf(other)[0];
+                            if (each.does === "take") {
+                                if (name) draft = addCondition(draft, button, name, surroundings);
+                                continue;
+                            }
+                            const change = each.does === "make" ? null : name && { name, forAll: each.does === "changeAll" };
+                            const target = change && other ? other.button : button;
                             const { demand } = each;
-                            const result = setCondition(draft, button, demand, "cmdkit", surroundings, name && { name, forAll: each.forAll });
+                            const result = change
+                                ? changeCondition(draft, target, demand, change, "cmdkit", surroundings)
+                                : makeCondition(draft, target, demand, "cmdkit", surroundings);
                             if (!result) continue;
                             draft = result.ribbon;
                             // The button asks for it now, and the others for the same as before.
-                            const chains = ownChains(draft, null);
-                            const asked = chains.find(isIt)!.conditions.find(({ type, id }) => type === result.name.type && id === result.name.id)!;
+                            const isIt = (chain: Chain) => chain.button.id === target.id && chain.button.action === target.action;
+                            const after = ownChains(draft, null);
+                            const asked = after.find(isIt)!.conditions.find(({ type, id }) => type === result.name.type && id === result.name.id)!;
                             expect(demandIn(draft, asked)).toEqual(demand);
-                            const checksOf = (all: Chain[]) =>
-                                all
+                            const checksOf = (chains: Chain[]) =>
+                                chains
                                     .filter((chain) => !isIt(chain))
-                                    .map(({ conditions }) => conditions.map(({ id, checks }) => (each.forAll && id === name?.id ? id : checks)));
-                            expect(checksOf(chains)).toEqual(checksOf(chainsBefore));
+                                    .map(({ conditions }) => conditions.map(({ id, checks }) => (change?.forAll && id === change.name.id ? id : checks)));
+                            expect(checksOf(after)).toEqual(checksOf(before));
                         } else if (each.kind === "rename") {
                             const { language } = textsOf(draft, button, "LabelText")[0]!;
                             draft = setText(draft, button, { attribute: "LabelText", language }, each.text, surroundings);
