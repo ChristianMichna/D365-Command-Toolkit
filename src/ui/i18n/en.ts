@@ -108,6 +108,19 @@ export interface Messages {
         what: Record<Passes, string>;
         passesNothing: string;
     };
+    iconPicker: {
+        icon: string;
+        change: string;
+        title: string;
+        source: string;
+        sources: Record<"webResources" | "microsoft", string>;
+        find: string;
+        icons: string;
+        /** Why a search may find nothing. */
+        hints: Record<"webResources" | "microsoft", string>;
+        none: string;
+        noneHint: string;
+    };
     conditionGroups: Record<Condition["type"], { title: string; term: string; hint: string }>;
     preview: {
         title: string;
@@ -439,6 +452,18 @@ export const en: Messages = {
         passes: "Passes",
         what: { PrimaryControl: "The form", SelectedControl: "The list", SelectedControlSelectedItemIds: "The selected rows" },
         passesNothing: "Nothing",
+    },
+    iconPicker: {
+        icon: "Icon",
+        change: "Change",
+        title: "Change icon",
+        source: "Where from",
+        sources: { webResources: "Web resources", microsoft: "From Microsoft" },
+        find: "Find an icon",
+        icons: "Icons",
+        hints: { webResources: "Only web resources of the type SVG are listed.", microsoft: "The names are short, such as “Save” or “Delete”." },
+        none: "No icon",
+        noneHint: "The app then shows a puzzle piece.",
     },
     conditionGroups: {
         display: { title: "Belongs here", term: "(Display Rule)", hint: "If it is not met, the button does not belong in this bar." },

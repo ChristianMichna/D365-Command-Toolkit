@@ -16,7 +16,7 @@ import { ownCommands } from "../../src/core/ribbon/ownChains";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../../src/core/scripts";
 import { loadSolutions, loadTables, type Table } from "../../src/core/solutions";
-import { loadPictures } from "../../src/core/webResources";
+import { loadIconNames, loadPictures, PICTURES_AT_ONCE } from "../../src/core/webResources";
 import { collectionUrl, getRows } from "../../src/core/webApi";
 import { parseXml } from "../../src/core/xml/xml";
 import type { DataverseClient } from "../../src/core/ports";
@@ -77,6 +77,17 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             const [type, content = ""] = pictures["cmdkit_/star.svg"]!.split(",");
             expect(type).toBe("data:image/svg+xml;base64");
             expect(atob(content)).toMatch(/^<svg/);
+        });
+
+        it("names the pictures a button can use as its icon, without the hidden ones", async () => {
+            const names = await loadIconNames(client);
+            expect(names).toContain("cmdkit_/star.svg");
+            const filter = "webresourcetype eq 11 and ishidden/Value eq true";
+            const hidden = await getRows<{ name: string }>(client, collectionUrl("webresourceset", { select: ["name"], filter }));
+            expect(hidden.length).toBeGreaterThan(0);
+            for (const { name } of hidden) expect(names).not.toContain(name);
+            const pictures = Object.values(await loadPictures(client, names.slice(0, PICTURES_AT_ONCE)));
+            for (const picture of pictures) expect(picture).toMatch(/^data:image\/svg\+xml;/);
         });
 
         it("returns every part of the ribbon, also the ones that are no button", async () => {

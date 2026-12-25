@@ -12,7 +12,7 @@ export interface Selection {
     button: string;
     condition?: string;
     /** What the user is choosing for the button. */
-    choosing?: "condition" | "function";
+    choosing?: "condition" | "function" | "icon";
     /** The user has just added the button. */
     isNew?: true;
 }

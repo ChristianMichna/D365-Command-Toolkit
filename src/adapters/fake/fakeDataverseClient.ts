@@ -28,12 +28,13 @@ function rowFilter(filter: string): (row: Row) => boolean {
     const either = filter.split(" or ");
     if (either.length > 1) return (row) => either.some((part) => rowFilter(part)(row));
     const conditions = filter.split(" and ").map((condition) => {
-        const [, column = "", literal = ""] = /^(\w+) eq (true|false|null|\d+|'[^']*'|[0-9a-f-]{36})$/.exec(condition) ?? [];
+        const [, column = "", literal = ""] = /^([\w/]+) eq (true|false|null|\d+|'[^']*'|[0-9a-f-]{36})$/.exec(condition) ?? [];
         if (!column) throw new Error(`The fake does not understand the filter: ${condition}`);
         return { column, value: literal.replaceAll("'", "").toLowerCase() };
     });
     // Dataverse compares texts without their case.
-    return (row) => conditions.every(({ column, value }) => String(row[column]).toLowerCase() === value);
+    const valueAt = (row: Row, path: string) => path.split("/").reduce<unknown>((value, key) => (value as Row | undefined)?.[key], row);
+    return (row) => conditions.every(({ column, value }) => String(valueAt(row, column)).toLowerCase() === value);
 }
 
 export function createFakeDataverseClient(world: FakeWorld = demoWorld()): DataverseClient {

@@ -59,7 +59,7 @@ export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar
         if (newConditions(button).some(isOldClientRule)) return null;
         if (shown && was) {
             const own = { label: labelFor(shown.label, was, button), command, conditions: conditionsFor(shown, was, button) };
-            return { ...shown, ...own, sequence, menu: listsOf(button, false) };
+            return { ...shown, ...own, icon, sequence, menu: listsOf(button, false) };
         }
         // What the app does not have of the published ribbon it will not have now either, unless it goes elsewhere or Dataverse kept it back.
         const isNew = isMenuNew || !was || was.list !== list || oldConditions(was).some(isOldClientRule);

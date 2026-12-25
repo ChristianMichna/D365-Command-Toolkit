@@ -10,7 +10,7 @@ import { everyControl, loadAppBar, type AppBar } from "../core/ribbon/appBar";
 import { addButton, addCondition, removeCondition, setFunction, type FunctionCall, type NewButton } from "../core/ribbon/commandEditing";
 import type { Condition } from "../core/ribbon/conditions";
 import { draftBar } from "../core/ribbon/draftBar";
-import { setText, type TextField } from "../core/ribbon/editing";
+import { setImage, setText, type TextField } from "../core/ribbon/editing";
 import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
@@ -20,7 +20,7 @@ import type { ButtonName } from "../core/ribbon/ribbonEdits";
 import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../core/scripts";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
-import { loadPictures, type Pictures } from "../core/webResources";
+import { loadIconNames, loadPictures, PICTURES_AT_ONCE, type Pictures } from "../core/webResources";
 import { TIME_LIMIT_MS, within } from "./within";
 
 export type Loadable<T> =
@@ -48,6 +48,8 @@ interface Loaded {
     scripts: string[];
     /** The functions of the script the user has asked for last. */
     functions: string[];
+    /** The names of all pictures a button can use as its icon. */
+    icons: string[];
 }
 type Slots = { [Slot in keyof Loaded]: Loadable<Loaded[Slot]> };
 
@@ -68,6 +70,8 @@ export interface RibbonState extends Slots {
     selectLocation: (location: BarLocation) => Promise<void>;
     /** @param isTyping The user goes on at this text. All of it is one step, which ends with the first value that is not, or with a publish. */
     setText(button: ButtonName, field: TextField, value: string, isTyping?: boolean): void;
+    /** @param image What the ribbon calls the icon. Null for none. */
+    setImage(button: ButtonName, image: string | null): void;
     /** To another place of the open bar or of a menu in it. */
     moveButton(button: ButtonName, place: Place): void;
     deleteButton(button: ButtonName): void;
@@ -81,6 +85,9 @@ export interface RibbonState extends Slots {
     removeCondition(button: ButtonName, condition: Pick<Condition, "type" | "id">): void;
     loadScripts: () => Promise<unknown>;
     loadFunctions: (script: string) => Promise<unknown>;
+    loadIcons: () => Promise<unknown>;
+    /** Loads pictures that are not known yet. */
+    loadPictures: (names: string[]) => Promise<void>;
     undo(): void;
     /** Loads the icons another state of the ribbon needs. */
     loadPicturesOf: (ribbon: OwnRibbon) => Promise<void>;
@@ -160,20 +167,30 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             const ownHere = ribbon ? ownButtons(ribbon).filter((button) => (button.location ?? location) === location) : [];
             const inBar = bar.status === "ready" ? everyControl(bar.value) : [];
             const icons = [...ownHere, ...inBar].map((button) => button.icon);
-            const names = [...new Set(icons.flatMap((icon) => (icon.kind === "webResource" ? [icon.name] : [])))].filter((name) => !asked.has(name));
-            if (!names.length) return;
+            await loadPicturesNamed(icons.flatMap((icon) => (icon.kind === "webResource" ? [icon.name] : [])));
+        }
+
+        async function loadPicturesNamed(wanted: string[]): Promise<void> {
+            const names = [...new Set(wanted)].filter((name) => !asked.has(name));
             const opening = asked;
             names.forEach((name) => opening.add(name));
-            try {
-                const pictures = await within(timeLimitMs, loadPictures(client, names));
-                if (opening !== asked) return;
-                set((state) => ({ pictures: { ...state.pictures, ...pictures } }));
-            } catch {
-                // An icon is no reason to stop: the window marks the ones it does not have, and the next look tries again.
-                names.forEach((name) => opening.delete(name));
-                if (opening !== asked) return;
-                set((state) => ({ pictures: { ...Object.fromEntries(names.map((name) => [name, null])), ...state.pictures } }));
+            /** Each group shows as soon as it is there. */
+            async function load(group: string[]) {
+                let pictures: Pictures;
+                try {
+                    pictures = await within(timeLimitMs, loadPictures(client, group));
+                } catch {
+                    // An icon is no reason to stop: the window marks the ones it does not have, and the next look tries again.
+                    group.forEach((name) => opening.delete(name));
+                    pictures = Object.fromEntries(group.map((name) => [name, get().pictures[name] ?? null]));
+                }
+                // When the table was opened again meanwhile, the newer request for the same picture counts.
+                const current = Object.entries(pictures).filter(([name]) => opening === asked || !asked.has(name));
+                set((state) => ({ pictures: { ...state.pictures, ...Object.fromEntries(current) } }));
             }
+            const groups: string[][] = [];
+            for (let start = 0; start < names.length; start += PICTURES_AT_ONCE) groups.push(names.slice(start, start + PICTURES_AT_ONCE));
+            await Promise.all(groups.map(load));
         }
 
         /** The tables with changes nobody has published yet. They stay on the state they were made from; publishing compares it with the current one. */
@@ -295,6 +312,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             findings: IDLE,
             bar: IDLE,
             scripts: IDLE,
+            icons: IDLE,
             functions: IDLE,
             edits: null,
             surroundings: null,
@@ -326,6 +344,10 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 if (table) await Promise.all([showPictures(), fillBar(table, location)]);
             },
             setText: (button, field, value, isTyping = false) => typeText(button, field, value, isTyping),
+            setImage(button, image) {
+                edit((draft) => setImage(draft, button, image));
+                void showPictures();
+            },
             moveButton(button, place) {
                 const { own, bar, surroundings } = get();
                 if (own.status !== "ready") return;
@@ -353,6 +375,12 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 set({ scripts: scripts.status === "ready" ? { ...scripts, outdated: true } : LOADING });
                 return fill("scripts", () => loadScripts(client));
             },
+            loadIcons() {
+                const { icons } = get();
+                set({ icons: icons.status === "ready" ? { ...icons, outdated: true } : LOADING });
+                return fill("icons", () => loadIconNames(client));
+            },
+            loadPictures: loadPicturesNamed,
             loadFunctions(script) {
                 set({ functions: LOADING });
                 return fill("functions", () => loadFunctions(client, script));

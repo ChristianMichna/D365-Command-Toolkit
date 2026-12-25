@@ -479,4 +479,33 @@ describe("the pictures of the buttons", () => {
         expect(newest).toContain(btoa("<svg>new</svg>"));
         expect(state().pictures[STAR]).toBe(newest);
     });
+
+    it("arrive for a list of them although a publish ends meanwhile", async () => {
+        const { state, hold } = setup();
+        await state().openTable(LAB, "view");
+        const release = hold("cmdkit_/check.svg");
+        const loaded = state().loadPictures(["cmdkit_/check.svg"]);
+        const { own } = state();
+        if (own.status === "ready") state().settle(LAB, own.value);
+        release();
+        await loaded;
+        expect(state().pictures["cmdkit_/check.svg"]).toMatch(/^data:/);
+    });
+
+    it("are all there when they are many, and one failed request marks only its own", async () => {
+        const names = Array.from({ length: 60 }, (_, index) => `many_/${index}.svg`);
+        const world = demoWorld();
+        world.tables.webresourceset!.push(...names.map((name) => ({ name, webresourcetype: 11, content: btoa("<svg />") })));
+        const fake = createFakeDataverseClient(world);
+        let broken = "many_/59.svg";
+        const { getState: state } = createRibbonStore({
+            client: { getJson: (url) => (broken && decodeURIComponent(url).includes(broken) ? Promise.reject(new Error("503")) : fake.getJson(url)) },
+        });
+        const missing = () => names.filter((name) => !state().pictures[name]);
+        await state().loadPictures(names);
+        expect(missing()).toEqual(names.slice(50));
+        broken = "";
+        await state().loadPictures(names);
+        expect(missing()).toEqual([]);
+    });
 });

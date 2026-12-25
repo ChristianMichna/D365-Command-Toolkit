@@ -1796,7 +1796,37 @@
    {
     "name": "cmdkit_/star.svg",
     "webresourcetype": 11,
+    "ishidden": {
+     "Value": false
+    },
     "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0iI2MyMTg1YiIgZD0iTTggMWwyIDVoNWwtNCAzIDIgNi01LTQtNSA0IDItNi00LTNoNXoiLz48L3N2Zz4=",
+    "dependencyxml": null
+   },
+   {
+    "name": "cmdkit_/check.svg",
+    "webresourcetype": 11,
+    "ishidden": {
+     "Value": false
+    },
+    "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjQyNDI0IiBzdHJva2Utd2lkdGg9IjEuNSIgZD0iTTIgOC41bDQgNCA4LTkiLz48L3N2Zz4=",
+    "dependencyxml": null
+   },
+   {
+    "name": "cmdkit_/stop-sign.svg",
+    "webresourcetype": 11,
+    "ishidden": {
+     "Value": false
+    },
+    "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjQyNDI0IiBzdHJva2Utd2lkdGg9IjEuNSIgZD0iTTUgMS41aDZsMy41IDMuNXY2TDExIDE0LjVINUwxLjUgMTFWNXpNNSA4aDYiLz48L3N2Zz4=",
+    "dependencyxml": null
+   },
+   {
+    "name": "msdyn_/internal.svg",
+    "webresourcetype": 11,
+    "ishidden": {
+     "Value": true
+    },
+    "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjQyNDI0IiBzdHJva2Utd2lkdGg9IjEuNSIgZD0iTTUgMS41aDZsMy41IDMuNXY2TDExIDE0LjVINUwxLjUgMTFWNXpNNSA4aDYiLz48L3N2Zz4=",
     "dependencyxml": null
    },
    {

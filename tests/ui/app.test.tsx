@@ -317,14 +317,14 @@ describe("the icons of the buttons", () => {
         const client = world(({ tables }) => (tables.webresourceset = []));
         await open(/^Formular/, client);
         await findBar();
-        expect(await bar().findByRole("button", { name: /^Das Icon ließ sich nicht laden\s*Drei$/ })).toBeVisible();
+        expect(await bar().findByRole("button", { name: /^Das Symbol ließ sich nicht laden\s*Drei$/ })).toBeVisible();
         fireEvent.error(barButton("Zwei").getByRole("presentation"));
-        expect(bar().getByRole("button", { name: /^Das Icon ließ sich nicht laden\s*Zwei$/ })).toBeVisible();
+        expect(bar().getByRole("button", { name: /^Das Symbol ließ sich nicht laden\s*Zwei$/ })).toBeVisible();
     });
 });
 
 describe("icons that cannot be loaded", () => {
-    const lost = (name: string) => bar().findByRole("button", { name: new RegExp(`^Das Icon ließ sich nicht laden\\s*${name}$`) });
+    const lost = (name: string) => bar().findByRole("button", { name: new RegExp(`^Das Symbol ließ sich nicht laden\\s*${name}$`) });
 
     it("says so for the characters when the font is not allowed", async () => {
         vi.spyOn(FontFace.prototype, "load").mockRejectedValue(new Error("blocked"));

@@ -9,7 +9,7 @@ import { entriesIn, everyControl, loadAppBar, type AppBar } from "../../src/core
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { addButton, addCondition, removeCondition, setFunction } from "../../src/core/ribbon/commandEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
-import { setText } from "../../src/core/ribbon/editing";
+import { setImage, setText } from "../../src/core/ribbon/editing";
 import { createHistory, ribbonOf } from "../../src/core/ribbon/history";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
@@ -85,6 +85,14 @@ export function describePublishContract(name: string, client: DataverseClient, a
             const surroundings = await loadSurroundings(client, base);
             let draft = setText(base, buttonOf("R1"), { attribute: "LabelText", language: "1033" }, "Uno", surroundings);
             draft = setText(draft, buttonOf("R1"), { attribute: "ToolTipDescription", language: null }, "Says <hello>", surroundings);
+            // R1 has an icon of Microsoft, R3 a web resource.
+            for (const [key, image] of [
+                ["R1", "$webresource:cmdkit_/star.svg"],
+                ["R3", "Mail"],
+                ["V1", "Report"],
+                ["V2", null],
+            ] as const)
+                draft = setImage(draft, buttonOf(key), image);
             // Behind one of Microsoft, between two own ones whose numbers follow each other, and into another group.
             for (const [key, beside] of [
                 ["R3", "Mscrm.Form.cmdkit_lab.Save"],

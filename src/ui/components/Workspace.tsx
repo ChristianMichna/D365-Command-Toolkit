@@ -4,7 +4,7 @@ import { draftOf, type RibbonState } from "../../app/ribbonStore";
 import type { NewButton } from "../../core/ribbon/commandEditing";
 import { conditionKey, type Condition } from "../../core/ribbon/conditions";
 import { draftBar } from "../../core/ribbon/draftBar";
-import { replacesAnother, textsOf } from "../../core/ribbon/editing";
+import { replacesAnother, imageOf, textsOf } from "../../core/ribbon/editing";
 import { offersFor } from "../../core/ribbon/offers";
 import { entriesIn, everyControl } from "../../core/ribbon/appBar";
 import { otherChanges, ownChains, type Chain } from "../../core/ribbon/ownChains";
@@ -19,6 +19,7 @@ import { ChainBoard } from "./ChainBoard";
 import { ConditionPicker } from "./ConditionPicker";
 import { ConditionDetails, Findings, OtherButtonDetails, OwnButtonDetails } from "./Details";
 import { FunctionPicker } from "./FunctionPicker";
+import { IconPicker } from "./IconPicker";
 import { LoadState } from "./LoadState";
 import { PreviewDock, situationsAt } from "./PreviewDock";
 import { SideList } from "./SideList";
@@ -96,6 +97,8 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                 isFresh={selection?.isNew ?? false}
                 replaces={replacesAnother(draft, button)}
                 onText={(field, value, isTyping) => state.setText(button, field, value, isTyping)}
+                image={imageOf(draft, button)}
+                onChangeIcon={() => setPicked({ button: button.id, choosing: "icon" })}
                 onMove={(place) => state.moveButton(button, place)}
                 onDelete={
                     // Until then nobody knows what else needs the command of the button.
@@ -150,6 +153,20 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
         }
         const { button } = chain.chain;
         if (selection?.choosing === "function") return functionPicker(chain.chain, <Findings of={findingsOf(chain.chain, findings)} />);
+        if (selection?.choosing === "icon" && ribbon)
+            return (
+                <IconPicker
+                    key={button.id}
+                    button={button.label}
+                    current={imageOf(ribbon, button)}
+                    icons={state.icons}
+                    loadIcons={state.loadIcons}
+                    loadPictures={state.loadPictures}
+                    isLikely={(name) => name.startsWith(`${state.solution?.prefix}_`)}
+                    onPick={(image) => state.setImage(button, image)}
+                    onDone={() => setPicked({ button: button.id })}
+                />
+            );
         if (selection?.choosing === "condition")
             return <ConditionPicker button={button.label} offers={offers} onTake={take} onDone={() => setPicked({ button: button.id })} />;
         const condition = chain.conditions.find((each) => conditionKey(each.condition) === selection?.condition);
