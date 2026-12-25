@@ -3,7 +3,7 @@ import type { Loadable } from "../app/ribbonStore";
 import { entriesIn, everyControl, everyPlace, type AppBar, type BarControl } from "../core/ribbon/appBar";
 import type { Finding } from "../core/ribbon/check";
 import { conditionKey, type Condition } from "../core/ribbon/conditions";
-import type { Chain } from "../core/ribbon/ownChains";
+import { ownMenusOf, type Chain } from "../core/ribbon/ownChains";
 import { answerTo, visibilityOf, type Answer, type Previewed, type Situation, type Visibility } from "../core/ribbon/preview";
 import type { Table } from "../core/solutions";
 
@@ -62,12 +62,6 @@ function statusOf(chain: Chain, visibility: Visibility, bar: { outdated?: true; 
     if (!visibility.visible && visibility.reason.kind !== "ignoresSelection") return "hidden";
     if (!chain.explained) return "unknown";
     return visibility.visible ? "visible" : "hidden";
-}
-
-/** The own menus around a button, the outermost first. The ribbon knows them also when the bar does not have them. */
-export function ownMenusOf({ button }: Chain, chains: Chain[]): Chain[] {
-    const menu = chains.find((each) => button.list !== null && each.button.menu?.includes(button.list));
-    return menu ? [...ownMenusOf(menu, chains), menu] : [];
 }
 
 export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions: Assumptions): ChainState[] {

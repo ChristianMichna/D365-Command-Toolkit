@@ -98,6 +98,19 @@ Not included yet: modern commands, the "related" variant of a subgrid,
 and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. The history and the page
 before publishing call a button by the first text of its label, whatever language that is in.
 
+## For AI agents
+
+PPTB offers the tool to an AI through its MCP server (`pptb.config.json`). The AI calls it without a window (`src/headless.ts`, built to `dist/headless.cjs`)
+and gets plain data, never XML. So far it can only read, always what is published:
+
+- `{ "action": "read" }` lists the solutions, and with `"solution"` the tables of one,
+- `{ "action": "read", "table": "account", "bar": "form" }` names the own buttons with their texts, icons, conditions and what a click does, the classic buttons of
+  the bar in its order, and for the whole table the hidden buttons, other changes such as an own version of a command of Microsoft, and what is wrong with the
+  ribbon. `version` names the state of the ribbon and changes with it. Modern commands are not included, nor what the ribbon for all tables or an
+  installed solution hides or changes.
+
+Nothing the AI can call writes to an environment (`src/core/agent/`). The log of PPTB gets the name of the action and how it ended, nothing from the input.
+
 ## Development
 
 Needs Node 22.13 or newer.
@@ -114,6 +127,6 @@ Needs Node 22.13 or newer.
 
 The demo data is a recording of the lab table on the CDX test environment, with a few pictures added. It is not part of the build.
 
-The live contract only reads, unless `DATAVERSE_PUBLISH=1` is set: then it also publishes changed buttons of the lab table and puts it back. It uploads a picture and deletes it again (`cmdkit_/icons/Prufung_strasse_1-a.svg`). It also installs the helper page (`cmdkit_open`), which stays. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
+The live contract only reads, unless `DATAVERSE_PUBLISH=1` is set: then it also publishes changed buttons of the lab table and puts it back. It uploads a picture and deletes it again (`cmdkit_/icons/Prufung_strasse_1-a.svg`), and does the same with an empty solution (`cmdkit_test` and a number). It also installs the helper page (`cmdkit_open`), which stays. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
 The environment must hold the lab table `cmdkit_lab` in a solution of the same name, which is the case on the CDX test environment. Behind a proxy set
 `NODE_USE_ENV_PROXY=1`.

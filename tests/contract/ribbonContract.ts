@@ -4,6 +4,7 @@
  * R1 to R3 on the form, a hidden "Save & Close", and one button per kind of rule on the form (F…) and in the view (V…).
  */
 import { beforeAll, describe, expect, it } from "vitest";
+import { readRibbon } from "../../src/core/agent/readRibbon";
 import { entriesIn, everyControl, loadAppBar, loadOriginals, type BarControl } from "../../src/core/ribbon/appBar";
 import { loadColumns } from "../../src/core/columns";
 import { loadLanguages, loadUserLanguage } from "../../src/core/languages";
@@ -18,7 +19,7 @@ import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownCommands } from "../../src/core/ribbon/ownChains";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../../src/core/scripts";
-import { loadSolutions, loadTables, type Table } from "../../src/core/solutions";
+import { findTable, loadSolutions, loadTables, type Table } from "../../src/core/solutions";
 import { loadIconNames, loadPictures, PICTURES_AT_ONCE } from "../../src/core/webResources";
 import { collectionUrl, getRows } from "../../src/core/webApi";
 import { parseXml } from "../../src/core/xml/xml";
@@ -63,6 +64,17 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
                 button("V1", "V1", "view", 101),
             ]);
             expect(buttons).toHaveLength(27);
+        });
+
+        it("finds a table by its name and tells an AI about it", async () => {
+            expect(await findTable(client, "cmdkit_nothing")).toBeNull();
+            const table = await findTable(client, lab.name);
+            expect(table).toEqual(lab);
+            const [form, view] = await Promise.all([readRibbon(client, lab, "form"), readRibbon(client, lab, "view")]);
+            expect(form.version).toBe(view.version);
+            expect(form.ownButtons.map(({ id }) => id)).toEqual(expect.arrayContaining(["cmdkit.lab.R1.Button", "cmdkit.lab.R3.Button"]));
+            expect(form.bar!.filter(({ isOwn }) => isOwn).length).toBeGreaterThan(3);
+            expect(form).toMatchObject({ hidden: ["Mscrm.Form.cmdkit_lab.SaveAndClose"], problems: [] });
         });
 
         it("knows the languages of the environment, first the one it was made in", async () => {

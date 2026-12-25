@@ -93,6 +93,13 @@ export async function loadTables(client: DataverseClient, solutionId: string): P
     return tablesFrom(definitions.filter((table) => inSolution.has(table.MetadataId)));
 }
 
+/** A table by its name, or null when the environment has no such table. */
+export async function findTable(client: DataverseClient, name: string): Promise<Table | null> {
+    const select = ["LogicalName", "DisplayName", ...TRAITS];
+    const rows = await getRows<TableRow>(client, collectionUrl("EntityDefinitions", { select, filter: `LogicalName eq ${textLiteral(name)}` }));
+    return tablesFrom(rows)[0] ?? null;
+}
+
 /** The tables a solution does not have, without those nobody can customize and those that only connect others or belong to the system. */
 export async function loadMissingTables(client: DataverseClient, solutionId: string): Promise<Table[]> {
     const { definitions, inSolution } = await loadDefinitions(client, solutionId);

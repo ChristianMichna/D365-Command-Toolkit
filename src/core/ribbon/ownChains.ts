@@ -142,6 +142,12 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
     }));
 }
 
+/** The own menus around a button, the outermost first. The ribbon knows them also when the bar does not have them. */
+export function ownMenusOf({ button }: Chain, chains: Chain[]): Chain[] {
+    const menu = chains.find((each) => button.list !== null && each.button.menu?.includes(button.list));
+    return menu ? [...ownMenusOf(menu, chains), menu] : [];
+}
+
 /** The changes no chain shows, such as hidden buttons and replaced commands of Microsoft. Labels are texts of other parts. */
 export function otherChanges({ parts }: OwnRibbon, chains: Chain[]) {
     const commands = new Set(chains.map((chain) => chain.button.command));

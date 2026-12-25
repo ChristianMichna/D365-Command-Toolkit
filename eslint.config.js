@@ -54,7 +54,7 @@ export default defineConfig(
             "no-restricted-globals": ["error", "window", "document", "fetch", "localStorage", "toolboxAPI", "dataverseAPI"],
         },
     },
-    { files: ["src/adapters/**", "src/ui/**", "src/main.tsx"], rules: { "no-restricted-globals": "off" } },
+    { files: ["src/adapters/**", "src/ui/**", "src/main.tsx", "src/headless.ts"], rules: { "no-restricted-globals": "off" } },
     {
         files: ["tests/**", "scripts/**", "*.config.{js,ts}"],
         languageOptions: { globals: { ...globals.node } },

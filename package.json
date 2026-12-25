@@ -10,7 +10,7 @@
     },
     "scripts": {
         "dev": "vite",
-        "build": "tsc -p tsconfig.app.json && vite build",
+        "build": "tsc -p tsconfig.app.json && vite build && vite build -c vite.headless.config.ts",
         "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.app.json",
         "lint": "eslint .",
         "lint:styles": "stylelint \"src/**/*.css\"",
@@ -96,6 +96,7 @@
         "dynamics365"
     ],
     "files": [
-        "dist"
+        "dist",
+        "pptb.config.json"
     ]
 }
