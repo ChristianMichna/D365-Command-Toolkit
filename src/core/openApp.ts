@@ -5,7 +5,7 @@
  */
 import page from "virtual:helper-page";
 import type { DataverseActions, DataverseClient } from "./ports";
-import { importSolution, packageFile } from "./solutionPackage";
+import { importSolution, OWN_SOLUTIONS, packageFile } from "./solutionPackage";
 import type { BarLocation } from "./ribbon/location";
 import type { Table } from "./solutions";
 import { collectionUrl, getRows, textLiteral } from "./webApi";
@@ -37,8 +37,7 @@ export interface Trial {
 }
 
 /** To be raised with every change of the page. An environment with a newer one keeps it. */
-const VERSION = 3;
-const SOLUTION = "cmdkit_open";
+const VERSION = 4;
 const PAGE = "cmdkit_/open.html";
 const PAGE_ID = "5f0b3c0e-6a0f-4c0d-9a52-3f3a5f6f7a10";
 /** Apps in the current look, the only ones with this command bar. */
@@ -61,7 +60,7 @@ export async function loadAppAccess(client: DataverseClient, table: Pick<Table, 
             collectionUrl("appmodules", { select: ["appmoduleid", "appmoduleidunique", "name"], filter: `clienttype eq ${UNIFIED_CLIENT} and statecode eq 0` }),
         ),
         holdersOf(),
-        getRows<{ version: string }>(client, collectionUrl("solutions", { select: ["version"], filter: `uniquename eq ${textLiteral(SOLUTION)}` })),
+        getRows<{ version: string }>(client, collectionUrl("solutions", { select: ["version"], filter: `uniquename eq ${textLiteral(OWN_SOLUTIONS.page)}` })),
     ]);
     const holders = new Set(components.map((component) => component._appmoduleidunique_value));
     const holding = rows.filter((app) => holders.has(app.appmoduleidunique));
@@ -78,7 +77,7 @@ export function installPage(actions: DataverseActions): Promise<unknown> {
     return importSolution(
         actions,
         packageFile({
-            name: SOLUTION,
+            name: OWN_SOLUTIONS.page,
             title: "Command Toolkit (opens apps with their current command bar, and tries buttons without saving)",
             version: VERSION,
             isManaged: true,

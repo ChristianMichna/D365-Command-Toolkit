@@ -74,8 +74,8 @@ it has always shown. The exception is an entry of a menu that has been replaced:
 "See it in the app" after a publish opens the list of the table in the browser of the connection (`src/core/openApp.ts`). A used browser keeps showing the old bar:
 on CDX it was still there after two reloads. Only without both the service worker and the local storage of the app is the new one there at once. So
 the tool offers to bring a small page into the environment (`src/helper`), which empties the store of the app in this browser and then opens the app.
-It comes as a managed solution of its own (`cmdkit_open`), only into environments of the stage "Dev" and only after the user has agreed. Deleting the solution
-removes it. The page takes nothing from its address but ids, the name of a table, and for a trial run a label and the names of functions, which it only looks up and shows as text,
+It comes as a managed solution of its own (`cmdkit_open`), only into environments of the stage "Dev" and only after the user has agreed. The settings list
+both solutions of the tool and remove them again; the published buttons stay. The page takes nothing from its address but ids, the name of a table, and for a trial run a label and the names of functions, which it only looks up and shows as text,
 so nobody can use it to lead a user elsewhere or to run code.
 
 The trial run (a feature the user switches on) uses the same page: it runs the real app inside itself and shows beside it what a button does when the user
@@ -151,6 +151,6 @@ Needs Node 22.13 or newer.
 
 The demo data is a recording of the lab table on the CDX test environment, with a few pictures added. It is not part of the build.
 
-The live contract only reads, unless `DATAVERSE_PUBLISH=1` is set: then it also publishes changed buttons of the lab table and puts it back. It uploads a picture and deletes it again (`cmdkit_/icons/Prufung_strasse_1-a.svg`), and does the same with an empty solution (`cmdkit_test` and a number). It also installs the helper page (`cmdkit_open`), which stays. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
+The live contract only reads, unless `DATAVERSE_PUBLISH=1` is set: then it also publishes changed buttons of the lab table and puts it back. It uploads a picture and deletes it again (`cmdkit_/icons/Prufung_strasse_1-a.svg`), and does the same with an empty solution (`cmdkit_test` and a number). It also removes both solutions of the tool, and installs the helper page (`cmdkit_open`) again, which stays. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
 The environment must hold the lab table `cmdkit_lab` in a solution of the same name, which is the case on the CDX test environment. Behind a proxy set
 `NODE_USE_ENV_PROXY=1`.

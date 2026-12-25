@@ -2010,6 +2010,15 @@ button.version:hover {
     margin-left: 16px;
 }
 
+.added {
+    width: 100%;
+}
+
+.added h2 {
+    padding-bottom: 10px;
+    font-size: 14px;
+}
+
 /* What an AI proposes */
 .tile.proposal {
     border: 1px dashed var(--good);

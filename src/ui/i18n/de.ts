@@ -46,6 +46,24 @@ export const de: Messages = {
         done: "Fertig",
         notKept: "Deine Einstellungen ließen sich nicht lesen oder speichern. Was du hier wählst, gilt, bis du das Fenster schließt.",
     },
+    added: {
+        title: (environment) => `Vom Tool in ${environment} angelegt`,
+        none: "Nichts. Es gibt hier keine Hilfsseite und keine Hilfs-Solution.",
+        kinds: {
+            page: {
+                name: "Hilfsseite",
+                hint: "Öffnet die App mit der aktuellen Leiste und macht Probeläufe. Bevor das Tool sie wieder anlegt, fragt es dich.",
+            },
+            transport: {
+                name: "Hilfs-Solution",
+                hint: "Trägt deine Änderungen beim Veröffentlichen. Deine Buttons bleiben auch ohne sie. Das nächste Veröffentlichen legt sie wieder an.",
+            },
+        },
+        remove: (name) => `${name} entfernen`,
+        removeShort: "Entfernen",
+        removing: "Wird entfernt …",
+        takesTime: "Das kann ein bis zwei Minuten dauern. Du kannst solange weiterarbeiten, nur das Veröffentlichen muss warten.",
+    },
     places: {
         form: { name: "Formular", hint: "Leiste über dem Datensatz" },
         view: { name: "Hauptansicht", hint: "Leiste über der Liste" },

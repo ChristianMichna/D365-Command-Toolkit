@@ -2,7 +2,7 @@
  * The file that carries a ribbon into Dataverse: a tiny helper solution with one table and nothing of it but its ribbon.
  * An import replaces the whole own ribbon of the table and leaves everything else about the table alone.
  */
-import { packageFile, readPackage } from "../solutionPackage";
+import { OWN_SOLUTIONS, packageFile, readPackage } from "../solutionPackage";
 import { elementsOf, parseXml, withDescendants, writeXml, type XmlElement } from "../xml/xml";
 import { partOf, type OwnRibbon } from "./ownRibbon";
 import { changesBetween } from "./ribbonChanges";
@@ -53,7 +53,7 @@ ${ribbon}
 
 const solutionFile = (table: string, ribbon: string) =>
     packageFile({
-        name: "cmdkit_transport",
+        name: OWN_SOLUTIONS.transport,
         title: "Command Toolkit (helper)",
         version: 1,
         isManaged: false,

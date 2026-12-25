@@ -6,8 +6,11 @@ import { parseXml, type XmlElement } from "./xml/xml";
 const MANIFEST = "solution.xml";
 const CONTENT = "customizations.xml";
 
+/** What the tool brings along: the page that opens the app, and the solution that carries a ribbon into the environment. */
+export const OWN_SOLUTIONS = { page: "cmdkit_open", transport: "cmdkit_transport" } as const;
+
 interface SolutionPackage {
-    name: string;
+    name: (typeof OWN_SOLUTIONS)[keyof typeof OWN_SOLUTIONS];
     title: string;
     /** The first of the four numbers Dataverse wants. */
     version: number;

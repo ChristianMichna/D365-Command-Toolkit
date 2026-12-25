@@ -16,8 +16,9 @@ export interface Click {
     hasMadeUp: boolean;
     /** What was blocked, in the words of the user. */
     held: Set<string>;
-    /** The same, and whether there was an error, after the user has gone on. Nobody can tell whose doing it is. */
+    /** The same after the user has gone on. Nobody can tell whose doing it is. */
     heldLater: Set<string>;
+    /** There was an error after the user has gone on. */
     hasFailedLater: boolean;
     lines: string[];
 }

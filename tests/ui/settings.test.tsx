@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { App } from "../../src/ui/App";
 import { details, openWindow, type } from "../support/openWindow";
 
@@ -125,4 +125,67 @@ it("lets experts say what counts when a condition gets no answer", async () => {
     await toggle(user);
     expect(choices()).toBeNull();
     expect(details().getByText(/^Liefert die Funktion nichts/)).toBeVisible();
+});
+
+describe("what the tool has added to the environment", () => {
+    const PAGE = { solutionid: "33333333-3333-3333-3333-333333333333", uniquename: "cmdkit_open", ismanaged: true, isvisible: true };
+    const HELPER = { solutionid: "44444444-4444-4444-4444-444444444444", uniquename: "cmdkit_transport", ismanaged: false, isvisible: true };
+    const open = async (...solutions: Array<Record<string, unknown>>) => {
+        const window = await openWindow(/^Formular/, ({ tables }) => void tables.solutions!.push(...solutions));
+        await toggle(window.user);
+        const added = within(screen.getByRole("region", { name: "Vom Tool in Contoso angelegt" }));
+        const names = () => window.world.tables.solutions!.map(({ uniquename }) => uniquename);
+        return { ...window, added, names };
+    };
+
+    it("goes with one click, each on its own", async () => {
+        const { user, added, names } = await open(PAGE, HELPER);
+        expect(await added.findByText("cmdkit_transport")).toBeVisible();
+        await user.click(added.getByRole("button", { name: "Hilfsseite entfernen" }));
+        await vi.waitFor(() => expect(added.queryByText("cmdkit_open")).toBeNull());
+        expect(names()).toEqual(["cmdkit_lab", "Default", "installed", "cmdkit_transport"]);
+        await user.click(added.getByRole("button", { name: "Hilfs-Solution entfernen" }));
+        expect(await added.findByText(/^Nichts\. Es gibt hier keine/)).toBeVisible();
+        expect(names()).toEqual(["cmdkit_lab", "Default", "installed"]);
+    });
+
+    it("never offers a solution that would take tables along", async () => {
+        const { added } = await open({ ...HELPER, ismanaged: true });
+        expect(await added.findByText(/^Nichts\. Es gibt hier keine/)).toBeVisible();
+    });
+
+    it("takes its time without holding up the user, one after the other", async () => {
+        const { user, added, fake } = await open(PAGE, HELPER);
+        const remove = fake.actions.remove.bind(fake.actions);
+        let go = () => {};
+        const held = new Promise<void>((resolve) => (go = resolve));
+        vi.spyOn(fake.actions, "remove").mockImplementation((table, id) => held.then(() => remove(table, id)));
+        await user.click(await added.findByRole("button", { name: "Hilfsseite entfernen" }));
+        await user.click(screen.getByRole("button", { name: "Fertig" }));
+        expect(ownButton(/^Zwei/)).toBeVisible();
+
+        await toggle(user);
+        const again = within(screen.getByRole("region", { name: "Vom Tool in Contoso angelegt" }));
+        expect(await again.findByRole("status")).toHaveTextContent("nur das Veröffentlichen muss warten");
+        expect(again.getByRole("button", { name: "Hilfs-Solution entfernen" })).toBeDisabled();
+        go();
+        await vi.waitFor(() => expect(again.queryByText("cmdkit_open")).toBeNull());
+        expect(await again.findByRole("button", { name: "Hilfs-Solution entfernen" })).toBeEnabled();
+    });
+
+    it("stays when Dataverse refuses, and says why", async () => {
+        const { user, added, fake } = await open(PAGE);
+        vi.spyOn(fake.actions, "remove").mockRejectedValue(new Error("Another solution is being installed."));
+        await user.click(await added.findByRole("button", { name: "Hilfsseite entfernen" }));
+        expect(await added.findByRole("alert")).toHaveTextContent("Another solution is being installed.");
+        expect(added.getByRole("button", { name: "Hilfsseite entfernen" })).toBeEnabled();
+    });
+
+    it("stays when PPTB is connected with another environment by now", async () => {
+        const { user, added, host, names } = await open(PAGE);
+        host.loadEnvironment = () => Promise.resolve({ name: "Fabrikam", url: "https://fabrikam.example", stage: "Dev" });
+        await user.click(await added.findByRole("button", { name: "Hilfsseite entfernen" }));
+        expect(await added.findByRole("alert")).toBeVisible();
+        expect(names()).toContain("cmdkit_open");
+    });
 });

@@ -7,10 +7,11 @@ import { createRightsStore } from "../app/rightsStore";
 import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
 import { createProposalStore } from "../app/proposalStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
+import { createAddedStore } from "../app/addedStore";
 import { createSettingsStore } from "../app/settingsStore";
 import { createTableStore } from "../app/tableStore";
 import { createUploadStore, type UploadHost } from "../app/uploadStore";
-import type { DataverseWriter, SaveFile } from "../core/ports";
+import type { DataverseRemover, DataverseWriter, SaveFile } from "../core/ports";
 import { groupChanges } from "../core/ribbon/changeGroups";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
 import { ribbonText } from "../core/ribbon/ribbonDiff";
@@ -20,6 +21,7 @@ import { HistoryView } from "./components/HistoryView";
 import { Icon } from "./components/Icon";
 import { ProposalView } from "./components/ProposalView";
 import { PublishView } from "./components/PublishView";
+import { AddedByTool } from "./components/AddedByTool";
 import { SettingsView } from "./components/SettingsView";
 import { StartScreen } from "./components/StartScreen";
 import { Workspace } from "./components/Workspace";
@@ -28,7 +30,7 @@ import { FeaturesContext } from "./features";
 import { messagesFor, MessagesContext, type Locale } from "./i18n";
 
 export interface WindowHost extends PublishHost, OpenAppHost, UploadHost {
-    actions: DataverseWriter;
+    actions: DataverseWriter & DataverseRemover;
     saveFile: SaveFile;
 }
 
@@ -51,9 +53,11 @@ export function App({ host, locale }: Props) {
     const [tableStore] = useState(() => createTableStore(host, store));
     const [openAppStore] = useState(() => createOpenAppStore(host));
     const [trialStore] = useState(() => createOpenAppStore(host));
+    const [addedStore] = useState(() => createAddedStore(host));
     const [settingsStore] = useState(() => createSettingsStore(host.localStore));
     const state = useStore(store);
     const settings = useStore(settingsStore);
+    const added = useStore(addedStore);
     const drafts = useStore(draftStore);
     const openApp = useStore(openAppStore);
     const trial = useStore(trialStore);
@@ -341,7 +345,9 @@ export function App({ host, locale }: Props) {
                             setIsInSettings(false);
                             settingsButton.current?.focus();
                         }}
-                    />
+                    >
+                        {environment && <AddedByTool {...added} environment={environment} isPublishing={isRunning} />}
+                    </SettingsView>
                 )}
                 <div className="page" hidden={isInSettings}>
                     <IconSourcesContext value={icons}>

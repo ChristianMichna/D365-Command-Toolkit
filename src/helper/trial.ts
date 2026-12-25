@@ -61,7 +61,7 @@ function reportsTo(log: ClickLog, app: Realm, { button, rules, actions }: Trial,
             const isOfApp = by === app && kindOf(write) === "foreign";
             if (!log.isOpen() && isOfApp) ofApp.add(path);
             if (OF_APP.test(path) || (isOfApp && ofApp.has(path))) return;
-            log.hold(kindOf(write), textOf(write), write.isAnswered);
+            log.hold(kindOf(write), textOf(write), { isAnswered: write.isAnswered });
         },
         passed: (read, by) => {
             if (by !== app && kindOf(read) === "foreign") log.row("foreignRead", textOf(read), texts.passedTag);

@@ -1,3 +1,4 @@
+import type { Added } from "../../core/added";
 import type { Feature } from "../../app/settingsStore";
 import type { FilledIn, Fixed } from "../../core/ribbon/parameters";
 import type { SingleDemand } from "../../core/ribbon/conditionEditing";
@@ -53,6 +54,16 @@ export interface Messages {
         features: Record<Feature, { name: string; hint: string; term: string }>;
         done: string;
         notKept: string;
+    };
+    /** What the tool itself has brought into the environment. */
+    added: {
+        title: (environment: string) => string;
+        none: string;
+        kinds: Record<Added["what"], { name: string; hint: string }>;
+        remove: (name: string) => string;
+        removeShort: string;
+        removing: string;
+        takesTime: string;
     };
     places: Record<BarLocation, { name: string; hint: string }>;
     list: {
@@ -613,6 +624,21 @@ export const en: Messages = {
         },
         done: "Done",
         notKept: "Your settings could not be read or saved. What you choose here counts until you close the window.",
+    },
+    added: {
+        title: (environment) => `Added to ${environment} by this tool`,
+        none: "Nothing. There is no helper page and no helper solution here.",
+        kinds: {
+            page: { name: "Helper page", hint: "Opens the app with its current bar and runs trials. The tool asks before it adds it again." },
+            transport: {
+                name: "Helper solution",
+                hint: "Carries your changes when you publish. Your buttons stay without it. The next publish adds it again.",
+            },
+        },
+        remove: (name) => `Remove ${name.toLowerCase()}`,
+        removeShort: "Remove",
+        removing: "Removing …",
+        takesTime: "This can take a minute or two. You can go on meanwhile, only publishing has to wait.",
     },
     places: {
         form: { name: "Form", hint: "Bar above a record" },

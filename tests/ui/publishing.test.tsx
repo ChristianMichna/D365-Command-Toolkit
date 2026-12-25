@@ -147,6 +147,7 @@ describe("after the publish", () => {
 
     it("lets the user go on working, and calls them back to the result", async () => {
         const window = await renamed();
+        window.world.tables.solutions!.push({ solutionid: "helper", uniquename: "cmdkit_transport", ismanaged: false });
         const { actions } = window.fake;
         const execute = actions.execute.bind(actions);
         let release = () => {};
@@ -157,6 +158,9 @@ describe("after the publish", () => {
         await click(window, "Weiterarbeiten");
         expect(await screen.findByRole("button", { name: "Wird veröffentlicht …" })).toBeVisible();
         await type(window.user, "Tooltip", "Neu{Enter}");
+        // The publish needs its helper solution.
+        await click(window, "Einstellungen");
+        expect(await screen.findByRole("button", { name: "Hilfs-Solution entfernen" })).toBeDisabled();
         release();
         await click(window, "Ergebnis ansehen");
         expect(await heading(/^Angekommen/)).toBeVisible();
