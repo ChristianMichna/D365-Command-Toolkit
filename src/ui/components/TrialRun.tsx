@@ -13,7 +13,7 @@ interface Props {
     environment: Environment;
     /** The button as it is published. Null for one the app does not have yet. */
     trial: Trial | null;
-    /** Whether the draft of the button is not what is published. */
+    /** Whether the draft of the table has changes that are not published. */
     isChanged: boolean;
     openApp: OpenAppState;
 }

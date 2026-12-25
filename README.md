@@ -75,13 +75,16 @@ it has always shown. The exception is an entry of a menu that has been replaced:
 on CDX it was still there after two reloads. Only without both the service worker and the local storage of the app is the new one there at once. So
 the tool offers to bring a small page into the environment (`src/helper`), which empties the store of the app in this browser and then opens the app.
 It comes as a managed solution of its own (`cmdkit_open`), only into environments of the stage "Dev" and only after the user has agreed. Deleting the solution
-removes it. The page takes nothing but the id of an app and the name of a table, so nobody can use it to lead a user elsewhere.
+removes it. The page takes nothing from its address but ids, the name of a table, and for a trial run the names of functions and a label it shows as text,
+so nobody can use it to lead a user elsewhere or to run code.
 
 The trial run (a feature the user switches on) uses the same page: it runs the real app inside itself and shows beside it what a button does when the user
 clicks it there. It tries what is published, not the draft. Nothing is saved. Every window of the app is guarded before its first script runs
 (`src/helper/guard.ts`): requests that only read go through, everything else gets a made-up answer. That covers `fetch`, `XMLHttpRequest`, batches,
-beacons, forms, workers, sockets and frames. A content security policy keeps the app from loading anew without the guard. This holds against scripts that save the
-usual ways, not against one that is made to get past it. Pages that somebody has embedded in a form stay empty meanwhile, and a plug-in that writes when something is read still runs.
+beacons, forms, workers, sockets and frames. A content security policy in every window keeps the app from loading anew without the guard, and all other
+pages from loading inside the app. So an HTML web resource on a form or in a dialog stays empty, and the log names it. This holds against scripts that save the
+usual ways, not against one that is made to get past it. Two things the guard cannot see: a plug-in that writes when something is read, and an address
+outside of Dataverse that does something when it is only asked (`GET`). The log names such an address as "sent for real".
 
 Before anything is sent, the current state and the draft go into the history of the table (`src/core/ribbon/history.ts`), which stays on the user's
 computer: the original from before the first change on this computer for good, and the newest hundred versions. The window names each by what it has

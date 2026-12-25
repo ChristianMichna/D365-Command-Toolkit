@@ -74,6 +74,7 @@ async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = 
         copied,
         look: () => ticks[0]!(),
         panel: () => document.querySelector("aside")!.textContent,
+        result: () => document.querySelector(".log")!.previousElementSibling!.textContent,
         rows: () => [...document.querySelectorAll(".log li")].map((row) => [...row.children].slice(1).map((part) => part.textContent)),
         press: (name: string) => [...document.querySelectorAll("button")].find((button) => button.textContent === name)!.click(),
         /** A click on the button in the app, which then calls the function as the app does. */
@@ -139,7 +140,7 @@ describe("the page of the trial run", () => {
     it("shows what the own conditions answer, and how long they take", async () => {
         let answer: (isAllowed: boolean) => void = () => {};
         const { window, scripts, panel } = await openTrial({ functions: { canApprove: () => new Promise((resolve) => (answer = resolve)) } });
-        expect(panel()).toContain("Contoso.canApproveDie App hat noch nicht danach gefragt.");
+        expect(panel()).toContain("Contoso.canApproveBisher hat die App nicht erkennbar danach gefragt.");
         const now = vi.spyOn(window.performance, "now").mockReturnValue(1000);
         const asked = scripts.Contoso.canApprove!();
         now.mockReturnValue(4200);
@@ -170,8 +171,7 @@ describe("the page of the trial run", () => {
                 },
             },
         });
-        const { window, inApp, click, rows } = trial;
-        const result = () => window.document.querySelector(".log")!.previousElementSibling!.textContent;
+        const { inApp, click, rows, result } = trial;
         beacon(inApp, "https://telemetry.example/collect");
         beacon(inApp, "/api/data/v9.0/UpdateRecentItems");
         expect(rows()).toEqual([]);
@@ -224,13 +224,107 @@ describe("the page of the trial run", () => {
         expect(panel()).toContain("Mit einem Fehler beendet");
     });
 
-    it("says that no function started, whatever else the app does meanwhile", async () => {
+    it("says that it has seen no function, whatever else the app does meanwhile", async () => {
         const { inApp, click, rows, panel } = await openTrial();
         click();
         beacon(inApp, "/api/data/v9.0/UpdateRecentItems");
         beacon(inApp, "/api/data/v9.0/orders");
-        await vi.waitFor(() => expect(rows().at(-1)?.[0]).toBe("Keine Funktion gestartet"), { timeout: 4000 });
-        expect(panel()).toContain("Mit einem Fehler beendet");
+        await vi.waitFor(() => expect(rows().at(-1)?.[0]).toBe("Noch keine Funktion gesehen"), { timeout: 4000 });
+        expect(panel()).not.toContain("Fehler");
+    });
+
+    it("takes it back when a function starts late after all", async () => {
+        const { click, scripts, rows, result } = await openTrial();
+        click();
+        await vi.waitFor(() => expect(result()).toContain("Noch keine Funktion gesehen"), { timeout: 4000 });
+        const script = scripts.document.createElement("script");
+        scripts.Contoso.approve = () => 1;
+        scripts.document.head.append(script);
+        script.dispatchEvent(new scripts.Event("load"));
+        scripts.Contoso.approve();
+        expect(rows().at(-1)?.[0]).toBe("Funktion fertig");
+        expect(result()).toBe("Ohne Fehler durchgelaufen");
+    });
+
+    it("keeps two clicks apart", async () => {
+        const ends: Array<() => void> = [];
+        const { click, rows, result } = await openTrial({ functions: { approve: () => new Promise<void>((resolve) => ends.push(resolve)) } });
+        const first = click();
+        const second = click();
+        ends[0]!();
+        await first;
+        expect(result()).toBe("Läuft noch …");
+        ends[1]!();
+        await second;
+        expect(result()).toBe("Ohne Fehler durchgelaufen");
+        expect(rows().map(([kind]) => kind)).toEqual(["Klick", "Funktion gestartet", "Funktion fertig"]);
+    });
+
+    it.each([
+        ["made by a bundler", (approve: () => unknown) => Object.defineProperty({ other: 2 }, "approve", { enumerable: true, get: () => approve })],
+        ["frozen", (approve: () => unknown) => Object.freeze({ other: 2, approve })],
+    ])("watches a function whose object is %s", async (_, objectWith) => {
+        const functions = objectWith(() => "done") as unknown as Functions;
+        const { click, scripts, rows } = await openTrial({ functions });
+        expect(click()).toBe("done");
+        expect(rows().at(-1)).toEqual(["Funktion fertig", expect.stringContaining('"done"')]);
+        expect(scripts.Contoso.other).toBe(2);
+    });
+
+    it("says when an error came after a made-up answer", async () => {
+        const trial = await openTrial({
+            functions: {
+                approve() {
+                    beacon(trial.scripts, "/api/data/v9.2/orders");
+                    return Promise.reject(new Error("No id."));
+                },
+            },
+        });
+        await expect(trial.click()).rejects.toThrow("No id.");
+        expect(trial.result()).toContain("Mit einem Fehler beendetDavor hat ein Skript eine nachgestellte Antwort bekommen");
+    });
+
+    it("names what goes to other addresses, also when the script did the same before the click", async () => {
+        const trial = await openTrial({
+            functions: {
+                approve() {
+                    beacon(trial.scripts, "https://flow.example/run");
+                    const request = new trial.scripts.XMLHttpRequest();
+                    request.open("GET", "https://flow.example/ask");
+                    request.send();
+                    request.abort();
+                },
+            },
+        });
+        beacon(trial.scripts, "https://flow.example/run");
+        trial.click();
+        expect(trial.rows()).toContainEqual(["Etwas an eine fremde Adresse schicken", "https://flow.example/run: x", "abgefangen"]);
+        expect(trial.rows()).toContainEqual(["Eine fremde Adresse abfragen", "https://flow.example/ask", "wirklich gesendet"]);
+    });
+
+    it("names a page that would open, but does not blame the button for what the app may load itself", async () => {
+        const { window, inApp, click, rows, result } = await openTrial({ functions: { approve: () => 1 } });
+        const block = (blockedURI: string) =>
+            inApp.document.dispatchEvent(Object.assign(new window.Event("securitypolicyviolation"), { effectiveDirective: "frame-src", blockedURI }));
+        click();
+        block("https://apps.powerapps.com");
+        expect(rows().at(-1)?.[0]).toBe("Etwas aus Power Apps laden");
+        expect(result()).toBe("Ohne Fehler durchgelaufen");
+        block(`${ORIGIN}/WebResources/dialog.html`);
+        expect(result()).toContain("Seite öffnen");
+    });
+
+    it("says that the app is gone when something has led it to another page", async () => {
+        const { window, look, panel } = await openTrial();
+        Object.defineProperty(window.document.querySelector("iframe"), "contentDocument", { value: null });
+        look();
+        expect(panel()).toContain("Die App ist weg");
+    });
+
+    it("lets older scripts find the app in the topmost window", async () => {
+        const { window, inApp } = await openTrial();
+        Object.assign(inApp, { Xrm: { Page: 1 } });
+        expect((window as unknown as { Xrm: unknown }).Xrm).toEqual({ Page: 1 });
     });
 
     it("starts the log anew with the next click, and copies it", async () => {

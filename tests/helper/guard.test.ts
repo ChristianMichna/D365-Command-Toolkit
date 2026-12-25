@@ -24,7 +24,13 @@ function appWindow(url = "about:blank") {
     Object.assign(realm.HTMLFormElement.prototype, { submit: network.submit });
     const blocked: Write[] = [];
     const opened: string[] = [];
-    guard(realm, { blocked: (write) => blocked.push({ ...write }), opened: (page) => opened.push(page), entered: () => {}, ran: () => {} });
+    guard(realm, {
+        blocked: ({ method, url, body }) => blocked.push({ method, url, body }),
+        passed: () => {},
+        opened: (page) => opened.push(page),
+        entered: () => {},
+        ran: () => {},
+    });
     const isUntouched = () => Object.values(network).every((way) => way.mock.calls.length === 0);
     return { realm, network, blocked, opened, isUntouched };
 }
@@ -107,6 +113,44 @@ describe("the guard of the trial run", () => {
         expect(xhr(realm, "DELETE", `${API}/accounts(1)`, null, false).request.status).toBe(204);
     });
 
+    it("gives the record back to a script that asks for it", async () => {
+        const { realm } = appWindow();
+        const headers = { Prefer: 'odata.include-annotations="*",return=representation' };
+        const created = await realm.fetch(`${API}/accounts`, { method: "POST", body: '{"name":"A"}', headers });
+        const record = { name: "A", "@odata.id": expect.stringMatching(/\/accounts\([\d-]{36}\)$/) as string };
+        expect([created.status, await created.json()]).toEqual([201, record]);
+
+        const request = new realm.XMLHttpRequest();
+        request.open("POST", `${API}/accounts`, false);
+        request.setRequestHeader("prefer", "return=representation");
+        request.send('{"name":"A"}');
+        expect([request.status, JSON.parse(request.responseText)]).toEqual([201, record]);
+    });
+
+    it("leaves nothing of a made-up answer on a request that is used again", () => {
+        const { realm } = appWindow();
+        const { request } = xhr(realm, "DELETE", `${API}/accounts(1)`, null, false);
+        expect(request.status).toBe(204);
+        request.open("GET", `${API}/accounts`);
+        expect([request.readyState, request.status, request.getResponseHeader("odata-entityid")]).toEqual([1, 0, null]);
+    });
+
+    it("lets no page load inside the app but the empty ones of the app, in none of its windows", () => {
+        const { realm, opened } = appWindow();
+        const holder = realm.document.createElement("iframe");
+        realm.document.body.append(holder);
+        for (const { document } of [realm, holder.contentWindow as Realm]) {
+            const policies = [...document.querySelectorAll("meta[http-equiv=Content-Security-Policy]")].map((meta) => meta.getAttribute("content"));
+            expect(policies).toEqual([`frame-src ${origin}/uclient/blank.htm; object-src 'none'; worker-src 'none'; form-action 'none'`]);
+        }
+        const violation = { effectiveDirective: "frame-src", blockedURI: "https://contoso.example/WebResources/dialog.html" };
+        const tell = () => realm.document.dispatchEvent(Object.assign(new realm.Event("securitypolicyviolation"), violation));
+        // The browser tells it once for each policy.
+        tell();
+        tell();
+        expect(opened).toEqual([violation.blockedURI]);
+    });
+
     it("opens no other page", () => {
         const { realm, opened, isUntouched } = appWindow();
         expect(realm.open("https://contoso.example/order")).toBeNull();
@@ -119,9 +163,9 @@ describe("the guard of the trial run", () => {
         const holder = realm.document.createElement("div");
         realm.document.body.append(holder);
         holder.innerHTML = "<p>A</p><iframe></iframe>";
-        const inner = holder.querySelector("iframe")?.contentWindow as Realm;
-        inner.navigator.sendBeacon(`${API}/accounts`, "{}");
-        expect(blocked).toEqual([{ method: "POST", url: `${API}/accounts`, body: "{}" }]);
+        const frame = holder.querySelector("iframe")!;
+        for (const inner of [frame.contentDocument?.defaultView, frame.contentWindow]) inner?.navigator.sendBeacon(`${API}/accounts`, "{}");
+        expect(blocked).toEqual(Array(2).fill({ method: "POST", url: `${API}/accounts`, body: "{}" }));
     });
 
     const CODE = "<script>fetch('/api')</script>";
@@ -129,7 +173,11 @@ describe("the guard of the trial run", () => {
         ["a property", (_: Realm, frame: HTMLIFrameElement) => (frame.srcdoc = CODE)],
         ["an attribute", (_: Realm, frame: HTMLIFrameElement) => frame.setAttribute("srcDoc", CODE)],
         ["an address", (_: Realm, frame: HTMLIFrameElement) => (frame.src = " javascript:fetch('/api')")],
-        ["markup", (w: Realm) => (w.document.body.innerHTML = `<iframe title="A" srcdoc="${CODE}"></iframe>`)],
+        ["markup", (w: Realm) => (w.document.body.innerHTML = `<iframe title="a>b" srcdoc="${CODE}"></iframe>`)],
+        [
+            "parsed markup",
+            (w: Realm) => w.document.body.append(new w.DOMParser().parseFromString(`<iframe srcdoc="${CODE}"></iframe>`, "text/html").body.firstChild!),
+        ],
         ["markup beside another", (w: Realm) => w.document.body.insertAdjacentHTML("beforeend", "<iframe src='javascript:fetch(1)'></iframe>")],
         // eslint-disable-next-line @typescript-eslint/no-deprecated -- Scripts still use it.
         ["a written page", (w: Realm) => w.document.write(`<iframe`, ` srcdoc="${CODE}"></iframe>`)],
