@@ -246,12 +246,18 @@ export function App({ host, locale }: Props) {
                             <circle className="brand-red" cx="15.5" cy="13" r="1.800" />
                             <circle className="brand-violet" cx="20.5" cy="13" r="1.800" />
                         </svg>
-                        Command Toolkit
+                        <span className="name">Command Toolkit</span>
                     </div>
                     {table && page !== "start" && (
-                        <button type="button" className="tile" title={m.header.changeTable} onClick={() => show("start")}>
-                            {table.displayName}
-                            <span className="secondary">{solution?.displayName}</span>
+                        <button
+                            type="button"
+                            className="tile"
+                            title={`${table.displayName}, ${solution?.displayName}: ${m.header.changeTable}`}
+                            onClick={() => show("start")}
+                        >
+                            <span className="name">
+                                {table.displayName} <span className="secondary">{solution?.displayName}</span>
+                            </span>
                             <Icon name="down" size={14} />
                         </button>
                     )}
@@ -279,13 +285,22 @@ export function App({ host, locale }: Props) {
                             {m.history.open}
                         </button>
                     )}
-                    <button ref={settingsButton} type="button" className="tile" aria-pressed={isInSettings} onClick={() => setIsInSettings(!isInSettings)}>
-                        {m.settings.open}
+                    <button
+                        ref={settingsButton}
+                        type="button"
+                        className="tile"
+                        title={m.settings.open}
+                        aria-label={m.settings.open}
+                        aria-pressed={isInSettings}
+                        onClick={() => setIsInSettings(!isInSettings)}
+                    >
+                        <Icon name="gear" size={18} />
+                        <span className="spare">{m.settings.open}</span>
                     </button>
                     {environment && (
-                        <div className="tile">
+                        <div className="tile environment" title={environment.name}>
                             <span className="pill stage">{environment.stage}</span>
-                            {environment.name}
+                            <span className="name">{environment.name}</span>
                         </div>
                     )}
                     {publishing && page !== "publish" && (

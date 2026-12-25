@@ -1,9 +1,10 @@
-/** Lets the user choose what a new condition asks for, and begins with something usual. */
+/** Lets the user choose what a new condition asks for, and begins with something usual where there is such a thing. */
 import { useRef, useState } from "react";
-import { FORM_STATE_DEMANDS, type SingleDemand } from "../../core/ribbon/conditionEditing";
+import type { SingleDemand } from "../../core/ribbon/conditionEditing";
 import type { BarLocation } from "../../core/ribbon/location";
 import { focusAround, focusOutside } from "../focusAround";
 import { useMessages } from "../i18n";
+import { FormStateField } from "./FormStateField";
 import type { Scripts } from "./FunctionField";
 import { Icon } from "./Icon";
 import { ScriptField } from "./ScriptField";
@@ -27,12 +28,10 @@ export const KINDS: Record<BarLocation, Kind[]> = {
 };
 
 /** These have nothing usual to begin with, so the user chooses first. */
-export type Asking = "value" | "javascript";
+export type Asking = "value" | "formState" | "javascript";
 
 function firstDemand(kind: Exclude<Kind, Asking>, table: string): SingleDemand {
     switch (kind) {
-        case "formState":
-            return FORM_STATE_DEMANDS.saved;
         case "selection":
             return { kind, minimum: 1, maximum: 1, inverted: false };
         case "privilege":
@@ -60,11 +59,9 @@ export function NewDemand({ kinds, sources: { table, location, columns, scripts 
         };
         return (
             <div ref={fields} className="fields">
-                {asking === "value" ? (
-                    <ValueField demand={null} columns={columns} onChange={add} />
-                ) : (
-                    <ScriptField demand={null} location={location} scripts={scripts} onChange={add} />
-                )}
+                {asking === "value" && <ValueField demand={null} columns={columns} onChange={add} />}
+                {asking === "formState" && <FormStateField demand={null} onChange={add} />}
+                {asking === "javascript" && <ScriptField demand={null} location={location} scripts={scripts} onChange={add} />}
             </div>
         );
     }
@@ -75,7 +72,7 @@ export function NewDemand({ kinds, sources: { table, location, columns, scripts 
             className="condition offer"
             onClick={(event) => {
                 focusAround(event);
-                if (kind !== "value" && kind !== "javascript") return onNew(firstDemand(kind, table));
+                if (kind === "selection" || kind === "privilege") return onNew(firstDemand(kind, table));
                 setAsking(kind);
                 onAsk?.(kind);
             }}

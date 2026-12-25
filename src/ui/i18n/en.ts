@@ -99,6 +99,7 @@ export interface Messages {
         otherMenuHint: string;
         otherEntries: string;
         hiddenForAll: string;
+        addFirst: string;
         addEntry: string;
         newEntry: string;
         emptyMenu: string;
@@ -244,6 +245,7 @@ export interface Messages {
     };
     details: {
         title: string;
+        close: string;
         otherButton: string;
         hiddenForAll: string;
         hide: string;
@@ -618,6 +620,7 @@ export const en: Messages = {
         otherMenuHint: "The menu itself stays as it is. You can hide entries and add your own.",
         otherEntries: "Entries of the app",
         hiddenForAll: "hidden",
+        addFirst: "Add the first entry",
         addEntry: "Entry",
         newEntry: "New entry",
         emptyMenu: "Still empty: no entry",
@@ -808,6 +811,7 @@ export const en: Messages = {
     },
     details: {
         title: "Details",
+        close: "Close details",
         otherButton: "From Microsoft or another solution",
         hiddenForAll: "Hidden for everybody in the ribbon of this table.",
         hide: "Hide for everybody",

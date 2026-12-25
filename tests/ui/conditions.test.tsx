@@ -41,6 +41,9 @@ describe("a new condition", () => {
     it("on a form asks for the state of the record, and the preview goes by it at once", async () => {
         const { user } = await openWindow(/^Formular/);
         await addCondition(user, "Eins & <Zwei>", /^Formularstatus/);
+        // Nothing comes before the user has said which one.
+        expect(conditions("Eins & <Zwei>").queryByRole("button", { name: /^Datensatz ist/ })).toBeNull();
+        await user.click(choice("Formularstatus", "Datensatz ist gespeichert"));
         expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
         // Also an inactive record is saved.
         expect(choice("Formularstatus", "Datensatz ist gespeichert")).toHaveAttribute("aria-pressed", "true");
@@ -54,8 +57,10 @@ describe("a new condition", () => {
         expect(bar()).toContain("Eins & <Zwei>");
         // Another one about the same thing would only contradict it.
         await addCondition(user, "Eins & <Zwei>", /^Formularstatus/);
+        await user.click(choice("Formularstatus", "Datensatz ist inaktiv"));
         expect(conditions("Eins & <Zwei>").getAllByRole("button", { name: /^Datensatz ist/ })).toHaveLength(1);
-        expect(choice("Formularstatus", "Datensatz ist neu")).toHaveAttribute("aria-pressed", "true");
+        expect(choice("Formularstatus", "Datensatz ist inaktiv")).toHaveAttribute("aria-pressed", "true");
+        await user.click(undo());
         await user.click(undo());
         await user.click(undo());
         expect(conditions("Eins & <Zwei>").queryByRole("button", { name: /^Datensatz ist/ })).toBeNull();
@@ -176,7 +181,7 @@ describe("a new condition", () => {
             for (const rule of tables.ribbonrules!) rule.ruledefinition = String(rule.ruledefinition).replaceAll("cmdkit_name", "cmdkit_kind");
         });
         const release = hold("AttributeMetadata");
-        await user.click(screen.getByTitle("Tabelle wechseln"));
+        await user.click(screen.getByTitle(/Tabelle wechseln$/));
         await openTable();
         await openButton(user, /^F4/);
         await user.click(await conditions("F4").findByRole("button", { name: /^cmdkit_kind ist „Vorschau 1“/ }));
@@ -259,6 +264,7 @@ describe("a new condition", () => {
 describe("a condition other buttons have too", () => {
     const share = async (user: User) => {
         await addCondition(user, "Eins & <Zwei>", /^Formularstatus/);
+        await user.click(choice("Formularstatus", "Datensatz ist gespeichert"));
         await user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name: /^Zwei/ }));
         await user.click(conditions("Zwei").getByRole("button", { name: "Bedingung hinzufügen" }));
         await user.click(
@@ -378,6 +384,7 @@ describe("for experts", () => {
         // The one the user looks at stays open when another one goes.
         await click(user, "Oder eine andere Bedingung");
         await click(user, /^Formularstatus/);
+        await user.click(choice("Formularstatus", "Datensatz ist gespeichert"));
         await click(user, "canRun");
         await click(user, "„Datensatz ist inaktiv“ entfernen");
         expect(alternatives()).toEqual(["canRun", "Datensatz ist gespeichert"]);

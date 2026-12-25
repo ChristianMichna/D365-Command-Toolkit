@@ -132,17 +132,19 @@ export function ChangesView({ state, before, draft, environment, isInDoubt, onCo
                         <span>{m.publish.safety}</span>
                         <span className="secondary">{m.publish.safetyHint}</span>
                     </div>
-                    <button type="button" className="button" onClick={onBack}>
-                        {m.publish.back}
-                    </button>
-                    <button
-                        type="button"
-                        className="button primary"
-                        disabled={!onPublish || !isSound || !(groups.length || isInDoubt)}
-                        onClick={() => onPublish?.()}
-                    >
-                        {environment ? m.publish.send(environment.name) : m.publish.open}
-                    </button>
+                    <div className="buttons">
+                        <button type="button" className="button" onClick={onBack}>
+                            {m.publish.back}
+                        </button>
+                        <button
+                            type="button"
+                            className="button primary"
+                            disabled={!onPublish || !isSound || !(groups.length || isInDoubt)}
+                            onClick={() => onPublish?.()}
+                        >
+                            {environment ? m.publish.send(environment.name) : m.publish.open}
+                        </button>
+                    </div>
                 </footer>
             </div>
         </main>

@@ -57,7 +57,9 @@ export function TextField({
                     onBlur={() => finish(typed?.text)}
                     onKeyDown={(event) => {
                         if (event.key === "Enter") finish(typed?.text);
-                        if (event.key !== "Escape") return;
+                        if (event.key !== "Escape" || (typed === null && refused === null)) return;
+                        // It only stands for the text, not for whatever lies around the field.
+                        event.preventDefault();
                         setRefused(null);
                         finish(typed?.before);
                     }}

@@ -89,6 +89,7 @@ export const de: Messages = {
         otherMenuHint: "Das Menü selbst bleibt, wie es ist. Du kannst Einträge ausblenden und eigene dazustellen.",
         otherEntries: "Einträge der App",
         hiddenForAll: "ausgeblendet",
+        addFirst: "Ersten Eintrag anlegen",
         addEntry: "Eintrag",
         newEntry: "Neuer Eintrag",
         emptyMenu: "Noch leer: Eintrag fehlt",
@@ -281,6 +282,7 @@ export const de: Messages = {
     },
     details: {
         title: "Details",
+        close: "Details schließen",
         otherButton: "Von Microsoft oder einer anderen Solution",
         hiddenForAll: "Im Ribbon dieser Tabelle für alle ausgeblendet.",
         hide: "Für alle ausblenden",

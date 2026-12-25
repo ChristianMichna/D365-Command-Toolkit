@@ -72,7 +72,7 @@ describe("finding a table", () => {
 
     it("leads back to the choice of the table", async () => {
         const user = await open(/^Formular/);
-        await user.click(screen.getByRole("button", { name: /^Command Labcmdkit_lab/ }));
+        await user.click(screen.getByRole("button", { name: /^Command Lab cmdkit_lab/ }));
         expect(screen.getByRole("heading", { name: "Welche Buttons willst du ansehen?" })).toBeVisible();
     });
 });
@@ -160,7 +160,7 @@ describe("the preview", () => {
         // It grows with every condition.
         seen.mockClear();
         await user.click(screen.getByRole("button", { name: "Bedingung hinzufügen" }));
-        await user.click(within(details().getByRole("region", { name: "Neu" })).getByRole("button", { name: /^Formularstatus/ }));
+        await user.click(within(details().getByRole("region", { name: "Neu" })).getByRole("button", { name: /^Recht/ }));
         expect(seen.mock.contexts.at(-1)).toBe(screen.getByRole("article", { name: "Drei" }));
         seen.mockRestore();
     });
@@ -540,7 +540,7 @@ describe("while loading and when something fails", () => {
         await findBar();
         replaceIn(changed, "ribbondiffs", "cmdkit.lab.R2.CustomAction", "cmdkit.lab.R2.Button", "cmdkit.lab.Late.Button");
         const release = hold("GetClientMetadata");
-        await user.click(screen.getByRole("button", { name: /^Command Labcmdkit_lab/ }));
+        await user.click(screen.getByRole("button", { name: /^Command Lab cmdkit_lab/ }));
         await user.click(screen.getByRole("button", { name: /^Formular/ }));
         await screen.findByRole("article", { name: "Zwei" });
         expect(preview().getByRole("status")).toHaveTextContent("Wird aktualisiert …");

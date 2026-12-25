@@ -2,6 +2,7 @@
 *::before,
 *::after {
     box-sizing: border-box;
+    scrollbar-width: thin;
 }
 
 body {
@@ -9,6 +10,7 @@ body {
     background: var(--background);
     color: var(--text);
     font: 13px/1.45 var(--font);
+    scrollbar-color: var(--line-off) transparent;
 }
 
 h1,
@@ -73,8 +75,11 @@ button[aria-disabled="true"] {
 .app > header {
     display: flex;
     flex: none;
-    flex-wrap: wrap;
     gap: 12px;
+}
+
+.app > header > * {
+    flex-shrink: 0;
 }
 
 .space {
@@ -105,7 +110,26 @@ button[aria-disabled="true"] {
     white-space: nowrap;
 }
 
-.brand {
+/* Long names give way, so that the buttons of the header stay in one row. */
+.tile:has(.name) {
+    flex-shrink: 1000;
+    min-width: 128px;
+}
+
+/* The user must see where a publish goes. */
+.tile.environment {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.tile .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tile.brand {
+    flex-shrink: 0;
+    min-width: auto;
     font-size: 14px;
     font-weight: 700;
 }
@@ -401,6 +425,7 @@ button[aria-disabled="true"] {
 
 /* Workspace */
 .workspace {
+    position: relative;
     display: flex;
     flex: 1;
     gap: 16px;
@@ -456,11 +481,35 @@ summary {
     overflow: auto;
 }
 
+/* In a narrow window the details lie over the right half of the workspace while the user needs them. */
+.details.drawer {
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 0 auto;
+    width: 300px;
+    box-shadow: var(--shadow-drawer);
+}
+
+.details.drawer:focus {
+    outline: none;
+}
+
+.details > .close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+}
+
 /* It scrolls instead of pressing its parts together. */
 .details > * {
     flex-shrink: 0;
 }
 
+.center > .failure,
 .details .failure {
     flex-direction: column;
     align-items: flex-start;
@@ -527,23 +576,26 @@ summary {
     min-width: 0;
 }
 
-.place {
+.mover {
     display: flex;
     gap: 8px;
     align-items: center;
 }
 
-.place span {
+.mover span {
     flex: 1;
     text-align: center;
 }
 
-.place .button {
+.mover .button {
     padding: 0 9px;
 }
 
 .details > .button {
     align-self: flex-start;
+    height: auto;
+    min-height: 36px;
+    padding-block: 6px;
 }
 
 .assume button {
@@ -1041,30 +1093,6 @@ summary {
     font-weight: 400;
 }
 
-@media (width < 1180px) {
-    .workspace {
-        gap: 12px;
-    }
-
-    .side {
-        flex-basis: 196px;
-    }
-
-    .side .count {
-        display: none;
-    }
-
-    .details {
-        flex-basis: 220px;
-        padding: 14px;
-    }
-
-    .chain,
-    .chain-heads {
-        grid-template-columns: minmax(120px, 1fr) 34px minmax(160px, 1.5fr) 34px minmax(110px, 1fr);
-    }
-}
-
 /* Icons of the environment are drawn for the light bar of the app, so they stand on a light tile here. */
 .button-icon {
     display: inline-grid;
@@ -1365,13 +1393,20 @@ summary {
     display: flex;
     flex: none;
     align-items: center;
-    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px 14px;
     padding: 16px;
     border-top: 1px solid var(--border-soft);
 }
 
 .diff-panel > footer > .icon {
     color: var(--good);
+}
+
+/* The buttons go below the text before it gets narrow. */
+.diff-panel > footer > .row-text {
+    flex-basis: 260px;
 }
 
 .nothing-changed {
@@ -2068,4 +2103,159 @@ button.version:hover {
 
 .decide .button {
     justify-content: center;
+}
+
+/* PPTB leaves about 840 pixels when it opens. useIsNarrow.ts has the same limit. */
+@media (width < 1240px) {
+    .app {
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .workspace {
+        gap: 12px;
+    }
+
+    .app > header {
+        gap: 8px;
+    }
+
+    .tile.brand:has(+ button),
+    .tile.brand .name,
+    .tile .spare {
+        display: none;
+    }
+
+    /* It stays for screen readers, all others get it as a tooltip. */
+    .dock-head > .secondary {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+
+    .side {
+        flex-basis: clamp(180px, 20vw, 244px);
+        padding: 10px;
+    }
+
+    .side.changes {
+        flex-basis: clamp(220px, 25vw, 272px);
+        padding: 14px;
+    }
+
+    .side.history {
+        flex-basis: 300px;
+    }
+
+    /* There is no room for both, and the name matters more. */
+    .side .count,
+    .side .row > .pill:not(.missing) {
+        display: none;
+    }
+
+    .details {
+        padding: 14px;
+    }
+
+    .board {
+        gap: 8px;
+    }
+
+    .chain,
+    .chain-heads {
+        grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1.5fr) 30px minmax(0, 0.95fr);
+    }
+
+    .connector {
+        margin: 0 7px;
+    }
+
+    .dock {
+        padding: 10px 12px;
+    }
+
+    /* What the AI says lies above the chains, so that they have more room. */
+    .workspace:has(> .proposal) {
+        display: grid;
+        grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 280px;
+    }
+
+    .workspace > .proposed {
+        grid-area: 1 / 2 / 3 / 3;
+    }
+
+    .side.proposal {
+        flex-flow: row wrap;
+        align-items: center;
+        gap: 6px 16px;
+        padding: 12px 14px;
+    }
+
+    .proposal > .summary {
+        flex-basis: 100%;
+        order: 1;
+        max-height: 78px;
+        padding: 8px 12px;
+        overflow: auto;
+    }
+
+    .proposal > .hint,
+    .proposal > div,
+    .proposal .plain {
+        display: flex;
+        gap: 6px;
+        order: 2;
+        font-size: 12px;
+    }
+
+    /* The window says it when it happens. */
+    .proposal > .hint ~ .hint {
+        display: none;
+    }
+
+    .proposal > .safe {
+        padding: 4px 10px;
+    }
+
+    .decide {
+        flex-flow: row wrap;
+    }
+
+    .decide > * {
+        flex: 1 1 auto;
+        padding-inline: 8px;
+    }
+
+    .decide > .hint {
+        padding: 0;
+    }
+
+    .before-after {
+        max-height: 50%;
+        overflow: auto;
+    }
+
+    .publish-panel {
+        gap: 14px;
+        padding: 20px 24px;
+    }
+
+    .steps {
+        gap: 8px;
+    }
+
+    /* One row that goes on to the right. */
+    .not-visible {
+        flex-wrap: nowrap;
+    }
+
+    .not-visible > * {
+        flex: none;
+    }
+
+    .not-visible .chip {
+        max-width: 240px;
+    }
 }

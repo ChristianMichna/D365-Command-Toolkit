@@ -14,6 +14,8 @@ interface Props extends TextsProps {
     isMenu: boolean;
     /** What the ribbon calls the icon. Null for none. */
     image: string | null;
+    /** Null for a button without a menu, and while nothing can be added. */
+    onAddEntry: (() => void) | null;
     onChangeIcon: () => void;
     onMove: (place: Place) => void;
     /** The button stands where another one was. */
@@ -22,10 +24,16 @@ interface Props extends TextsProps {
     onDelete: (() => void) | null;
 }
 
-export function ButtonEditor({ place, isMenu, replaces, image, onChangeIcon, onMove, onDelete, ...texts }: Props) {
-    const { details: m } = useMessages();
+export function ButtonEditor({ place, isMenu, replaces, image, onAddEntry, onChangeIcon, onMove, onDelete, ...texts }: Props) {
+    const { details: m, chain } = useMessages();
     return (
         <>
+            {onAddEntry && (
+                <button type="button" className="button dashed" onClick={onAddEntry}>
+                    <Icon name="plus" />
+                    {chain.newEntry}
+                </button>
+            )}
             <div className="editor">
                 <TextsField {...texts} />
                 <IconField icon={iconOf(image ?? "")} name={image} onChange={onChangeIcon} />
@@ -99,7 +107,7 @@ function PlaceField({ place: { position, before, after, inMenu }, onMove }: { pl
     return (
         <div role="group" aria-label={title}>
             <span className="label">{title}</span>
-            <div className="place">
+            <div className="mover">
                 {inMenu ? arrow(m.up, "up", toBefore) : arrow(m.toTheLeft, "left", toBefore)}
                 <span>{inMenu ? m.placeOf(position, inMenu.count) : inBar}</span>
                 {inMenu ? arrow(m.down, "down", toAfter) : arrow(m.toTheRight, "right", toAfter)}
