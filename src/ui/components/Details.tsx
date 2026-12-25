@@ -1,10 +1,11 @@
-/** Everything about the selected button or condition, with the technical names. */
+/** Everything about the selected button or condition. */
 import type { ReactNode } from "react";
 import type { Finding } from "../../core/ribbon/check";
 import { conditionKey, scriptsIn } from "../../core/ribbon/conditions";
 import type { ButtonIcon as IconReference } from "../../core/ribbon/icon";
 import type { PreviewButton, Visibility } from "../../core/ribbon/preview";
 import { conditionText, parametersText, problemText, reasonText } from "../ribbonText";
+import { useFeature } from "../features";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 import type { ChainState, ConditionState } from "../workspace";
@@ -17,6 +18,24 @@ const Field = ({ name, children }: { name: string; children: ReactNode }) => (
         <dd className="technical">{children}</dd>
     </div>
 );
+
+/** Ids and numbers of the ribbon, for those who want to see them. */
+function TechnicalNames({ of }: { of: Array<[name: string, value: string | number | null]> }) {
+    const m = useMessages();
+    if (!useFeature("technicalNames")) return <p className="hint">{m.details.technicalNamesHint}</p>;
+    return (
+        <dl>
+            {of.map(
+                ([name, value]) =>
+                    value !== null && (
+                        <Field key={name} name={name}>
+                            {value}
+                        </Field>
+                    ),
+            )}
+        </dl>
+    );
+}
 
 /** What stands in the panel. The panel itself stays when this changes, and keeps the focus. */
 export const Panel = ({ kicker, title, icon, children }: { kicker: string; title: string; icon?: IconReference; children: ReactNode }) => (
@@ -88,15 +107,14 @@ export function ConditionDetails({ button, state: { condition, answer, assumed }
                     <p className="hint">{condition.checks.some((check) => check.kind === "unexplained") ? m.details.unexplainedHint : m.details.assumeHint}</p>
                 </div>
             )}
-            <dl>
-                {(children ? [] : scriptsIn(condition.checks)).map((script, index) => (
-                    <div key={index}>
+            {!children &&
+                scriptsIn(condition.checks).map((script, index) => (
+                    <dl key={index}>
                         <Field name={m.details.functionName}>{script.functionName}</Field>
                         <Field name={m.details.library}>{script.library}</Field>
-                    </div>
+                    </dl>
                 ))}
-                <Field name={m.details.id}>{condition.id}</Field>
-            </dl>
+            <TechnicalNames of={[[m.details.id, condition.id]]} />
             {onRemove && (
                 <button
                     type="button"
@@ -165,22 +183,25 @@ export function OwnButtonDetails({
             {status === "missing" && <p className="notice">{m.details.notInBarHint}</p>}
             {status === "hidden" && <HiddenNotice visibility={visibility} />}
             {children}
-            <dl>
-                <Field name={m.details.id}>{chain.button.id}</Field>
-                {chain.button.command !== null && <Field name={m.details.command}>{chain.button.command}</Field>}
-                {chain.actions.map((action, index) => (
-                    <div key={index}>
-                        {action.kind === "javascript" && <Field name={m.details.functionName}>{action.functionName}</Field>}
-                        {action.kind === "javascript" && <Field name={m.details.library}>{action.library}</Field>}
-                        {action.kind === "javascript" && (
-                            <Field name={m.parameters.title}>
-                                {parametersText(action.parameters, chain.button.location, m.parameters) || m.parameters.nothing}
-                            </Field>
-                        )}
-                        {action.kind === "url" && <Field name={m.details.address}>{action.address}</Field>}
-                    </div>
-                ))}
-            </dl>
+            {chain.actions.map((action, index) => (
+                <dl key={index}>
+                    {action.kind === "javascript" && <Field name={m.details.functionName}>{action.functionName}</Field>}
+                    {action.kind === "javascript" && <Field name={m.details.library}>{action.library}</Field>}
+                    {action.kind === "javascript" && (
+                        <Field name={m.parameters.title}>
+                            {parametersText(action.parameters, chain.button.location, m.parameters) || m.parameters.nothing}
+                        </Field>
+                    )}
+                    {action.kind === "url" && <Field name={m.details.address}>{action.address}</Field>}
+                </dl>
+            ))}
+            <TechnicalNames
+                of={[
+                    [m.details.id, chain.button.id],
+                    [m.details.command, chain.button.command],
+                    [m.details.sequence, chain.button.sequence],
+                ]}
+            />
         </Panel>
     );
 }
@@ -236,10 +257,13 @@ export function OtherButtonDetails({
                     </li>
                 ))}
             </ul>
-            <dl>
-                <Field name={m.details.id}>{control.id}</Field>
-                {control.command !== null && <Field name={m.details.command}>{control.command}</Field>}
-            </dl>
+            <TechnicalNames
+                of={[
+                    [m.details.id, control.id],
+                    [m.details.command, control.command],
+                    [m.details.sequence, control.sequence],
+                ]}
+            />
         </Panel>
     );
 }

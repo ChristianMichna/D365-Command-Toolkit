@@ -165,6 +165,18 @@ describe("changing a condition", () => {
         expect(other.xmlOf(RULE.id)).toBe(`<DisplayRule Id="${RULE.id}"><ValueRule Field="cmdkit_kind" Value="2" /></DisplayRule>`);
     });
 
+    it("takes no answer for a yes or a no, and leaves the rule alone where it says so already", async () => {
+        const lab = await sharing('<ValueRule Field="cmdkit_kind" Value="1" Default="1" />');
+        const change = (demand: Demand) => {
+            lab.state().setCondition(R2, demand, { name: RULE, forAll: true });
+            return /<ValueRule.*\/>/.exec(lab.xmlOf(RULE.id)!)?.[0];
+        };
+        expect(change({ ...BIG, orUnknown: true })).toBe('<ValueRule Field="cmdkit_kind" Value="2" Default="1" />');
+        expect(change({ ...BIG, orUnknown: false })).toBe('<ValueRule Field="cmdkit_kind" Value="2" Default="false" />');
+        expect(change({ ...BIG, orUnknown: true })).toBe('<ValueRule Field="cmdkit_kind" Value="2" Default="true" />');
+        expect(await lab.run(lab.own(), lab.draft())).toEqual(PROVEN);
+    });
+
     it("calls another function, and only gives it something else when the user wants that", async () => {
         const name = { type: "enable", id: "cmdkit.lab.R1.Enable" } as const;
         const lab = await openLab((ribbon) =>

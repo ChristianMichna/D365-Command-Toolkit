@@ -8,6 +8,7 @@ import { useMessages } from "../i18n";
 import { useFollowing } from "../useFollowing";
 import { LoadState } from "./LoadState";
 import { NewText } from "./NewText";
+import { NoAnswerField } from "./NoAnswerField";
 import { PickList } from "./PickList";
 import { TextField } from "./TextField";
 
@@ -100,7 +101,13 @@ export function ValueField({ demand, columns: { of: columns, load }, onChange }:
                     <TextField name={m.value} value={current} onChange={choose} />
                 </div>
             )}
-            {name !== ALWAYS_KNOWN && <p className="hint">{m.ifUnknown[orUnknown ? "yes" : "no"]}</p>}
+            {name !== ALWAYS_KNOWN && (
+                <NoAnswerField
+                    of="value"
+                    isMet={orUnknown}
+                    onChange={current === null ? null : (isMet) => onChange({ kind: "value", column: name, value: current, orUnknown: isMet })}
+                />
+            )}
             <p className="hint">{m.followsLater}</p>
         </>
     );
