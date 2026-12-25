@@ -4,13 +4,14 @@
  */
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { messageOf, ProblemError, type Problem } from "../core/errors";
-import type { DataverseClient } from "../core/ports";
+import type { DataverseClient, DataverseWriter } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
 import { everyControl, loadAppBar, type AppBar } from "../core/ribbon/appBar";
 import { addButton, addCondition, removeCondition, setFunction, type FunctionCall, type NewButton } from "../core/ribbon/commandEditing";
 import type { Condition } from "../core/ribbon/conditions";
 import { draftBar } from "../core/ribbon/draftBar";
 import { setImage, setText, type TextField } from "../core/ribbon/editing";
+import { webResourceImage } from "../core/ribbon/icon";
 import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
@@ -20,7 +21,7 @@ import type { ButtonName } from "../core/ribbon/ribbonEdits";
 import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../core/scripts";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
-import { loadIconNames, loadPictures, PICTURES_AT_ONCE, type Pictures } from "../core/webResources";
+import { loadIconNames, loadPictures, PICTURES_AT_ONCE, uploadIcon, type Pictures } from "../core/webResources";
 import { TIME_LIMIT_MS, within } from "./within";
 
 export type Loadable<T> =
@@ -50,6 +51,8 @@ interface Loaded {
     functions: string[];
     /** The names of all pictures a button can use as its icon. */
     icons: string[];
+    /** The name of the picture the user has brought in last. */
+    uploaded: string;
 }
 type Slots = { [Slot in keyof Loaded]: Loadable<Loaded[Slot]> };
 
@@ -72,6 +75,8 @@ export interface RibbonState extends Slots {
     setText(button: ButtonName, field: TextField, value: string, isTyping?: boolean): void;
     /** @param image What the ribbon calls the icon. Null for none. */
     setImage(button: ButtonName, image: string | null): void;
+    /** Creates an SVG file in the solution, at once and not only with the next publish, and gives it to the button. */
+    uploadIcon: (button: ButtonName, file: { name: string; content: Uint8Array }) => Promise<void>;
     /** To another place of the open bar or of a menu in it. */
     moveButton(button: ButtonName, place: Place): void;
     deleteButton(button: ButtonName): void;
@@ -124,7 +129,13 @@ export const draftOf = ({ own, edits }: Pick<RibbonState, "own" | "edits">) => e
 const IDLE = { status: "idle" } as const;
 const LOADING = { status: "loading" } as const;
 
-export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { client: DataverseClient; timeLimitMs?: number }): StoreApi<RibbonState> {
+interface RibbonHost {
+    client: DataverseClient;
+    actions: DataverseWriter;
+    timeLimitMs?: number;
+}
+
+export function createRibbonStore({ client, actions, timeLimitMs = TIME_LIMIT_MS }: RibbonHost): StoreApi<RibbonState> {
     /**
      * Bars seen before, shown at once while the current one loads. They are always read again: nothing Dataverse
      * offers tells whether the app has a newer bar (its version number also rises while the content stays old).
@@ -313,6 +324,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             bar: IDLE,
             scripts: IDLE,
             icons: IDLE,
+            uploaded: IDLE,
             functions: IDLE,
             edits: null,
             surroundings: null,
@@ -344,9 +356,19 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 if (table) await Promise.all([showPictures(), fillBar(table, location)]);
             },
             setText: (button, field, value, isTyping = false) => typeText(button, field, value, isTyping),
-            setImage(button, image) {
-                edit((draft) => setImage(draft, button, image));
-                void showPictures();
+            setImage: (button, image) => edit((draft) => setImage(draft, button, image)),
+            async uploadIcon(button, file) {
+                const { solution, table } = get();
+                if (!solution) return;
+                set({ uploaded: LOADING });
+                const isLast = await fill("uploaded", () => uploadIcon(client, actions, solution, file));
+                const { uploaded } = get();
+                // The user may be somewhere else by now.
+                if (!isLast || uploaded.status !== "ready" || get().table !== table) return;
+                // It may have been missing until now.
+                asked.delete(uploaded.value);
+                get().setImage(button, webResourceImage(uploaded.value));
+                await Promise.all([get().loadIcons(), loadPicturesNamed([uploaded.value])]);
             },
             moveButton(button, place) {
                 const { own, bar, surroundings } = get();

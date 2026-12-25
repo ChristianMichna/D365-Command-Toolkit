@@ -1,5 +1,9 @@
 /** Pictures that are stored in the environment as web resources. */
-import type { DataverseClient } from "./ports";
+import { strFromU8 } from "fflate";
+import { SaxesParser } from "saxes";
+import { ProblemError } from "./errors";
+import type { DataverseWriter, DataverseClient } from "./ports";
+import type { Solution } from "./solutions";
 import { collectionUrl, getRows, textLiteral } from "./webApi";
 
 /** The kinds of web resources that hold a picture. */
@@ -16,6 +20,57 @@ export async function loadIconNames(client: DataverseClient): Promise<string[]> 
     const url = collectionUrl("webresourceset", { select: ["name"], filter: `webresourcetype eq ${SVG} and ishidden/Value eq false` });
     const rows = await getRows<{ name: string }>(client, url);
     return rows.map(({ name }) => name).sort((a, b) => a.localeCompare(b));
+}
+
+/** Whether the app can draw it. Dataverse takes any content without a word. */
+function isSvg(content: Uint8Array): boolean {
+    let root: { local: string; uri: string } | undefined;
+    try {
+        const parser = new SaxesParser({ xmlns: true });
+        parser.on("opentag", (element) => (root ??= element));
+        parser.write(new TextDecoder("utf-8", { fatal: true }).decode(content)).close();
+    } catch {
+        return false;
+    }
+    return root?.local === "svg" && root.uri === "http://www.w3.org/2000/svg";
+}
+
+/** Dataverse takes only these characters. Letters lose their accents. */
+const webResourceNameOf = ({ prefix }: Solution, file: string) =>
+    `${prefix}_/icons/${file
+        .replace(/\.svg$/i, "")
+        .replaceAll("ß", "ss")
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .replace(/[^\w.-]+/g, "_")}.svg`;
+
+const WEB_RESOURCE_COMPONENT = 61;
+
+/**
+ * Creates a picture in the environment and puts it into the solution. The app has it at once, without a publish.
+ * @returns Its name.
+ */
+export async function uploadIcon(
+    client: DataverseClient,
+    actions: DataverseWriter,
+    solution: Solution,
+    file: { name: string; content: Uint8Array },
+): Promise<string> {
+    if (!isSvg(file.content)) throw new ProblemError("noSvg", file.name);
+    const name = webResourceNameOf(solution, file.name);
+    const content = btoa(strFromU8(file.content, true));
+    const url = collectionUrl("webresourceset", { select: ["webresourceid", "name", "content"], filter: `name eq ${textLiteral(name)}` });
+    const [existing] = await getRows<{ webresourceid: string; name: string; content: string | null }>(client, url);
+    if (existing && existing.content !== content) throw new ProblemError("nameTaken", existing.name);
+    // The same picture is there when an earlier try broke off.
+    const id = existing?.webresourceid ?? (await actions.create("webresource", { name, displayname: file.name, webresourcetype: SVG, content }));
+    await actions.execute("AddSolutionComponent", {
+        ComponentId: id,
+        ComponentType: WEB_RESOURCE_COMPONENT,
+        SolutionUniqueName: solution.name,
+        AddRequiredComponents: false,
+    });
+    return existing?.name ?? name;
 }
 
 /** More names would make the address of the request too long. */

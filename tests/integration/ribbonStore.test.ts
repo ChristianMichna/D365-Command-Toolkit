@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDataverseActions";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { createRibbonStore } from "../../src/app/ribbonStore";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { loadOwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { createGatedClient } from "../support/gatedClient";
+import { readOnly } from "../support/readOnly";
 
 const LAB = { name: "cmdkit_lab", displayName: "Command Lab", traits: [] };
 const ACCOUNT = {
@@ -16,7 +18,7 @@ function setup(change: (world: FakeWorld) => void = () => {}, timeLimitMs?: numb
     const world = demoWorld();
     change(world);
     const gated = createGatedClient(createFakeDataverseClient(world));
-    const store = createRibbonStore({ client: gated.client, timeLimitMs });
+    const store = createRibbonStore({ actions: readOnly, client: gated.client, timeLimitMs });
     return { ...gated, world, store, state: store.getState };
 }
 
@@ -96,6 +98,7 @@ describe("opening a table", () => {
         const fake = createFakeDataverseClient(world);
         const answers: Array<() => void> = [];
         const store = createRibbonStore({
+            actions: readOnly,
             client: {
                 async getJson(url) {
                     const answer = await fake.getJson(url);
@@ -217,7 +220,7 @@ describe("when Dataverse is slow or fails", () => {
     });
 
     it("refuses an empty answer instead of taking it as a table without buttons", async () => {
-        const store = createRibbonStore({ client: { getJson: () => Promise.resolve({}) } });
+        const store = createRibbonStore({ actions: readOnly, client: { getJson: () => Promise.resolve({}) } });
         await store.getState().openTable(LAB, "form");
         expect(store.getState().own).toMatchObject({ status: "failed", reason: "incomplete" });
         expect(store.getState().bar).toMatchObject({ status: "failed", reason: "incomplete" });
@@ -444,6 +447,7 @@ describe("the pictures of the buttons", () => {
         const fake = createFakeDataverseClient();
         let broken = true;
         const { getState: state } = createRibbonStore({
+            actions: readOnly,
             client: { getJson: (url) => (broken && url.startsWith("webresourceset") ? Promise.reject(new Error("503")) : fake.getJson(url)) },
         });
         await state().openTable(LAB, "form");
@@ -461,6 +465,7 @@ describe("the pictures of the buttons", () => {
         const fake = createFakeDataverseClient(world);
         const late: Array<() => void> = [];
         const { getState: state } = createRibbonStore({
+            actions: readOnly,
             client: {
                 async getJson(url) {
                     const answer = await fake.getJson(url);
@@ -499,6 +504,7 @@ describe("the pictures of the buttons", () => {
         const fake = createFakeDataverseClient(world);
         let broken = "many_/59.svg";
         const { getState: state } = createRibbonStore({
+            actions: readOnly,
             client: { getJson: (url) => (broken && decodeURIComponent(url).includes(broken) ? Promise.reject(new Error("503")) : fake.getJson(url)) },
         });
         const missing = () => names.filter((name) => !state().pictures[name]);
@@ -507,5 +513,23 @@ describe("the pictures of the buttons", () => {
         broken = "";
         await state().loadPictures(names);
         expect(missing()).toEqual([]);
+    });
+
+    it("arrive from the user's computer only for the table the button is in", async () => {
+        const world = demoWorld();
+        const gated = createGatedClient(createFakeDataverseClient(world));
+        const { getState: state } = createRibbonStore({ client: gated.client, actions: createFakeDataverseActions(world) });
+        await state().loadSolutions();
+        const { solutions } = state();
+        if (solutions.status === "ready") await state().selectSolution(solutions.value.find(({ name }) => name === LAB.name)!);
+        await state().openTable(LAB, "form");
+        const release = gated.hold("cmdkit_/icons/a.svg");
+        const file = { name: "a.svg", content: new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" />') };
+        const uploading = state().uploadIcon({ id: "cmdkit.lab.R1.Button", action: "cmdkit.lab.R1.CustomAction" }, file);
+        await state().openTable({ ...LAB }, "form");
+        release();
+        await uploading;
+        expect(state().uploaded).toEqual({ status: "ready", value: "cmdkit_/icons/a.svg" });
+        expect(state().edits).toBeNull();
     });
 });

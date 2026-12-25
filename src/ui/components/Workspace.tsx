@@ -162,6 +162,9 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                     icons={state.icons}
                     loadIcons={state.loadIcons}
                     loadPictures={state.loadPictures}
+                    uploaded={state.uploaded}
+                    solution={state.solution?.displayName ?? ""}
+                    onUpload={(file) => state.uploadIcon(button, file)}
                     isLikely={(name) => name.startsWith(`${state.solution?.prefix}_`)}
                     onPick={(image) => state.setImage(button, image)}
                     onDone={() => setPicked({ button: button.id })}

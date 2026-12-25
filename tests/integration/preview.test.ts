@@ -10,13 +10,14 @@ import { ownChains } from "../../src/core/ribbon/ownChains";
 import { answerTo, previewBar, type Situation } from "../../src/core/ribbon/preview";
 import { loadSolutions, loadTables } from "../../src/core/solutions";
 import realApp from "../fixtures/realApp.json";
+import { readOnly } from "../support/readOnly";
 
 async function open(situation: Situation, change: (world: FakeWorld) => void = () => {}) {
     const world = demoWorld();
     change(world);
     const client = createFakeDataverseClient(world);
     const [table] = await loadTables(client, (await loadSolutions(client))[0]!.id);
-    const { getState } = createRibbonStore({ client });
+    const { getState } = createRibbonStore({ actions: readOnly, client });
     await getState().openTable(table!, situation.location);
     const { own, bar } = getState();
     if (own.status !== "ready" || bar.status !== "ready") throw new Error("the ribbon did not load");

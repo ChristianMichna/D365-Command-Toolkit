@@ -2,7 +2,7 @@
  * The writing side of the in-memory Dataverse. It behaves the way it was measured on a real environment: an import takes
  * broken ribbons without a word, nothing shows before the publish, and the app keeps its old copy until the next import.
  */
-import type { DataverseActions } from "../../core/ports";
+import type { DataverseWriter } from "../../core/ports";
 import type { AppMetadata } from "../../core/ribbon/appBar";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { readFile } from "../../core/ribbon/solutionFile";
@@ -35,7 +35,8 @@ function withOldTitles(ribbon: OwnRibbon, published: OwnRibbon, waiting: OwnRibb
     return { ...ribbon, parts };
 }
 
-export function createFakeDataverseActions(world: FakeWorld): DataverseActions {
+export function createFakeDataverseActions(world: FakeWorld): DataverseWriter {
+    const rowsOf = (set: string) => world.tables[set] ?? [];
     const isOwn = (table: string) => (row: Record<string, unknown>) => row.entity === table && !row.ismanaged;
     const publishedRibbon = (table: string): OwnRibbon => ({
         table,
@@ -81,8 +82,28 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseActions {
                 unpublished.delete(table);
             }
         },
+        AddSolutionComponent({ ComponentId, ComponentType, SolutionUniqueName }) {
+            const solution = world.tables.solutions?.find(({ uniquename }) => uniquename === SolutionUniqueName);
+            if (!solution) throw new Error(`The solution ${String(SolutionUniqueName)} does not exist.`);
+            const components = rowsOf("solutioncomponents");
+            if (components.some((row) => row._solutionid_value === solution.solutionid && row.objectid === ComponentId)) return;
+            world.tables.solutioncomponents = [...components, { _solutionid_value: solution.solutionid, componenttype: ComponentType, objectid: ComponentId }];
+        },
     };
+    /** Texts are compared without their case. */
+    const isNamed = (name: unknown) => (row: Record<string, unknown>) => String(row.name).toLowerCase() === String(name).toLowerCase();
     return {
+        create: (table, row) =>
+            Promise.resolve().then(() => {
+                if (table !== "webresource") throw new Error(`The fake cannot create a ${table}.`);
+                const rows = rowsOf("webresourceset");
+                if (rows.some(isNamed(row.name))) throw new Error("A webresource with the same name already exists. Use a different name.");
+                if (!/^[\w.-]+(\/[\w.-]+)*$/.test(String(row.name)))
+                    throw new Error("Web resource names may only include letters, numbers, periods, and nonconsecutive forward slash characters.");
+                const webresourceid = crypto.randomUUID();
+                world.tables.webresourceset = [...rows, { ...row, webresourceid, ishidden: { Value: false }, dependencyxml: null }];
+                return webresourceid;
+            }),
         execute: (name, parameters) =>
             Promise.resolve().then(() => {
                 const action = actions[name];

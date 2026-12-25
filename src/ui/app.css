@@ -321,6 +321,10 @@ button[aria-disabled="true"] {
     color: var(--text-strong);
 }
 
+.segments.wide {
+    flex-wrap: wrap;
+}
+
 .segments.wide button {
     flex: 1;
     justify-content: center;
@@ -436,6 +440,17 @@ summary {
     gap: 16px;
     padding: 18px;
     overflow: auto;
+}
+
+/* It scrolls instead of pressing its parts together. */
+.details > * {
+    flex-shrink: 0;
+}
+
+.details .failure {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
 }
 
 .details h2 {

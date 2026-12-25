@@ -23,7 +23,7 @@ Steps 1 and 2 of 6 are done: a window that reads and explains, and publishes saf
 - a check of the own ribbon, because Dataverse takes most broken ones without an error: every part against Microsoft's schema, and every name it
   points to (commands, rules, places, texts, web resources and the functions in them) against the environment. A function counts as there when a script
   of the ribbon, or one that such a script depends on, contains its name.
-- changes to own buttons (`src/core/ribbon/editing.ts`, `placing.ts`): label and tooltips in each language they have, the icon (an SVG web resource or
+- changes to own buttons (`src/core/ribbon/editing.ts`, `placing.ts`): label and tooltips in each language they have, the icon (an SVG web resource, also one uploaded here, or
   one of Microsoft's), the place in the bar, and deleting a button with
   everything only it used. Each change can be undone, and all of them stay as a draft until the window is closed. The preview shows the bar the way the app
   will have it, which the contract suite compares with a real environment. The bar is ordered by the numbers of the buttons (`barOrder.ts`). Where two of
@@ -77,7 +77,7 @@ The window opens in German on a German system and in English everywhere else, un
 
 Changes without an own button, such as hidden or replaced buttons of Microsoft, are listed by name only.
 
-Not included yet: hiding buttons of Microsoft and changing their icons, modern commands, uploading a picture, entirely new conditions, the "related" variant of a subgrid,
+Not included yet: hiding buttons of Microsoft and changing their icons, modern commands, entirely new conditions, the "related" variant of a subgrid,
 and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. A label with texts in several
 languages shows its first one.
 
@@ -95,7 +95,7 @@ Needs Node 22.13 or newer.
 | The same contract against a real environment | `DATAVERSE_URL=https://org.crm4.dynamics.com npm run test:contract:live` |
 | Format                                       | `npm run format`                                                         |
 
-The demo data is a recording of the lab table on the CDX test environment. It is not part of the build.
+The demo data is a recording of the lab table on the CDX test environment, with a few pictures added. It is not part of the build.
 
 The live contract only reads, unless `DATAVERSE_PUBLISH=1` is set: then it also publishes changed buttons of the lab table and puts it back. It also installs the helper page (`cmdkit_open`), which stays. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
 The environment must hold the lab table `cmdkit_lab` in a solution of the same name, which is the case on the CDX test environment. Behind a proxy set

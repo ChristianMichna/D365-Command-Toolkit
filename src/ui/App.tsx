@@ -3,7 +3,7 @@ import { useStore } from "zustand";
 import { createOpenAppStore, type OpenAppHost } from "../app/openAppStore";
 import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
-import type { SaveFile } from "../core/ports";
+import type { DataverseWriter, SaveFile } from "../core/ports";
 import { groupChanges } from "../core/ribbon/changeGroups";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
 import { ribbonText } from "../core/ribbon/ribbonDiff";
@@ -17,6 +17,7 @@ import { Workspace } from "./components/Workspace";
 import { messagesFor, MessagesContext, type Locale } from "./i18n";
 
 export interface WindowHost extends PublishHost, OpenAppHost {
+    actions: DataverseWriter;
     saveFile: SaveFile;
 }
 
@@ -26,7 +27,7 @@ interface Props {
 }
 
 export function App({ host, locale }: Props) {
-    const [store] = useState(() => createRibbonStore({ client: host.client }));
+    const [store] = useState(() => createRibbonStore(host));
     const [publishStore] = useState(() => createPublishStore(host, store));
     const [openAppStore] = useState(() => createOpenAppStore(host));
     const state = useStore(store);

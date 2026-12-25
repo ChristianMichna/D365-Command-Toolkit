@@ -8,6 +8,7 @@ import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { writeXml } from "../../src/core/xml/xml";
 import { createGatedClient } from "./gatedClient";
 import { LAB, publish } from "./publishing";
+import { readOnly } from "./readOnly";
 
 export const buttonOf = (key: string) => ({ id: `cmdkit.lab.${key}.Button`, action: `cmdkit.lab.${key}.CustomAction` });
 
@@ -16,7 +17,7 @@ export async function openLab(prepare: (ribbon: OwnRibbon) => OwnRibbon = (ribbo
     const { world, run, result } = await publish(prepare);
     if (result.kind !== "written") throw new Error(JSON.stringify(result));
     const gated = createGatedClient(createFakeDataverseClient(world));
-    const { getState: state } = createRibbonStore({ client: gated.client });
+    const { getState: state } = createRibbonStore({ actions: readOnly, client: gated.client });
     await state().loadSolutions();
     const { solutions } = state();
     const lab = solutions.status === "ready" && solutions.value.find(({ name }) => name === LAB.name);

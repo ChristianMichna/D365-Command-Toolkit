@@ -21,9 +21,13 @@ it("knows the address of the environment without a slash at the end", async () =
     expect(environment).toEqual({ name: "Contoso", url: "https://contoso.crm4.dynamics.com", stage: "Dev" });
 });
 
-it("runs an action of Dataverse through PPTB", async () => {
+it("runs an action of Dataverse and creates a row through PPTB", async () => {
     const asked: unknown[] = [];
-    const actions = createPptbDataverseActions({ execute: (request) => Promise.resolve({ asked: asked.push(request) }) });
+    const actions = createPptbDataverseActions({
+        execute: (request) => Promise.resolve({ asked: asked.push(request) }),
+        create: (table, row) => Promise.resolve({ id: `${table} ${String(row.name)}` }),
+    });
+    expect(await actions.create("webresource", { name: "a.svg" })).toBe("webresource a.svg");
     await actions.execute("PublishXml", { ParameterXml: "<x />" });
     expect(asked).toEqual([{ operationName: "PublishXml", operationType: "action", parameters: { ParameterXml: "<x />" } }]);
 });
