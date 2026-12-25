@@ -1,5 +1,5 @@
 /** What the user can change at an own button. Every change is a step of its own that can be undone. */
-import type { ButtonText, TextAttribute } from "../../core/ribbon/editing";
+import type { ButtonText, TextAttribute, TextField as Field } from "../../core/ribbon/editing";
 import type { Place } from "../../core/ribbon/placing";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
@@ -14,7 +14,7 @@ interface Props {
     /** Null when it cannot be moved: the bar does not have it, or it takes the place of another button. */
     place: ButtonPlace | null;
     isMenu: boolean;
-    onText: (text: { attribute: TextAttribute; language: string | null }, value: string) => void;
+    onText: (field: Field, value: string, isTyping: boolean) => void;
     onMove: (place: Place) => void;
     /** The user has just added the button. */
     isFresh: boolean;
@@ -38,7 +38,8 @@ export function ButtonEditor({ texts, place, isMenu, isFresh, replaces, onText, 
                                 name={language !== null && values.length > 1 ? m.inLanguage(name, language) : name}
                                 value={text}
                                 isFresh={isFresh && attribute === "LabelText"}
-                                onChange={(value) => onText({ attribute, language }, value)}
+                                onType={(value) => onText({ attribute, language }, value, true)}
+                                onChange={(value) => onText({ attribute, language }, value, false)}
                             />
                         );
                     }),

@@ -95,7 +95,7 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                 isMenu={button.menu !== null}
                 isFresh={selection?.isNew ?? false}
                 replaces={replacesAnother(draft, button)}
-                onText={(text, value) => state.setText(button, text, value)}
+                onText={(field, value, isTyping) => state.setText(button, field, value, isTyping)}
                 onMove={(place) => state.moveButton(button, place)}
                 onDelete={
                     // Until then nobody knows what else needs the command of the button.

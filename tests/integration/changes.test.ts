@@ -27,7 +27,7 @@ describe("the changes of a draft by button", () => {
         const groups = groupChanges(own(), draft());
         expect(groups.map(inShort)).toEqual(
             expect.arrayContaining([
-                { about: "Eins", facts: ["text"], parts: ["cmdkit.lab.R1.Label"] },
+                { about: "Eins", facts: ["text"], parts: ["cmdkit.lab.R1.CustomAction", "cmdkit.lab.R1.Label"] },
                 {
                     about: "Zwei",
                     facts: ["deleted"],
@@ -40,7 +40,7 @@ describe("the changes of a draft by button", () => {
         expect(groups.find(({ button }) => button?.id === "cmdkit.lab.F1.Button")?.facts.map(({ kind }) => kind)).toEqual(["function"]);
         expect(groups.find(({ button }) => button?.id === id)?.changes.length).toBeGreaterThan(1);
         expect(groups.find(({ button }) => button?.label === "Eins")?.facts).toMatchObject([
-            { kind: "text", attribute: "LabelText", before: "Eins & <Zwei>", after: "Eins" },
+            { kind: "text", attributes: ["LabelText", "ToolTipTitle", "ToolTipDescription"], before: "Eins & <Zwei>", after: "Eins" },
         ]);
     });
 
@@ -102,7 +102,7 @@ describe("the diff", () => {
     it("shows a changed line beside the old one, with its place in the whole ribbon", async () => {
         const { state, own, draft } = await openLab();
         state().setText(buttonOf("R1"), LABEL, "Eins");
-        const [change] = changesBetween(own(), draft());
+        const change = changesBetween(own(), draft()).find(({ part }) => part.kind === "LocLabel");
         const rows = ribbonDiff(own(), draft())(change!);
         expect(rows.map(({ isChanged }) => isChanged)).toEqual([false, false, true, false, false]);
         expect(rows[2]!.before!.text).toBe('    <Title description="Eins &amp; &lt;Zwei&gt;" languagecode="1033" />');

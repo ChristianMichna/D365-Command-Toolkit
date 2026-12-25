@@ -18,6 +18,18 @@ describe("editing a button", () => {
         expect(undo()).toHaveFocus();
     });
 
+    it("shows a new label while the user is still typing, as one step", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await type(user, "Beschriftung", "Genehmigen");
+        expect(field("Beschriftung")).toHaveFocus();
+        expect(board()[0]).toBe("Genehmigen");
+        expect(bar()).toContain("Genehmigen");
+        expect(screen.getByRole("button", { name: "Veröffentlichen 1" })).toBeEnabled();
+        await user.click(undo());
+        expect(field("Beschriftung")).toHaveValue("Eins & <Zwei>");
+        expect(undo()).toHaveAttribute("aria-disabled", "true");
+    });
+
     it("takes over a text when the user goes on elsewhere, but not after Escape", async () => {
         const { user } = await openWindow(/^Formular/);
         await type(user, "Tooltip", "Gibt frei");

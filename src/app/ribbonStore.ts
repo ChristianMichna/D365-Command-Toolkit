@@ -10,7 +10,7 @@ import { everyControl, loadAppBar, type AppBar } from "../core/ribbon/appBar";
 import { addButton, addCondition, removeCondition, setFunction, type FunctionCall, type NewButton } from "../core/ribbon/commandEditing";
 import type { Condition } from "../core/ribbon/conditions";
 import { draftBar } from "../core/ribbon/draftBar";
-import { setText, type TextAttribute } from "../core/ribbon/editing";
+import { setText, type TextField } from "../core/ribbon/editing";
 import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
@@ -66,7 +66,8 @@ export interface RibbonState extends Slots {
     /** Opening the open table again reads it afresh. */
     openTable(table: Table, location: BarLocation): Promise<void>;
     selectLocation: (location: BarLocation) => Promise<void>;
-    setText(button: ButtonName, text: { attribute: TextAttribute; language: string | null }, value: string): void;
+    /** @param isTyping The user goes on at this text. All of it is one step, which ends with the first value that is not. */
+    setText(button: ButtonName, field: TextField, value: string, isTyping?: boolean): void;
     /** To another place of the open bar or of a menu in it. */
     moveButton(button: ButtonName, place: Place): void;
     deleteButton(button: ButtonName): void;
@@ -229,6 +230,22 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             if (draft && changesBetween(before, draft).length) showDraft({ draft, past: [...(edits?.past ?? []), before] });
         }
 
+        /** The text the user is typing, with the edits from before and those of the last letter. */
+        let typing: { field: string; before: RibbonState["edits"]; after: RibbonState["edits"] } | null = null;
+
+        /** Every letter starts again from the state before the first one, so that nothing is left of the ones between. */
+        function typeText(button: ButtonName, field: TextField, value: string, isTyping: boolean) {
+            const { own, edits, surroundings } = get();
+            const name = [button.action, button.id, field.attribute, field.language].join("|");
+            const before = typing?.field === name && typing.after === edits ? typing.before : edits;
+            const from = draftOf({ own, edits: before });
+            if (!from) return;
+            const draft = setText(from, button, field, value, surroundings);
+            const after = changesBetween(from, draft).length ? { draft, past: [...(before?.past ?? []), from] } : before;
+            if (after !== edits) showDraft(after);
+            typing = isTyping ? { field: name, before, after } : null;
+        }
+
         /** For changes that depend on what others need. */
         function editKnowing(change: (draft: OwnRibbon, surroundings: Surroundings) => OwnRibbon) {
             const { surroundings } = get();
@@ -307,7 +324,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 set({ location, bar: table ? seenBar(table, location) : IDLE });
                 if (table) await Promise.all([showPictures(), fillBar(table, location)]);
             },
-            setText: (button, text, value) => edit((draft) => setText(draft, button, text, value, get().surroundings)),
+            setText: (button, field, value, isTyping = false) => typeText(button, field, value, isTyping),
             moveButton(button, place) {
                 const { own, bar, surroundings } = get();
                 if (own.status !== "ready") return;
