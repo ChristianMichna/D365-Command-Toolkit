@@ -5,7 +5,7 @@ import { details, openWindow, type } from "../support/openWindow";
 
 const APP = String(demoWorld().tables.appmodules![0]!.appmoduleid);
 const withPage = (version: string) => (world: FakeWorld) =>
-    world.tables.solutions!.push({ uniquename: "cmdkit_open", version, ismanaged: true, isvisible: true });
+    world.tables.solutions!.push({ solutionid: "page", uniquename: "cmdkit_open", version, ismanaged: true, isvisible: true });
 
 /** The window with the trial run switched on. */
 async function openWithTrial({ change, stage = "Dev", place = /^Formular/ }: { change?: (world: FakeWorld) => void; stage?: string; place?: RegExp } = {}) {

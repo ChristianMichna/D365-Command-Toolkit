@@ -68,6 +68,8 @@ export function sentFrom({ inDoubt }: Pick<PublishState, "inDoubt">, base: OwnRi
     return sent && !changesBetween(sent.base, base).length ? sent.drafts : [];
 }
 
+export const isRunning = ({ publishing }: Pick<PublishState, "publishing">): boolean => publishing !== null && !publishing.result;
+
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export function createPublishStore(
@@ -111,8 +113,7 @@ export function createPublishStore(
         }
 
         async function run(request: Publishing) {
-            const { publishing } = get();
-            if (publishing && !publishing.result) return;
+            if (isRunning(get())) return;
             set({ publishing: { ...request, steps: [], result: null } });
             const result = await send(request);
             const isStored = (await isStoredAfter(request, result)) ?? request.isStored;

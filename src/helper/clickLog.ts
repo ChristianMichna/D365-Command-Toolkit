@@ -28,18 +28,21 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
 
     const settle = () => {
         if (!click) return;
+        const { held, heldLater, hasFailedLater, isDoubtful, missing } = click;
         const result = resultOf(click, functions);
-        const held = click.held.size > 0 && texts.held([...click.held].join(", "));
-        const later = [click.heldLater.size > 0 && texts.heldLater([...click.heldLater].join(", ")), click.hasFailedLater && texts.failedLater];
-        // What it would have done says more than that nothing went wrong.
-        if (result === "clean" && held) return panel.showResult("warn", held, [`${texts.results.clean}.`, ...later].filter(Boolean).join(" "));
+        const isClean = result === "clean";
+        const wouldHappen = held.size > 0 && texts.held([...held].join(", "));
         const hints = [
-            result === "failed" && click.isDoubtful && texts.doubtful,
-            result === "silent" && texts.silent([...click.missing].join(", ")),
-            held,
-            ...later,
+            isClean && wouldHappen && `${texts.results.clean}.`,
+            result === "failed" && isDoubtful && texts.doubtful,
+            result === "silent" && texts.silent([...missing].join(", ")),
+            !isClean && wouldHappen,
+            heldLater.size > 0 && texts.heldLater([...heldLater].join(", ")),
+            hasFailedLater && texts.failedLater,
         ];
-        panel.showResult(result === "clean" && click.hasFailedLater ? "warn" : LOOKS[result], texts.results[result], hints.filter(Boolean).join(" "));
+        // What it would have done says more than that nothing went wrong.
+        const title = (isClean && wouldHappen) || texts.results[result];
+        panel.showResult(isClean && (wouldHappen || hasFailedLater) ? "warn" : LOOKS[result], title, hints.filter(Boolean).join(" "));
     };
     const row = (kind: Kind, text: string, tag = "") => {
         if (!click) return;
@@ -47,20 +50,22 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
         click.lines.push([time, texts.kinds[kind], text, tag].filter(Boolean).join("  "));
         panel.addRow(time, kind, text, tag);
     };
-    const hold = (kind: Kind, text: string, isAnswered = false) => {
+    const hold = (kind: Kind, text: string, { isAnswered = false, later = click !== null && isLater(click) } = {}) => {
         hasSteppedIn = true;
         if (!click) return;
         row(kind, text, texts.blockedTag);
         if (isAnswered && !click.hasMadeUp) row("madeUp", texts.madeUp);
         click.hasMadeUp ||= isAnswered;
-        (isLater(click) ? click.heldLater : click.held).add(texts.kinds[kind]);
+        (later ? click.heldLater : click.held).add(texts.kinds[kind]);
         settle();
     };
     const fail = (kind: Kind, error: unknown, name = "") => {
+        // What comes out of a function of the button is about the button, whenever it comes.
+        const later = kind === "error" && click !== null && isLater(click);
         const page = pageKept(error);
         // In the app the user would be on that page by now, and the script behind them.
-        if (page !== null) return hold("opened", page);
-        if (click && kind === "error" && isLater(click)) click.hasFailedLater = true;
+        if (page !== null) return hold("opened", page, { later });
+        if (click && later) click.hasFailedLater = true;
         else if (click && !click.hasFailed) Object.assign(click, { hasFailed: true, isDoubtful: hasSteppedIn });
         row(kind, `${name}${describe(error)}`);
         settle();

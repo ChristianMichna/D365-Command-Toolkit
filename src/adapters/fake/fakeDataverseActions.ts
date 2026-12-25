@@ -2,7 +2,7 @@
  * The writing side of the in-memory Dataverse. It behaves the way it was measured on a real environment: an import takes
  * broken ribbons without a word, nothing shows before the publish, and the app keeps its old copy until the next import.
  */
-import type { DataverseWriter } from "../../core/ports";
+import type { DataverseRemover, DataverseWriter } from "../../core/ports";
 import type { AppMetadata } from "../../core/ribbon/appBar";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { readFile } from "../../core/ribbon/solutionFile";
@@ -35,7 +35,7 @@ function withOldTitles(ribbon: OwnRibbon, published: OwnRibbon, waiting: OwnRibb
     return { ...ribbon, parts };
 }
 
-export function createFakeDataverseActions(world: FakeWorld): DataverseWriter {
+export function createFakeDataverseActions(world: FakeWorld): DataverseWriter & DataverseRemover {
     const rowsOf = (set: string) => world.tables[set] ?? [];
     const isOwn = (table: string) => (row: Record<string, unknown>) => row.entity === table && !row.ismanaged;
     const publishedRibbon = (table: string): OwnRibbon => ({
@@ -65,10 +65,17 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseWriter {
             if (!ImportJobId) throw new Error("The missing parameters are: ImportJobId.");
             const texts = withDescendants(readPackage(String(CustomizationFile)).manifest);
             const [name, version, isManaged] = ["UniqueName", "Version", "Managed"].map((tag) => textOf(texts.find((element) => element.name === tag)));
-            if (isManaged === "1") {
-                world.tables.solutions?.push({ uniquename: name, version, ismanaged: true, isvisible: true });
-                return;
-            }
+            const earlier = rowsOf("solutions").find(({ uniquename }) => uniquename === name);
+            const solution = {
+                solutionid: earlier?.solutionid ?? crypto.randomUUID(),
+                uniquename: name,
+                friendlyname: name,
+                version,
+                ismanaged: isManaged === "1",
+                isvisible: true,
+            };
+            world.tables.solutions = [...rowsOf("solutions").filter((row) => row !== earlier), solution];
+            if (solution.ismanaged) return;
             const { table, ribbon } = readFile(String(CustomizationFile));
             const published = publishedRibbon(table);
             const isLab = table === LAB_TABLE;
@@ -110,6 +117,12 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseWriter {
                 const webresourceid = crypto.randomUUID();
                 world.tables.webresourceset = [...rows, { ...row, webresourceid, ishidden: { Value: false }, dependencyxml: null }];
                 return webresourceid;
+            }),
+        remove: (table, id) =>
+            Promise.resolve().then(() => {
+                const rows = rowsOf("solutions");
+                if (table !== "solution" || !rows.some(({ solutionid }) => solutionid === id)) throw new Error(`There is no ${table} ${id}.`);
+                world.tables.solutions = rows.filter(({ solutionid }) => solutionid !== id);
             }),
         execute: (name, parameters) =>
             Promise.resolve().then(() => {

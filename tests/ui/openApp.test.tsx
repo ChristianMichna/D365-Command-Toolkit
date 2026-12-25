@@ -8,7 +8,8 @@ const SALES = demoWorld().tables.appmodules![1]!;
 const direct = (app = APP) => `https://contoso.example/main.aspx?appid=${String(app.appmoduleid)}&pagetype=entitylist&etn=cmdkit_lab`;
 const byPage = (app = APP) =>
     `https://contoso.example/WebResources/cmdkit_/open.html?data=${encodeURIComponent(`app=${String(app.appmoduleid)}&table=cmdkit_lab`)}`;
-const withPage = ({ tables }: FakeWorld) => tables.solutions!.push({ uniquename: "cmdkit_open", version: "99.0.0.0", ismanaged: true, isvisible: true });
+const withPage = ({ tables }: FakeWorld) =>
+    tables.solutions!.push({ solutionid: "page", uniquename: "cmdkit_open", version: "99.0.0.0", ismanaged: true, isvisible: true });
 const inBothApps = ({ tables }: FakeWorld) =>
     tables.appmodulecomponents!.push({ ...tables.appmodulecomponents![0], _appmoduleidunique_value: SALES.appmoduleidunique });
 
@@ -48,6 +49,19 @@ describe("seeing the published buttons in the app", () => {
         await click(window, "In der App ansehen");
         await vi.waitFor(() => expect(window.opened).toEqual([byPage(), byPage()]));
         expect(execute).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks anew when the user has removed the page meanwhile", async () => {
+        const window = await published((world) => void (withPage(world), inBothApps(world)));
+        await click(window, "In der App ansehen");
+        expect(await question()).toHaveTextContent(String(SALES.name));
+        await click(window, "Einstellungen");
+        await click(window, "Hilfsseite entfernen");
+        await screen.findByRole("button", { name: "Hilfs-Solution entfernen" });
+        await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Hilfsseite entfernen" })).toBeNull());
+        await click(window, "Fertig");
+        await click(window, "In der App ansehen");
+        expect(await question()).toHaveTextContent(/Eine Hilfsseite in Contoso anlegen/);
     });
 
     it("opens the app without the page when the user does not want it", async () => {

@@ -1,6 +1,7 @@
 /** The way to a ribbon: the user picks a solution, then one of its tables. */
 import { messageOf } from "./errors";
 import type { DataverseActions, DataverseClient } from "./ports";
+import { OWN_SOLUTIONS } from "./solutionPackage";
 import { collectionUrl, getRows, textLiteral } from "./webApi";
 
 export interface Solution {
@@ -37,7 +38,7 @@ const hasTrait = (row: TableRow) => (trait: TableTrait) => {
 
 const byDisplayName = (a: { displayName: string }, b: { displayName: string }) => a.displayName.localeCompare(b.displayName);
 
-/** The solutions a user can edit: visible and unmanaged. */
+/** The solutions a user can edit: visible and unmanaged, but for the one the tool publishes with. */
 export async function loadSolutions(client: DataverseClient): Promise<Solution[]> {
     const [rows, publishers] = await Promise.all([
         getRows<{ solutionid: string; uniquename: string; friendlyname: string; _publisherid_value: string }>(
@@ -54,6 +55,7 @@ export async function loadSolutions(client: DataverseClient): Promise<Solution[]
     ]);
     const prefixes = new Map(publishers.map((publisher) => [publisher.publisherid, publisher.customizationprefix]));
     return rows
+        .filter((row) => row.uniquename !== OWN_SOLUTIONS.transport)
         .map((row) => ({ id: row.solutionid, name: row.uniquename, displayName: row.friendlyname, prefix: prefixes.get(row._publisherid_value) ?? "" }))
         .sort(byDisplayName);
 }

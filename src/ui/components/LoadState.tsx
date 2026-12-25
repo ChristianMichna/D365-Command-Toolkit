@@ -5,7 +5,8 @@ import { useMessages } from "../i18n";
 interface Props {
     of: Loadable<unknown>;
     what?: string;
-    onRetry: () => void;
+    /** Null when it is no use trying again now. */
+    onRetry: (() => void) | null;
     /** What the button says when it does something else than trying again. */
     action?: string;
 }
@@ -26,16 +27,18 @@ export function LoadState({ of, what, onRetry, action }: Props) {
             {what && <span>{what}</span>}
             {of.reason !== "error" && <span>{m.problems[of.reason]}</span>}
             {of.reason !== "timeLimit" && <span className={of.reason === "error" ? undefined : "secondary"}>{of.message}</span>}
-            <button
-                type="button"
-                className="button"
-                onClick={(event) => {
-                    focusAround(event);
-                    onRetry();
-                }}
-            >
-                {action ?? m.retry}
-            </button>
+            {onRetry && (
+                <button
+                    type="button"
+                    className="button"
+                    onClick={(event) => {
+                        focusAround(event);
+                        onRetry();
+                    }}
+                >
+                    {action ?? m.retry}
+                </button>
+            )}
         </div>
     );
 }

@@ -10,7 +10,8 @@ export type Problem =
     | "otherEnvironment"
     | "noSvg"
     | "nameTaken"
-    | "notInSolution";
+    | "notInSolution"
+    | "busy";
 
 export class ProblemError extends Error {
     constructor(

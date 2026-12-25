@@ -1,13 +1,17 @@
 /** The file format in which Dataverse takes solutions. The tool only ever sends tiny ones of its own. */
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
-import type { DataverseActions } from "./ports";
+import { messageOf, ProblemError } from "./errors";
+import type { DataverseActions, DataverseRemover } from "./ports";
 import { parseXml, type XmlElement } from "./xml/xml";
 
 const MANIFEST = "solution.xml";
 const CONTENT = "customizations.xml";
 
+/** What the tool brings along: the page that opens the app, and the solution that carries a ribbon into the environment. */
+export const OWN_SOLUTIONS = { page: "cmdkit_open", transport: "cmdkit_transport" } as const;
+
 interface SolutionPackage {
-    name: string;
+    name: (typeof OWN_SOLUTIONS)[keyof typeof OWN_SOLUTIONS];
     title: string;
     /** The first of the four numbers Dataverse wants. */
     version: number;
@@ -63,13 +67,24 @@ export function packageFile(solution: SolutionPackage): string {
     return btoa(strFromU8(zip, true));
 }
 
+/** Dataverse installs or removes one solution at a time. It refuses every other one with this code, before it has changed anything. */
+const BUSY = "0x80071151";
+const rejectAsBusy = (error: unknown): never => {
+    const message = messageOf(error);
+    throw message.includes(BUSY) ? new ProblemError("busy", message) : error;
+};
+
 export const importSolution = (actions: DataverseActions, file: string): Promise<unknown> =>
-    actions.execute("ImportSolution", {
-        CustomizationFile: file,
-        ImportJobId: crypto.randomUUID(),
-        OverwriteUnmanagedCustomizations: false,
-        PublishWorkflows: false,
-    });
+    actions
+        .execute("ImportSolution", {
+            CustomizationFile: file,
+            ImportJobId: crypto.randomUUID(),
+            OverwriteUnmanagedCustomizations: false,
+            PublishWorkflows: false,
+        })
+        .catch(rejectAsBusy);
+
+export const removeSolution = (remover: DataverseRemover, id: string): Promise<unknown> => remover.remove("solution", id).catch(rejectAsBusy);
 
 export function readPackage(file: string): { manifest: XmlElement; content: XmlElement } {
     const files = unzipSync(strToU8(atob(file), true));

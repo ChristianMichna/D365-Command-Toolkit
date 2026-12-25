@@ -1,4 +1,5 @@
 /** How much of the tool the user wants to see. */
+import type { ReactNode } from "react";
 import { FEATURES, isShown, type Feature, type SettingsState } from "../../app/settingsStore";
 import { useMessages } from "../i18n";
 
@@ -12,7 +13,14 @@ const GROUP_OF: Record<Feature, "daily" | "rare"> = {
 };
 const featuresIn = (group: "daily" | "rare") => FEATURES.filter((feature) => GROUP_OF[feature] === group);
 
-export function SettingsView({ settings, onDone }: { settings: SettingsState; onDone: () => void }) {
+interface Props {
+    settings: SettingsState;
+    onDone: () => void;
+    /** Stands below the features. */
+    children: ReactNode;
+}
+
+export function SettingsView({ settings, onDone, children }: Props) {
     const { settings: m } = useMessages();
     const { features } = settings;
     const modes = [
@@ -68,6 +76,7 @@ export function SettingsView({ settings, onDone }: { settings: SettingsState; on
                     </section>
                 ))}
             </div>
+            {children}
             <button type="button" className="button primary" onClick={onDone}>
                 {m.done}
             </button>

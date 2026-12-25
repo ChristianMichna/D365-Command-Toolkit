@@ -435,16 +435,17 @@ describe("the page of the trial run", () => {
             const trial = await openTrial({ app: `${BAR}<main></main>`, functions: { approve } });
             const form = trial.inApp.document.querySelector("main")!;
             const { KeyboardEvent } = trial.inApp;
-            return { ...trial, press: (key: string) => form.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })) };
+            const press = (key: string, type = "keydown") => form.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true }));
+            return { ...trial, press };
         };
         const HELD = "Abgefangen. Ohne Probelauf würde das passieren: Datensatz anlegenOhne Fehler durchgelaufen.";
         const save = ({ scripts }: { scripts: Realm }) => beacon(scripts, "/api/data/v9.2/orders");
 
-        it("once the user goes on", async () => {
+        it.each(["keydown", "pointerdown"])("once the user goes on (%s)", async (type) => {
             const trial = await start(() => 1);
             trial.click();
             trial.waitLong();
-            trial.press("a");
+            trial.press("a", type);
             save(trial);
             expect(trial.rows().at(-1)).toEqual(["Datensatz anlegen", "orders: x", "abgefangen"]);
             expect(trial.result()).toMatch(/^Ohne Fehler durchgelaufen.*also wohl nicht vom Button: Datensatz anlegen$/);
@@ -469,6 +470,24 @@ describe("the page of the trial run", () => {
             trial.press("Alt");
             save(trial);
             expect(trial.result()).toBe(HELD);
+        });
+
+        it("but not when its function leads to another page after all", async () => {
+            const kept = new DOMException(
+                "The current window does not have permission to navigate the target frame to 'https://contoso.example/x'.",
+                "SecurityError",
+            );
+            let fail = () => {};
+            const trial = await start(() => new Promise((_, reject) => (fail = () => reject(kept))));
+            const done = trial.click();
+            // Another command of the bar ends the click at once.
+            const other = Object.assign(trial.inApp.document.createElement("button"), { textContent: "Aktualisieren" });
+            other.dataset.id = "order|NoRelationship|Form|Mscrm.Refresh";
+            trial.inApp.document.querySelector("[role=menubar]")!.append(other);
+            other.click();
+            fail();
+            await expect(done).rejects.toThrow("permission");
+            expect(trial.result()).toBe("Abgefangen. Ohne Probelauf würde das passieren: Seite öffnenOhne Fehler durchgelaufen.");
         });
 
         it("but not while the button may have asked something", async () => {

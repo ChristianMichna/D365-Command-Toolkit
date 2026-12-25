@@ -4,13 +4,14 @@ import { createDraftStore } from "../app/draftStore";
 import { createOpenAppStore, type OpenAppHost } from "../app/openAppStore";
 import { createRecordStore } from "../app/recordStore";
 import { createRightsStore } from "../app/rightsStore";
-import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
+import { createPublishStore, isRunning, sentFrom, type PublishHost } from "../app/publishStore";
 import { createProposalStore } from "../app/proposalStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
+import { createAddedStore } from "../app/addedStore";
 import { createSettingsStore } from "../app/settingsStore";
 import { createTableStore } from "../app/tableStore";
 import { createUploadStore, type UploadHost } from "../app/uploadStore";
-import type { DataverseWriter, SaveFile } from "../core/ports";
+import type { DataverseRemover, DataverseWriter, SaveFile } from "../core/ports";
 import { groupChanges } from "../core/ribbon/changeGroups";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
 import { ribbonText } from "../core/ribbon/ribbonDiff";
@@ -20,6 +21,7 @@ import { HistoryView } from "./components/HistoryView";
 import { Icon } from "./components/Icon";
 import { ProposalView } from "./components/ProposalView";
 import { PublishView } from "./components/PublishView";
+import { AddedByTool } from "./components/AddedByTool";
 import { SettingsView } from "./components/SettingsView";
 import { StartScreen } from "./components/StartScreen";
 import { Workspace } from "./components/Workspace";
@@ -28,7 +30,7 @@ import { FeaturesContext } from "./features";
 import { messagesFor, MessagesContext, type Locale } from "./i18n";
 
 export interface WindowHost extends PublishHost, OpenAppHost, UploadHost {
-    actions: DataverseWriter;
+    actions: DataverseWriter & DataverseRemover;
     saveFile: SaveFile;
 }
 
@@ -51,9 +53,16 @@ export function App({ host, locale }: Props) {
     const [tableStore] = useState(() => createTableStore(host, store));
     const [openAppStore] = useState(() => createOpenAppStore(host));
     const [trialStore] = useState(() => createOpenAppStore(host));
+    const [addedStore] = useState(() =>
+        createAddedStore(host, publishStore, () => {
+            openAppStore.getState().close();
+            trialStore.getState().close();
+        }),
+    );
     const [settingsStore] = useState(() => createSettingsStore(host.localStore));
     const state = useStore(store);
     const settings = useStore(settingsStore);
+    const added = useStore(addedStore);
     const drafts = useStore(draftStore);
     const openApp = useStore(openAppStore);
     const trial = useStore(trialStore);
@@ -79,7 +88,7 @@ export function App({ host, locale }: Props) {
     const changes = useMemo(() => (base && draft ? groupChanges(base, draft).length : 0), [base, draft]);
     // A publish that broke off may have brought something along that the user has taken back since.
     const isInDoubt = useMemo(() => base !== null && sentFrom({ inDoubt }, base).length > 0, [base, inDoubt]);
-    const isRunning = publishing !== null && !publishing.result;
+    const isPublishing = isRunning({ publishing });
 
     useEffect(() => void store.getState().loadSolutions(), [store]);
     useEffect(() => void settingsStore.getState().load(), [settingsStore]);
@@ -203,7 +212,7 @@ export function App({ host, locale }: Props) {
                     current={base}
                     draft={draft ?? base}
                     history={history?.table === table.name ? history.states : { status: "loading" }}
-                    isPublishing={isRunning && isSent}
+                    isPublishing={isPublishing && isSent}
                     onLoad={() => void publisher.loadHistory(table)}
                     onExport={(number, ribbon) => host.saveFile(`${table.name}-${number}.xml`, ribbonText(ribbon))}
                     onOpenAsDraft={(ribbon) => {
@@ -325,7 +334,7 @@ export function App({ host, locale }: Props) {
                     )}
                     {publishing && page !== "publish" && (
                         <button type="button" className="tile" onClick={() => show("publish")}>
-                            {isRunning ? m.publish.running : m.publish.seeResult}
+                            {isPublishing ? m.publish.running : m.publish.seeResult}
                         </button>
                     )}
                     {table && (page === "ribbon" || page === "history") && !publishing && (
@@ -341,7 +350,9 @@ export function App({ host, locale }: Props) {
                             setIsInSettings(false);
                             settingsButton.current?.focus();
                         }}
-                    />
+                    >
+                        {environment && <AddedByTool {...added} environment={environment} isPublishing={isPublishing} />}
+                    </SettingsView>
                 )}
                 <div className="page" hidden={isInSettings}>
                     <IconSourcesContext value={icons}>

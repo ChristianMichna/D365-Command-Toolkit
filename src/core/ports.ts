@@ -25,6 +25,12 @@ export interface DataverseWriter extends DataverseActions {
     create(table: string, row: Record<string, unknown>): Promise<string>;
 }
 
+/** Takes away single rows. Only what the tool itself has brought may go this way. */
+export interface DataverseRemover {
+    /** The table is named like for `create`. Rejects with the error of Dataverse. */
+    remove(table: string, id: string): Promise<unknown>;
+}
+
 /**
  * Small data on the user's computer that outlives the window, such as the history of a ribbon. Values are plain JSON, never
  * tokens. Only a missing value reads as undefined or null; a read or write that fails rejects.

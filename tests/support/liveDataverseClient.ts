@@ -6,7 +6,7 @@
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DataverseWriter, DataverseClient } from "../../src/core/ports";
+import type { DataverseRemover, DataverseWriter, DataverseClient } from "../../src/core/ports";
 import type { Solution } from "../../src/core/solutions";
 
 /** Public client id of the Azure CLI, which every tenant trusts for an interactive Dataverse sign-in. */
@@ -54,7 +54,7 @@ async function signIn(environmentUrl: string): Promise<string> {
     throw new Error("Nobody confirmed the device code in time.");
 }
 
-export interface LiveTools extends DataverseClient, DataverseWriter {
+export interface LiveTools extends DataverseClient, DataverseWriter, DataverseRemover {
     deletePicture: (name: string) => Promise<void>;
     /** Makes a solution and deletes it afterwards. */
     withEmptySolution: (work: (solution: Solution) => Promise<void>) => Promise<void>;
@@ -79,7 +79,7 @@ export async function createLiveDataverseClient(url: string): Promise<LiveTools>
         if (!response.ok) throw new Error(`HTTP ${response.status} for ${relativeUrl}: ${await response.text()}`);
         return (await response.json()) as unknown;
     };
-    const remove = async (path: string) => {
+    const deleteAt = async (path: string) => {
         const response = await fetch(`${environmentUrl}/api/data/v9.2/${path}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
         if (!response.ok) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
     };
@@ -89,13 +89,15 @@ export async function createLiveDataverseClient(url: string): Promise<LiveTools>
         execute: send,
         // True of the tables the tests create rows in.
         create: async (table, row) => createdId(await send(`${table}set`, row)),
+        // True of solutions, the only rows the tool removes.
+        remove: (table, id) => deleteAt(`${table}s(${id})`),
         async deletePicture(name) {
             // Pictures of the tests only.
             const filter = `name eq '${name}' and startswith(name,'cmdkit_/icons/')`;
             const { value } = (await getJson(`webresourceset?$select=webresourceid&$filter=${encodeURIComponent(filter)}`)) as {
                 value: Array<{ webresourceid: string }>;
             };
-            for (const { webresourceid } of value) await remove(`webresourceset(${webresourceid})`);
+            for (const { webresourceid } of value) await deleteAt(`webresourceset(${webresourceid})`);
         },
         async withEmptySolution(work) {
             const filter = encodeURIComponent("customizationprefix eq 'cmdkit'");
@@ -105,7 +107,7 @@ export async function createLiveDataverseClient(url: string): Promise<LiveTools>
             const publisher = `/publishers(${value[0]!.publisherid})`;
             const response = await send("solutions", { uniquename: name, friendlyname: name, version: "1.0", "publisherid@odata.bind": publisher });
             const id = createdId(response);
-            await work({ id, name, displayName: name, prefix: "cmdkit" }).finally(() => remove(`solutions(${id})`));
+            await work({ id, name, displayName: name, prefix: "cmdkit" }).finally(() => deleteAt(`solutions(${id})`));
         },
     };
 }

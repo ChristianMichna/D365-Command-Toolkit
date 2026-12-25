@@ -3,7 +3,8 @@
  * table `cmdkit_lab` and puts it back.
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import type { DataverseClient, DataverseWriter } from "../../src/core/ports";
+import type { DataverseClient, DataverseRemover, DataverseWriter } from "../../src/core/ports";
+import { loadAdded, removeAdded, type Added } from "../../src/core/added";
 import { installPage, loadAppAccess } from "../../src/core/openApp";
 import { entriesIn, everyControl, loadAppBar, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
@@ -36,7 +37,7 @@ const table = "cmdkit_lab";
 export function describePublishContract(
     name: string,
     client: DataverseClient,
-    actions: DataverseWriter,
+    actions: DataverseWriter & DataverseRemover,
     /** What only the tests need: taking away what they have made. */
     { deletePicture, withEmptySolution }: Pick<LiveTools, "deletePicture" | "withEmptySolution">,
 ): void {
@@ -370,11 +371,27 @@ export function describePublishContract(
             });
         }, 60_000);
 
-        it("takes the page that opens the app, also when it has it already", async () => {
-            await installPage(actions);
-            await installPage(actions);
-            expect((await loadAppAccess(client, { name: table })).hasPage).toBe(true);
+        const removeOwn = async (what: Added["what"]) => {
+            for (const each of await loadAdded(client)) if (each.what === what) await removeAdded(actions, each);
+            expect((await loadAdded(client)).map((each) => each.what)).not.toContain(what);
+        };
+
+        it("keeps every button when the solution goes that has brought them, and never offers it as one to work in", async () => {
+            expect((await loadAdded(client)).map((each) => each.what)).toContain("transport");
+            expect((await loadSolutions(client)).map((solution) => solution.name)).not.toContain("cmdkit_transport");
+            const before = await loadOwnRibbon(client, table);
+            await removeOwn("transport");
+            expect(changesBetween(before, await loadOwnRibbon(client, table))).toEqual([]);
         }, 60_000);
+
+        it("takes the page that opens the app, also when it has it already, and lets it go", async () => {
+            const hasPage = async () => (await loadAppAccess(client, { name: table })).hasPage;
+            await removeOwn("page");
+            expect(await hasPage()).toBe(false);
+            await installPage(actions);
+            await installPage(actions);
+            expect(await hasPage()).toBe(true);
+        }, 240_000);
 
         it("brings the original of the history back to the letter", async () => {
             const [first] = await history.load(table);

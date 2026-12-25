@@ -102,3 +102,7 @@ export const proofOf = ({ result }: { result: PublishResult }) => {
     if (result.kind !== "written") throw new Error(JSON.stringify(result));
     return { ...result.proof, verdict: verdictOf(result.proof) };
 };
+
+/** What PPTB says when Dataverse is at work on another solution, measured 2026-12-25. */
+export const BUSY =
+    "Error invoking remote method 'dataverse.execute': Error: Dataverse execute failed: 0x80071151: Cannot start the requested operation [Import] because there is another [Uninstall] running at this moment.";

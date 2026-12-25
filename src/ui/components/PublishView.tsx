@@ -210,9 +210,10 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                     </ol>
                 )}
                 {result?.kind === "failed" && (
-                    <p className="failure" role="alert">
-                        {result.message}
-                    </p>
+                    <div className="failure" role="alert">
+                        {result.isBusy && <span>{messages.load.problems.busy}</span>}
+                        <span className={result.isBusy ? "secondary" : undefined}>{result.message}</span>
+                    </div>
                 )}
                 {addFailure && <LoadState of={addFailure} what={messages.addTable.failed(table.displayName)} onRetry={onAddTable} />}
                 {result?.kind === "blocked" &&
