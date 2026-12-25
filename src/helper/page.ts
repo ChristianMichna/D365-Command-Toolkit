@@ -51,7 +51,7 @@ else {
         else {
             // These are only looked up and shown. One with a mistake in it has to stay, so that the page can say that it never started.
             const list = (name: string) => (asked.get(name) ?? "").split(",").filter(Boolean);
-            void startTrial({ url, button, label: asked.get("label") ?? button, place, rules: list("rules"), actions: list("actions") }, texts);
+            void startTrial({ url, button, label: asked.get("label") || button, place, rules: list("rules"), actions: list("actions") }, texts);
         }
     });
 }

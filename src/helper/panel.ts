@@ -56,7 +56,7 @@ export function openPanel({ label, url, rules, getLog }: Shown, texts: Texts) {
 
     const frame = el("iframe", "");
     frame.title = label;
-    // No new tabs, and no way for the app to take over this page. Downloads and forms may start: a file changes nothing, and the policy stops the forms.
+    // No new tabs from a script, and no way for the app to take over this page. Downloads and forms may start: a file changes nothing, and the policy stops the forms.
     frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-modals allow-forms allow-downloads");
 
     document.title = `${texts.title}: ${label}`;

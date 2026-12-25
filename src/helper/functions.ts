@@ -21,6 +21,7 @@ export function describe(value: unknown): string {
     if (typeof value === "function") return "function";
     if (typeof value !== "object" || value === null) return String(value);
     if (Array.isArray(value)) return `[${value.length}]`;
+    if ("nodeType" in value) return "localName" in value ? `<${String(value.localName)}>` : "document";
     if ("getGrid" in value) return "gridContext";
     if ("getAttribute" in value || ("data" in value && "ui" in value)) return "formContext";
     if ("message" in value && typeof value.message === "string") return cut(value.message);

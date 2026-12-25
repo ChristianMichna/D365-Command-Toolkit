@@ -44,7 +44,7 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
         row(kind, text, texts.blockedTag);
         if (isAnswered && !click.hasMadeUp) row("madeUp", texts.madeUp);
         click.hasMadeUp ||= isAnswered;
-        if (!click.isOver) click.held.add(texts.kinds[kind]);
+        if (!click.isOver || click.running > 0) click.held.add(texts.kinds[kind]);
         settle();
     };
     const fail = (kind: Kind, error: unknown, name = "") => {

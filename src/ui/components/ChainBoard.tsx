@@ -359,7 +359,7 @@ export function ChainBoard({
     const m = useMessages();
     const [onlySelected, setOnlySelected] = useState(false);
     const selected = chains.filter((each) => each.chain.button.id === selection?.button);
-    const open = selected[0]?.chain.button;
+    const openButton = selected[0]?.chain.button;
     const rows = boardRows(chains, canEdit, openMenu);
     // The user may have picked it in the list or in the preview. A new condition makes it taller.
     const openChain = useRef<HTMLElement>(null);
@@ -393,12 +393,12 @@ export function ChainBoard({
                         <Icon name="focus" size={16} />
                         {m.chain.onlySelected}
                     </button>
-                    {canTry && open && !open.menu && (
+                    {canTry && openButton && !openButton.menu && (
                         <button
                             type="button"
                             className="button"
                             aria-pressed={selection?.choosing === "trial"}
-                            onClick={() => onSelect({ button: open.id, choosing: "trial" })}
+                            onClick={() => onSelect({ button: openButton.id, choosing: "trial" })}
                         >
                             <Icon name="play" size={16} />
                             {m.trial.open}

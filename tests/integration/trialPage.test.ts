@@ -76,6 +76,12 @@ async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = 
     const script = scripts.document.createElement("script");
     scripts.document.head.append(script);
     script.dispatchEvent(new scripts.Event("load"));
+    /** What stands under the heading of the log. */
+    const below = (what: string) => {
+        let part: Element | null = [...document.querySelectorAll("h2")].find(({ textContent }) => textContent === "Protokoll des Klicks") ?? null;
+        while (part && !part.matches(what)) part = part.nextElementSibling;
+        return part;
+    };
     return {
         window,
         inApp,
@@ -84,8 +90,8 @@ async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = 
         copied,
         look: () => ticks[0]!(),
         panel: () => document.querySelector("aside")!.textContent,
-        result: () => document.querySelector(".log")!.previousElementSibling!.textContent,
-        rows: () => [...document.querySelectorAll(".log li")].map((row) => [...row.children].slice(1).map((part) => part.textContent)),
+        result: () => below("[role=status]")!.textContent,
+        rows: () => [...below("ol")!.children].map((row) => [...row.children].slice(1).map((part) => part.textContent)),
         press: (name: string) => [...document.querySelectorAll("button")].find((button) => button.textContent === name)!.click(),
         /** A click on the button in the app, which then calls the function as the app does. */
         click: (...args: unknown[]) => {
@@ -251,6 +257,7 @@ describe("the page of the trial run", () => {
                     send("POST", "/api/data/v9.2/orders(1)/Microsoft.Dynamics.CRM.contoso_Close");
                     send("POST", "/api/data/v9.2/contoso_Approve");
                     send("POST", "/api/data/v9.2/$batch", `Content-Type: application/http\r\n\r\nPOST ${ORIGIN}/api/data/v9.2/tasks HTTP/1.1\r\n`);
+                    send("POST", "/XRMServices/2011/Organization.svc/web", "<s:Envelope />");
                     send("POST", "https://flow.example/run", "{}");
                     trial.scripts.open("/order");
                 },
@@ -261,6 +268,7 @@ describe("the page of the trial run", () => {
         expect(written.map(([kind, text]) => `${kind}: ${text}`).sort()).toEqual([
             "Aktion ausführen: contoso_Approve",
             "Aktion ausführen: orders(1)/Microsoft.Dynamics.CRM.contoso_Close",
+            "Alte Schnittstelle (SOAP) aufrufen, vielleicht nur zum Lesen: /XRMServices/2011/Organization.svc/web: <s:Envelope />",
             "Datensatz anlegen oder Aktion ausführen: contoso_approveorder",
             "Datensatz anlegen: orders(1)/order_Tasks",
             "Datensatz löschen: orders(1)",
@@ -324,6 +332,19 @@ describe("the page of the trial run", () => {
         const trial = await openTrial({ functions: { approve: async () => Promise.resolve(trial.scripts.open("/order")).then((tab) => tab!.focus()) } });
         await expect(trial.click()).rejects.toThrow("null");
         expect(trial.result()).toContain("Mit einem Fehler beendetDavor hat der Probelauf etwas abgefangen");
+    });
+
+    it("still counts what the function of the button does after the user has gone on", async () => {
+        let goOn = () => {};
+        const trial = await openTrial({
+            app: BAR.replace("</div>", '<button data-id="order|NoRelationship|Form|Mscrm.Refresh">Aktualisieren</button></div>'),
+            functions: { approve: () => new Promise<void>((resolve) => (goOn = resolve)).then(() => void beacon(trial.scripts, "/api/data/v9.2/orders")) },
+        });
+        const done = trial.click();
+        trial.inApp.document.querySelectorAll("button")[1]!.click();
+        goOn();
+        await done;
+        expect(trial.result()).toContain("würde in Produktion aber passieren: Datensatz anlegen");
     });
 
     it("does not forget with the next click that it had stepped in", async () => {

@@ -9,7 +9,8 @@ import { createsRecord, pathOf } from "./requests";
 
 export type Realm = Window & typeof globalThis;
 
-export interface Request {
+/** Something a script has sent, or wanted to. */
+export interface Sent {
     method: string;
     url: string;
     /** Empty when it cannot be read as text. */
@@ -21,9 +22,9 @@ export interface Request {
 }
 
 export interface Reports {
-    blocked: (write: Request, by: Realm) => void;
+    blocked: (write: Sent, by: Realm) => void;
     /** A read has gone out to the server. */
-    passed: (read: Request, by: Realm) => void;
+    passed: (read: Sent, by: Realm) => void;
     /** A worker or an open connection, which the script did not get. */
     refused: (what: string) => void;
     /** A page was to open, in a new tab or inside the app, and did not. */
@@ -46,7 +47,7 @@ function onlyReads(batch: string): boolean {
 }
 
 const isBatch = (url: string) => /\/\$batch(\?|$)/.test(url);
-const isReading = ({ method, url, body }: Request) => /^(GET|HEAD|OPTIONS)$/.test(method) || (isBatch(url) && onlyReads(body));
+const isReading = ({ method, url, body }: Sent) => /^(GET|HEAD|OPTIONS)$/.test(method) || (isBatch(url) && onlyReads(body));
 
 function readObject(json: string): object | null {
     try {
@@ -58,7 +59,7 @@ function readObject(json: string): object | null {
 const WANTS_RECORD = /\breturn=representation\b/;
 
 /** What the script gets instead of the answer of the server. */
-function answerTo(request: Request): { status: number; text: string; headers: Record<string, string> } {
+function answerTo(request: Sent): { status: number; text: string; headers: Record<string, string> } {
     const { method, url, body, wantsRecord } = request;
     const path = pathOf(url);
     const isNew = createsRecord(request);
@@ -90,13 +91,15 @@ function guardFetch(realm: Realm, { blocked, passed }: Reports) {
     };
 }
 
+/** What each request was opened for. A script may open one with the functions of another window. */
+const asked = new WeakMap<XMLHttpRequest, Sent & { isAsync: boolean }>();
+
 function guardXhr(realm: Realm, { blocked, passed }: Reports) {
-    const asked = new WeakMap<XMLHttpRequest, Request & { isAsync: boolean }>();
     const xhr = realm.XMLHttpRequest.prototype;
     const { open, send, setRequestHeader } = xhr as unknown as Record<"open" | "send" | "setRequestHeader", (this: XMLHttpRequest, ...rest: unknown[]) => void>;
     /** What a made-up answer has put on a request. */
     const madeUp = new WeakMap<XMLHttpRequest, string[]>();
-    const answer = (request: XMLHttpRequest, to: Request) => {
+    const answer = (request: XMLHttpRequest, to: Sent) => {
         const { status, text, headers } = answerTo(to);
         const all = Object.entries(headers);
         const values = {
@@ -253,6 +256,15 @@ function isNews(url: string): boolean {
 
 const listeners = new WeakMap<Document, Array<[name: string, listener: (event: Event) => void, isFirst: boolean]>>();
 
+const linkOf = ({ target }: Event) => (target as Partial<Element>).closest?.<HTMLAnchorElement>("a[href]");
+/** With a key held down or the middle button, the browser opens a link in a new tab, whatever the sandbox says. There the app would run without the guard. */
+function stopNewTab(event: MouseEvent, reports: Reports) {
+    const link = linkOf(event);
+    if (!link || !(event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1)) return;
+    event.preventDefault();
+    reports.opened(link.href);
+}
+
 /** Looks on what happens in a page. Doing it twice changes nothing. */
 function listen(document: Document, realm: Realm, reports: Reports) {
     const own = listeners.get(document) ?? [
@@ -286,10 +298,12 @@ function listen(document: Document, realm: Realm, reports: Reports) {
             },
             false,
         ],
+        ["auxclick", (event) => stopNewTab(event as MouseEvent, reports), true],
         [
             "click",
             (event) => {
-                const link = (event.target as Partial<Element>).closest?.<HTMLAnchorElement>("a[href]");
+                stopNewTab(event as MouseEvent, reports);
+                const link = linkOf(event);
                 // It would tell another address about the click.
                 link?.removeAttribute("ping");
                 // Whoever handles the click itself says so while the event is on its way.

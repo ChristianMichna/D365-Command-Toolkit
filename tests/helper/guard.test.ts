@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { guard, type Realm, type Request as Write } from "../../src/helper/guard";
+import { guard, type Realm, type Sent } from "../../src/helper/guard";
 
 const API = "https://contoso.example/api/data/v9.2";
 
@@ -22,7 +22,7 @@ function appWindow(url = "about:blank") {
     Object.assign(realm.navigator, { sendBeacon: network.sendBeacon });
     Object.assign(realm.XMLHttpRequest.prototype, { send: network.send });
     Object.assign(realm.HTMLFormElement.prototype, { submit: network.submit });
-    const blocked: Write[] = [];
+    const blocked: Sent[] = [];
     const opened: string[] = [];
     const refused: string[] = [];
     guard(realm, {
@@ -197,6 +197,31 @@ describe("the guard of the trial run", () => {
         for (const each of [attached, handled, file]) each.click();
         sendForm(realm, "get", page("search"));
         await vi.waitFor(() => expect(opened).toEqual([page("detached"), page("search"), page("attached")]));
+    });
+
+    it.each([
+        ["Ctrl", "click", { ctrlKey: true }],
+        ["Cmd", "click", { metaKey: true }],
+        ["Shift", "click", { shiftKey: true }],
+        ["the middle button", "auxclick", { button: 1 }],
+    ])("keeps the user from opening the unguarded app in a new tab with %s", (_, type, how) => {
+        const { realm, opened } = appWindow();
+        realm.document.body.innerHTML = '<a href="https://contoso.example/order"><span>Order</span></a>';
+        const event = new realm.MouseEvent(type, { bubbles: true, cancelable: true, ...how });
+        realm.document.querySelector("span")!.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(true);
+        expect(opened).toEqual(["https://contoso.example/order"]);
+    });
+
+    it("knows a request that was opened with the functions of another window", () => {
+        const { realm, network, blocked } = appWindow();
+        const holder = realm.document.createElement("iframe");
+        realm.document.body.append(holder);
+        const request = new realm.XMLHttpRequest();
+        (holder.contentWindow as Realm).XMLHttpRequest.prototype.open.call(request, "DELETE", `${API}/accounts(1)`, true);
+        request.send();
+        expect(network.send).not.toHaveBeenCalled();
+        expect(blocked).toHaveLength(1);
     });
 
     it("reads where a form leads although its fields have the same names", () => {
