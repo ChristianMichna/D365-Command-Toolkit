@@ -238,7 +238,7 @@ export function ConditionEditor({ demand, sources, others, onChange }: Props) {
                 />
             )}
             {current && !isAdding && (
-                <Fragment key={index}>
+                <Fragment key={`${index} of ${alternatives.length}`}>
                     <DemandField demand={current} sources={sources} onChange={changeCurrent} />
                     {canCombine && <OppositeField demand={current} onChange={changeCurrent} />}
                 </Fragment>

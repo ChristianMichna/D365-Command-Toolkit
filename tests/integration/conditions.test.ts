@@ -328,6 +328,7 @@ describe("changing a condition", () => {
             `<DisplayRule Id="${RULE.id}"><OrRule><Or>${changed}</Or><Or>${second}</Or></OrRule></DisplayRule>`,
         );
         lab.state().undo();
+        expect(lab.state().setCondition(R2, MAY_WRITE, { name: RULE, forAll: true })).toBeNull();
         expect(change(MAY_WRITE, 0)).toBe(`<DisplayRule Id="${RULE.id}">${second}</DisplayRule>`);
         // Each may ask for the same for a while.
         change(either(MAY_WRITE, MAY_WRITE));

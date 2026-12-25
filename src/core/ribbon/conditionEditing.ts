@@ -198,14 +198,14 @@ export interface ConditionChange {
     name: ConditionName;
     /** Every own button with this condition gets the change. Otherwise the others keep what they have. */
     forAll?: boolean;
-    /** The place of an alternative that is not wanted any more. Those behind it move up. Otherwise every one stays in its place. */
+    /** The place of the alternative that goes. Those behind it move up. Every other change leaves each in its place. */
     without?: number;
 }
 
 /**
  * Changes a condition of a button. The rule itself only changes when nobody else goes by it, or the user wants it for all. Otherwise the
  * button gets a copy. Buttons of others never change. Null when the command of the button or the rule is not part of this ribbon, when the
- * rule says more than a demand does, or when no rule can ask for all of it.
+ * rule says more than a demand does, when an alternative is missing without a word, or when no rule can ask for all of it.
  */
 export function changeCondition(
     ribbon: OwnRibbon,
@@ -220,10 +220,10 @@ export function changeCondition(
     const type = typeFor(kindsIn(demand), name.type);
     if (!command || !old || !type || !demandOf(old)) return null;
     const before = elementsOf(old);
-    const children = rulesFor(
-        demand,
-        singleRules(before).filter((_, index) => index !== without),
-    );
+    const kept = singleRules(before).filter((_, index) => index !== without);
+    // Which one goes nobody may guess: they can differ in something a demand does not tell.
+    if (alternativesIn(demand).length < kept.length) return null;
+    const children = rulesFor(demand, kept);
     if (JSON.stringify(children) === JSON.stringify(before)) return { ribbon, name };
     const isShared = command.isShared || usersOf(ribbon, { what: RULES[name.type].what, id: name.id }).length > 1;
     const goesForAll = !isOthersToo(ribbon, name, surroundings) && (forAll || !isShared);

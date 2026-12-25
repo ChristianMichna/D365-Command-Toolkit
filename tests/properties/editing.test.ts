@@ -77,6 +77,7 @@ const step = fc.oneof(
             button: pick,
             does: fc.constantFrom("make" as const, "take" as const, "change" as const, "changeAll" as const),
             demand,
+            without: fc.option(fc.nat({ max: 2 }), { nil: undefined }),
         }),
     },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant("add" as const), button: pick, what: fc.constantFrom("button" as const, "menu" as const) }) },
@@ -227,7 +228,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                                 if (name) draft = addCondition(draft, button, name, surroundings);
                                 continue;
                             }
-                            const change = each.does === "make" ? null : name && { name, forAll: each.does === "changeAll" };
+                            const change = each.does === "make" ? null : name && { name, forAll: each.does === "changeAll", without: each.without };
                             const target = change && other ? other.button : button;
                             const result = change
                                 ? changeCondition(draft, target, each.demand, change, "cmdkit", surroundings)
