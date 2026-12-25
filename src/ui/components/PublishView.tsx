@@ -241,7 +241,7 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                     {canLook && onLook && (
                         <button type="button" className={`button${isArrived ? " primary" : ""}`} disabled={openApp.question !== null} onClick={onLook}>
                             <Icon name="open" />
-                            {messages.openApp.open}
+                            {openApp.question && !openApp.question.isAsked ? messages.openApp.opening : messages.openApp.open}
                         </button>
                     )}
                     {isMerged && (

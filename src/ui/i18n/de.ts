@@ -341,6 +341,7 @@ export const de: Messages = {
     },
     openApp: {
         open: "In der App ansehen",
+        opening: "Wird geöffnet …",
         where: (table) => `Die App öffnet sich mit der Liste von ${table}. Die Leiste des Formulars siehst du, wenn du dort einen Datensatz öffnest.`,
         failed: "Das hat nicht geklappt.",
         noApp: "In dieser Umgebung gibt es keine App.",

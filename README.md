@@ -96,6 +96,6 @@ Needs Node 22.13 or newer.
 
 The demo data is a recording of the lab table on the CDX test environment. It is not part of the build.
 
-The live contract only reads, unless `DATAVERSE_PUBLISH=1` is set: then it also publishes changed buttons of the lab table and puts everything back. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
+The live contract only reads, unless `DATAVERSE_PUBLISH=1` is set: then it also publishes changed buttons of the lab table and puts it back. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
 The environment must hold the lab table `cmdkit_lab` in a solution of the same name, which is the case on the CDX test environment. Behind a proxy set
 `NODE_USE_ENV_PROXY=1`.

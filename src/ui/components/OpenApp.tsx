@@ -11,9 +11,10 @@ function Asking({ question, look, install, skipPage, open }: OpenAppState & { qu
     const { openApp: m, load } = useMessages();
     const section = useRef<HTMLElement>(null);
     // The button that led here is out of use now.
-    useEffect(() => section.current?.focus(), []);
-    const { table, environment, access, way, failure } = question;
+    const { table, environment, access, way, isOpening, failure } = question;
     const isInstalling = way === "installing";
+    const isAboutPage = way === "ask" || isInstalling;
+    useEffect(() => section.current?.focus(), [isAboutPage]);
     return (
         <section ref={section} tabIndex={-1} className="open-app" aria-label={m.open}>
             <LoadState of={access} onRetry={() => void look(table, environment)} />
@@ -23,7 +24,7 @@ function Asking({ question, look, install, skipPage, open }: OpenAppState & { qu
                 </p>
             )}
             {access.status === "ready" && !access.value.apps.length && <p>{m.noApp}</p>}
-            {access.status === "ready" && access.value.apps.length > 0 && (way === "ask" || isInstalling) && (
+            {access.status === "ready" && access.value.apps.length > 0 && isAboutPage && (
                 <>
                     <h2>{m.pageTitle(environment.name)}</h2>
                     <p>{m.page}</p>
@@ -38,14 +39,14 @@ function Asking({ question, look, install, skipPage, open }: OpenAppState & { qu
                     </div>
                 </>
             )}
-            {access.status === "ready" && access.value.apps.length > 0 && (way === "page" || way === "direct") && (
+            {access.status === "ready" && access.value.apps.length > 0 && !isAboutPage && (
                 <>
                     <h2>{m.which}</h2>
                     {!access.value.isTableInApp && <p>{m.notInApp(table.displayName)}</p>}
                     {way === "direct" && <p className="hint">{m.oldBar}</p>}
                     <div className="choices">
                         {access.value.apps.map((app) => (
-                            <button key={app.id} type="button" className="button" onClick={() => void open(app)}>
+                            <button key={app.id} type="button" className="button" disabled={isOpening} onClick={() => void open(app)}>
                                 <Icon name="open" />
                                 {app.name}
                             </button>

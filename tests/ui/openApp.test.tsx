@@ -125,6 +125,18 @@ describe("seeing the published buttons in the app", () => {
         expect(isAsked()).toBe(false);
     });
 
+    it("does not bring it in either when the connection has got another stage meanwhile", async () => {
+        const window = await published();
+        const execute = vi.spyOn(window.fake.actions, "execute");
+        await click(window, "In der App ansehen");
+        await question();
+        vi.spyOn(window.host, "loadEnvironment").mockResolvedValue({ name: "Contoso", url: "https://contoso.example", stage: "Production" });
+        await click(window, "In Contoso anlegen und App öffnen");
+        expect(await screen.findByRole("button", { name: "Command Lab App" })).toBeVisible();
+        expect(execute).not.toHaveBeenCalled();
+        expect(window.opened).toEqual([]);
+    });
+
     it("asks for the app when several hold the table", async () => {
         const window = await published((world) => {
             withPage(world);
@@ -133,7 +145,12 @@ describe("seeing the published buttons in the app", () => {
         await click(window, "In der App ansehen");
         const apps = within(await question()).getAllByRole("button");
         expect(apps.map((app) => app.textContent)).toEqual(["Command Lab App", "Sales"]);
+        let release = () => {};
+        const held = new Promise<void>((resolve) => (release = resolve));
+        vi.spyOn(window.host, "openPage").mockImplementation((url) => held.then(() => window.opened.push(url)));
         await click(window, "Sales");
+        await click(window, "Sales");
+        release();
         await vi.waitFor(() => expect(window.opened).toEqual([byPage(SALES)]));
         expect(isAsked()).toBe(false);
     });

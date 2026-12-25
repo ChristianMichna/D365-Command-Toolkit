@@ -18,6 +18,8 @@ interface Question {
     access: Loadable<AppAccess>;
     /** "ask": the environment does not have the page yet, and the user decides whether it gets it. "direct": it goes without. */
     way: "ask" | "installing" | "page" | "direct";
+    /** Whether the browser is being asked to open the app. */
+    isOpening: boolean;
     /** Why the last step did not work. */
     failure: Failure | null;
 }
@@ -56,9 +58,10 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
             return true;
         };
         /** PPTB may be connected with another environment by now. */
-        const checkConnection = async ({ url }: Environment) => {
+        const checkConnection = async ({ url }: Environment): Promise<Environment> => {
             const now = await within(timeLimitMs, host.loadEnvironment());
             if (now?.url !== url) throw new ProblemError("otherEnvironment", `Connected with ${now?.url ?? "nothing"} instead of ${url}.`);
+            return now;
         };
         const onlyApp = ({ access }: Question) => (access.status === "ready" && access.value.apps.length === 1 ? access.value.apps[0] : undefined);
         const openOnly = async () => {
@@ -70,7 +73,15 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
         return {
             question: null,
             async look(table, environment) {
-                const question: Question = { isAsked: false, table: { ...table }, environment, access: { status: "loading" }, way: "ask", failure: null };
+                const question: Question = {
+                    isAsked: false,
+                    isOpening: false,
+                    table: { ...table },
+                    environment,
+                    access: { status: "loading" },
+                    way: "ask",
+                    failure: null,
+                };
                 set({ question });
                 const loading = checkConnection(environment).then(() => loadAppAccess(client, table));
                 const access = await loading.then((value) => ({ status: "ready" as const, value }), failureOf);
@@ -84,7 +95,12 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                 if (question?.way !== "ask") return;
                 change(question, { way: "installing", failure: null });
                 try {
-                    await checkConnection(question.environment);
+                    // The user may have given the connection another stage.
+                    const environment = await checkConnection(question.environment);
+                    if (!mayInstall(environment)) {
+                        change(question, { environment, way: "direct" });
+                        return;
+                    }
                     await installPage(host.actions);
                 } catch (error) {
                     change(question, { way: "ask", failure: failureOf(error) });
@@ -98,13 +114,14 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
             },
             async open(app) {
                 const { question } = get();
-                if (!question) return;
+                if (!question || question.isOpening) return;
                 const { environment, table, way } = question;
+                change(question, { isOpening: true, failure: null });
                 try {
                     await host.openPage(appUrl(environment.url, app, table, way === "page"));
                     if (get().question?.table === table) set({ question: null });
                 } catch (error) {
-                    change(question, { isAsked: true, failure: failureOf(error) });
+                    change(question, { isAsked: true, isOpening: false, failure: failureOf(error) });
                 }
             },
             close: () => set({ question: null }),

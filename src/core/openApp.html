@@ -5,20 +5,27 @@
         <title>Command Toolkit</title>
     </head>
     <body>
-        <p id="message">Opening the app with its current command bar …</p>
+        <p id="message"></p>
         <script>
             // A used browser keeps showing the old command bar of an app. This page belongs to the same address as the app, so it can empty what the app has
             // stored in this browser. It only ever goes on to the app itself.
             // Measured on a real environment: it takes both, the service worker and the local storage. Emptying one of them, or the caches and the
             // database of the app, still shows the old bar.
+            const isGerman = navigator.language.toLowerCase().startsWith("de");
+            const say = (german, english) => (document.getElementById("message").textContent = isGerman ? german : english);
+            document.documentElement.lang = isGerman ? "de" : "en";
             (async () => {
                 const asked = new URLSearchParams(new URLSearchParams(location.search).get("data") ?? "");
                 const app = asked.get("app") ?? "";
                 const table = asked.get("table") ?? "";
                 if (!/^[0-9a-f-]{36}$/i.test(app) || !/^\w+$/.test(table)) {
-                    document.getElementById("message").textContent = "The Command Toolkit opens this page when you want to look at your buttons in the app.";
+                    say(
+                        "Das Command Toolkit öffnet diese Seite, wenn du dir deine Buttons in der App ansehen willst.",
+                        "The Command Toolkit opens this page when you want to look at your buttons in the app.",
+                    );
                     return;
                 }
+                say("Die App öffnet sich gleich mit ihrer aktuellen Leiste …", "Opening the app with its current command bar …");
                 const removeWorkers = async () => {
                     const workers = await navigator.serviceWorker.getRegistrations();
                     await Promise.all(workers.map((worker) => worker.unregister()));

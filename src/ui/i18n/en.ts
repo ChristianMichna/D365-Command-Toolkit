@@ -296,6 +296,7 @@ export interface Messages {
     };
     openApp: {
         open: string;
+        opening: string;
         where: (table: string) => string;
         failed: string;
         noApp: string;
@@ -685,6 +686,7 @@ export const en: Messages = {
     },
     openApp: {
         open: "See it in the app",
+        opening: "Opening …",
         where: (table) => `The app opens with the list of ${table}. To see the bar of the form, open a record there.`,
         failed: "That did not work.",
         noApp: "There is no app in this environment.",
