@@ -7,6 +7,7 @@ import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DataverseWriter, DataverseClient } from "../../src/core/ports";
+import type { Solution } from "../../src/core/solutions";
 
 /** Public client id of the Azure CLI, which every tenant trusts for an interactive Dataverse sign-in. */
 const CLIENT_ID = "04b07795-8ddb-461a-bbee-02f9e1bf7b46";
@@ -53,7 +54,13 @@ async function signIn(environmentUrl: string): Promise<string> {
     throw new Error("Nobody confirmed the device code in time.");
 }
 
-export async function createLiveDataverseClient(url: string): Promise<DataverseClient & DataverseWriter & { deletePicture: (name: string) => Promise<void> }> {
+export interface LiveTools extends DataverseClient, DataverseWriter {
+    deletePicture: (name: string) => Promise<void>;
+    /** Makes a solution and deletes it afterwards. */
+    withEmptySolution: (work: (solution: Solution) => Promise<void>) => Promise<void>;
+}
+
+export async function createLiveDataverseClient(url: string): Promise<LiveTools> {
     const environmentUrl = new URL(url).origin;
     const token = await signIn(environmentUrl);
     const send = async (path: string, body: Record<string, unknown>) => {
@@ -72,24 +79,33 @@ export async function createLiveDataverseClient(url: string): Promise<DataverseC
         if (!response.ok) throw new Error(`HTTP ${response.status} for ${relativeUrl}: ${await response.text()}`);
         return (await response.json()) as unknown;
     };
+    const remove = async (path: string) => {
+        const response = await fetch(`${environmentUrl}/api/data/v9.2/${path}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+        if (!response.ok) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+    };
+    const createdId = ({ headers }: Response) => /\(([^)]+)\)$/.exec(headers.get("OData-EntityId") ?? "")![1]!;
     return {
         getJson,
         execute: send,
         // True of the tables the tests create rows in.
-        create: async (table, row) => /\(([^)]+)\)$/.exec((await send(`${table}set`, row)).headers.get("OData-EntityId") ?? "")![1]!,
-        /** Pictures of the tests only. */
+        create: async (table, row) => createdId(await send(`${table}set`, row)),
         async deletePicture(name) {
+            // Pictures of the tests only.
             const filter = `name eq '${name}' and startswith(name,'cmdkit_/icons/')`;
             const { value } = (await getJson(`webresourceset?$select=webresourceid&$filter=${encodeURIComponent(filter)}`)) as {
                 value: Array<{ webresourceid: string }>;
             };
-            for (const { webresourceid } of value) {
-                const response = await fetch(`${environmentUrl}/api/data/v9.2/webresourceset(${webresourceid})`, {
-                    method: "DELETE",
-                    headers: { Authorization: `Bearer ${token}` },
-                });
-                if (!response.ok) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
-            }
+            for (const { webresourceid } of value) await remove(`webresourceset(${webresourceid})`);
+        },
+        async withEmptySolution(work) {
+            const filter = encodeURIComponent("customizationprefix eq 'cmdkit'");
+            const { value } = (await getJson(`publishers?$select=publisherid&$filter=${filter}`)) as { value: Array<{ publisherid: string }> };
+            // Dataverse mixes up a solution with an earlier one of the same name.
+            const name = `cmdkit_test${Date.now()}`;
+            const publisher = `/publishers(${value[0]!.publisherid})`;
+            const response = await send("solutions", { uniquename: name, friendlyname: name, version: "1.0", "publisherid@odata.bind": publisher });
+            const id = createdId(response);
+            await work({ id, name, displayName: name, prefix: "cmdkit" }).finally(() => remove(`solutions(${id})`));
         },
     };
 }

@@ -46,6 +46,8 @@ Steps 1 and 2 of 6 are done: a window that reads and explains, and publishes saf
   Menus of Microsoft take own entries too. A menu opens in the preview. Own buttons can be dragged there, inside the bar and in and out of an open menu. The app shows no menu without entries, sorts the entries written inside a menu by
   their order and those added from outside by their number, and hides a menu for selected rows when nothing in it is made for them. The contract suite
   compares all of this with the real app,
+- a table the solution lacks can be added to it: only the table with its ribbon, without columns, forms and views (`addTable` in `solutions.ts`). It counts as
+  added once Dataverse lists it as a part of the solution,
 - the changes before a publish (`changeGroups.ts`, `ribbonDiff.ts`): by button and in words, and line by line in the XML, side by side or inline. Every
   changed part is in there exactly once,
 - the publish itself (`src/app/publishStore.ts`): every step with its time, then what was found in the environment, the solution and the app, and the way

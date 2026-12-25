@@ -22,12 +22,13 @@ import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/plac
 import { publishRibbon } from "../../src/core/ribbon/publish";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
-import { loadSolutions } from "../../src/core/solutions";
+import { addTable, loadMissingTables, loadSolutions, loadTables } from "../../src/core/solutions";
 import { collectionUrl, getRows } from "../../src/core/webApi";
 import { loadIconNames, loadPictures, uploadIcon } from "../../src/core/webResources";
 import { asInApp } from "../support/bars";
 import { filledIn } from "../../src/core/ribbon/parameters";
 import { button, edited, EVERY_KIND, hiddenGroup, menu, mixedMenu, mixedOrder, moved, overrides, ownGroup, withParts, without } from "../support/drafts";
+import type { LiveTools } from "../support/liveDataverseClient";
 import { createFakeLocalStore } from "../../src/adapters/fake/fakeLocalStore";
 
 const table = "cmdkit_lab";
@@ -36,7 +37,8 @@ export function describePublishContract(
     name: string,
     client: DataverseClient,
     actions: DataverseWriter,
-    deletePicture: (name: string) => Promise<unknown>,
+    /** What only the tests need: taking away what they have made. */
+    { deletePicture, withEmptySolution }: Pick<LiveTools, "deletePicture" | "withEmptySolution">,
 ): void {
     describe(`Publish contract: ${name}`, () => {
         let solutionId: string;
@@ -335,6 +337,23 @@ export function describePublishContract(
             // The tool relies on Dataverse to refuse these by itself.
             const create = (other: string) => actions.create("webresource", { name: other, displayname: "a", webresourcetype: 11, content: btoa("<svg />") });
             for (const other of ["CMDKIT_/Star.svg", "cmdkit_/a b.svg", "cmdkit_/a(1).svg", "cmdkit_//a.svg"]) await expect(create(other)).rejects.toThrow();
+        }, 60_000);
+
+        it("puts a table into a solution without its columns and forms, also when it is there already", async () => {
+            await withEmptySolution(async (solution) => {
+                expect(await loadTables(client, solution.id)).toEqual([]);
+                const missing = await loadMissingTables(client, solution.id);
+                expect(missing).toContainEqual({ name: table, displayName: "Command Lab", traits: [] });
+                // Nobody can customize the first one, the second belongs to the system, and the third only connects others.
+                const names = missing.map((each) => each.name);
+                for (const other of ["appaction", "comment", "adx_invitation_invitecontacts"]) expect(names).not.toContain(other);
+                for (let time = 0; time < 2; time++)
+                    expect((await addTable(client, actions, solution, { name: table })).map((each) => each.name)).toEqual([table]);
+                expect((await loadMissingTables(client, solution.id)).map((each) => each.name)).toEqual(names.filter((each) => each !== table));
+                const filter = `_solutionid_value eq ${solution.id}`;
+                const components = await getRows(client, collectionUrl("solutioncomponents", { select: ["componenttype", "rootcomponentbehavior"], filter }));
+                expect(components).toMatchObject([{ componenttype: 1, rootcomponentbehavior: 2 }]);
+            });
         }, 60_000);
 
         it("takes the page that opens the app, also when it has it already", async () => {

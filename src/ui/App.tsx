@@ -4,6 +4,7 @@ import { createOpenAppStore, type OpenAppHost } from "../app/openAppStore";
 import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
 import { createSettingsStore } from "../app/settingsStore";
+import { createTableStore } from "../app/tableStore";
 import { createUploadStore, type UploadHost } from "../app/uploadStore";
 import type { DataverseWriter, SaveFile } from "../core/ports";
 import { groupChanges } from "../core/ribbon/changeGroups";
@@ -35,12 +36,14 @@ export function App({ host, locale }: Props) {
     const [store] = useState(() => createRibbonStore({ client: host.client }));
     const [publishStore] = useState(() => createPublishStore(host, store));
     const [uploadStore] = useState(() => createUploadStore(host, store));
+    const [tableStore] = useState(() => createTableStore(host, store));
     const [openAppStore] = useState(() => createOpenAppStore(host));
     const [settingsStore] = useState(() => createSettingsStore(host.localStore));
     const state = useStore(store);
     const settings = useStore(settingsStore);
     const openApp = useStore(openAppStore);
     const uploads = useStore(uploadStore);
+    const tables = useStore(tableStore);
     const { environment, publishing, inDoubt, history, ...publisher } = useStore(publishStore);
     const [page, setPage] = useState<"start" | "ribbon" | "publish" | "history">("start");
     /** They lie over the page, so that the user comes back to what was open. */
@@ -93,6 +96,13 @@ export function App({ host, locale }: Props) {
                     onLook={environment ? () => void openApp.look(publishing.table, environment) : null}
                     environment={environment?.name ?? ""}
                     onRetry={() => void publisher.retry()}
+                    adding={tables.adding}
+                    onAddTable={() =>
+                        void tables.addTable(publishing.solution, publishing.table, environment).then((isThere) => {
+                            // The user may have gone back to the draft or have published something else meanwhile.
+                            if (isThere && publishStore.getState().publishing === publishing) void publisher.retry();
+                        })
+                    }
                     onGoOn={work}
                     onGoBack={
                         table?.name === publishing.table.name && changesBetween(publishing.base, publishing.draft).length
@@ -162,6 +172,11 @@ export function App({ host, locale }: Props) {
         return (
             <StartScreen
                 state={state}
+                tables={tables}
+                onAddTable={async (to, added) => {
+                    if (!environment) await publisher.loadEnvironment();
+                    return tables.addTable(to, added, publishStore.getState().environment);
+                }}
                 onOpen={(next, place) => {
                     setPage("ribbon");
                     void state.openTable(next, place);

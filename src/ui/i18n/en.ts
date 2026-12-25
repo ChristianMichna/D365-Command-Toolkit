@@ -28,6 +28,17 @@ export interface Messages {
         placeHint: string;
         pickTable: string;
     };
+    addTable: {
+        open: string;
+        title: string;
+        search: string;
+        hint: string;
+        none: string;
+        add: string;
+        adding: string;
+        failed: (table: string) => string;
+        back: string;
+    };
     pickList: { nothingFound: string; more: (count: number) => string };
     header: { changeTable: string };
     settings: {
@@ -412,7 +423,7 @@ export interface Messages {
         notRead: string;
         failed: { title: string; before: string; after: string; stored: string };
         blocked: { title: string; hint: string };
-        notInSolution: { title: string; hint: (table: string, solution: string) => string };
+        notInSolution: { title: string; hint: (table: string, solution: string) => string; add: string };
         otherEnvironment: { title: string; hint: string };
         conflict: {
             title: string;
@@ -494,6 +505,17 @@ export const en: Messages = {
         place: "Place",
         placeHint: "Your buttons are there at once. The others follow a moment later.",
         pickTable: "Pick a table first.",
+    },
+    addTable: {
+        open: "Add another table",
+        title: "Add a table",
+        search: "Search all tables",
+        hint: "Only the table with its buttons goes into the solution, without columns, forms and views.",
+        none: "This solution already has all tables that can have own buttons.",
+        add: "Add to the solution",
+        adding: "Adding …",
+        failed: (table) => `Not confirmed that ${table} is in the solution.`,
+        back: "Back",
     },
     pickList: { nothingFound: "Nothing found.", more: (count) => `${count} more. Search by name.` },
     header: { changeTable: "Change table" },
@@ -971,7 +993,8 @@ export const en: Messages = {
         blocked: { title: "Nothing was sent: the draft has errors", hint: "This ribbon would be broken." },
         notInSolution: {
             title: "Nothing was sent: the table is not in the solution",
-            hint: (table, solution) => `${table} is no longer part of ${solution}. Add the table to the solution, then publish again.`,
+            hint: (table, solution) => `${table} is no longer part of ${solution}. Add it again to go on.`,
+            add: "Add and publish",
         },
         otherEnvironment: {
             title: "Nothing was sent: the connection does not fit",

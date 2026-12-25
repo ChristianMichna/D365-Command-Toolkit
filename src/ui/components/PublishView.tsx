@@ -1,6 +1,7 @@
 /** A running publish step by step, and afterwards what was found where. Nothing here says "done" unless it was looked up. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { OpenAppState } from "../../app/openAppStore";
+import type { TableState } from "../../app/tableStore";
 import type { Publishing } from "../../app/publishStore";
 import { groupChanges } from "../../core/ribbon/changeGroups";
 import { ownChains } from "../../core/ribbon/ownChains";
@@ -11,6 +12,7 @@ import { groupText, partText } from "../changeText";
 import { useMessages } from "../i18n";
 import { problemText } from "../ribbonText";
 import { Icon } from "./Icon";
+import { LoadState } from "./LoadState";
 import { OpenApp } from "./OpenApp";
 import { RibbonDiff } from "./RibbonDiff";
 
@@ -21,6 +23,10 @@ interface Props {
     onLook: (() => void) | null;
     environment: string;
     onRetry: () => void;
+    /** What becomes of putting the table into the solution. */
+    adding: TableState["adding"];
+    /** Puts the table into the solution and sends the draft again. */
+    onAddTable: () => void;
     /** Leaves this view. The publish goes on. */
     onGoOn: () => void;
     /** Shows the state from before as the next draft. Null when its table is no longer open. */
@@ -120,7 +126,7 @@ function Proof({ proof, publishing: { table, solution, base, draft } }: { proof:
     );
 }
 
-export function PublishView({ publishing, openApp, onLook, environment, onRetry, onGoOn, onGoBack, onStartFrom }: Props) {
+export function PublishView({ publishing, openApp, onLook, environment, onRetry, adding, onAddTable, onGoOn, onGoBack, onStartFrom }: Props) {
     const messages = useMessages();
     const m = messages.publish;
     const { steps, result, table, solution, base, draft, isStored, wasSent } = publishing;
@@ -163,7 +169,11 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
     })();
     const canLook = isStored && result?.kind === "written";
     const isArrived = outcome === "proven" || outcome === "notVisible";
-    const canRetry = result !== null && result.kind !== "conflict" && result.kind !== "blocked" && !isArrived;
+    const isMissing = result?.kind === "notInSolution";
+    const canRetry = result !== null && result.kind !== "conflict" && result.kind !== "blocked" && !isMissing && !isArrived;
+    const isAdding = adding?.state.status === "loading";
+    const addFailure =
+        isMissing && adding?.solution === solution.id && adding.table.name === table.name && adding.state.status === "failed" ? adding.state : null;
 
     return (
         <main className="publish">
@@ -204,6 +214,7 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                         {result.message}
                     </p>
                 )}
+                {addFailure && <LoadState of={addFailure} what={messages.addTable.failed(table.displayName)} onRetry={onAddTable} />}
                 {result?.kind === "blocked" &&
                     result.findings.map(({ part, problem }, index) => (
                         <p key={index} className="notice">
@@ -239,13 +250,18 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                             {m.retry}
                         </button>
                     )}
-                    <button type="button" className={`button${isMerged || (isArrived && onLook) ? "" : " primary"}`} onClick={onGoOn}>
+                    <button type="button" className={`button${isMerged || (isArrived && onLook) || isMissing ? "" : " primary"}`} onClick={onGoOn}>
                         {!result ? m.background : isStored ? m.goOn : m.back}
                     </button>
                     {canLook && onLook && (
                         <button type="button" className={`button${isArrived ? " primary" : ""}`} disabled={openApp.question !== null} onClick={onLook}>
                             <Icon name="open" />
                             {openApp.question && !openApp.question.isAsked ? messages.openApp.opening : messages.openApp.open}
+                        </button>
+                    )}
+                    {isMissing && (
+                        <button type="button" className="button primary" aria-disabled={isAdding} onClick={() => !isAdding && onAddTable()}>
+                            {isAdding ? messages.addTable.adding : m.notInSolution.add}
                         </button>
                     )}
                     {isMerged && (

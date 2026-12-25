@@ -8,8 +8,8 @@ import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { readFile } from "../../core/ribbon/solutionFile";
 import { readPackage } from "../../core/solutionPackage";
 import { elementsOf, parseXml, withDescendants, writeXml, type XmlElement } from "../../core/xml/xml";
-import { redrawBar } from "./fakeApp";
-import type { FakeWorld } from "./fakeDataverseClient";
+import { redrawBar, untouched } from "./fakeApp";
+import { LAB_TABLE, type FakeWorld } from "./fakeDataverseClient";
 
 /** The tables behind a ribbon, with their columns for the id and for the XML. */
 const TABLES = { ribbondiffs: ["diffid", "rdx"], ribboncommands: ["command", "commanddefinition"], ribbonrules: ["ruleid", "ruledefinition"] } as const;
@@ -53,11 +53,10 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseWriter {
         }
     };
 
-    // The recorded data belongs to the one table of the fake that has a ribbon.
     const recordings = Object.entries(structuredClone(world.bars)).map(([name, bar]) => ({
         name,
         bar: bar as AppMetadata,
-        ribbon: publishedRibbon("cmdkit_lab"),
+        ribbon: publishedRibbon(LAB_TABLE),
     }));
     const unpublished = new Map<string, OwnRibbon>();
 
@@ -72,7 +71,10 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseWriter {
             }
             const { table, ribbon } = readFile(String(CustomizationFile));
             const published = publishedRibbon(table);
-            if (world.appRefreshes) for (const recording of recordings) world.bars[recording.name] = redrawBar(recording, published, world.userLanguage);
+            const isLab = table === LAB_TABLE;
+            const bars = isLab ? world.bars : (world.otherBars[table] ??= {});
+            const before = isLab ? recordings : recordings.map(({ name }) => untouched(name, table));
+            if (world.appRefreshes) for (const recording of before) bars[recording.name] = redrawBar(recording, published, world.userLanguage);
             if (ribbon) unpublished.set(table, withOldTitles(ribbon, published, unpublished.get(table) ?? published));
         },
         PublishXml({ ParameterXml }) {
@@ -82,12 +84,17 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseWriter {
                 unpublished.delete(table);
             }
         },
-        AddSolutionComponent({ ComponentId, ComponentType, SolutionUniqueName }) {
+        AddSolutionComponent({ ComponentId, ComponentType, SolutionUniqueName, DoNotIncludeSubcomponents, IncludedComponentSettingsValues }) {
             const solution = world.tables.solutions?.find(({ uniquename }) => uniquename === SolutionUniqueName);
             if (!solution) throw new Error(`The solution ${String(SolutionUniqueName)} does not exist.`);
             const components = rowsOf("solutioncomponents");
+            // 0 brings everything along, 1 leaves out the parts of a table, 2 also what its definition says.
+            const rootcomponentbehavior = !DoNotIncludeSubcomponents ? 0 : IncludedComponentSettingsValues ? 2 : 1;
             if (components.some((row) => row._solutionid_value === solution.solutionid && row.objectid === ComponentId)) return;
-            world.tables.solutioncomponents = [...components, { _solutionid_value: solution.solutionid, componenttype: ComponentType, objectid: ComponentId }];
+            world.tables.solutioncomponents = [
+                ...components,
+                { _solutionid_value: solution.solutionid, componenttype: ComponentType, objectid: ComponentId, rootcomponentbehavior },
+            ];
         },
     };
     /** Texts are compared without their case. */

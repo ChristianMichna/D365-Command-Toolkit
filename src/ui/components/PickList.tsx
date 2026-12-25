@@ -12,15 +12,32 @@ interface Entry {
 /** Nobody reads a longer list. The search finds the rest. */
 const MOST = 200;
 
+interface Props {
+    title: string;
+    search: string;
+    entries: Entry[];
+    /** The user has just come here and will want to search. */
+    isFresh?: boolean;
+    children: ReactNode;
+}
+
 /** A list with a search field that also finds technical names. */
-export function PickList({ title, search, entries, children }: { title: string; search: string; entries: Entry[]; children: ReactNode }) {
+export function PickList({ title, search, entries, isFresh, children }: Props) {
     const { pickList: m } = useMessages();
     const [text, setText] = useState("");
     const found = entries.filter((entry) => `${entry.name}\n${entry.technicalName}`.toLowerCase().includes(text.trim().toLowerCase()));
     return (
         <section className="start-column" aria-label={title}>
             <h2>{title}</h2>
-            <input type="search" className="field" placeholder={search} aria-label={search} value={text} onChange={(event) => setText(event.target.value)} />
+            <input
+                type="search"
+                className="field"
+                placeholder={search}
+                aria-label={search}
+                autoFocus={isFresh}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+            />
             {children}
             {entries.length > 0 && !found.length && <p className="hint">{m.nothingFound}</p>}
             <div className="pick-list">

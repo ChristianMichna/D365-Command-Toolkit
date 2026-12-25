@@ -5,16 +5,21 @@
  * against both.
  */
 import type { DataverseClient } from "../../core/ports";
-import { untouchedBar } from "./fakeApp";
+import { redrawBar, untouched } from "./fakeApp";
 import recorded from "./fixtures/commandLab.json";
+
+/** The one table whose ribbon was recorded. */
+export const LAB_TABLE = "cmdkit_lab";
 
 type Row = Record<string, unknown>;
 
 export interface FakeWorld {
     /** Rows by entity set, the way the Web API returns them. */
     tables: Record<string, Row[]>;
-    /** What the app gets for the lab table, by ribbon context. The table "contact" answers with a bar nobody has changed, every other one with this one. */
+    /** What the app gets for the lab table, by ribbon context. */
     bars: Record<string, unknown>;
+    /** The same by table, for those with a published ribbon. All the others have only the buttons of Microsoft. */
+    otherBars: Record<string, Record<string, unknown>>;
     /** The code of the language the environment was made in. */
     baseLanguage: number;
     /** The codes of all installed languages. */
@@ -30,6 +35,7 @@ export interface FakeWorld {
 /** A fresh copy, so a test can change it. */
 export const demoWorld = (): FakeWorld => ({
     ...structuredClone(recorded),
+    otherBars: {},
     baseLanguage: 1033,
     languages: [1031, 1033],
     userLanguage: 1033,
@@ -54,8 +60,13 @@ function rowFilter(filter: string): (row: Row) => boolean {
 }
 
 export function createFakeDataverseClient(world: FakeWorld = demoWorld()): DataverseClient {
+    const barOf = (table: string, context: string) => {
+        if (table === LAB_TABLE) return world.bars[context] ?? {};
+        const recording = untouched(context, table);
+        return world.otherBars[table]?.[context] ?? redrawBar(recording, recording.ribbon, world.userLanguage);
+    };
     const appData = ({ EntityLogicalName, MetadataNames: [context = ""] }: { EntityLogicalName: string; MetadataNames: string[] }) => ({
-        Metadata: JSON.stringify(EntityLogicalName === "contact" ? untouchedBar(context, EntityLogicalName) : (world.bars[context] ?? {})),
+        Metadata: JSON.stringify(barOf(EntityLogicalName, context)),
     });
 
     const answer = (url: string): unknown => {

@@ -1,6 +1,6 @@
 /** The way to a ribbon: the user picks a solution, then one of its tables. */
-import type { DataverseClient } from "./ports";
-import { collectionUrl, getRows } from "./webApi";
+import type { DataverseActions, DataverseClient } from "./ports";
+import { collectionUrl, getRows, textLiteral } from "./webApi";
 
 export interface Solution {
     id: string;
@@ -24,6 +24,9 @@ export type TableTrait = (typeof TRAITS)[number];
 type TableRow = Record<TableTrait, boolean | { Value: boolean } | null> & {
     MetadataId: string;
     LogicalName: string;
+    IsCustomizable: { Value: boolean };
+    IsIntersect: boolean;
+    IsPrivate: boolean;
     DisplayName: { UserLocalizedLabel: { Label: string } | null };
 };
 const hasTrait = (row: TableRow) => (trait: TableTrait) => {
@@ -58,10 +61,11 @@ export async function loadSolutions(client: DataverseClient): Promise<Solution[]
 const TABLE_COMPONENT = 1;
 
 /**
- * The tables of a solution. The component list holds only ids. Reading the names of all tables at once takes about as
- * long as one filtered request, so that is what happens here instead of one filter per id.
+ * Every table, and the ids of those in a solution. The component list holds only ids. Reading the names of all tables at once takes about
+ * as long as one filtered request, so that is what happens here instead of one filter per id.
  */
-export async function loadTables(client: DataverseClient, solutionId: string): Promise<Table[]> {
+async function loadDefinitions(client: DataverseClient, solutionId: string) {
+    const select = ["MetadataId", "LogicalName", "DisplayName", "IsCustomizable", "IsIntersect", "IsPrivate", ...TRAITS];
     const [components, definitions] = await Promise.all([
         getRows<{ objectid: string }>(
             client,
@@ -70,15 +74,57 @@ export async function loadTables(client: DataverseClient, solutionId: string): P
                 filter: `_solutionid_value eq ${solutionId} and componenttype eq ${TABLE_COMPONENT}`,
             }),
         ),
-        getRows<TableRow>(client, collectionUrl("EntityDefinitions", { select: ["MetadataId", "LogicalName", "DisplayName", ...TRAITS] })),
+        getRows<TableRow>(client, collectionUrl("EntityDefinitions", { select })),
     ]);
-    const inSolution = new Set(components.map((component) => component.objectid));
-    return definitions
-        .filter((table) => inSolution.has(table.MetadataId))
-        .map((table) => ({
-            name: table.LogicalName,
-            displayName: table.DisplayName.UserLocalizedLabel?.Label ?? table.LogicalName,
-            traits: TRAITS.filter(hasTrait(table)),
+    return { definitions, inSolution: new Set(components.map((component) => component.objectid)) };
+}
+
+const tablesFrom = (rows: TableRow[]): Table[] =>
+    rows
+        .map((row) => ({
+            name: row.LogicalName,
+            displayName: row.DisplayName.UserLocalizedLabel?.Label ?? row.LogicalName,
+            traits: TRAITS.filter(hasTrait(row)),
         }))
         .sort(byDisplayName);
+
+export async function loadTables(client: DataverseClient, solutionId: string): Promise<Table[]> {
+    const { definitions, inSolution } = await loadDefinitions(client, solutionId);
+    return tablesFrom(definitions.filter((table) => inSolution.has(table.MetadataId)));
+}
+
+/** The tables a solution does not have, without those nobody can customize and those that only connect others or belong to the system. */
+export async function loadMissingTables(client: DataverseClient, solutionId: string): Promise<Table[]> {
+    const { definitions, inSolution } = await loadDefinitions(client, solutionId);
+    const canHaveButtons = ({ IsCustomizable, IsIntersect, IsPrivate }: TableRow) => IsCustomizable.Value && !IsIntersect && !IsPrivate;
+    return tablesFrom(definitions.filter((table) => !inSolution.has(table.MetadataId) && canHaveButtons(table)));
+}
+
+/**
+ * Puts a table into a solution, without its columns, forms and views. Its buttons travel with it all the same, which was tried in a real
+ * environment.
+ * @returns The tables of the solution, with the new one.
+ */
+export async function addTable(client: DataverseClient, actions: DataverseActions, solution: Solution, table: Pick<Table, "name">): Promise<Table[]> {
+    const filter = `LogicalName eq ${textLiteral(table.name)}`;
+    const [row] = await getRows<{ MetadataId: string }>(client, collectionUrl("EntityDefinitions", { select: ["MetadataId"], filter }));
+    if (!row) throw new Error(`The environment has no table ${table.name}.`);
+    // It may have worked even when the answer is an error or never comes, so the solution has the last word.
+    const failure = await actions
+        .execute("AddSolutionComponent", {
+            ComponentId: row.MetadataId,
+            ComponentType: TABLE_COMPONENT,
+            SolutionUniqueName: solution.name,
+            AddRequiredComponents: false,
+            DoNotIncludeSubcomponents: true,
+            // An empty list leaves out what the definition of the table says, too.
+            IncludedComponentSettingsValues: [],
+        })
+        .then(
+            () => new Error(`${solution.name} still lacks ${table.name}.`),
+            (error: unknown) => error,
+        );
+    const tables = await loadTables(client, solution.id);
+    if (!tables.some(({ name }) => name === table.name)) throw failure;
+    return tables;
 }
