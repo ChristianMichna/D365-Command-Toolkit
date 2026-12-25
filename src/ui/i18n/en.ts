@@ -214,6 +214,7 @@ export interface Messages {
         /** For a state of the environment that is not in the history yet. */
         now: string;
         notKept: string;
+        same: string;
         changed: (first: string, others: number) => string;
         /** For a state nobody knows the changes of any more. */
         unknown: string;
@@ -554,6 +555,7 @@ export const en: Messages = {
         notKept: "Not in the history",
         changed: (first, others) => (others ? `${first} and ${others} more ${others === 1 ? "change" : "changes"}` : first),
         unknown: "Changes unknown",
+        same: "No changes",
         unpublished: (changes) => `${changes}, not published yet`,
         unconfirmed: "not confirmed in the app",
         onlySent: "sent, but not confirmed",
@@ -564,7 +566,7 @@ export const en: Messages = {
         export: "Export XML",
         notExported: "The file could not be saved.",
         bar: (place) => `The bar with this state: ${place}`,
-        appBehind: "The app has not confirmed the current state yet, so this bar may still show old buttons.",
+        appBehind: "The app has not confirmed the current state yet, so old buttons may still show in this bar, and new ones may be missing.",
         effects: "What changes when you go back",
         returns: "Comes back",
         goes: "Goes",

@@ -8,6 +8,9 @@ import { menu, placedIn, withParts, without } from "../support/drafts";
 import { bar, openWindow, type, undo } from "../support/openWindow";
 import { LAB } from "../support/publishing";
 
+const HISTORY = "history|https://contoso.example|cmdkit_lab";
+const APP_BEHIND = /^Die App hat den jetzigen Stand noch nicht bestätigt/;
+
 type Window = Awaited<ReturnType<typeof openWindow>>;
 const click = async ({ user }: Window, name: string | RegExp) => user.click(await screen.findByRole("button", { name }));
 const heading = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name });
@@ -107,15 +110,26 @@ describe("the history of a table", () => {
 
     it("tells when somebody has changed the ribbon elsewhere", async () => {
         const window = await published();
-        labelRow(window).rdx = String(labelRow(window).rdx).replace("Uno", "Tre");
-        await click(window, /^Command Lab/);
-        await window.openTable();
+        const changeElsewhere = async (from: string, to: string) => {
+            labelRow(window).rdx = String(labelRow(window).rdx).replace(from, to);
+            await click(window, /^Command Lab/);
+            await window.openTable();
+        };
+        await changeElsewhere("Uno", "Tre");
         await screen.findByRole("article", { name: "Tre" });
         await click(window, "Verlauf");
         expect(await screen.findByText("Jetziger Stand der Umgebung")).toBeVisible();
         expect(versions().map((name) => name.includes("in der Umgebung"))).toEqual([false, false]);
         await click(window, /^2 /);
         expect(effects()).toEqual(["Geändert Uno Beschriftung: „Tre“ ist jetzt „Uno“"]);
+        expect(screen.getByText(APP_BEHIND)).toBeVisible();
+
+        await click(window, "Verlauf");
+        await changeElsewhere("Tre", "Eins &amp; &lt;Zwei&gt;");
+        await click(window, "Verlauf");
+        // The app still shows what came after it.
+        expect(await screen.findByRole("button", { name: /^1 .*in der Umgebung/ })).toBeVisible();
+        expect(screen.getByText(APP_BEHIND)).toBeVisible();
     });
 
     it("takes a change only for dropped when going back would drop it", async () => {
@@ -192,6 +206,7 @@ describe("the history of a table", () => {
         await click(window, "Weiterarbeiten");
         await click(window, "Verlauf");
         expect(await screen.findByRole("button", { name: /^2 .*in der Umgebung/ })).not.toHaveTextContent("Wird veröffentlicht");
+        expect(screen.queryByText(APP_BEHIND)).toBeNull();
         answer();
         expect(await screen.findByRole("button", { name: /^3 .*Wird veröffentlicht/ })).toBeVisible();
         release();
@@ -231,7 +246,7 @@ describe("the history of a table", () => {
         await click(window, "Verlauf");
         await click(window, /^2 .*in der App nicht bestätigt/);
         expect(screen.queryByRole("button", { name: "Vergleichen und zurückkehren" })).toBeNull();
-        expect(screen.getByText(/kann diese Leiste noch alte Buttons zeigen/)).toBeVisible();
+        expect(screen.getByText(APP_BEHIND)).toBeVisible();
         window.world.appRefreshes = true;
         await click(window, "Nochmal veröffentlichen");
         expect(await heading(/^Angekommen|^Veröffentlicht, aber nicht alles/)).toBeVisible();
@@ -239,7 +254,23 @@ describe("the history of a table", () => {
         expect(bar()).toContain("Uno");
         await click(window, "Verlauf");
         await heading("Stand 1");
-        expect(screen.queryByText(/kann diese Leiste noch alte Buttons zeigen/)).toBeNull();
+        expect(screen.queryByText(APP_BEHIND)).toBeNull();
+    });
+
+    it("says that nothing has changed when the loaded state was brought back after a failure", async () => {
+        const window = await openWindow(/^Formular/);
+        const refuse = vi.spyOn(window.fake.actions, "execute").mockRejectedValueOnce(new Error("Timeout."));
+        await publishLabel(window, "Uno");
+        expect(await heading("Das Veröffentlichen hat nicht geklappt")).toBeVisible();
+        refuse.mockRestore();
+        await click(window, "Zurück zum Entwurf");
+        await screen.findByRole("group", { name: "Leiste" });
+        await window.user.click(undo());
+        await click(window, /^Veröffentlichen/);
+        await click(window, "In Contoso veröffentlichen");
+        await click(window, "Weiterarbeiten");
+        await click(window, "Verlauf");
+        expect(await screen.findByRole("button", { name: /^3 .*in der Umgebung/ })).toHaveTextContent("Keine Änderungen");
     });
 
     it("hands a state over as a file, and says when that fails", async () => {
@@ -259,9 +290,8 @@ describe("the history of a table", () => {
     it("still shows the other states when one cannot be read, and goes back to them", async () => {
         const window = await published();
         const { localStore } = window.fake;
-        const key = "history|https://contoso.example|cmdkit_lab";
-        const [original, ...others] = (await localStore.get(key)) as Version[];
-        await localStore.set(key, [original, ...others.map((version) => ({ ...version, file: "bm8gemlw" }))]);
+        const [original, ...others] = (await localStore.get(HISTORY)) as Version[];
+        await localStore.set(HISTORY, [original, ...others.map((version) => ({ ...version, file: "bm8gemlw" }))]);
         await type(window.user, "Beschriftung", "Due{Enter}");
         await click(window, "Verlauf");
         expect(await screen.findByRole("button", { name: /^2 .*lässt sich nicht lesen/ })).toBeDisabled();

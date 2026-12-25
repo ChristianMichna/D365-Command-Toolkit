@@ -67,8 +67,8 @@ export function ribbonOf({ file }: Pick<Version, "file">): OwnRibbon {
 export interface HistoryEntry extends Pick<Version, "number" | "savedAt" | "state"> {
     /** Null when it cannot be read. The others can still be. */
     ribbon: OwnRibbon | null;
-    /** What its publish has changed. Empty when nobody knows any more. */
-    changes: ChangeGroup[];
+    /** What its publish has changed. Null when nobody knows any more. */
+    changes: ChangeGroup[] | null;
 }
 
 /** The newest first. */
@@ -77,7 +77,7 @@ export function historyEntries(versions: Version[]): HistoryEntry[] {
     return versions
         .map(({ number, savedAt, state, base = number - 1 }) => {
             const [before, ribbon] = [ribbons.get(base), ribbons.get(number) ?? null];
-            return { number, savedAt, state, ribbon, changes: before && ribbon ? groupChanges(before, ribbon) : [] };
+            return { number, savedAt, state, ribbon, changes: before && ribbon ? groupChanges(before, ribbon) : null };
         })
         .reverse();
 }

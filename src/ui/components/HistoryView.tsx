@@ -39,11 +39,12 @@ const isUnconfirmed = ({ state }: HistoryEntry) => state === "open" || state ===
 
 function titleOf({ state, changes }: HistoryEntry, m: Messages): string {
     if (state === "original" || state === "found") return m.history[state];
+    if (!changes) return m.history.unknown;
     const [first, ...others] = changes.flatMap((group) => {
         const { title, facts } = groupText(group, m);
         return facts.map((fact) => `${title}: ${fact}`);
     });
-    return first ? m.history.changed(first, others.length) : m.history.unknown;
+    return first ? m.history.changed(first, others.length) : m.history.same;
 }
 
 const NONE: ReadonlySet<string> = new Set();
@@ -62,7 +63,7 @@ function OldBar({ state, table, current, ribbon, isAppBehind }: Pick<EntryProps,
         <section>
             <h2>{m.history.bar(m.places[location].name)}</h2>
             <LoadState of={bar} onRetry={() => void selectLocation(location)} />
-            {isAppBehind && <p className="notice">{m.history.appBehind}</p>}
+            {isAppBehind && bar.status === "ready" && <p className="notice">{m.history.appBehind}</p>}
             {bar.status === "ready" && (
                 <div className="bar expanded">
                     <ul className="bar-buttons" aria-label={m.preview.bar}>
@@ -204,7 +205,10 @@ export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) 
         [history, current],
     );
     // Somebody who opens the history mostly wants the state before. It stays chosen when a publish ends meanwhile.
-    const first = entries.find((entry) => entry !== inEnvironment && entry.ribbon) ?? inEnvironment;
+    // A newer one than that of the environment is on its way or has failed.
+    const others = entries.filter((entry) => entry !== inEnvironment && entry.ribbon);
+    const first = others.find(({ number }) => !inEnvironment || number < inEnvironment.number) ?? others[0] ?? inEnvironment;
+    const inApp = entries.find((entry) => !isUnconfirmed(entry) && entry.state !== "found");
     if (picked === null && first) setPicked(first.number);
     const selected = entries.find(({ number }) => number === picked);
     const openChanges = useMemo(() => groupChanges(current, draft).length, [current, draft]);
@@ -267,7 +271,7 @@ export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) 
                     entry={selected}
                     ribbon={selected.ribbon}
                     isCurrent={selected === inEnvironment}
-                    isAppBehind={inEnvironment !== undefined && isUnconfirmed(inEnvironment)}
+                    isAppBehind={inApp !== inEnvironment}
                     {...props}
                 />
             )}
