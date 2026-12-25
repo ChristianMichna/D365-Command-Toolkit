@@ -2,13 +2,15 @@
 import type { ReactNode } from "react";
 import type { Finding } from "../../core/ribbon/check";
 import { conditionKey, scriptsIn } from "../../core/ribbon/conditions";
+import type { BarLocation } from "../../core/ribbon/location";
 import type { ButtonIcon as IconReference } from "../../core/ribbon/icon";
 import type { PreviewButton, Visibility } from "../../core/ribbon/preview";
-import { conditionText, recordText, parametersText, problemText, reasonText } from "../ribbonText";
+import { screensWithout, type Screen } from "../../core/screens";
+import { conditionText, parametersText, problemText, reasonText, recordText, screenAt } from "../ribbonText";
 import { useFeature } from "../features";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
-import type { ChainState, ConditionState } from "../workspace";
+import { columnsIn, type ChainState, type ConditionState } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
 import { FeatureHint } from "./FeatureHint";
 import { Icon } from "./Icon";
@@ -67,8 +69,29 @@ export function DoneButton({ onDone }: { onDone: () => void }) {
     );
 }
 
+/** Says where the app does not know the value a condition asks for. */
+function ColumnWarnings({ columns, location, screens }: { columns: string[]; location: BarLocation; screens: Screen[] }) {
+    const { details: m, checks } = useMessages();
+    const place = screenAt(location);
+    return columns.map((column) => {
+        const without = screensWithout(column, screens);
+        if (!without.length) return null;
+        const name = checks.column(column);
+        return (
+            <p key={column} className="notice">
+                {without.length === screens.length
+                    ? m.columnNowhere[place](name)
+                    : m.columnMissing[place](name, without.map((screen) => screen.name).join(", "))}
+            </p>
+        );
+    });
+}
+
 interface ConditionProps {
     button: string;
+    location: BarLocation;
+    /** The forms or views the user may have open, as soon as they are known. */
+    screens: Screen[] | undefined;
     state: ConditionState;
     findings: Finding[];
     /** The labels of the other own buttons with this condition. */
@@ -84,6 +107,8 @@ interface ConditionProps {
 
 export function ConditionDetails({
     button,
+    location,
+    screens,
     state: { condition, answer, assumed, values },
     findings,
     sharedWith,
@@ -107,9 +132,10 @@ export function ConditionDetails({
             {inRecord && (
                 <div className="explanation">
                     <strong>{inRecord}</strong>
-                    <span>{m.details.recordHint}</span>
+                    {!screens && <span>{m.details.recordHint}</span>}
                 </div>
             )}
+            <ColumnWarnings columns={columnsIn(condition.checks)} location={location} screens={screens ?? []} />
             {sharedWith.length > 0 && <p className="hint">{m.details.sharedWith(sharedWith.join(", "))}</p>}
             {children}
             {isForExperts && <FeatureHint feature="combining" text={m.details.forExperts} />}

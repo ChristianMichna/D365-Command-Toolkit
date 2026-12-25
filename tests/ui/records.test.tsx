@@ -66,6 +66,17 @@ describe("the preview with a real record", () => {
         expect(preview().getByRole("button", { name: "Echter Datensatz" })).toHaveFocus();
     });
 
+    it("goes away with Escape from the list too, and leaves the text of the search first", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(preview().getByRole("button", { name: "Echter Datensatz" }));
+        await user.type(search(), "schau 3");
+        (await preview().findByRole("button", { name: "Vorschau 3" })).focus();
+        await user.keyboard("{Escape}");
+        expect(search()).toHaveValue("");
+        await user.keyboard("{Escape}");
+        expect(preview().queryByRole("searchbox")).toBeNull();
+    });
+
     it("says that a record did not load, and the preview stays as it was", async () => {
         const { user } = await openWindow(/^Formular/, ({ tables }) => {
             // Somebody has deleted it since the search.

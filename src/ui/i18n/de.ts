@@ -303,6 +303,14 @@ export const de: Messages = {
         no: "Trifft nicht zu",
         assumeHint: "Das kann das Tool nicht wissen. Es hängt vom Benutzer, vom Datensatz oder von einem Skript ab.",
         recordHint: "Die App kennt einen Wert nur, wenn seine Spalte auf dem Formular oder in der Ansicht steht.",
+        columnNowhere: {
+            form: (column) => `„${column}“ steht auf keinem Formular dieser Tabelle. Die App kennt den Wert hier deshalb nie.`,
+            view: (column) => `„${column}“ steht in keiner Ansicht dieser Tabelle. Die App kennt den Wert hier deshalb nie.`,
+        },
+        columnMissing: {
+            form: (column, names) => `„${column}“ fehlt auf diesen Formularen. Dort kennt die App den Wert nicht: ${names}`,
+            view: (column, names) => `„${column}“ fehlt in diesen Ansichten. Dort kennt die App den Wert nicht: ${names}`,
+        },
         unexplainedHint: "Was diese Regel verlangt, steht nicht in den Daten, die das Tool gerade hat.",
         removeCondition: "Bedingung entfernen",
         sharedWith: (buttons) => `Wird auch von ${buttons} benutzt.`,
@@ -612,6 +620,8 @@ export const de: Messages = {
         never: "Trifft nie zu",
         assumed: "angenommen",
         inRecord: (values) => `Im Datensatz: ${values}`,
+        nowhere: { form: "auf keinem Formular", view: "in keiner Ansicht" },
+        column: (name) => name,
         formStates: {
             Create: "Datensatz ist neu",
             Existing: "Datensatz ist gespeichert und änderbar",

@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import type { Loadable, RibbonState } from "../../app/ribbonStore";
 import type { Column } from "../../core/columns";
+import { ALWAYS_KNOWN } from "../../core/screens";
 import type { SingleDemand } from "../../core/ribbon/conditionEditing";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
@@ -25,9 +26,6 @@ interface Props {
     columns: Columns;
     onChange: (demand: SingleDemand) => void;
 }
-
-/** The app knows the status of a record everywhere. */
-const ALWAYS_KNOWN = "statecode";
 
 export function ValueField({ demand, columns: { of: columns, load }, onChange }: Props) {
     const { conditionEditor: m } = useMessages();

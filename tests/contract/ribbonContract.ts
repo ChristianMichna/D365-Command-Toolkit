@@ -24,6 +24,7 @@ import { findTable, loadSolutions, loadTables, type Table } from "../../src/core
 import { loadIconNames, loadPictures, PICTURES_AT_ONCE } from "../../src/core/webResources";
 import { collectionUrl, getRows } from "../../src/core/webApi";
 import { findRecords, loadRecord, valuesIn } from "../../src/core/records";
+import { loadScreens, type Screen } from "../../src/core/screens";
 import { parseXml } from "../../src/core/xml/xml";
 import type { DataverseClient } from "../../src/core/ports";
 
@@ -135,6 +136,16 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             ]);
         });
 
+        it("knows the forms and views the users can open, with the columns on them", async () => {
+            const { form, view } = await loadScreens(client, lab.name);
+            const known = (screens: Screen[]) => screens.map(({ name, columns }) => [name, [...columns].sort()]).sort();
+            expect(known(form)).toEqual([["Information", ["cmdkit_kind", "cmdkit_name", "cmdkit_ready", "ownerid"]]]);
+            expect(known(view)).toEqual([
+                ["Active Command Labs", ["cmdkit_name", "createdon"]],
+                ["Inactive Command Labs", ["cmdkit_name", "createdon"]],
+            ]);
+        });
+
         it("finds records by a part of their name, and reads their values the way a rule writes them", async () => {
             const names = async (text: string) => (await findRecords(client, lab, text)).map(({ name }) => name);
             expect(await names("")).toEqual(expect.arrayContaining(["Vorschau 1", "Vorschau 2", "Vorschau 3"]));
@@ -144,7 +155,8 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             const columns = await loadColumns(client, lab.name);
             const valuesOf = async (name: string) => {
                 const [record] = await findRecords(client, lab, name);
-                return Object.fromEntries(valuesIn(await loadRecord(client, lab, record!.id), columns));
+                const values = [...valuesIn(await loadRecord(client, lab, record!.id), columns)];
+                return Object.fromEntries(values.map(([column, { value }]) => [column, value]));
             };
             expect(await valuesOf("Vorschau 1")).toEqual({ cmdkit_name: "Vorschau 1", cmdkit_kind: "2", cmdkit_ready: "1", statecode: "0", statuscode: "1" });
             expect(await valuesOf("Vorschau 3")).toEqual({ cmdkit_name: "Vorschau 3", cmdkit_kind: null, cmdkit_ready: null, statecode: "1", statuscode: "2" });

@@ -3485,7 +3485,51 @@
   "accounts": [],
   "contacts": [],
   "appactions": [],
-  "comments": []
+  "comments": [],
+  "systemforms": [
+   {
+    "objecttypecode": "cmdkit_lab",
+    "formid": "5b1b47fd-d1b1-4ada-b9fa-2e25f2c8b23c",
+    "formxml": "<form><tabs><tab verticallayout=\"true\" id=\"{FC3685C0-7643-4615-AABC-F24522E1037C}\" IsUserDefined=\"1\"><labels><label description=\"\" languagecode=\"1033\" /></labels><columns><column width=\"100%\"><sections><section showlabel=\"false\" showbar=\"false\" IsUserDefined=\"0\" id=\"{235BE4F3-E315-4BB1-917A-BFBD876BD110}\"><labels><label description=\"GENERAL\" languagecode=\"1033\" /></labels><rows><row><cell id=\"{F9F21169-B56A-490F-B970-5CFEB66E347F}\"><labels><label description=\"Name\" languagecode=\"1033\" /></labels><control id=\"cmdkit_name\" classid=\"{4273EDBD-AC1D-40d3-9FB2-095C621B552D}\" datafieldname=\"cmdkit_name\" /></cell></row><row><cell id=\"{F8281595-644B-4F2B-A5B6-5A92B4B8A9DB}\"><labels><label description=\"Owner\" languagecode=\"1033\" /></labels><control id=\"ownerid\" classid=\"{270BD3DB-D9AF-4782-9025-509E298DEC0A}\" datafieldname=\"ownerid\" /></cell></row></rows></section></sections></column></columns></tab></tabs></form>",
+    "name": "Information",
+    "type": 6,
+    "formactivationstate": 1
+   },
+   {
+    "objecttypecode": "cmdkit_lab",
+    "formid": "fff97b52-80b6-4bbe-a1e5-80e76c0d1a0c",
+    "formxml": "<form><tabs><tab verticallayout=\"true\" id=\"{78ABEA08-AF17-4999-B969-AC2FD81D6BAB}\" IsUserDefined=\"1\"><labels><label description=\"General\" languagecode=\"1033\" /></labels><columns><column width=\"100%\"><sections><section showlabel=\"false\" showbar=\"false\" IsUserDefined=\"0\" id=\"{EBBE95D6-8713-4043-8178-27B2022879C3}\"><labels><label description=\"General\" languagecode=\"1033\" /></labels><rows><row><cell id=\"{098C9195-F0AD-429C-BCD8-AF081B080281}\"><labels><label description=\"Name\" languagecode=\"1033\" /></labels><control id=\"cmdkit_name\" classid=\"{4273EDBD-AC1D-40d3-9FB2-095C621B552D}\" datafieldname=\"cmdkit_name\" /></cell></row><row><cell id=\"{E0DCC96D-06D0-486F-9B37-472EE5FEAAD9}\"><labels><label description=\"Owner\" languagecode=\"1033\" /></labels><control id=\"ownerid\" classid=\"{270BD3DB-D9AF-4782-9025-509E298DEC0A}\" datafieldname=\"ownerid\" /></cell></row><row><cell id=\"{7a1c1c10-0000-4000-8000-000000000001}\"><labels><label description=\"cmdkit_kind\" languagecode=\"1033\" /></labels><control id=\"cmdkit_kind\" classid=\"{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}\" datafieldname=\"cmdkit_kind\" /></cell></row><row><cell id=\"{7a1c1c10-0000-4000-8000-000000000002}\"><labels><label description=\"cmdkit_ready\" languagecode=\"1033\" /></labels><control id=\"cmdkit_ready\" classid=\"{67FAC785-CD58-4f9f-ABB3-4B7DDC6ED5ED}\" datafieldname=\"cmdkit_ready\" /></cell></row></rows></section></sections></column></columns></tab></tabs></form>",
+    "name": "Information",
+    "type": 2,
+    "formactivationstate": 1
+   }
+  ],
+  "savedqueries": [
+   {
+    "layoutxml": "<grid name=\"resultset\" object=\"11010\" jump=\"cmdkit_name\" select=\"1\" icon=\"1\" preview=\"1\"><row name=\"result\" id=\"cmdkit_labid\"><cell name=\"cmdkit_name\" width=\"300\" /><cell name=\"createdon\" width=\"125\" /></row></grid>",
+    "returnedtypecode": "cmdkit_lab",
+    "statecode": 0,
+    "name": "Inactive Command Labs",
+    "savedqueryid": "1b18d4f8-82de-4e42-b9fe-2d0fd6486ca0",
+    "querytype": 0
+   },
+   {
+    "layoutxml": "<grid name=\"resultset\" object=\"11010\" jump=\"cmdkit_name\" select=\"1\" icon=\"1\" preview=\"1\"><row name=\"result\" id=\"cmdkit_labid\"><cell name=\"cmdkit_name\" width=\"300\" /><cell name=\"createdon\" width=\"125\" /></row></grid>",
+    "returnedtypecode": "cmdkit_lab",
+    "statecode": 0,
+    "name": "Active Command Labs",
+    "savedqueryid": "0178c662-6dee-4dd4-b1ef-349aeb3d7048",
+    "querytype": 0
+   },
+   {
+    "layoutxml": "<grid name=\"cmdkit_labs\" object=\"11010\" jump=\"cmdkit_name\" select=\"1\" icon=\"1\" preview=\"1\"><row name=\"cmdkit_lab\" id=\"cmdkit_labid\"><cell name=\"cmdkit_name\" width=\"300\" /><cell name=\"createdon\" width=\"125\" /></row></grid>",
+    "returnedtypecode": "cmdkit_lab",
+    "statecode": 0,
+    "name": "Command Lab Associated View",
+    "savedqueryid": "bc706d4c-cd03-4c5a-a1d3-3576d8d76f54",
+    "querytype": 2
+   }
+  ]
  },
  "bars": {
   "Form": {
