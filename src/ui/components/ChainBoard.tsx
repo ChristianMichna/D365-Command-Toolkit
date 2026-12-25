@@ -162,6 +162,8 @@ function ActionCard({
     // Without an entry nobody sees the menu, so that is what comes next.
     const onAddFirst = entries === 0 ? onAddEntry : null;
     if (menu) actions.push({ title: m.opensMenu, hint: onAddFirst ? m.addFirst : menu.length ? m.entries(entries) : m.filledByApp });
+    /** Something is still missing, and a click adds it. */
+    const isInviting = onAddFirst !== null || (open && !actions.length);
     const nothing = open && onChoose ? { title: m.whatHappens, hint: m.pickAction } : { title: m.noAction, hint: "" };
     const content = (
         <>
@@ -170,7 +172,7 @@ function ActionCard({
                     <span className="badge">
                         <Icon name={menu && index === actions.length - 1 ? "menu" : "bolt"} size={17} />
                     </span>
-                    <span className={open && !actions.length ? "row-text wrap" : "row-text"}>
+                    <span className={isInviting ? "row-text wrap" : "row-text"}>
                         <span title={title}>{title}</span>
                         <span className="secondary" title={hint}>
                             {hint}
@@ -183,12 +185,7 @@ function ActionCard({
     const onClick = onAddFirst ?? onChoose;
     if (!onClick) return <div className="card action">{content}</div>;
     return (
-        <button
-            type="button"
-            className={(onAddFirst ?? (open && !actions.length)) ? "card action dashed" : "card action"}
-            aria-pressed={choosing}
-            onClick={onClick}
-        >
+        <button type="button" className={isInviting ? "card action dashed" : "card action"} aria-pressed={choosing} onClick={onClick}>
             {content}
         </button>
     );
