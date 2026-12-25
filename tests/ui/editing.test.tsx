@@ -80,6 +80,15 @@ describe("editing a button", () => {
         expect(undo()).toHaveAttribute("aria-disabled", "false");
     });
 
+    it("leaves nothing to undo after Escape in a tooltip that is empty in the ribbon", async () => {
+        const { user } = await openWindow(/^Formular/, ({ tables }) => {
+            const button = tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.CustomAction")!;
+            button.rdx = String(button.rdx).replace(/ToolTipTitle="[^"]*"/, 'ToolTipTitle=""');
+        });
+        await type(user, "Tooltip", "Neu{Escape}");
+        expect(undo()).toHaveAttribute("aria-disabled", "true");
+    });
+
     it("does not take away the label", async () => {
         const { user } = await openWindow(/^Formular/);
         await type(user, "Beschriftung", " {Enter}");

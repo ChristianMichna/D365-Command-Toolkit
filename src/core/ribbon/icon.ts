@@ -17,6 +17,9 @@ const IMAGES = new Map(Object.entries(microsoftIcons.images));
 const GLYPHS = new Map(Object.entries(microsoftIcons.glyphs));
 const PUZZLE_PIECE: ButtonIcon = { kind: "image", file: "Puzzle" };
 
+/** The name in a ribbon for a picture of the environment. */
+export const webResourceImage = (name: string) => `$webresource:${name}`;
+
 export function iconOf(modernImage = ""): ButtonIcon {
     if (modernImage.startsWith("$webresource:")) return { kind: "webResource", name: webResourceName(modernImage) };
     const file = IMAGES.get(modernImage);
@@ -24,3 +27,16 @@ export function iconOf(modernImage = ""): ButtonIcon {
     const character = GLYPHS.get(modernImage);
     return character ? { kind: "glyph", character } : PUZZLE_PIECE;
 }
+
+/** The app knows these names, but its font lacks the characters. Whether they show anything depends on the fonts of the computer. */
+const NOT_IN_FONT = ["AddFriend", "Chat", "Find", "GlobalFilterCollapse", "Import", "OfficeWaffle", "ScrollLeft", "ScrollRight"];
+/** These are white or have no fill, so nobody sees them in the bar. */
+const INVISIBLE = ["Clear_iOS", "More", "Search_iOS"];
+
+/** A name for each of Microsoft's icons. Some have several; then it is the one of the file, or the shortest. */
+export const MICROSOFT_ICONS: string[] = [...IMAGES, ...GLYPHS]
+    .sort(([a, ofA], [b, ofB]) => Number(b === ofB) - Number(a === ofA) || a.length - b.length)
+    .filter(([, picture], index, all) => all.findIndex((each) => each[1] === picture) === index)
+    .map(([name]) => name)
+    .filter((name) => ![...NOT_IN_FONT, ...INVISIBLE].includes(name))
+    .sort((a, b) => a.localeCompare(b));

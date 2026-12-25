@@ -1,9 +1,11 @@
 /** What the user can change at an own button. Every change is a step of its own that can be undone. */
 import type { ButtonText, TextAttribute, TextField as Field } from "../../core/ribbon/editing";
+import { iconOf } from "../../core/ribbon/icon";
 import type { Place } from "../../core/ribbon/placing";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 import type { ButtonPlace } from "../workspace";
+import { ButtonIcon } from "./ButtonIcon";
 import { Icon, type IconName } from "./Icon";
 import { TextField } from "./TextField";
 
@@ -15,6 +17,9 @@ interface Props {
     place: ButtonPlace | null;
     isMenu: boolean;
     onText: (field: Field, value: string, isTyping: boolean) => void;
+    /** What the ribbon calls the icon. Null for none. */
+    image: string | null;
+    onChangeIcon: () => void;
     onMove: (place: Place) => void;
     /** The user has just added the button. */
     isFresh: boolean;
@@ -24,7 +29,7 @@ interface Props {
     onDelete: (() => void) | null;
 }
 
-export function ButtonEditor({ texts, place, isMenu, isFresh, replaces, onText, onMove, onDelete }: Props) {
+export function ButtonEditor({ texts, place, isMenu, isFresh, replaces, image, onText, onChangeIcon, onMove, onDelete }: Props) {
     const { details: m } = useMessages();
     return (
         <>
@@ -44,6 +49,7 @@ export function ButtonEditor({ texts, place, isMenu, isFresh, replaces, onText, 
                         );
                     }),
                 )}
+                <IconField image={image} onChange={onChangeIcon} />
                 {place && <PlaceField place={place} onMove={onMove} />}
             </div>
             {replaces && <p className="hint">{m.replacesHint}</p>}
@@ -73,6 +79,29 @@ export function ButtonEditor({ texts, place, isMenu, isFresh, replaces, onText, 
                 {isMenu ? m.deleteMenu : place?.inMenu ? m.deleteEntry : m.delete}
             </button>
         </>
+    );
+}
+
+function IconField({ image, onChange }: { image: string | null; onChange: () => void }) {
+    const { iconPicker: m } = useMessages();
+    const icon = iconOf(image ?? "");
+    return (
+        <div className="icon-field">
+            <span className="label">{m.icon}</span>
+            <ButtonIcon icon={icon} />
+            <span className="technical">{image === null ? m.none : icon.kind === "webResource" ? icon.name : image}</span>
+            <button
+                type="button"
+                className="button"
+                aria-label={m.title}
+                onClick={(event) => {
+                    focusAround(event);
+                    onChange();
+                }}
+            >
+                {m.change}
+            </button>
+        </div>
     );
 }
 

@@ -25,6 +25,11 @@ export function textsOf(ribbon: OwnRibbon, button: ButtonName, attribute: TextAt
     return titles.map(({ attributes: { languagecode = "", description = "" } }) => ({ language: languagecode, text: description }));
 }
 
+/** The icon as the ribbon names it, or null without one. */
+export const imageOf = (ribbon: OwnRibbon, button: ButtonName): string | null => attributesOf(ribbon, button).ModernImage ?? null;
+
+export const setImage = (ribbon: OwnRibbon, button: ButtonName, image: string | null): OwnRibbon => withAttribute(ribbon, button, "ModernImage", image);
+
 /** What XML can hold. Anything else, such as a control character from a copied text, would make the ribbon unreadable. */
 const NOT_IN_XML = /[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu;
 
@@ -41,16 +46,17 @@ const TOOLTIP: TextAttribute[] = ["ToolTipTitle", "ToolTipDescription"];
  */
 export function setText(ribbon: OwnRibbon, button: ButtonName, field: TextField, wanted: string, surroundings: Surroundings | null): OwnRibbon {
     const text = wanted.replace(NOT_IN_XML, "");
+    const current = textsOf(ribbon, button, field.attribute).find(({ language }) => language === field.language)?.text;
+    if (text === current) return ribbon;
     if (field.attribute !== "LabelText") return withText(ribbon, button, [field.attribute], field.language, text, surroundings);
     if (!text.trim()) return ribbon;
     const labels = textsOf(ribbon, button, "LabelText");
-    const before = labels.find(({ language }) => language === field.language)?.text;
     // A tooltip without a language shows in every one, so it stays while another language still says the same.
-    const isInOthers = labels.some((label) => label.language !== field.language && label.text === before);
+    const isInOthers = labels.some((label) => label.language !== field.language && label.text === current);
     const isShownWith = (language: string | null) => language === field.language || field.language === null || (language === null && !isInOthers);
     const along = TOOLTIP.flatMap((attribute) =>
         textsOf(ribbon, button, attribute)
-            .filter((tooltip) => tooltip.text && tooltip.text === before && isShownWith(tooltip.language))
+            .filter((tooltip) => tooltip.text && tooltip.text === current && isShownWith(tooltip.language))
             .map(({ language }) => ({ attribute, language })),
     );
     // Those that are one and the same text in the ribbon stay one.

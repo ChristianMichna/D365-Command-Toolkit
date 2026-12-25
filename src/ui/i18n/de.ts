@@ -97,6 +97,21 @@ export const de: Messages = {
         what: { PrimaryControl: "Das Formular", SelectedControl: "Die Liste", SelectedControlSelectedItemIds: "Die ausgewählten Zeilen" },
         passesNothing: "Nichts",
     },
+    iconPicker: {
+        icon: "Symbol",
+        change: "Ändern",
+        title: "Symbol ändern",
+        source: "Woher",
+        sources: { webResources: "Webressourcen", microsoft: "Von Microsoft" },
+        find: "Symbol suchen",
+        icons: "Symbole",
+        hints: {
+            webResources: "Hier stehen nur Webressourcen vom Typ SVG.",
+            microsoft: "Microsofts Symbole haben englische Namen, zum Beispiel „Save“ oder „Delete“.",
+        },
+        none: "Ohne Symbol",
+        noneHint: "Die App zeigt dann ein Puzzleteil.",
+    },
     conditionGroups: {
         display: { title: "Gehört hierher", term: "(Display Rule)", hint: "Trifft sie nicht zu, gehört der Button nicht in diese Leiste." },
         enable: { title: "Gerade möglich", term: "(Enable Rule)", hint: "Trifft sie nicht zu, geht die Aktion im Moment nicht. Auch dann fehlt der Button." },
