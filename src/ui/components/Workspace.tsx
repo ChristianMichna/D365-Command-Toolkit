@@ -36,9 +36,10 @@ const NONE: ReadonlySet<string> = new Set();
 const asksForValue = (checks: Check[]): boolean =>
     checks.some((check) => check.kind === "value" || (check.kind === "anyOf" && check.groups.some(asksForValue)));
 
-/** What a condition is about. Different privileges and columns add up. */
+/** What a condition is about. Different privileges, columns and functions add up. */
 function subjectOf(demand: Demand): string {
     if (demand.kind === "privilege") return `${demand.kind} ${demand.privilege} ${demand.table}`;
+    if (demand.kind === "javascript") return `${demand.kind} ${demand.library} ${demand.functionName}`;
     return demand.kind === "value" ? `${demand.kind} ${demand.column}` : demand.kind;
 }
 
@@ -102,7 +103,6 @@ export function Workspace({ state, table, uploads, environment }: Props) {
     }, [base, buttons]);
 
     const { loadColumns } = state;
-    const columns = { of: state.columns, load: loadColumns };
     const looksAt = appBar ? everyControl(appBar).filter(({ id }) => id === selection?.button) : [];
     const needsColumns =
         state.columns.status === "idle" && [...everyChain, ...looksAt].some(({ conditions }) => conditions.some(({ checks }) => asksForValue(checks)));
@@ -180,20 +180,18 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         );
     };
 
+    const usedScripts = new Set(everyChain.flatMap((chain) => chain.actions.flatMap((action) => (action.kind === "javascript" ? [action.library] : []))));
+    const scripts = { ...state, isLikely: (script: string) => usedScripts.has(script) || script.startsWith(`${state.solution?.prefix}_`) };
+    const sources = { location, columns: { of: state.columns, load: loadColumns }, scripts };
     const functionPicker = ({ button, actions }: Chain, problems: ReactNode) => {
         const current = actions.find((action) => action.kind === "javascript") ?? null;
-        const used = new Set(everyChain.flatMap((chain) => chain.actions.flatMap((action) => (action.kind === "javascript" ? [action.library] : []))));
         return (
             <FunctionPicker
                 key={button.id}
                 button={button.label}
                 location={location}
                 current={current}
-                scripts={state.scripts}
-                functions={state.functions}
-                loadScripts={state.loadScripts}
-                loadFunctions={state.loadFunctions}
-                isLikely={(script) => used.has(script) || script.startsWith(`${state.solution?.prefix}_`)}
+                scripts={scripts}
                 onPick={(call) => state.setFunction(button, call)}
                 onDone={() => setPicked({ button: button.id })}
             >
@@ -275,10 +273,9 @@ export function Workspace({ state, table, uploads, environment }: Props) {
             return (
                 <ConditionPicker
                     button={button.label}
-                    location={location}
                     table={table.name}
                     offers={offers}
-                    columns={columns}
+                    sources={sources}
                     onNew={(demand) => addNew(chain.chain, demand)}
                     onTake={take}
                     onDone={() => setPicked({ button: button.id })}
@@ -314,7 +311,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                         // The copy for one button takes the place of the shared one.
                         key={`${button.id}|${chain.conditions.indexOf(condition)}`}
                         demand={demand}
-                        columns={columns}
+                        sources={sources}
                         others={isOthersToo(ribbon, name, state.surroundings) ? 0 : usedBy.length}
                         onChange={(next, change) => setCondition(button, next, { name, ...change })}
                     />

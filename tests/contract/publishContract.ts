@@ -8,7 +8,7 @@ import { installPage, loadAppAccess } from "../../src/core/openApp";
 import { entriesIn, everyControl, loadAppBar, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { addButton, addCondition, removeCondition, setFunction } from "../../src/core/ribbon/commandEditing";
-import { FORM_STATE_DEMANDS, makeCondition } from "../../src/core/ribbon/conditionEditing";
+import { FORM_STATE_DEMANDS, makeCondition, type Demand } from "../../src/core/ribbon/conditionEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setImage, setText } from "../../src/core/ribbon/editing";
 import { hide, showAgain } from "../../src/core/ribbon/hiding";
@@ -133,10 +133,11 @@ export function describePublishContract(
                 draft = setFunction(draft, added, { library: "cmdkit_/lab.js", functionName: "cmdkit.hello", passes }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: rule }, surroundings);
-                const more = [
+                const more: Demand[] = [
                     { kind: "privilege", privilege: "Append", table },
                     { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false },
-                ] as const;
+                    { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.canRun", parameters: [passes], orUnknown: false },
+                ];
                 for (const each of [demand, ...more]) draft = makeCondition(draft, added, each, "cmdkit", surroundings)!.ribbon;
             }
             // Buttons the app has already lose and get conditions too.

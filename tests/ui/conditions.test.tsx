@@ -1,5 +1,6 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { bar, details, field, openWindow, type, undo } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
@@ -131,6 +132,44 @@ describe("a new condition", () => {
         expect(details().getByText(/Sonst erscheint der Button nie/)).toBeVisible();
     });
 
+    /** Leaves only the value rules that `stays` wants, so that nothing else asks for the columns. */
+    const onlyValueRules = (stays: (definition: string) => boolean) => (world: FakeWorld) => {
+        for (const rule of world.tables.ribbonrules!) {
+            const definition = String(rule.ruledefinition);
+            if (!stays(definition)) rule.ruledefinition = definition.replace(/<ValueRule[^>]*>/, '<FormStateRule State="Create" />');
+        }
+    };
+
+    it("names the columns also inside an either-or, and only reads them when a button asks for one", async () => {
+        const reads = (urls: string[]) => urls.filter((url) => url.includes("AttributeMetadata")).length;
+        const without = await openWindow(
+            /^Formular/,
+            onlyValueRules(() => false),
+        );
+        expect(reads(without.requests)).toBe(0);
+        cleanup();
+        await openWindow(
+            /^Formular/,
+            onlyValueRules((definition) => definition.includes("<OrRule>")),
+        );
+        await openButton(without.user, /^F6/);
+        expect(await conditions("F6").findByRole("button", { name: /Name ist „Vorschau 2“/ })).toBeVisible();
+    });
+
+    it("never lets the user type a value while it is not known whether there are some to choose from", async () => {
+        const { user, hold, openTable } = await openWindow(/^Formular/, ({ tables }) => {
+            for (const rule of tables.ribbonrules!) rule.ruledefinition = String(rule.ruledefinition).replaceAll("cmdkit_name", "cmdkit_kind");
+        });
+        const release = hold("AttributeMetadata");
+        await user.click(screen.getByTitle("Tabelle wechseln"));
+        await openTable();
+        await openButton(user, /^F4/);
+        await user.click(await conditions("F4").findByRole("button", { name: /^cmdkit_kind ist „Vorschau 1“/ }));
+        expect(details().queryByRole("textbox")).toBeNull();
+        release();
+        expect(await details().findByRole("button", { name: "Big" })).toBeVisible();
+    });
+
     it("says when the columns do not load, and tries again", async () => {
         const PATH = "EntityDefinitions(LogicalName='cmdkit_lab')/Attributes/Microsoft.Dynamics.CRM.PicklistAttributeMetadata";
         let rows: Array<Record<string, unknown>> = [];
@@ -144,6 +183,36 @@ describe("a new condition", () => {
         await user.click(retry);
         await pickRow(user, "Spalte", /^Kind/);
         expect(choice("ist gleich", "Big")).toBeVisible();
+    });
+
+    it("can ask a function of the user, which gets the form", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await openButton(user, /^Zwei/);
+        await addCondition(user, "Zwei", /^Eigenes JavaScript/);
+        await pickRow(user, "Datei", /^cmdkit_\/lab\.js/);
+        expect(details().getByText(/^Der Button erscheint nur, wenn die Funktion wahr liefert/)).toBeVisible();
+        await pickRow(user, "Funktion", /^cmdkit\.canRun/);
+        expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
+        expect(details().getByRole("heading", { name: "canRun" })).toBeVisible();
+        expect(choice("Übergibt", "Das Formular")).toHaveAttribute("aria-pressed", "true");
+        await user.click(choice("Übergibt", "Nichts"));
+        await pickRow(user, "Funktion", /^cmdkit\.hello/);
+        expect(choice("Übergibt", "Nichts")).toHaveAttribute("aria-pressed", "true");
+        expect(
+            conditions("Zwei")
+                .getAllByRole("button", { name: /JavaScript/ })
+                .map((each) => each.textContent),
+        ).toEqual([expect.stringMatching(/^hello/)]);
+        await user.click(undo());
+        expect(choice("Funktion", "cmdkit.canRun")).toHaveAttribute("aria-pressed", "true");
+
+        // One the tool does not find is there once the name is complete.
+        await addCondition(user, "Zwei", /^Eigenes JavaScript/);
+        await pickRow(user, "Datei", /^cmdkit_\/lab\.js/);
+        await type(user, "Name der Funktion", "cmdkit.secret");
+        expect(conditions("Zwei").queryByRole("button", { name: /^secret/ })).toBeNull();
+        await click(user, "Hinzufügen");
+        expect(conditions("Zwei").getByRole("button", { name: /^secret/ })).toBeVisible();
     });
 
     it("can ask for a privilege of the user, for each one once", async () => {

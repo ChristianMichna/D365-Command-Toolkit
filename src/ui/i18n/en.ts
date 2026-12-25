@@ -116,6 +116,7 @@ export interface Messages {
         add: string;
         /** What the condition says while the app does not know the value. */
         ifUnknown: Record<"yes" | "no", string>;
+        ifNoAnswer: Record<"yes" | "no", string>;
         followsLater: string;
         /** Which buttons a change is for. */
         goesFor: string;
@@ -495,6 +496,7 @@ export const en: Messages = {
             value: { title: "Column value", hint: "For example: Status is “Active”" },
             selection: { title: "Selection", hint: "How many rows are selected" },
             privilege: { title: "Privilege", hint: "What the user may do" },
+            javascript: { title: "Your own JavaScript", hint: "A function that returns true or false" },
         },
         hint: "Or take over one that other buttons in this bar have:",
         own: "From your buttons",
@@ -515,6 +517,10 @@ export const en: Messages = {
         ifUnknown: {
             no: "The column must be on the form or in the view. Otherwise the button never shows.",
             yes: "The condition is also met while the column is empty, or not on the form or in the view.",
+        },
+        ifNoAnswer: {
+            no: "The button only shows when the function returns true. When it returns nothing or fails, the button stays away.",
+            yes: "The condition is also met when the function returns nothing or fails.",
         },
         followsLater: "When somebody changes the value, the bar only follows after saving.",
         goesFor: "Change applies to",

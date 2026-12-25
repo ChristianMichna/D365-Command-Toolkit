@@ -17,11 +17,19 @@ const CLEAN = { status: "ready", value: [] };
 const { new: NEW, saved: SAVED, editable: EDITABLE } = FORM_STATE_DEMANDS;
 const ONE: Demand = { kind: "selection", minimum: 1, maximum: 1 };
 const BIG: Demand = { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false };
+const CAN_RUN = {
+    kind: "javascript",
+    library: "cmdkit_/lab.js",
+    functionName: "cmdkit.canRun",
+    parameters: ["PrimaryControl"],
+    orUnknown: false,
+} satisfies Demand;
 const MAY_WRITE: Demand = { kind: "privilege", privilege: "Write", table: LAB.name };
 
 const conditionsOf = ({ draft }: Lab, { id }: { id: string }) => ownChains(draft(), null).find((chain) => chain.button.id === id)!.conditions;
-/** What a button asks for, as far as the user can change it. */
-const demandsOf = (lab: Lab, button: { id: string }) => conditionsOf(lab, button).flatMap((condition) => demandIn(lab.draft(), condition) ?? []);
+/** What a button asks for, as far as the user can change it. Every button of the form asks the lab's own script too. */
+const demandsOf = (lab: Lab, button: { id: string }) =>
+    conditionsOf(lab, button).flatMap((condition) => (condition.id.startsWith("cmdkit.lab.") ? [] : (demandIn(lab.draft(), condition) ?? [])));
 
 /** R2 and R3 only show for a saved record, by the same rule. */
 const RULE = { type: "display", id: "own.Saved" } as const;
@@ -32,7 +40,7 @@ const sharing = (rule = '<FormStateRule State="Existing" Default="false" />') =>
 
 describe("a new condition", () => {
     it.each([
-        ["form", R3, [SAVED, MAY_WRITE, BIG]],
+        ["form", R3, [SAVED, MAY_WRITE, BIG, CAN_RUN]],
         ["view", V1, [ONE, { kind: "selection", minimum: 2, maximum: null }, { kind: "privilege", privilege: "AppendTo", table: "account" }]],
     ] as const)("on the %s arrives in the app the way the preview has shown it", async (location, button, demands) => {
         const lab = await openLab(undefined, location);
@@ -143,6 +151,27 @@ describe("changing a condition", () => {
         expect(demandsOf(other, R2)).toEqual([{ ...BIG, value: "1", orUnknown: true }]);
         other.state().setCondition(R2, { ...BIG, orUnknown: true }, { name: RULE, forAll: true });
         expect(other.xmlOf(RULE.id)).toBe(`<DisplayRule Id="${RULE.id}"><ValueRule Field="cmdkit_kind" Value="2" /></DisplayRule>`);
+    });
+
+    it("calls another function, and only gives it something else when the user wants that", async () => {
+        const name = { type: "enable", id: "cmdkit.lab.R1.Enable" } as const;
+        const lab = await openLab((ribbon) =>
+            edited(edited(ribbon, name.id, "</CustomRule>", '<StringParameter Value="x" /></CustomRule>'), name.id, 'Default="false" ', ""),
+        );
+        const now = () =>
+            demandIn(
+                lab.draft(),
+                conditionsOf(lab, R1).find(({ id }) => id === name.id)!,
+            );
+        const old = { ...CAN_RUN, parameters: ["PrimaryControl", "x"], orUnknown: true };
+        expect(now()).toEqual(old);
+        const before = lab.xmlOf(name.id)!;
+        const hello = { ...old, functionName: "cmdkit.hello" };
+        lab.state().setCondition(R1, hello, { name });
+        expect(lab.xmlOf(name.id)).toBe(before.replace("canRun", "hello"));
+        lab.state().setCondition(R1, { ...hello, parameters: ["SelectedControl"] }, { name });
+        expect(lab.xmlOf(name.id)).toContain('><CrmParameter Value="SelectedControl" /></CustomRule>');
+        expect(now()).toEqual({ ...hello, parameters: ["SelectedControl"] });
     });
 
     it("stays shared when the change asks for what is there already", async () => {

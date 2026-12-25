@@ -2,10 +2,13 @@
 import { useState } from "react";
 import { FORM_STATE_DEMANDS, type ConditionChange, type Demand } from "../../core/ribbon/conditionEditing";
 import { PRIVILEGES } from "../../core/ribbon/conditions";
+import type { BarLocation } from "../../core/ribbon/location";
 import { useMessages } from "../i18n";
 import { checkText } from "../ribbonText";
 import { TextField } from "./TextField";
 import { ValueField, type Columns } from "./ValueField";
+import type { Scripts } from "./FunctionField";
+import { ScriptField } from "./ScriptField";
 
 interface Choice {
     text: string;
@@ -75,7 +78,14 @@ function SelectionField({ demand, onChange }: { demand: SelectionDemand; onChang
     );
 }
 
-function DemandField({ demand, columns, onChange }: { demand: Demand; columns: Columns; onChange: (demand: Demand) => void }) {
+/** What the user can choose from in the environment. */
+export interface Sources {
+    location: BarLocation;
+    columns: Columns;
+    scripts: Scripts;
+}
+
+function DemandField({ demand, sources, onChange }: { demand: Demand; sources: Sources; onChange: (demand: Demand) => void }) {
     const { checks, conditionEditor: m } = useMessages();
     switch (demand.kind) {
         case "formState":
@@ -93,7 +103,9 @@ function DemandField({ demand, columns, onChange }: { demand: Demand; columns: C
         case "selection":
             return <SelectionField demand={demand} onChange={onChange} />;
         case "value":
-            return <ValueField demand={demand} columns={columns} onChange={onChange} />;
+            return <ValueField demand={demand} columns={sources.columns} onChange={onChange} />;
+        case "javascript":
+            return <ScriptField demand={demand} location={sources.location} scripts={sources.scripts} onChange={onChange} />;
         case "privilege":
             return (
                 <Choices
@@ -111,13 +123,13 @@ function DemandField({ demand, columns, onChange }: { demand: Demand; columns: C
 
 interface Props {
     demand: Demand;
-    columns: Columns;
+    sources: Sources;
     /** How many other buttons have the condition, when a change can go to all of them. */
     others: number;
     onChange: (demand: Demand, change: Pick<ConditionChange, "forAll">) => void;
 }
 
-export function ConditionEditor({ demand, columns, others, onChange }: Props) {
+export function ConditionEditor({ demand, sources, others, onChange }: Props) {
     const { conditionEditor: m } = useMessages();
     const [forAll, setForAll] = useState(false);
     return (
@@ -133,7 +145,7 @@ export function ConditionEditor({ demand, columns, others, onChange }: Props) {
                     ]}
                 />
             )}
-            <DemandField demand={demand} columns={columns} onChange={(next) => onChange(next, { forAll })} />
+            <DemandField demand={demand} sources={sources} onChange={(next) => onChange(next, { forAll })} />
         </>
     );
 }

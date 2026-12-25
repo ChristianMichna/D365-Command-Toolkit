@@ -1,5 +1,5 @@
 /** Lets the user choose a condition: a new one, or one of the other buttons in the bar. */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Condition } from "../../core/ribbon/conditions";
 import { FORM_STATE_DEMANDS, type Demand } from "../../core/ribbon/conditionEditing";
 import type { BarLocation } from "../../core/ribbon/location";
@@ -7,9 +7,11 @@ import type { Offer, offersFor } from "../../core/ribbon/offers";
 import { useMessages } from "../i18n";
 import { conditionText } from "../ribbonText";
 import { DoneButton, Panel } from "./Details";
-import { focusAround } from "../focusAround";
+import { focusAround, focusOutside } from "../focusAround";
 import { Icon } from "./Icon";
-import { ValueField, type Columns } from "./ValueField";
+import { ScriptField } from "./ScriptField";
+import { ValueField } from "./ValueField";
+import type { Sources } from "./ConditionEditor";
 
 export function OfferButton({ offer: { condition, usedBy }, onTake }: { offer: Offer; onTake: () => void }) {
     const m = useMessages();
@@ -37,16 +39,17 @@ export function OfferButton({ offer: { condition, usedBy }, onTake }: { offer: O
 
 /** What a new condition can ask for at each place. */
 const KINDS: Record<BarLocation, Array<Demand["kind"]>> = {
-    form: ["value", "formState", "privilege"],
-    view: ["selection", "privilege"],
-    subgrid: ["selection", "privilege"],
+    form: ["value", "formState", "privilege", "javascript"],
+    view: ["selection", "privilege", "javascript"],
+    subgrid: ["selection", "privilege", "javascript"],
 };
 
-/** What a new condition begins with. Null where the user has to choose first. */
-function firstDemand(kind: Demand["kind"], table: string): Demand | null {
+/** These have nothing usual to begin with, so the user chooses first. */
+type Asking = "value" | "javascript";
+
+/** What a new condition begins with. */
+function firstDemand(kind: Exclude<Demand["kind"], Asking>, table: string): Demand {
     switch (kind) {
-        case "value":
-            return null;
         case "formState":
             return FORM_STATE_DEMANDS.saved;
         case "selection":
@@ -58,29 +61,42 @@ function firstDemand(kind: Demand["kind"], table: string): Demand | null {
 
 interface Props {
     button: string;
-    location: BarLocation;
     table: string;
     offers: ReturnType<typeof offersFor>;
-    columns: Columns;
+    sources: Sources;
     onNew: (demand: Demand) => void;
     onTake: (condition: Condition) => void;
     onDone: () => void;
 }
 
-export function ConditionPicker({ button, location, table, offers, columns, onNew, onTake, onDone }: Props) {
-    const [isAskingForValue, setAskingForValue] = useState(false);
+export function ConditionPicker({ button, table, offers, sources, onNew, onTake, onDone }: Props) {
+    const { location, columns, scripts } = sources;
+    const [asking, setAsking] = useState<Asking | null>(null);
+    const fields = useRef<HTMLDivElement>(null);
     const { conditionPicker: m } = useMessages();
     const groups = [
         { title: m.own, entries: offers.own },
         { title: m.microsofts, entries: offers.microsofts },
     ].filter(({ entries }) => entries.length);
-    if (isAskingForValue)
+    if (asking) {
+        const add = (demand: Demand) => {
+            // What has been clicked goes away once the condition is there.
+            focusOutside(fields.current);
+            onNew(demand);
+        };
         return (
-            <Panel kicker={m.kicker(button)} title={m.kinds.value.title}>
-                <ValueField demand={null} columns={columns} onChange={onNew} />
+            <Panel kicker={m.kicker(button)} title={m.kinds[asking].title}>
+                <div ref={fields} className="fields">
+                    {asking === "value" ? (
+                        <ValueField demand={null} columns={columns} onChange={add} />
+                    ) : (
+                        <ScriptField demand={null} location={location} scripts={scripts} onChange={add} />
+                    )}
+                </div>
                 <DoneButton onDone={onDone} />
             </Panel>
         );
+    }
     return (
         <Panel kicker={m.kicker(button)} title={m.title}>
             <section className="offers" aria-label={m.new}>
@@ -92,9 +108,8 @@ export function ConditionPicker({ button, location, table, offers, columns, onNe
                         className="condition offer"
                         onClick={(event) => {
                             focusAround(event);
-                            const demand = firstDemand(kind, table);
-                            if (demand) onNew(demand);
-                            else setAskingForValue(true);
+                            if (kind === "value" || kind === "javascript") setAsking(kind);
+                            else onNew(firstDemand(kind, table));
                         }}
                     >
                         <Icon name="plus" />

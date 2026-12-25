@@ -89,6 +89,7 @@ export const de: Messages = {
             value: { title: "Spaltenwert", hint: "Zum Beispiel: Status ist „Aktiv“" },
             selection: { title: "Auswahl", hint: "Wie viele Zeilen markiert sind" },
             privilege: { title: "Recht", hint: "Was der Benutzer darf" },
+            javascript: { title: "Eigenes JavaScript", hint: "Eine Funktion, die wahr oder falsch liefert" },
         },
         hint: "Oder eine übernehmen, die andere Buttons in dieser Leiste haben:",
         own: "Von deinen Buttons",
@@ -109,6 +110,10 @@ export const de: Messages = {
         ifUnknown: {
             no: "Die Spalte muss auf dem Formular oder in der Ansicht sein. Sonst erscheint der Button nie.",
             yes: "Ist die Spalte leer oder nicht auf dem Formular oder in der Ansicht, trifft die Bedingung auch zu.",
+        },
+        ifNoAnswer: {
+            no: "Der Button erscheint nur, wenn die Funktion wahr liefert. Liefert sie nichts oder hat sie einen Fehler, bleibt er weg.",
+            yes: "Liefert die Funktion nichts oder hat sie einen Fehler, trifft die Bedingung auch zu.",
         },
         followsLater: "Ändert jemand den Wert, folgt die Leiste erst nach dem Speichern.",
         goesFor: "Änderung gilt für",

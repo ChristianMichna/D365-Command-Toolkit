@@ -56,7 +56,7 @@ interface ConditionProps {
     state: ConditionState;
     /** The labels of the other own buttons with this condition. */
     sharedWith: string[];
-    /** What the user can change. */
+    /** What the user can change. It says itself which function it is about. */
     children: ReactNode;
     onAnswer: (met: boolean) => void;
     /** Null while it cannot be taken away. */
@@ -91,7 +91,7 @@ export function ConditionDetails({ button, state: { condition, answer, assumed }
                 </div>
             )}
             <dl>
-                {scriptsIn(condition.checks).map((script, index) => (
+                {(children ? [] : scriptsIn(condition.checks)).map((script, index) => (
                     <div key={index}>
                         <Field name={m.details.functionName}>{script.functionName}</Field>
                         <Field name={m.details.library}>{script.library}</Field>

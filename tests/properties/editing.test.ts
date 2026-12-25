@@ -25,6 +25,13 @@ import { edited, menu, mixedMenu, ownGroup, withParts } from "../support/drafts"
 import { inExportMenu, LAB, publish } from "../support/publishing";
 
 const kindIs = (value: string) => ({ kind: "value" as const, column: "cmdkit_kind", value, orUnknown: false });
+const canRun = (...parameters: string[]) => ({
+    kind: "javascript" as const,
+    library: "cmdkit_/lab.js",
+    functionName: "cmdkit.canRun",
+    parameters,
+    orUnknown: false,
+});
 const pick = fc.nat({ max: 1000 });
 const step = fc.oneof(
     {
@@ -42,7 +49,7 @@ const step = fc.oneof(
             kind: fc.constant("condition" as const),
             button: pick,
             does: fc.constantFrom("make" as const, "take" as const, "change" as const, "changeAll" as const),
-            demand: fc.constantFrom(...Object.values(FORM_STATE_DEMANDS), kindIs("1"), kindIs("2")),
+            demand: fc.constantFrom(...Object.values(FORM_STATE_DEMANDS), kindIs("1"), kindIs("2"), canRun("PrimaryControl"), canRun("SelectedControl")),
         }),
     },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant("add" as const), button: pick, what: fc.constantFrom("button" as const, "menu" as const) }) },

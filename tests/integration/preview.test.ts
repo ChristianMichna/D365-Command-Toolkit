@@ -183,7 +183,11 @@ describe("the chain of an own button", () => {
             button: { label: "Eins & <Zwei>", location: "form" },
             conditions: [
                 { type: "display", id: "cmdkit.lab.NurAdmin", checks: [{ kind: "privilege", privilege: "Write", table: "cmdkit_lab" }] },
-                { type: "enable", id: "cmdkit.lab.R1.Enable", checks: [{ kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.canRun" }] },
+                {
+                    type: "enable",
+                    id: "cmdkit.lab.R1.Enable",
+                    checks: [{ kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.canRun", orUnknown: false }],
+                },
             ],
             actions: [{ kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.hello" }],
         });

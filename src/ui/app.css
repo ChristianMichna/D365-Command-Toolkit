@@ -1117,13 +1117,19 @@ summary {
 }
 
 .offers,
+/* Only there to be found; its fields stand in the panel like all others. */
+.fields {
+    display: contents;
+}
+
 .picked-file {
     display: flex;
     flex-direction: column;
     gap: 6px;
 }
 
-.picked-file .button {
+.picked-file .button,
+form.editor .button {
     align-self: flex-start;
 }
 
