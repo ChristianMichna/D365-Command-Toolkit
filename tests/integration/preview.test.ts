@@ -7,7 +7,9 @@ import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/
 import { createRibbonStore } from "../../src/app/ribbonStore";
 import { conditionKey } from "../../src/core/ribbon/conditions";
 import { ownChains } from "../../src/core/ribbon/ownChains";
-import { answerTo, previewBar, type Situation } from "../../src/core/ribbon/preview";
+import { answerTo, previewBar, situationWith, type Situation } from "../../src/core/ribbon/preview";
+import { loadColumns } from "../../src/core/columns";
+import { findRecords, loadRecord, valuesIn } from "../../src/core/records";
 import { loadSolutions, loadTables } from "../../src/core/solutions";
 import realApp from "../fixtures/realApp.json";
 
@@ -49,6 +51,48 @@ describe("the preview shows the buttons of the real app", () => {
         const { preview } = await open(situation);
         const visible = preview(...answeredNo).filter((button) => button.visibility.visible);
         expect(visible.map((button) => button.control.id)).toEqual(realApp[name]);
+    });
+});
+
+describe("the preview with a real record", () => {
+    /** What the window does when the user picks a record. */
+    async function withRecord(location: "form" | "view", name: string) {
+        const client = createFakeDataverseClient(demoWorld());
+        const lab = { name: "cmdkit_lab" };
+        const [record] = await findRecords(client, lab, name);
+        return situationWith(location, valuesIn(await loadRecord(client, lab, record!.id), await loadColumns(client, lab.name)));
+    }
+
+    // Nobody has to say any more which conditions the record does not meet.
+    it.each([
+        ["existing", "form", "Vorschau 1"],
+        ["inactive", "form", "Vorschau 3"],
+        ["view1", "view", "Vorschau 1"],
+    ] as const)("shows the buttons of the real app for it: %s", async (name, location, record) => {
+        const { preview } = await open(await withRecord(location, record));
+        const visible = preview().filter((button) => button.visibility.visible);
+        expect(visible.map((button) => button.control.id)).toEqual(realApp[name]);
+    });
+
+    const NAME = "cmdkit_name";
+    it.each([
+        ["another value", { Field: NAME, Value: "Vorschau 2" }, "no"],
+        ["another value in the opposite", { Field: NAME, Value: "Vorschau 2", InvertResult: "true" }, "yes"],
+        ["the same text in other letters", { Field: NAME, Value: "vorschau 3" }, "no"],
+        ["an empty column without a default, which the app takes for met", { Field: "cmdkit_kind", Value: "2" }, "yes"],
+        ["an empty column that counts as not met", { Field: "cmdkit_kind", Value: "2", Default: "false" }, "no"],
+        ["the opposite for an empty column", { Field: "cmdkit_kind", Value: "2", Default: "false", InvertResult: "true" }, "yes"],
+        ["that a column is empty", { Field: "cmdkit_kind", Value: "", Default: "false" }, "yes"],
+        ["that a column is not empty", { Field: "cmdkit_kind", Value: "", Default: "false", InvertResult: "true" }, "no"],
+        // Nobody has seen yet how the app compares a date.
+        ["a column of a kind the tool does not know", { Field: "createdon", Value: "x", Default: "false" }, "assumed"],
+    ])("answers a rule that asks for %s", async (_, attributes, expected) => {
+        const xml = Object.entries(attributes).map(([name, value]) => `${name}="${value}"`);
+        const { table, chain } = await open(INACTIVE, ({ tables }) => {
+            tables.ribbonrules!.find((row) => row.ruleid === "cmdkit.lab.F4.Enable")!.ruledefinition =
+                `<EnableRule Id="cmdkit.lab.F4.Enable"><ValueRule ${xml.join(" ")} /></EnableRule>`;
+        });
+        expect(answerTo(chain("F4").conditions[0]!, table, await withRecord("form", "Vorschau 3"), new Set())).toBe(expected);
     });
 });
 

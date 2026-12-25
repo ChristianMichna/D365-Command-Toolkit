@@ -234,6 +234,11 @@ export interface Messages {
         bar: string;
         records: Record<RecordState, string>;
         rows: (count: number) => string;
+        realRecord: string;
+        recordHint: string;
+        record: (name: string) => string;
+        withoutRecord: string;
+        findRecord: string;
         /** `selected` is the label of the selected button when it is one of them. */
         more: (count: number, selected: string | null) => string;
         less: string;
@@ -261,6 +266,7 @@ export interface Messages {
         yes: string;
         no: string;
         assumeHint: string;
+        recordHint: string;
         unexplainedHint: string;
         removeCondition: string;
         sharedWith: (buttons: string) => string;
@@ -506,6 +512,7 @@ export interface Messages {
         always: string;
         never: string;
         assumed: string;
+        inRecord: (values: string) => string;
         formStates: Named;
         /** Every record that is not new. */
         saved: string;
@@ -800,6 +807,11 @@ export const en: Messages = {
         bar: "Bar",
         hint: "Without modern commands. Click a button to select it, or a menu to open it. Drag your own buttons to their place.",
         records: { existing: "Existing record", new: "New record", inactive: "Inactive record" },
+        realRecord: "Real record",
+        recordHint: "Shows the bar for a real record of this table and its values",
+        record: (name) => `Record: ${name}`,
+        withoutRecord: "Without a real record",
+        findRecord: "Find a record",
         rows: (count) => (count === 0 ? "Nothing selected" : count === 1 ? "1 row" : `${count} rows`),
         more: (count, selected) => (selected === null ? `${count} more` : `${count} more, also “${selected}”`),
         less: "Show less",
@@ -826,6 +838,7 @@ export const en: Messages = {
         yes: "Met",
         no: "Not met",
         assumeHint: "The tool cannot know this. It depends on the user, the record or a script.",
+        recordHint: "The app only knows a value whose column is on the form or in the view.",
         unexplainedHint: "What this rule asks for is not in the data the tool has at the moment.",
         removeCondition: "Remove condition",
         sharedWith: (buttons) => `Also used by ${buttons}.`,
@@ -1131,6 +1144,7 @@ export const en: Messages = {
         always: "Always met",
         never: "Never met",
         assumed: "assumed",
+        inRecord: (values) => `In the record: ${values}`,
         formStates: { Create: "Record is new", Existing: "Record is saved and editable", ReadOnly: "Record is read-only", Disabled: "Record is inactive" },
         saved: "Record is saved",
         formState: "Form state",

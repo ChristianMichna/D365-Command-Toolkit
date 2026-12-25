@@ -76,7 +76,10 @@
      "Value": true
     },
     "IsIntersect": false,
-    "IsPrivate": false
+    "IsPrivate": false,
+    "EntitySetName": "accounts",
+    "PrimaryIdAttribute": "accountid",
+    "PrimaryNameAttribute": "name"
    },
    {
     "MetadataId": "608861bc-50a4-4c5f-a02c-21fe1943e2cf",
@@ -101,7 +104,10 @@
      "Value": true
     },
     "IsIntersect": false,
-    "IsPrivate": false
+    "IsPrivate": false,
+    "EntitySetName": "contacts",
+    "PrimaryIdAttribute": "contactid",
+    "PrimaryNameAttribute": "fullname"
    },
    {
     "MetadataId": "84a117ed-cb61-4ba7-b913-4a4d4c99e3d6",
@@ -126,7 +132,10 @@
      "Value": true
     },
     "IsIntersect": false,
-    "IsPrivate": false
+    "IsPrivate": false,
+    "EntitySetName": "cmdkit_labs",
+    "PrimaryIdAttribute": "cmdkit_labid",
+    "PrimaryNameAttribute": "cmdkit_name"
    },
    {
     "MetadataId": "e3bd700e-31e0-f111-84e8-6045bdf971ce",
@@ -148,7 +157,10 @@
      "Value": true
     },
     "IsIntersect": true,
-    "IsPrivate": false
+    "IsPrivate": false,
+    "EntitySetName": "adx_invitation_invitecontactsset",
+    "PrimaryIdAttribute": "adx_invitation_invitecontactsid",
+    "PrimaryNameAttribute": null
    },
    {
     "MetadataId": "5f1c9b1e-0000-4000-8000-000000000001",
@@ -173,7 +185,10 @@
      "Value": false
     },
     "IsIntersect": false,
-    "IsPrivate": false
+    "IsPrivate": false,
+    "EntitySetName": "appactions",
+    "PrimaryIdAttribute": "appactionid",
+    "PrimaryNameAttribute": "name"
    },
    {
     "MetadataId": "5f1c9b1e-0000-4000-8000-000000000002",
@@ -198,7 +213,10 @@
      "Value": true
     },
     "IsIntersect": false,
-    "IsPrivate": true
+    "IsPrivate": true,
+    "EntitySetName": "comments",
+    "PrimaryIdAttribute": "commentid",
+    "PrimaryNameAttribute": "name"
    }
   ],
   "ribbondiffs": [
@@ -3431,7 +3449,43 @@
      "UserLocalizedLabel": null
     }
    }
-  ]
+  ],
+  "cmdkit_labs": [
+   {
+    "cmdkit_labid": "19b35f68-b4ff-f111-a2cf-002248d54d91",
+    "cmdkit_name": "Vorschau 1",
+    "modifiedon": "2026-12-25T07:21:57Z",
+    "createdon": "2026-12-24T16:09:43Z",
+    "cmdkit_kind": 2,
+    "cmdkit_ready": true,
+    "statecode": 0,
+    "statuscode": 1
+   },
+   {
+    "cmdkit_labid": "d2cf126e-b4ff-f111-a2cf-002248d54440",
+    "cmdkit_name": "Vorschau 2",
+    "modifiedon": "2026-12-24T16:09:44Z",
+    "createdon": "2026-12-24T16:09:43Z",
+    "cmdkit_kind": null,
+    "cmdkit_ready": null,
+    "statecode": 0,
+    "statuscode": 1
+   },
+   {
+    "cmdkit_labid": "d3cf126e-b4ff-f111-a2cf-002248d54440",
+    "cmdkit_name": "Vorschau 3",
+    "modifiedon": "2026-12-24T16:14:44Z",
+    "createdon": "2026-12-24T16:09:43Z",
+    "cmdkit_kind": null,
+    "cmdkit_ready": null,
+    "statecode": 1,
+    "statuscode": 2
+   }
+  ],
+  "accounts": [],
+  "contacts": [],
+  "appactions": [],
+  "comments": []
  },
  "bars": {
   "Form": {

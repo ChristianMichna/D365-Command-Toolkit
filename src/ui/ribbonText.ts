@@ -4,6 +4,7 @@ import type { Check, Condition } from "../core/ribbon/conditions";
 import type { BarLocation } from "../core/ribbon/location";
 import type { Parameter } from "../core/ribbon/parameters";
 import type { HiddenReason } from "../core/ribbon/preview";
+import type { RecordValues } from "../core/records";
 import type { Messages } from "./i18n";
 
 export interface ConditionText {
@@ -104,6 +105,10 @@ export function conditionText({ checks }: Condition, { checks: m }: Messages): C
     const [first, ...others] = checks;
     return { text: allOf(checks, m).text, kind: first && !others.length ? plainText(first, m).kind : m.other };
 }
+
+/** What a real record says to a condition. Null when that does not matter. */
+export const recordText = (values: RecordValues, { checks: m }: Messages) =>
+    values.size ? m.inRecord([...values].map(([column, value]) => m.value(column, value ?? "")).join(m.and)) : null;
 
 export function reasonText(reason: HiddenReason, m: Messages): string {
     switch (reason.kind) {

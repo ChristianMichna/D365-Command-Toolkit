@@ -268,6 +268,11 @@ export const de: Messages = {
         bar: "Leiste",
         hint: "Ohne moderne Befehle. Klick auf einen Button wählt ihn aus, ein Menü klappt dabei auf. Deine Buttons kannst du an ihren Platz ziehen.",
         records: { existing: "Vorhandener Datensatz", new: "Neuer Datensatz", inactive: "Inaktiver Datensatz" },
+        realRecord: "Echter Datensatz",
+        recordHint: "Zeigt die Leiste für einen echten Datensatz dieser Tabelle mit seinen Werten",
+        record: (name) => `Datensatz: ${name}`,
+        withoutRecord: "Ohne echten Datensatz",
+        findRecord: "Datensatz suchen",
         rows: (count) => (count === 0 ? "Nichts ausgewählt" : count === 1 ? "1 Zeile" : `${count} Zeilen`),
         more: (count, selected) => {
             const more = count === 1 ? "1 weiterer" : `${count} weitere`;
@@ -297,6 +302,7 @@ export const de: Messages = {
         yes: "Trifft zu",
         no: "Trifft nicht zu",
         assumeHint: "Das kann das Tool nicht wissen. Es hängt vom Benutzer, vom Datensatz oder von einem Skript ab.",
+        recordHint: "Die App kennt einen Wert nur, wenn seine Spalte auf dem Formular oder in der Ansicht steht.",
         unexplainedHint: "Was diese Regel verlangt, steht nicht in den Daten, die das Tool gerade hat.",
         removeCondition: "Bedingung entfernen",
         sharedWith: (buttons) => `Wird auch von ${buttons} benutzt.`,
@@ -605,6 +611,7 @@ export const de: Messages = {
         always: "Trifft immer zu",
         never: "Trifft nie zu",
         assumed: "angenommen",
+        inRecord: (values) => `Im Datensatz: ${values}`,
         formStates: {
             Create: "Datensatz ist neu",
             Existing: "Datensatz ist gespeichert und änderbar",

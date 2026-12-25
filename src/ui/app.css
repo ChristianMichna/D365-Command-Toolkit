@@ -504,6 +504,10 @@ summary {
     justify-content: center;
 }
 
+.details > .close + div {
+    padding-right: 36px;
+}
+
 /* It scrolls instead of pressing its parts together. */
 .details > * {
     flex-shrink: 0;
@@ -918,6 +922,27 @@ summary {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 12px;
+}
+
+.record {
+    display: flex;
+    gap: 4px;
+    min-width: 0;
+}
+
+.record .row-text {
+    max-width: 220px;
+}
+
+.record-search {
+    display: flex;
+    flex-basis: 100%;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.record-search .pick-list {
+    max-height: 150px;
 }
 
 .bar {
@@ -2126,7 +2151,8 @@ button.version:hover {
         display: none;
     }
 
-    /* It stays for screen readers, all others get it as a tooltip. */
+    /* The hint is a tooltip too. */
+    .dock-head > h2,
     .dock-head > .secondary {
         position: absolute;
         clip-path: inset(50%);
@@ -2174,6 +2200,11 @@ button.version:hover {
 
     .dock {
         padding: 10px 12px;
+    }
+
+    /* The situations and the real record share one row. */
+    .dock-head .segments button {
+        padding: 0 9px;
     }
 
     /* What the AI says lies above the chains, so that they have more room. */

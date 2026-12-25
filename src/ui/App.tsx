@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { createDraftStore } from "../app/draftStore";
 import { createOpenAppStore, type OpenAppHost } from "../app/openAppStore";
+import { createRecordStore } from "../app/recordStore";
 import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
 import { createProposalStore } from "../app/proposalStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
@@ -44,6 +45,7 @@ export function App({ host, locale }: Props) {
     const [publishStore] = useState(() => createPublishStore(host, store));
     const [proposalStore] = useState(() => createProposalStore(host, draftStore.getState(), store));
     const [uploadStore] = useState(() => createUploadStore(host, store));
+    const [recordStore] = useState(() => createRecordStore(host));
     const [tableStore] = useState(() => createTableStore(host, store));
     const [openAppStore] = useState(() => createOpenAppStore(host));
     const [settingsStore] = useState(() => createSettingsStore(host.localStore));
@@ -53,6 +55,7 @@ export function App({ host, locale }: Props) {
     const openApp = useStore(openAppStore);
     const proposals = useStore(proposalStore);
     const uploads = useStore(uploadStore);
+    const records = useStore(recordStore);
     const tables = useStore(tableStore);
     const { environment, publishing, inDoubt, history, ...publisher } = useStore(publishStore);
     const [page, setPage] = useState<"start" | "ribbon" | "publish" | "history" | "proposal">("start");
@@ -221,7 +224,17 @@ export function App({ host, locale }: Props) {
                 />
             );
         if (table && page !== "start")
-            return <Workspace key={`${table.name}|${location}`} state={state} table={table} drafts={drafts} uploads={uploads} environment={environment} />;
+            return (
+                <Workspace
+                    key={`${table.name}|${location}`}
+                    state={state}
+                    table={table}
+                    drafts={drafts}
+                    uploads={uploads}
+                    records={records}
+                    environment={environment}
+                />
+            );
         return (
             <StartScreen
                 state={state}

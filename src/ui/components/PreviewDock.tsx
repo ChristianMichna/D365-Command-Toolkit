@@ -14,6 +14,7 @@ import type { ChainState, Selection } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
+import { RecordPicker, type RecordChoice } from "./RecordPicker";
 
 export const situationsAt = (location: BarLocation): [Situation, ...Situation[]] =>
     location === "form"
@@ -39,6 +40,8 @@ interface Props {
     /** Null until the own ribbon is there. */
     chains: ChainState[] | null;
     situation: Situation;
+    /** Null where the tool does not know what the app takes from a record. */
+    record: RecordChoice | null;
     selection: Selection | null;
     onSituation: (situation: Situation) => void;
     onSelect: (selection: Selection) => void;
@@ -52,7 +55,7 @@ interface Drag {
     target: Extract<Place, { beside: string }> | null;
 }
 
-export function PreviewDock({ loading, buttons, menus, chains, situation, selection, onSituation, onSelect, onMove, onRetry }: Props) {
+export function PreviewDock({ loading, buttons, menus, chains, situation, record, selection, onSituation, onSelect, onMove, onRetry }: Props) {
     const m = useMessages();
     const [expanded, setExpanded] = useState(false);
     const { ref, hidden: overflow } = useMeasuredOverflow<HTMLDivElement>(buttons);
@@ -121,13 +124,15 @@ export function PreviewDock({ loading, buttons, menus, chains, situation, select
                 <div className="segments" role="group" aria-label={m.preview.situation}>
                     {situationsAt(situation.location).map((each) => {
                         const name = situationName(each, m.preview);
+                        const isChosen = name === situationName(situation, m.preview);
                         return (
-                            <button key={name} type="button" aria-pressed={name === situationName(situation, m.preview)} onClick={() => onSituation(each)}>
+                            <button key={name} type="button" aria-pressed={isChosen} onClick={() => isChosen || onSituation(each)}>
                                 {name}
                             </button>
                         );
                     })}
                 </div>
+                {record && <RecordPicker {...record} />}
                 <span className="secondary">{m.preview.hint}</span>
             </div>
             <LoadState of={loading} onRetry={onRetry} />
