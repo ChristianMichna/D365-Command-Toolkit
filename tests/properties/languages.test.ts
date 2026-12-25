@@ -2,7 +2,7 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { setText, textsOf, type TextAttribute } from "../../src/core/ribbon/editing";
+import { followersOf, setText, textsOf, type TextAttribute } from "../../src/core/ribbon/editing";
 import { loadOwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { withAttribute } from "../../src/core/ribbon/ribbonEdits";
 import { edited } from "../support/drafts";
@@ -42,6 +42,16 @@ it("changes what the user asked for, and nothing in another language", () => {
                     textsOf(of, who, what).find((each) => [null, spoken].includes(each.language))?.text;
                 const wasForAll = (what: TextAttribute) => textsOf(ribbon, button, what)[0]?.language === null;
                 expect(said(next, button, attribute, language)).toBe(text);
+                const label = said(ribbon, button, "LabelText", language);
+                // The window tells beforehand which tooltips change with the label.
+                for (const what of attribute === "LabelText" && label && label !== text ? ATTRIBUTES.slice(1) : []) {
+                    const texts = (name: TextAttribute) => textsOf(ribbon, button, name);
+                    const follows = followersOf(texts("LabelText"), texts(what), language, areKnown ? LANGUAGES : []).length > 0;
+                    expect(
+                        LANGUAGES.some((spoken) => said(next, button, what, spoken) !== said(ribbon, button, what, spoken)),
+                        what,
+                    ).toBe(follows);
+                }
                 for (const who of BUTTONS)
                     for (const what of ATTRIBUTES)
                         for (const spoken of LANGUAGES) {

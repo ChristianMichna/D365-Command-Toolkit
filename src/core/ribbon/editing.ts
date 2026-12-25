@@ -25,6 +25,10 @@ export function textsOf(ribbon: OwnRibbon, button: ButtonName, attribute: TextAt
     return titles.map(({ attributes: { languagecode = "", description = "" } }) => ({ language: languagecode, text: description }));
 }
 
+/** What somebody with this language reads. Empty where there is nothing. */
+export const textIn = (texts: ButtonText[], language: string | null): string =>
+    texts.find((each) => each.language === null || each.language === language)?.text ?? "";
+
 /** The icon as the ribbon names it, or null without one. */
 export const imageOf = (ribbon: OwnRibbon, button: ButtonName): string | null => attributesOf(ribbon, button).ModernImage || null;
 
@@ -43,6 +47,20 @@ const TOOLTIP: TextAttribute[] = ["ToolTipTitle", "ToolTipDescription"];
 
 /** Whether a text only points to one, of Microsoft or of a label the ribbon does not have. */
 export const isReference = (text: string): boolean => /^\$(LocLabels|Resources)\b/i.test(text);
+
+/**
+ * The texts of a tooltip that say the same as the label and change with it in one language.
+ * @param languages As for `setText`.
+ */
+export function followersOf(label: ButtonText[], tooltip: ButtonText[], language: string | null, languages: string[]): ButtonText[] {
+    const text = textIn(label, language);
+    const canDiffer = languages.length > 1 && !isReference(text);
+    const isForAll = !canDiffer && label.some((each) => each.language === null);
+    // A tooltip for everybody stays while another language still says the same.
+    const isInOthers = !canDiffer && !isForAll && label.some((each) => each.language !== language && each.text === text);
+    const follows = (each: ButtonText) => isForAll || each.language === language || (each.language === null && !isInOthers);
+    return tooltip.filter((each) => text && each.text === text && follows(each));
+}
 
 /**
  * Changes one text of a button in one language. The label must not become empty. A tooltip that becomes empty is taken away in every
@@ -64,7 +82,7 @@ export function setText(
     const stored = attributesOf(ribbon, button);
     const isForAll = (attribute: TextAttribute) => textsOf(ribbon, button, attribute).some((each) => each.language === null);
     const language = isForAll(field.attribute) ? null : field.language;
-    const current = textsOf(ribbon, button, field.attribute).find((each) => each.language === language)?.text ?? "";
+    const current = textIn(textsOf(ribbon, button, field.attribute), language);
     if (text === current || (!text && field.attribute === "LabelText")) return ribbon;
 
     const isLabel = field.attribute === "LabelText";
@@ -75,13 +93,11 @@ export function setText(
     }
     if (!isLabel) return withText(ribbon, button, [field.attribute], language, text, surroundings);
 
-    // A tooltip for everybody stays while another language still says the same.
-    const isInOthers = textsOf(ribbon, button, "LabelText").some((label) => label.language !== language && label.text === current);
-    const isShownWith = (other: string | null) => other === language || language === null || (other === null && !isInOthers);
+    const label = textsOf(ribbon, button, "LabelText");
     const along = TOOLTIP.flatMap((attribute) => {
         // Where the label is missing in this language, whatever uses the same text lacks it too.
         if (!current) return language !== null && stored[attribute] === stored.LabelText ? [{ attribute, language }] : [];
-        const same = textsOf(ribbon, button, attribute).filter((tooltip) => tooltip.text === current && isShownWith(tooltip.language));
+        const same = followersOf(label, textsOf(ribbon, button, attribute), language, languages);
         return same.map((tooltip) => ({ attribute, language: tooltip.language }));
     });
     // Those that are one and the same text in the ribbon stay one.

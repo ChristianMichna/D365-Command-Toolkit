@@ -1,6 +1,6 @@
 /** The texts of a button, in one language at a time. */
 import type { Loadable } from "../../app/ribbonStore";
-import { isReference, type ButtonText, type TextAttribute, type TextField as Field } from "../../core/ribbon/editing";
+import { followersOf, isReference, textIn, type ButtonText, type TextAttribute, type TextField as Field } from "../../core/ribbon/editing";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
 import { languageName } from "../languageName";
@@ -36,7 +36,9 @@ export function TextsField({ texts, languages: { installed, load, chosen, onChoo
     const used = texts.flatMap(({ values }) => values.flatMap(({ language }) => language ?? []));
     const all = [...new Set([...(canTranslate ? ofEnvironment : []), ...used])];
     const language = all.find((each) => each === chosen) ?? all[0] ?? null;
-    const textIn = (values: ButtonText[]) => values.find((each) => [language, null].includes(each.language))?.text ?? "";
+    // The language of a field must not change under the hands of somebody who types.
+    if (canTranslate && (installed.status === "idle" || installed.status === "loading")) return <LoadState of={installed} onRetry={load} />;
+
     const nameOf = (code: string) => languageName(code, locale);
     /** Nobody may lose a text, so it can only begin to differ once all languages are known. */
     const offered = canTranslate && ofEnvironment.length ? all : [];
@@ -56,8 +58,10 @@ export function TextsField({ texts, languages: { installed, load, chosen, onChoo
             {texts.map(({ attribute, values }) => {
                 const isPlain = values.some((each) => each.language === null);
                 const field = { attribute, language };
-                const text = textIn(values);
-                const isSaidAgain = attribute === "LabelText" && texts.some((other) => other.attribute !== attribute && textIn(other.values) === text);
+                const text = textIn(values, language);
+                const isFollowed =
+                    attribute === "LabelText" &&
+                    texts.some((other) => other.attribute !== attribute && followersOf(values, other.values, language, offered).length);
                 return (
                     <div key={attribute} className="editor">
                         <TextField
@@ -67,7 +71,7 @@ export function TextsField({ texts, languages: { installed, load, chosen, onChoo
                             onType={(value) => onText(field, value, true, offered)}
                             onChange={(value) => onText(field, value, false, offered)}
                         />
-                        {text && isSaidAgain && <p className="hint">{m.sameTooltip}</p>}
+                        {isFollowed && <p className="hint">{m.sameTooltip}</p>}
                         {isPlain && text && all.length > 1 && (
                             <p className="hint">{offered.length && !isReference(text) ? m.everyLanguage : m.alwaysEveryLanguage}</p>
                         )}

@@ -61,6 +61,33 @@ describe("the languages of a button", () => {
         expect(details().getAllByText("Steht in allen Sprachen, auch nach einer Änderung.")).toHaveLength(2);
     });
 
+    it("come before the texts, so that no word ends up in two of them", async () => {
+        let release = () => {};
+        const { user } = await openWindow(/^Formular/, (_, hold) => void (release = hold("RetrieveProvisionedLanguages")));
+        expect(field("Beschriftung")).toBeVisible();
+        await user.click(screen.getByRole("button", { name: "Einstellungen" }));
+        await user.click(screen.getByRole("button", { name: /^Experte/ }));
+        await user.click(screen.getByRole("button", { name: "Fertig" }));
+        expect(details().queryByRole("textbox", { name: "Beschriftung" })).toBeNull();
+        release();
+        expect(await details().findByRole("textbox", { name: "Beschriftung" })).toHaveValue("Eins & <Zwei>");
+        expect(choice("Sprache", "Englisch")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("say whether the tooltip goes along with the label", async () => {
+        const hint = () => details().queryByText("Der Tooltip sagt dasselbe und ändert sich mit.");
+        const { user } = await openWindow(/^Formular/, (world) => {
+            const label = world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R2.Label")!;
+            label.rdx = String(label.rdx).replace("</Titles>", '<Title description="Zwei" languagecode="1031" /></Titles>');
+        });
+        expect(hint()).toBeVisible();
+        // Somebody else still reads the same word here, so the tooltip for everybody stays.
+        await open(user, /^Zwei/);
+        expect(hint()).toBeNull();
+        await type(user, "Beschriftung", "Two{Enter}");
+        expect(field("Tooltip")).toHaveValue("Zwei");
+    });
+
     it("are no topic where there is only one", async () => {
         const { user } = await openWindow(/^Formular/, (world) => void (world.languages = [1033]));
         expect(field("Beschriftung")).toHaveValue("Eins & <Zwei>");

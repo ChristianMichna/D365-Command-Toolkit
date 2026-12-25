@@ -72,6 +72,11 @@ describe("a text in several languages", () => {
         expect(xmlOf(R1.action)).toContain('LabelText="Genehmigen"');
     });
 
+    it("shows in the base language to a user who has never chosen one", async () => {
+        const { shown } = await openWith(undefined, 0);
+        expect(shown().language).toBe(ENGLISH);
+    });
+
     it("stays the same for all while it says the same", async () => {
         const { write, xmlOf, changes, label, tooltip } = await openWith(plain);
         write("LabelText", GERMAN, "Approve");
