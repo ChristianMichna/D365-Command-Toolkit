@@ -31,7 +31,7 @@ function columnOf({ LogicalName: name, DisplayName, OptionSet: set }: ColumnRow)
     // Nobody can put a column without a name on a form.
     if (!displayName) return [];
     const options = set?.Options ?? [set?.TrueOption, set?.FalseOption].flatMap((option) => option ?? []);
-    const values = options.map(({ Value, Label }) => ({ value: String(Value), displayName: Label.UserLocalizedLabel?.Label ?? String(Value) }));
+    const values = options.map(({ Value, Label }) => ({ value: String(Value), displayName: Label.UserLocalizedLabel?.Label || String(Value) }));
     return [{ name, displayName, values: set ? values : null }];
 }
 

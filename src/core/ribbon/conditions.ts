@@ -30,9 +30,12 @@ type WhichTable = "primary" | "selected";
 export type Check = { inverted: boolean } & (
     | { kind: "formState"; state: string }
     | { kind: "selection"; minimum: number; maximum: number | null }
-    /** `orUnknown`: it also holds while the app does not know the value, because the column is empty or not on the form. */
+    /**
+     * `orUnknown`: it also holds while the app does not know the answer. A column may be empty or not on the form, and a function may fail
+     * or return nothing.
+     */
     | { kind: "value"; column: string; value: string; orUnknown: boolean }
-    | { kind: "javascript"; library: string; functionName: string }
+    | { kind: "javascript"; library: string; functionName: string; orUnknown: boolean }
     | { kind: "tableProperty"; of: WhichTable; property: string; expected: boolean }
     | { kind: "tableName"; of: WhichTable; name: string }
     | { kind: "privilege"; privilege: string; table: string | null }
@@ -50,6 +53,13 @@ export type Question = Check extends infer Each ? (Each extends Check ? Omit<Eac
 /** The name behind "$webresource:". */
 export const webResourceName = (reference: string) => reference.replace(/^\$webresource:/i, "");
 
+/** How a rule or click names its file. One that starts with a slash is a file of the old client; no web resource has such a name. */
+export const libraryReference = (library: string) => (library.startsWith("/") ? library : `$webresource:${library}`);
+
+/** The functions behind some checks, also those inside an either-or. */
+export const scriptsIn = (checks: Check[]): Array<Extract<Check, { kind: "javascript" }>> =>
+    checks.flatMap((check) => (check.kind === "javascript" ? [check] : check.kind === "anyOf" ? check.groups.flatMap(scriptsIn) : []));
+
 /** The id behind "$LocLabels:", or null for any other text. The app takes this prefix in any case. */
 export const labelIdOf = (text: string) => /^\$LocLabels:(.*)$/is.exec(text)?.[1] ?? null;
 
@@ -64,6 +74,7 @@ function questionOfXml(rule: XmlElement): Question {
     const of = a.AppliesTo === "SelectedEntity" ? "selected" : "primary";
     const other: Question = { kind: "other", name };
     const app = (asks: AppQuestion | undefined): Question => (asks ? { kind: "app", asks } : other);
+    const orUnknown = isOn(a.Default, true);
     switch (name) {
         case "OrRule":
             return { kind: "anyOf", groups: elementsOf(rule).map(checksOfXml) };
@@ -72,9 +83,9 @@ function questionOfXml(rule: XmlElement): Question {
         case "SelectionCountRule":
             return { kind: "selection", minimum: Number(a.Minimum ?? 0), maximum: a.Maximum === undefined ? null : Number(a.Maximum) };
         case "ValueRule":
-            return { kind: "value", column: a.Field ?? "", value: a.Value ?? "", orUnknown: isOn(a.Default, true) };
+            return { kind: "value", column: a.Field ?? "", value: a.Value ?? "", orUnknown };
         case "CustomRule":
-            return { kind: "javascript", library: webResourceName(a.Library ?? ""), functionName: a.FunctionName ?? "" };
+            return { kind: "javascript", library: webResourceName(a.Library ?? ""), functionName: a.FunctionName ?? "", orUnknown };
         case "EntityPropertyRule":
             return { kind: "tableProperty", of, property: a.PropertyName ?? "", expected: isOn(a.PropertyValue, true) };
         case "EntityRule":
@@ -151,6 +162,7 @@ function questionOfApp(rule: RawRule): Question {
     /** Null means that the rule does not ask for it, which is not the same as 0. */
     const number = (field: string) => (typeof rule[field] === "number" ? rule[field] : NaN);
     const of = rule.AppliesTo === 2 ? "selected" : "primary";
+    const orUnknown = rule.DefaultValue !== false;
     const other: Question = { kind: "other", name: name || `Rule ${String(rule.RuleType)}` };
     switch (name) {
         case "":
@@ -164,9 +176,9 @@ function questionOfApp(rule: RawRule): Question {
         case "SelectionCount":
             return { kind: "selection", minimum: number("Minimum"), maximum: number("Maximum") < 0 ? null : number("Maximum") };
         case "Value":
-            return { kind: "value", column: text("Field"), value: text("Value"), orUnknown: rule.DefaultValue !== false };
+            return { kind: "value", column: text("Field"), value: text("Value"), orUnknown };
         case "JavaScript":
-            return { kind: "javascript", library: webResourceName(text("Library")), functionName: text("FunctionName") };
+            return { kind: "javascript", library: webResourceName(text("Library")), functionName: text("FunctionName"), orUnknown };
         case "EntityProperty": {
             const property = TABLE_PROPERTIES[number("PropertyName")];
             return property ? { kind: "tableProperty", of, property, expected: rule.PropertyValue !== false } : other;

@@ -1,7 +1,7 @@
 /** Conditions the user makes with the tool. They say what must hold, the tool picks the rule for it. */
 import { elementsOf, type XmlElement } from "../xml/xml";
 import { addCondition, changeRules, commandOf, element, RULES, type ConditionName } from "./commandEditing";
-import { checksOfXml, PRIVILEGES, type Check, type Condition, type Question } from "./conditions";
+import { checksOfXml, libraryReference, PRIVILEGES, type Check, type Condition, type Question } from "./conditions";
 import { RULE_TYPES } from "./ownChains";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { referenceKey, referencesIn, type Reference } from "./references";
@@ -11,7 +11,11 @@ import type { Surroundings } from "./surroundings";
 type FormStateDemand = Extract<Check, { kind: "formState" }>;
 
 /** What a condition can ask for that the tool writes itself. */
-export type Demand = FormStateDemand | Extract<Question, { kind: "selection" | "value" | "privilege" }>;
+export type Demand =
+    | FormStateDemand
+    | Extract<Question, { kind: "selection" | "value" | "privilege" }>
+    /** `parameters` holds what the function gets, by the names of the ribbon. */
+    | (Extract<Question, { kind: "javascript" }> & { parameters: string[] });
 
 const inState = (state: string, inverted = false): FormStateDemand => ({ kind: "formState", state, inverted });
 /** "Existing" leaves inactive records out. So "saved" is what is not new. */
@@ -29,7 +33,13 @@ const KINDS = {
     selection: { type: "enable", name: "Selection" },
     value: { type: "enable", name: "Value" },
     privilege: { type: "display", name: "Privilege" },
+    javascript: { type: "enable", name: "Script" },
 } as const;
+
+/** Left out, the app takes no answer as a yes. */
+const unlessUnknown = ({ orUnknown }: { orUnknown: boolean }): Record<string, string> => (orUnknown ? {} : { Default: "false" });
+
+const parametersOf = (rule: XmlElement) => elementsOf(rule).map(({ attributes }) => attributes.Value ?? "");
 
 /** The rule for a demand: its element, what the demand says about it, and what a new one needs besides. */
 function ruleOf(demand: Demand): { element: string; says: Record<string, string | null>; needs: Record<string, string> } {
@@ -40,9 +50,11 @@ function ruleOf(demand: Demand): { element: string; says: Record<string, string 
             const says = { Minimum: String(demand.minimum), Maximum: demand.maximum === null ? null : String(demand.maximum) };
             return { element: "SelectionCountRule", says, needs: { AppliesTo: "SelectedEntity" } };
         }
-        case "value": {
-            const says = { Field: demand.column, Value: demand.value, ...(!demand.orUnknown && { Default: "false" }) };
-            return { element: "ValueRule", says, needs: {} };
+        case "value":
+            return { element: "ValueRule", says: { Field: demand.column, Value: demand.value, ...unlessUnknown(demand) }, needs: {} };
+        case "javascript": {
+            const says = { Library: libraryReference(demand.library), FunctionName: demand.functionName, ...unlessUnknown(demand) };
+            return { element: "CustomRule", says, needs: {} };
         }
         case "privilege":
             return { element: "EntityPrivilegeRule", says: { PrivilegeType: demand.privilege, EntityName: demand.table }, needs: { PrivilegeDepth: "Basic" } };
@@ -57,7 +69,8 @@ function saying(rule: XmlElement, demand: Demand): XmlElement {
         if (value === null) Reflect.deleteProperty(attributes, name);
         else attributes[name] = value;
     }
-    return { ...rule, attributes };
+    if (demand.kind !== "javascript" || demand.parameters.join() === parametersOf(rule).join()) return { ...rule, attributes };
+    return { ...rule, attributes, children: demand.parameters.map((Value) => element("CrmParameter", { Value })) };
 }
 
 const isRule =
@@ -68,11 +81,13 @@ const isRule =
 /** What the user can change about a condition. Null for one of Microsoft, and for one that says more than a demand does. */
 export function demandIn({ parts }: OwnRibbon, condition: Condition): Demand | null {
     const [check, ...others] = condition.checks;
-    if (!check || others.length || !parts.some(isRule(condition))) return null;
+    const [rule] = parts.filter(isRule(condition)).flatMap(({ xml }) => elementsOf(xml));
+    if (!check || others.length || !rule) return null;
     if (check.kind === "formState")
         return Object.values(FORM_STATE_DEMANDS).find(({ state, inverted }) => state === check.state && inverted === check.inverted) ?? null;
     const { inverted, ...demand } = check;
     if (inverted) return null;
+    if (demand.kind === "javascript") return { ...demand, parameters: parametersOf(rule) };
     if (demand.kind === "selection" || demand.kind === "value") return demand;
     return demand.kind === "privilege" && PRIVILEGES.includes(demand.privilege) ? demand : null;
 }

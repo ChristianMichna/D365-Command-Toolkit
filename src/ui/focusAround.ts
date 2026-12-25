@@ -1,4 +1,7 @@
-import type { SyntheticEvent } from "react";
+import type { MouseEvent } from "react";
 
-/** For a button or form that goes away with its event: the focus moves to the panel or row around it, so the keyboard can go on from there. */
-export const focusAround = ({ currentTarget }: SyntheticEvent) => currentTarget.parentElement?.closest<HTMLElement>('[tabindex="-1"]')?.focus();
+/** Moves the focus to the panel or row around an element that is about to go away, so the keyboard can go on from there. */
+export const focusOutside = (element: Element | null) => element?.parentElement?.closest<HTMLElement>('[tabindex="-1"]')?.focus();
+
+/** For a button that goes away with its click. */
+export const focusAround = ({ currentTarget }: MouseEvent) => focusOutside(currentTarget);

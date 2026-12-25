@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { bar, board, details, field, openWindow, undo } from "../support/openWindow";
 
@@ -55,6 +55,12 @@ describe("a new button", () => {
         expect(panel()).toHaveFocus();
         await user.click(chain("Eins & <Zwei>").getByRole("button", { name: /^canRun/ }));
         await click("Bedingung entfernen");
+        expect(panel()).toHaveFocus();
+        await addButton(user);
+        await user.click(chain("Freigeben").getByRole("button", { name: /Funktion wählen/ }));
+        await click("cmdkit_/lab.js");
+        await user.type(details().getByRole("textbox", { name: "Name der Funktion" }), "app.approve{Enter}");
+        expect(chain("Freigeben").getByRole("button", { name: /^approve/ })).toBeVisible();
         expect(panel()).toHaveFocus();
     });
 
@@ -122,6 +128,17 @@ describe("the function of a button", () => {
         await user.click(details().getByRole("button", { name: "Nichts" }));
         expect(details().getByRole("button", { name: "Nichts" })).toHaveAttribute("aria-pressed", "true");
         expect(chain("Eins & <Zwei>").getByRole("button", { name: /^canRun.*lab\.js$/ })).toBeVisible();
+    });
+
+    it("can be picked again when the environment has a file the app does not run", async () => {
+        const { user } = await openWindow(/^Formular/, ({ tables }) => {
+            const command = tables.ribboncommands!.find(({ command }) => command === "cmdkit.lab.R1.Command")!;
+            command.commanddefinition = String(command.commanddefinition).replace("$webresource:", "");
+        });
+        await openFunction(user);
+        const notice = await details().findByText(/Die App führt „cmdkit_\/lab\.js“ nicht aus/);
+        await user.click(await details().findByRole("button", { name: "cmdkit.hello" }));
+        await waitFor(() => expect(notice).not.toBeInTheDocument());
     });
 
     it("can be typed in when the tool does not find it", async () => {
