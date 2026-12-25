@@ -155,15 +155,13 @@ describe("the preview", () => {
     it("brings the chain of a clicked button into sight, also when it grows", async () => {
         const user = await open(/^Formular/);
         const seen = vi.spyOn(Element.prototype, "scrollIntoView");
-        /** The card of the button comes last, so that a chain taller than the board shows its start. */
-        const whole = () => [screen.getByRole("article", { name: "Drei" }), chain("Drei").getByRole("button", { name: /^Drei/ })];
         await user.click(await preview().findByRole("button", { name: /^Drei/ }));
-        expect(seen.mock.contexts).toEqual(whole());
+        expect(seen.mock.contexts.at(-1)).toBe(screen.getByRole("article", { name: "Drei" }));
         // It grows with every condition.
         seen.mockClear();
         await user.click(screen.getByRole("button", { name: "Bedingung hinzufügen" }));
         await user.click(within(details().getByRole("region", { name: "Neu" })).getByRole("button", { name: /^Formularstatus/ }));
-        expect(seen.mock.contexts).toEqual(whole());
+        expect(seen.mock.contexts.at(-1)).toBe(screen.getByRole("article", { name: "Drei" }));
         seen.mockRestore();
     });
 

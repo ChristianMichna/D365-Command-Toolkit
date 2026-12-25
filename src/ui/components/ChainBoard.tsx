@@ -25,12 +25,7 @@ function actionText(action: Action, m: Messages["details"]): { title: string; hi
     return { title: action.name, hint: "" };
 }
 
-/** Its label stands for the heads of the columns when the chain goes down in a narrow window. */
-const Connector = ({ broken, label }: { broken: boolean; label: string }) => (
-    <span className={broken ? "connector broken" : "connector"} aria-hidden="true">
-        <span className="secondary">{label}</span>
-    </span>
-);
+const Connector = ({ broken }: { broken: boolean }) => <span className={broken ? "connector broken" : "connector"} aria-hidden="true" />;
 
 function ConditionButton({ state, selected, onSelect }: { state: ConditionState; selected: boolean; onSelect: () => void }) {
     const m = useMessages();
@@ -347,8 +342,6 @@ export function ChainBoard({
     const conditionCount = selected[0]?.conditions.length;
     useEffect(() => {
         openChain.current?.scrollIntoView({ block: "nearest" });
-        // A chain taller than the board would show its end.
-        openChain.current?.querySelector("button")?.scrollIntoView({ block: "nearest" });
     }, [openId, conditionCount]);
     const isFocused = onlySelected && selected.length > 0;
     /** The chain alone. A menu keeps the place for its next entry. */
@@ -452,9 +445,15 @@ export function ChainBoard({
                     const open = button.id === selection?.button;
                     const mark = marks?.get(button.id);
                     const off = each.status === "hidden" || each.status === "missing";
-                    const classNames = [className, open && "open", mark].filter(Boolean).join(" ");
                     return (
-                        <article key={button.id} ref={open ? openChain : null} tabIndex={-1} className={classNames} style={style} aria-label={button.label}>
+                        <article
+                            key={button.id}
+                            ref={open ? openChain : null}
+                            tabIndex={-1}
+                            className={mark ? `${className} ${mark}` : className}
+                            style={style}
+                            aria-label={button.label}
+                        >
                             {isOpener && <Trunk />}
                             {rails.length > 0 && <Branch rails={rails} />}
                             <button
@@ -470,7 +469,7 @@ export function ChainBoard({
                                 <span className={`pill ${each.status}`}>{statusText(each, barLoading, m.chain)}</span>
                                 {mark && <span className="pill mark">{m.proposal.marks[mark]}</span>}
                             </button>
-                            <Connector broken={false} label={m.chain.appearsWhen} />
+                            <Connector broken={false} />
                             <Conditions
                                 chain={each}
                                 barLoading={barLoading}
@@ -481,7 +480,7 @@ export function ChainBoard({
                                 offers={offers}
                                 onTake={onTake}
                             />
-                            <Connector broken={off} label={m.chain.onClick} />
+                            <Connector broken={off} />
                             <ActionCard
                                 chain={each.chain}
                                 entries={row.entries}

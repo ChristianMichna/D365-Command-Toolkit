@@ -281,6 +281,7 @@ export const de: Messages = {
     },
     details: {
         title: "Details",
+        close: "Details schließen",
         otherButton: "Von Microsoft oder einer anderen Solution",
         hiddenForAll: "Im Ribbon dieser Tabelle für alle ausgeblendet.",
         hide: "Für alle ausblenden",

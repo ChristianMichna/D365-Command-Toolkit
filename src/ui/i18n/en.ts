@@ -244,6 +244,7 @@ export interface Messages {
     };
     details: {
         title: string;
+        close: string;
         otherButton: string;
         hiddenForAll: string;
         hide: string;
@@ -808,6 +809,7 @@ export const en: Messages = {
     },
     details: {
         title: "Details",
+        close: "Close details",
         otherButton: "From Microsoft or another solution",
         hiddenForAll: "Hidden for everybody in the ribbon of this table.",
         hide: "Hide for everybody",

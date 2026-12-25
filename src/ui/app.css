@@ -2,6 +2,7 @@
 *::before,
 *::after {
     box-sizing: border-box;
+    scrollbar-width: thin;
 }
 
 body {
@@ -9,6 +10,7 @@ body {
     background: var(--background);
     color: var(--text);
     font: 13px/1.45 var(--font);
+    scrollbar-color: var(--line-off) transparent;
 }
 
 h1,
@@ -423,6 +425,7 @@ button[aria-disabled="true"] {
 
 /* Workspace */
 .workspace {
+    position: relative;
     display: flex;
     flex: 1;
     gap: 16px;
@@ -476,6 +479,29 @@ summary {
     gap: 16px;
     padding: 18px;
     overflow: auto;
+}
+
+/* In a narrow window the details lie over the right half of the workspace while the user needs them. */
+.details.drawer {
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 0 auto;
+    width: 300px;
+    box-shadow: var(--shadow-drawer);
+}
+
+.details.drawer:focus {
+    outline: none;
+}
+
+.details > .close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
 }
 
 /* It scrolls instead of pressing its parts together. */
@@ -693,10 +719,6 @@ summary {
 .connector::after {
     right: -8px;
     left: auto;
-}
-
-.connector > span {
-    display: none;
 }
 
 .connector.broken {
@@ -2083,7 +2105,7 @@ button.version:hover {
     justify-content: center;
 }
 
-/* PPTB leaves about 840 pixels when it opens. Three columns of cards do not fit there, so a chain goes down. */
+/* PPTB leaves about 840 pixels when it opens. useIsNarrow.ts has the same limit. */
 @media (width < 1240px) {
     .app {
         gap: 12px;
@@ -2100,9 +2122,7 @@ button.version:hover {
 
     .tile.brand:has(+ button),
     .tile.brand .name,
-    .tile .spare,
-    .chain-heads,
-    .dock-head h2 {
+    .tile .spare {
         display: none;
     }
 
@@ -2120,8 +2140,7 @@ button.version:hover {
         padding: 10px;
     }
 
-    .side.changes,
-    .side.proposal {
+    .side.changes {
         flex-basis: clamp(220px, 25vw, 272px);
         padding: 14px;
     }
@@ -2137,7 +2156,6 @@ button.version:hover {
     }
 
     .details {
-        flex-basis: clamp(248px, 25vw, 300px);
         padding: 14px;
     }
 
@@ -2145,166 +2163,73 @@ button.version:hover {
         gap: 8px;
     }
 
-    .chains {
-        padding: 6px;
-        scroll-padding: 6px;
+    .chain,
+    .chain-heads {
+        grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1.5fr) 30px minmax(0, 0.95fr);
     }
 
-    .chain {
-        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-        margin-bottom: 10px;
-    }
-
-    .branch {
-        margin-top: -10px;
-    }
-
-    /* The lines to the entries of a menu start and end at its card, however long the chain below it is. */
-    .chain.open > .branch,
-    .chain.open > .trunk {
-        grid-row: 1 / 6;
-    }
-
-    .chain.open > .trunk {
-        height: calc(100% - 24px);
-    }
-
-    .chain.open > :nth-last-child(4) {
-        grid-area: 2 / 1;
-    }
-
-    .chain.open > :nth-last-child(3) {
-        grid-area: 3 / 1;
-    }
-
-    .chain.open > :nth-last-child(2) {
-        grid-area: 4 / 1;
-    }
-
-    .chain.open > :nth-last-child(1) {
-        grid-area: 5 / 1;
-    }
-
-    .chain.open .rail.last::before {
-        bottom: auto;
-        height: 24px;
-    }
-
-    .chain.open .rail.stub::after {
-        top: 32px;
-    }
-
-    .chain.open.entry > .card {
-        margin-left: calc(var(--depth) * 28px);
-    }
-
-    .chain.open.entry > .connector {
-        margin-left: calc(var(--depth) * 28px + 28px);
-    }
-
-    /* The card below says it too. */
-    .board-tools > .chip {
-        display: none;
-    }
-
-    .chain.open {
-        grid-template-rows: repeat(5, auto);
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .chain > .card {
-        padding: 9px 12px;
-    }
-
-    .chain.open > .card[aria-pressed]:not(.action) {
-        flex-flow: row wrap;
-        align-items: center;
-        justify-content: flex-start;
-    }
-
-    .chain.open > .card[aria-pressed]:not(.action) > .card-head {
-        flex: 1 1 140px;
-    }
-
-    .chain.open > .card > .pill {
-        align-self: center;
-    }
-
-    .card-head > .button-icon,
-    .badge {
-        width: 28px;
-        height: 28px;
-    }
-
-    .chain > .conditions,
-    .condition-group {
-        gap: 6px;
-    }
-
-    .condition {
-        min-height: 38px;
-        padding: 3px 10px;
-    }
-
-    /* Only the open chain says what a click does. */
-    .chain:not(.open) > .connector,
-    .chain:not(.open) > .action {
-        display: none;
-    }
-
-    /* What stands beside it says more. */
-    .chain:not(.open):has(> .brief) > .card > .pill:not(.mark) {
-        display: none;
-    }
-
-    .chain:not(.open) > .brief {
-        min-height: 0;
-        border: 0;
-        background: none;
-        box-shadow: none;
-    }
-
-    .chain.open > .connector {
-        height: 24px;
-        margin: 0 0 0 28px;
-        padding-left: 10px;
-        border-top: 0;
-        border-left: 2px solid var(--accent);
-        line-height: 24px;
-    }
-
-    .chain.open > .connector.broken {
-        border-left-style: dashed;
-        border-color: var(--line-off);
-    }
-
-    /* The line to the entries runs here already. */
-    .chain.open > .trunk ~ .connector {
-        border-color: transparent;
-    }
-
-    .connector::before,
-    .connector::after {
-        display: none;
-    }
-
-    .connector > span {
-        display: inline;
-    }
-
-    .chain.entry > .add-entry,
-    .chain.entry > .take-in,
-    .chain.entry > .app-entries {
-        grid-column: 1 / -1;
-    }
-
-    .chain > .hint {
-        grid-column: 2;
-        padding-left: 12px;
+    .connector {
+        margin: 0 7px;
     }
 
     .dock {
         padding: 10px 12px;
+    }
+
+    /* What the AI says lies above the chains, so that they have more room. */
+    .workspace:has(> .proposal) {
+        display: grid;
+        grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 280px;
+    }
+
+    .workspace > .proposed {
+        grid-area: 1 / 2 / 3 / 3;
+    }
+
+    .side.proposal {
+        flex-flow: row wrap;
+        align-items: center;
+        gap: 6px 16px;
+        padding: 12px 14px;
+    }
+
+    .proposal > .summary {
+        flex-basis: 100%;
+        order: 1;
+        max-height: 78px;
+        padding: 8px 12px;
+        overflow: auto;
+    }
+
+    .proposal > .hint,
+    .proposal > div,
+    .proposal .plain {
+        display: flex;
+        gap: 6px;
+        order: 2;
+        font-size: 12px;
+    }
+
+    /* The window says it when it happens. */
+    .proposal > .hint ~ .hint {
+        display: none;
+    }
+
+    .proposal > .safe {
+        padding: 4px 10px;
+    }
+
+    .decide {
+        flex-flow: row wrap;
+    }
+
+    .decide > * {
+        flex: 1 1 auto;
+        padding-inline: 8px;
+    }
+
+    .decide > .hint {
+        padding: 0;
     }
 
     .before-after {
@@ -2321,24 +2246,9 @@ button.version:hover {
         gap: 8px;
     }
 
-    .dock .segments {
-        flex: 1;
-    }
-
-    /* Two lines hold "Vorhandener Datensatz" as well. */
-    .dock .segments button {
-        flex: 1 1 auto;
-        justify-content: center;
-        padding: 0 6px;
-        line-height: 1.15;
-        text-align: center;
-        white-space: normal;
-    }
-
     /* One row that goes on to the right. */
     .not-visible {
         flex-wrap: nowrap;
-        scrollbar-width: thin;
     }
 
     .not-visible > * {

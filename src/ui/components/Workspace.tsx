@@ -1,5 +1,5 @@
 /** One place of a table: the list, the chains, the details and the preview. */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { DraftState } from "../../app/draftStore";
 import { draftOf, type RibbonState } from "../../app/ribbonStore";
 import type { UploadState } from "../../app/uploadStore";
@@ -21,6 +21,7 @@ import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyl
 import type { Table } from "../../core/solutions";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
+import { useIsNarrow } from "../useIsNarrow";
 import {
     asksForValue,
     chainStates,
@@ -40,6 +41,7 @@ import { ChainBoard } from "./ChainBoard";
 import { ConditionEditor, isCombined } from "./ConditionEditor";
 import { ConditionPicker } from "./ConditionPicker";
 import { ConditionDetails, Findings, OtherButtonDetails, OwnButtonDetails } from "./Details";
+import { DetailsPanel } from "./DetailsPanel";
 import { IconPicker } from "./IconPicker";
 import { LoadState } from "./LoadState";
 import { PreviewDock, situationsAt } from "./PreviewDock";
@@ -69,6 +71,10 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
     const [answeredNo, setAnsweredNo] = useState(NONE);
     const canCombine = useFeature("combining");
     const [picked, setPicked] = useState<Selection | null>(null);
+    const isNarrow = useIsNarrow();
+    /** Whether the user wants to see the details where they lie over the chains. */
+    const [isOpen, setIsOpen] = useState(false);
+    const center = useRef<HTMLDivElement>(null);
     /** It stays while the user goes from button to button. */
     const [language, setLanguage] = useState<string | null>(null);
 
@@ -162,9 +168,19 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
         );
         return { menu, entries, isOpen: !closed };
     });
-    const open = looks.filter(({ isOpen }) => isOpen);
+    const openedMenus = looks.filter((each) => each.isOpen);
 
-    const pickNew = (id: string | null) => id !== null && setPicked({ button: id, isNew: true });
+    const open = (next: Selection) => {
+        setPicked(next);
+        setIsOpen(true);
+    };
+    /** Outside of the board. Its chain says more than the details, but only the own buttons have one. */
+    const find = (next: Selection) => (chains.some(({ chain }) => chain.button.id === next.button) ? setPicked(next) : open(next));
+    const close = () => {
+        setIsOpen(false);
+        (center.current?.querySelector<HTMLElement>('article [aria-pressed="true"]') ?? center.current)?.focus();
+    };
+    const pickNew = (id: string | null) => id !== null && open({ button: id, isNew: true });
     const add = (kind: NewButton["kind"]) => {
         // New ones go into the bar. For the entries of a menu there is a place of its own.
         const inThisBar = chains.map(({ chain }) => chain);
@@ -196,6 +212,7 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
                         ? () => {
                               state.deleteButton(button);
                               setPicked(null);
+                              setIsOpen(false);
                           }
                         : null
                 }
@@ -358,7 +375,7 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
     const failed = uploads.upload?.result.status === "failed" ? uploads.upload : null;
 
     return (
-        <main className="workspace">
+        <main className="workspace" onKeyDown={({ key, defaultPrevented }) => key === "Escape" && !defaultPrevented && isNarrow && isOpen && close()}>
             <SideList
                 location={location}
                 own={buttons && { buttons, chains, changes, others: preview.filter((button) => !ownIds?.has(button.control.id)) }}
@@ -366,13 +383,22 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
                 checking={state.findings.status === "loading"}
                 findings={findings}
                 selection={selection}
-                onLocation={(next) => void state.selectLocation(next)}
-                onSelect={setPicked}
+                onLocation={(next) => {
+                    setIsOpen(false);
+                    void state.selectLocation(next);
+                }}
+                onSelect={find}
                 onAdd={state.surroundings && add}
                 onShowAgain={ribbon && state.showAgain}
                 added={added}
             />
-            <div className="center" tabIndex={-1}>
+            <div
+                ref={center}
+                className="center"
+                tabIndex={-1}
+                // A click beside the cards puts the drawer away.
+                onClick={({ target }) => isNarrow && isOpen && target instanceof Element && !target.closest("button") && close()}
+            >
                 <LoadState of={own} onRetry={() => void state.openTable(table, location)} />
                 {own.status === "failed" && own.reason === "draftUnread" && (
                     <button type="button" className="button" onClick={() => void state.openWithoutDraft()}>
@@ -414,7 +440,7 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
                         barLoading={barLoading}
                         selection={selection}
                         // What the user has open stays the way it is.
-                        onSelect={(next) => (next.condition && next.condition === selection?.condition ? undefined : setPicked(next))}
+                        onSelect={(next) => (next.condition && next.condition === selection?.condition ? setIsOpen(true) : open(next))}
                         onUndo={state.edits && (() => state.undo())}
                         canEdit={state.surroundings !== null}
                         offers={offers.own}
@@ -429,12 +455,12 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
                 <PreviewDock
                     loading={bar}
                     buttons={preview}
-                    menus={open}
+                    menus={openedMenus}
                     chains={buttons && chains}
                     situation={situation}
                     selection={selection}
                     onSituation={setSituation}
-                    onSelect={setPicked}
+                    onSelect={find}
                     onMove={(button, place) => {
                         state.moveButton(button, place);
                         setPicked({ button: button.id });
@@ -442,11 +468,7 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
                     onRetry={() => void state.selectLocation(location)}
                 />
             </div>
-            {panel && (
-                <aside className="panel details" tabIndex={-1} aria-label={m.details.title}>
-                    {panel}
-                </aside>
-            )}
+            {panel && (isOpen || !isNarrow) && <DetailsPanel onClose={isNarrow ? close : null}>{panel}</DetailsPanel>}
         </main>
     );
 }

@@ -32,6 +32,7 @@
     --code-value: #ffc977;
     --line-off: #7c7c88;
     --shadow: 0 1px 0 rgb(255 255 255 / 7%) inset, 0 10px 30px rgb(0 0 0 / 50%);
+    --shadow-drawer: -20px 0 50px rgb(0 0 0 / 80%);
     --app-surface: #fff;
     --app-text: #20222e;
     --app-own: #6c5cff;

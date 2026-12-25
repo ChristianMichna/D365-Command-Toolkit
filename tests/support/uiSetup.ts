@@ -11,6 +11,9 @@ globalThis.ResizeObserver = class {
     disconnect() {}
 };
 
+/** The window is wide enough for everything, until a test says otherwise. */
+globalThis.matchMedia = (query) => Object.assign(new EventTarget(), { matches: false, media: query }) as MediaQueryList;
+
 /** New browsers answer with a promise, which an effect must not return. */
 Object.assign(Element.prototype, { scrollIntoView: () => Promise.resolve() });
 
