@@ -440,3 +440,30 @@ describe("for experts", () => {
         expect(choice("Diese Bedingung", "darf nicht zutreffen")).toHaveAttribute("aria-pressed", "true");
     });
 });
+
+describe("a condition about a column the user does not see", () => {
+    const openCondition = async (user: User, button: string, text: RegExp) => {
+        await openButton(user, new RegExp(`^${button}`));
+        await user.click(await conditions(button).findByRole("button", { name: text }));
+    };
+
+    it("says that the app never knows the value when no form has the column", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await openCondition(user, "FB", /^createdon ist „x“.*auf keinem Formular$/);
+        expect(details().getByText(/^„createdon“ steht auf keinem Formular dieser Tabelle/)).toBeVisible();
+        // There is nothing left to assume.
+        expect(details().queryByRole("group", { name: "In der Vorschau annehmen" })).toBeNull();
+    });
+
+    it("names the forms that lack the column, and says nothing when all have it", async () => {
+        const { user } = await openWindow(/^Formular/, ({ tables }) => {
+            const [form] = tables.systemforms!.filter(({ type }) => type === 2);
+            const without = String(form!.formxml).replace(/<control id="cmdkit_name"[^>]*>/, "");
+            tables.systemforms!.push({ ...form, name: "Kurzform", formxml: without });
+        });
+        await openCondition(user, "F4", /^Name ist „Vorschau 1“/);
+        expect(details().getByText(/^„Name“ fehlt auf diesen Formularen.*: Kurzform$/)).toBeVisible();
+        await openCondition(user, "FE", /^Status ist „Active“/);
+        expect(details().queryByText(/Formularen/)).toBeNull();
+    });
+});

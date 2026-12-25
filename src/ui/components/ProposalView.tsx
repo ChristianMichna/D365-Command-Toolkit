@@ -7,10 +7,10 @@ import { carryOut, choose, type Choice, type PlanResult, type ReadyPlan } from "
 import { groupChanges } from "../../core/ribbon/changeGroups";
 import { ownButtons } from "../../core/ribbon/ownButtons";
 import { ownChains } from "../../core/ribbon/ownChains";
-import { previewBar } from "../../core/ribbon/preview";
+import { previewBar, type Situation } from "../../core/ribbon/preview";
 import { groupText } from "../changeText";
 import { useMessages, type Messages } from "../i18n";
-import { asksForValue, chainStates, type Selection } from "../workspace";
+import { chainStates, columnsIn, screensAt, type Selection } from "../workspace";
 import { BarStrip } from "./BarStrip";
 import { ChainBoard, type Mark } from "./ChainBoard";
 import { Icon } from "./Icon";
@@ -64,8 +64,8 @@ function Outcome({ state, plan, result: { ribbon, bar } }: ContentProps) {
     const { base, table } = plan;
     const { location } = base;
     const [selection, setSelection] = useState<Selection | null>(null);
-    const [situation] = situationsAt(location);
     const { loadPicturesOf, loadColumns, columns } = state;
+    const situation: Situation = { ...situationsAt(location)[0], screens: screensAt(state, location) };
     useEffect(() => void loadPicturesOf(ribbon), [loadPicturesOf, ribbon, state.bar.status]);
 
     const marks = useMemo(() => {
@@ -79,7 +79,7 @@ function Outcome({ state, plan, result: { ribbon, bar } }: ContentProps) {
         bar ? { status: "ready", value: bar } : { status: "idle" },
         assumptions,
     ).filter(({ chain }) => marks.has(chain.button.id));
-    const needsColumns = columns.status === "idle" && chains.some(({ chain }) => chain.conditions.some(({ checks }) => asksForValue(checks)));
+    const needsColumns = columns.status === "idle" && chains.some(({ chain }) => chain.conditions.some(({ checks }) => columnsIn(checks).length));
     useEffect(() => {
         if (needsColumns) void loadColumns();
     }, [needsColumns, loadColumns]);

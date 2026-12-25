@@ -23,6 +23,7 @@ function RecordSearch({
 }) {
     const { preview: m, pickList } = useMessages();
     const [text, setText] = useState("");
+    const field = useRef<HTMLInputElement>(null);
     const find = useRef(onFind);
     useEffect(() => {
         find.current = onFind;
@@ -32,8 +33,19 @@ function RecordSearch({
         return () => clearTimeout(timer);
     }, [text]);
     return (
-        <div className="record-search">
+        <div
+            className="record-search"
+            onKeyDown={(event) => {
+                if (event.key !== "Escape") return;
+                event.preventDefault();
+                if (!text) return onClose();
+                setText("");
+                // The list changes, and what the user was at may go away.
+                field.current?.focus();
+            }}
+        >
             <input
+                ref={field}
                 type="search"
                 className="field"
                 placeholder={m.findRecord}
@@ -41,11 +53,6 @@ function RecordSearch({
                 autoFocus
                 value={text}
                 onChange={(event) => setText(event.target.value)}
-                onKeyDown={(event) => {
-                    if (event.key !== "Escape" || text) return;
-                    event.preventDefault();
-                    onClose();
-                }}
             />
             <LoadState of={found} onRetry={() => onFind(text)} />
             {found.status === "ready" && (

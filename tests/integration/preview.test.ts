@@ -10,6 +10,7 @@ import { ownChains } from "../../src/core/ribbon/ownChains";
 import { answerTo, previewBar, situationWith, type Situation } from "../../src/core/ribbon/preview";
 import { loadColumns } from "../../src/core/columns";
 import { findRecords, loadRecord, valuesIn } from "../../src/core/records";
+import { loadScreens } from "../../src/core/screens";
 import { loadSolutions, loadTables } from "../../src/core/solutions";
 import realApp from "../fixtures/realApp.json";
 
@@ -84,7 +85,8 @@ describe("the preview with a real record", () => {
         ["the opposite for an empty column", { Field: "cmdkit_kind", Value: "2", Default: "false", InvertResult: "true" }, "yes"],
         ["that a column is empty", { Field: "cmdkit_kind", Value: "", Default: "false" }, "yes"],
         ["that a column is not empty", { Field: "cmdkit_kind", Value: "", Default: "false", InvertResult: "true" }, "no"],
-        // Nobody has seen yet how the app compares a date.
+        // Nobody has seen yet how the app reads another way to write a yes, or how it compares a date.
+        ["a yes in another way of writing", { Field: "statuscode", Value: "02", Default: "false" }, "assumed"],
         ["a column of a kind the tool does not know", { Field: "createdon", Value: "x", Default: "false" }, "assumed"],
     ])("answers a rule that asks for %s", async (_, attributes, expected) => {
         const xml = Object.entries(attributes).map(([name, value]) => `${name}="${value}"`);
@@ -93,6 +95,29 @@ describe("the preview with a real record", () => {
                 `<EnableRule Id="cmdkit.lab.F4.Enable"><ValueRule ${xml.join(" ")} /></EnableRule>`;
         });
         expect(answerTo(chain("F4").conditions[0]!, table, await withRecord("form", "Vorschau 3"), new Set())).toBe(expected);
+    });
+});
+
+describe("a condition about a column the app does not have at hand", () => {
+    const answers = async (attributes: string) => {
+        const { table, chain } = await open(EXISTING, ({ tables }) => {
+            tables.ribbonrules!.find((row) => row.ruleid === "cmdkit.lab.F4.Enable")!.ruledefinition =
+                `<EnableRule Id="cmdkit.lab.F4.Enable"><ValueRule ${attributes} /></EnableRule>`;
+        });
+        const { form } = await loadScreens(createFakeDataverseClient(demoWorld()), "cmdkit_lab");
+        return answerTo(chain("F4").conditions[0]!, table, { ...EXISTING, screens: form }, new Set());
+    };
+
+    it("counts the way the rule says for a missing answer", async () => {
+        expect(await answers('Field="createdon" Value="x"')).toBe("yes");
+        expect(await answers('Field="createdon" Value="x" Default="false"')).toBe("no");
+        expect(await answers('Field="createdon" Value="x" Default="false" InvertResult="true"')).toBe("yes");
+    });
+
+    it("stays open for a column that is on a form, and for the status, which the app always knows", async () => {
+        expect(await answers('Field="cmdkit_kind" Value="2" Default="false"')).toBe("assumed");
+        expect(await answers('Field="statecode" Value="0" Default="false"')).toBe("assumed");
+        expect(await answers('Field="statuscode" Value="1" Default="false"')).toBe("no");
     });
 });
 

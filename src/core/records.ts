@@ -13,8 +13,14 @@ export interface RecordName {
 /** A row the way the Web API returns it. */
 export type RecordRow = Record<string, unknown>;
 
-/** What the app compares, by column and written the way a rule writes it. Null for an empty column. */
-export type RecordValues = ReadonlyMap<string, string | null>;
+export interface RecordValue {
+    /** Written the way a rule writes it. Null for an empty column. */
+    value: string | null;
+    /** What the column can hold. Null for a text. */
+    choices: string[] | null;
+}
+/** What the app compares, by column. */
+export type RecordValues = ReadonlyMap<string, RecordValue>;
 
 /** Who does not find a record among these searches for another part of its name. */
 const MOST = 20;
@@ -62,10 +68,11 @@ export async function loadRecord(client: DataverseClient, table: Pick<Table, "na
 /** The values of the columns the tool can compare like the app. A column that is not among them has no known answer. */
 export const valuesIn = (row: RecordRow, columns: Column[]): RecordValues =>
     new Map(
-        columns.flatMap(({ name }): Array<[string, string | null]> => {
-            const value = row[name];
-            if (value === null || value === "") return [[name, null]];
-            if (typeof value === "boolean") return [[name, value ? "1" : "0"]];
-            return typeof value === "string" || typeof value === "number" ? [[name, String(value)]] : [];
+        columns.flatMap(({ name, values }): Array<[string, RecordValue]> => {
+            const found = row[name];
+            const choices = values && values.map(({ value }) => value);
+            if (found === null || found === "") return [[name, { value: null, choices }]];
+            if (typeof found === "boolean") return [[name, { value: found ? "1" : "0", choices }]];
+            return typeof found === "string" || typeof found === "number" ? [[name, { value: String(found), choices }]] : [];
         }),
     );

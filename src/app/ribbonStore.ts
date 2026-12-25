@@ -36,6 +36,7 @@ import { givenImage, type IconOwner } from "../core/ribbon/restyling";
 import type { ButtonName } from "../core/ribbon/ribbonEdits";
 import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../core/scripts";
+import { loadScreens, type Screens } from "../core/screens";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
 import { loadIconNames, loadPictures, PICTURES_AT_ONCE, type Pictures } from "../core/webResources";
 import type { DraftState } from "./draftStore";
@@ -68,6 +69,8 @@ interface Loaded {
     functions: string[];
     /** The columns of the open table a condition can ask for. */
     columns: Column[];
+    /** The forms and views of the open table. */
+    screens: Screens;
     /** The names of all pictures a button can use as its icon. */
     icons: string[];
     /** The codes of the languages of the environment. */
@@ -136,7 +139,7 @@ export interface RibbonState extends Slots {
     removeCondition(button: ButtonName, condition: ConditionName): void;
     loadScripts: () => Promise<unknown>;
     loadFunctions: (script: string) => Promise<unknown>;
-    /** Reads the columns of the open table, unless they are known. */
+    /** Reads the columns of the open table and where the users see them, unless they are known. */
     loadColumns: () => Promise<unknown>;
     /** Reads the languages of the environment, unless they are known. */
     loadLanguages: () => Promise<unknown>;
@@ -221,6 +224,13 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             if (latest.get(slot) !== ticket) return false;
             set({ [slot]: result } as Pick<Slots, Slot>);
             return true;
+        }
+        /** The same for what does not change while the table is open. */
+        async function fillOnce<Slot extends keyof Loaded>(slot: Slot, load: () => Promise<Loaded[Slot]>): Promise<void> {
+            const { status } = get()[slot];
+            if (status === "loading" || status === "ready") return;
+            set({ [slot]: LOADING } as Pick<Slots, Slot>);
+            await fill(slot, load);
         }
 
         /** The pictures asked for since the table was opened. Opening it again reads them afresh. */
@@ -470,6 +480,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             languages: IDLE,
             functions: IDLE,
             columns: IDLE,
+            screens: IDLE,
             edits: null,
             restored: null,
             surroundings: null,
@@ -483,7 +494,18 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 latest.delete("findings");
                 latest.delete("bar");
                 latest.delete("columns");
-                const closed = { table: null, own: IDLE, findings: IDLE, bar: IDLE, columns: IDLE, edits: null, restored: null, surroundings: null };
+                latest.delete("screens");
+                const closed = {
+                    table: null,
+                    own: IDLE,
+                    findings: IDLE,
+                    bar: IDLE,
+                    columns: IDLE,
+                    screens: IDLE,
+                    edits: null,
+                    restored: null,
+                    surroundings: null,
+                };
                 set({ solution, tables: LOADING, ...closed });
                 return fill("tables", () => loadTables(client, solution.id));
             },
@@ -497,11 +519,12 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 originalsAsked = new Set();
                 latest.delete("findings");
                 latest.delete("columns");
+                latest.delete("screens");
                 const kept = open.get(table.name);
                 // Somebody who has taken every change back starts afresh.
                 if (kept?.edits && !changesBetween(kept.own, kept.edits.draft).length) open.delete(table.name);
                 const edits = open.get(table.name)?.edits ?? null;
-                const fresh = { own: LOADING, findings: IDLE, columns: IDLE, originals: {}, restored: null, surroundings: null };
+                const fresh = { own: LOADING, findings: IDLE, columns: IDLE, screens: IDLE, originals: {}, restored: null, surroundings: null };
                 set({ table, location, bar: seenBar(table, location), edits, ...fresh });
                 await Promise.all([fillOwn(table), fillBar(table, location)]);
             },
@@ -572,15 +595,12 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 return fill("scripts", () => loadScripts(client));
             },
             async loadColumns() {
-                const { table, columns } = get();
-                if (!table || columns.status === "loading" || columns.status === "ready") return;
-                set({ columns: LOADING });
-                await fill("columns", () => loadColumns(client, table.name));
+                const { table } = get();
+                if (!table) return;
+                await Promise.all([fillOnce("columns", () => loadColumns(client, table.name)), fillOnce("screens", () => loadScreens(client, table.name))]);
             },
             async loadLanguages() {
-                if (["loading", "ready"].includes(get().languages.status)) return;
-                set({ languages: LOADING });
-                await fill("languages", () => loadLanguages(client));
+                await fillOnce("languages", () => loadLanguages(client));
             },
             loadIcons() {
                 const { icons } = get();

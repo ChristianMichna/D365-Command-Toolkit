@@ -1,11 +1,13 @@
 /** What the workspace shows, worked out from the loaded ribbon, the situation and the user's assumptions. */
-import type { Loadable } from "../app/ribbonStore";
+import type { Loadable, RibbonState } from "../app/ribbonStore";
 import { entriesIn, everyControl, everyPlace, type AppBar, type BarControl } from "../core/ribbon/appBar";
 import type { Finding } from "../core/ribbon/check";
 import { conditionKey, type Check, type Condition } from "../core/ribbon/conditions";
+import type { BarLocation } from "../core/ribbon/location";
 import { ownMenusOf, type Chain } from "../core/ribbon/ownChains";
 import { answerTo, visibilityOf, type Answer, type Previewed, type Situation, type Visibility } from "../core/ribbon/preview";
 import type { RecordValues } from "../core/records";
+import { isNowhere, type Screen } from "../core/screens";
 import type { Table } from "../core/solutions";
 
 /** A button, or one condition of it. */
@@ -26,23 +28,22 @@ export const hasOwnCommand = ({ button, foreignCommand }: Chain) => button.comma
 /** Whether the user can choose what a click does. A click on a menu only opens it. */
 export const canAct = (chain: Chain) => hasOwnCommand(chain) && !chain.button.menu;
 
-/** Whether a column has to be known by the name the user knows. */
-export const asksForValue = (checks: Check[]): boolean =>
-    checks.some((check) => check.kind === "value" || (check.kind === "anyOf" && check.groups.some(asksForValue)));
-
-/** What a real record holds in the columns some checks ask for. */
-function valuesFor(checks: Check[], values: RecordValues): RecordValues {
-    const columns = checks.flatMap((check): string[] => {
-        if (check.kind === "anyOf") return check.groups.flatMap((group) => [...valuesFor(group, values).keys()]);
-        return check.kind === "value" && values.has(check.column) ? [check.column] : [];
-    });
-    return new Map(columns.map((column) => [column, values.get(column) ?? null]));
+/** The columns whose values some checks ask for. */
+export function columnsIn(checks: Check[]): string[] {
+    const all = checks.flatMap((check) => (check.kind === "value" ? [check.column] : check.kind === "anyOf" ? check.groups.flatMap(columnsIn) : []));
+    return [...new Set(all)];
 }
+
+/** The forms or views the user may have open there. Nobody has seen yet what the app takes from the rows of a subgrid. */
+export const screensAt = ({ screens }: Pick<RibbonState, "screens">, location: BarLocation): Screen[] | undefined =>
+    screens.status === "ready" && location !== "subgrid" ? screens.value[location] : undefined;
 
 export interface ConditionState {
     condition: Condition;
     answer: Answer;
-    /** What the picked record holds in the columns it asks for. */
+    /** The columns it asks for that are on no form or view, so that the app never knows their values. */
+    nowhere: string[];
+    /** What the picked record holds in the others. */
     values: RecordValues;
     /** The tool cannot know the answer, so the user may change it. */
     assumed: boolean;
@@ -65,12 +66,18 @@ export interface Assumptions {
 const NOTHING: ReadonlySet<string> = new Set();
 
 export const conditionStates = (conditions: Condition[], { table, situation, answeredNo }: Assumptions): ConditionState[] =>
-    conditions.map((condition) => ({
-        condition,
-        answer: answerTo(condition, table, situation, answeredNo),
-        values: valuesFor(condition.checks, situation.values ?? new Map()),
-        assumed: answerTo(condition, table, situation, NOTHING) === "assumed",
-    }));
+    conditions.map((condition) => {
+        const columns = columnsIn(condition.checks);
+        const nowhere = columns.filter((column) => isNowhere(column, situation.screens ?? []));
+        const found = [...(situation.values ?? [])].filter(([column]) => columns.includes(column) && !nowhere.includes(column));
+        return {
+            condition,
+            answer: answerTo(condition, table, situation, answeredNo),
+            nowhere,
+            values: new Map(found),
+            assumed: answerTo(condition, table, situation, NOTHING) === "assumed",
+        };
+    });
 
 function statusOf(chain: Chain, visibility: Visibility, bar: { outdated?: true; ids: ReadonlySet<string> } | null): ChainState["status"] {
     // An earlier bar cannot tell that a button is missing: it may just have arrived.

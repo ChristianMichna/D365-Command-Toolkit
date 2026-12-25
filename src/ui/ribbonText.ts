@@ -106,9 +106,12 @@ export function conditionText({ checks }: Condition, { checks: m }: Messages): C
     return { text: allOf(checks, m).text, kind: first && !others.length ? plainText(first, m).kind : m.other };
 }
 
+/** What the user has open where a bar stands. */
+export const screenAt = (location: BarLocation | null) => (location === "form" ? "form" : "view");
+
 /** What a real record says to a condition. Null when that does not matter. */
 export const recordText = (values: RecordValues, { checks: m }: Messages) =>
-    values.size ? m.inRecord([...values].map(([column, value]) => m.value(column, value ?? "")).join(m.and)) : null;
+    values.size ? m.inRecord([...values].map(([column, { value }]) => m.value(column, value ?? "")).join(m.and)) : null;
 
 export function reasonText(reason: HiddenReason, m: Messages): string {
     switch (reason.kind) {

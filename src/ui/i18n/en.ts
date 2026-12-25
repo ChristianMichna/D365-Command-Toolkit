@@ -267,6 +267,8 @@ export interface Messages {
         no: string;
         assumeHint: string;
         recordHint: string;
+        columnNowhere: Record<"form" | "view", (column: string) => string>;
+        columnMissing: Record<"form" | "view", (column: string, names: string) => string>;
         unexplainedHint: string;
         removeCondition: string;
         sharedWith: (buttons: string) => string;
@@ -513,6 +515,8 @@ export interface Messages {
         never: string;
         assumed: string;
         inRecord: (values: string) => string;
+        nowhere: Record<"form" | "view", string>;
+        column: (name: string) => string;
         formStates: Named;
         /** Every record that is not new. */
         saved: string;
@@ -839,6 +843,14 @@ export const en: Messages = {
         no: "Not met",
         assumeHint: "The tool cannot know this. It depends on the user, the record or a script.",
         recordHint: "The app only knows a value whose column is on the form or in the view.",
+        columnNowhere: {
+            form: (column) => `“${column}” is on no form of this table, so the app never knows its value here.`,
+            view: (column) => `“${column}” is in no view of this table, so the app never knows its value here.`,
+        },
+        columnMissing: {
+            form: (column, names) => `“${column}” is not on these forms, so the app does not know its value there: ${names}`,
+            view: (column, names) => `“${column}” is not in these views, so the app does not know its value there: ${names}`,
+        },
         unexplainedHint: "What this rule asks for is not in the data the tool has at the moment.",
         removeCondition: "Remove condition",
         sharedWith: (buttons) => `Also used by ${buttons}.`,
@@ -1145,6 +1157,8 @@ export const en: Messages = {
         never: "Never met",
         assumed: "assumed",
         inRecord: (values) => `In the record: ${values}`,
+        nowhere: { form: "on no form", view: "in no view" },
+        column: (name) => name,
         formStates: { Create: "Record is new", Existing: "Record is saved and editable", ReadOnly: "Record is read-only", Disabled: "Record is inactive" },
         saved: "Record is saved",
         formState: "Form state",

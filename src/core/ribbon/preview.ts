@@ -3,6 +3,7 @@
  * tests/integration/preview.test.ts.
  */
 import type { RecordValues } from "../records";
+import { isNowhere, type Screen } from "../screens";
 import type { Table, TableTrait } from "../solutions";
 import { shownIn, type AppBar, type BarControl } from "./appBar";
 import { conditionKey, type Check, type Condition } from "./conditions";
@@ -11,12 +12,14 @@ import type { BarLocation } from "./location";
 export type Situation = {
     /** Those of the record on the form or of the selected row. Without them the tool takes every rule about a value as met. */
     values?: RecordValues;
+    /** The forms or views the user may have open. */
+    screens?: Screen[];
 } & ({ location: Extract<BarLocation, "form">; record: "new" | "existing" | "inactive" } | { location: Exclude<BarLocation, "form">; selectedRows: number });
 
 /** The situation with one real record: open on the form, or selected in the view. */
 export const situationWith = (location: "form" | "view", values: RecordValues): Situation =>
     location === "form"
-        ? { location, record: (values.get("statecode") ?? "0") === "0" ? "existing" : "inactive", values }
+        ? { location, record: (values.get("statecode")?.value ?? "0") === "0" ? "existing" : "inactive", values }
         : { location, selectedRows: 1, values };
 
 export type HiddenReason =
@@ -90,16 +93,19 @@ const EMAIL_A_LINK = "Mscrm.SendShortcutSelected.AlwaysEnabled";
 const allOf = (answers: Answer[]): Answer => (answers.includes("no") ? "no" : answers.includes("assumed") ? "assumed" : "yes");
 const anyOf = (answers: Answer[]): Answer => (answers.includes("yes") ? "yes" : answers.includes("assumed") ? "assumed" : "no");
 
-function valueAnswer({ column, value, orUnknown, inverted }: Extract<Check, { kind: "value" }>, values: RecordValues | undefined): Answer {
+function valueAnswer({ column, value, orUnknown, inverted }: Extract<Check, { kind: "value" }>, { values, screens = [] }: Situation): Answer {
+    if (isNowhere(column, screens)) return known(orUnknown);
     const found = values?.get(column);
-    if (found === undefined) return "assumed";
+    if (!found) return "assumed";
     // The app takes an empty column for one without an answer, unless the rule asks for that.
-    if (found === null && value !== "") return known(orUnknown);
-    return known(((found ?? "") === value) !== inverted);
+    if (found.value === null && value !== "") return known(orUnknown);
+    // Nobody has seen yet how the app reads another way to write a choice, such as "true".
+    if (value !== "" && found.choices && !found.choices.includes(value)) return "assumed";
+    return known(((found.value ?? "") === value) !== inverted);
 }
 
 function answer(check: Check, situation: Situation, table: Table): Answer {
-    if (check.kind === "value") return valueAnswer(check, situation.values);
+    if (check.kind === "value") return valueAnswer(check, situation);
     const plain = plainAnswer(check, situation, table);
     if (!check.inverted || plain === "assumed") return plain;
     return plain === "yes" ? "no" : "yes";

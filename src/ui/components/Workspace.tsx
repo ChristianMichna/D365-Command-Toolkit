@@ -25,14 +25,15 @@ import { useFeature } from "../features";
 import { useMessages } from "../i18n";
 import { useIsNarrow } from "../useIsNarrow";
 import {
-    asksForValue,
     chainStates,
+    columnsIn,
     conditionStates,
     findingsOf,
     findingsOn,
     hasOwnCommand,
     openMenus,
     placeIn,
+    screensAt,
     withAnswer,
     type Selection,
 } from "../workspace";
@@ -74,10 +75,16 @@ export function Workspace({ state, table, drafts, uploads, records, environment 
     const { picked: record, leave } = records;
     useEffect(() => leave, [leave]);
     const row = record?.row.status === "ready" ? record.row.value : null;
+    /** Null as soon as the record itself is there. */
+    const pending = row ? null : record;
     const columns = state.columns.status === "ready" ? state.columns.value : null;
+    const screens = screensAt(state, location);
     const situation = useMemo(
-        () => (row && columns && location !== "subgrid" ? situationWith(location, valuesIn(row, columns)) : chosenSituation),
-        [row, columns, location, chosenSituation],
+        (): Situation => ({
+            ...(row && columns && location !== "subgrid" ? situationWith(location, valuesIn(row, columns)) : chosenSituation),
+            screens,
+        }),
+        [row, columns, location, chosenSituation, screens],
     );
     const [answeredNo, setAnsweredNo] = useState(NONE);
     const canCombine = useFeature("combining");
@@ -139,7 +146,7 @@ export function Workspace({ state, table, drafts, uploads, records, environment 
     const looksAt = appBar ? everyControl(appBar).filter(({ id }) => id === selection?.button) : [];
     const needsColumns =
         state.columns.status === "idle" &&
-        (record !== null || [...everyChain, ...looksAt].some(({ conditions }) => conditions.some(({ checks }) => asksForValue(checks))));
+        (record !== null || [...everyChain, ...looksAt].some(({ conditions }) => conditions.some(({ checks }) => columnsIn(checks).length)));
     useEffect(() => {
         if (needsColumns) void loadColumns();
     }, [needsColumns, loadColumns]);
@@ -365,6 +372,8 @@ export function Workspace({ state, table, drafts, uploads, records, environment 
         return (
             <ConditionDetails
                 button={button.label}
+                location={location}
+                screens={screens}
                 state={condition}
                 findings={findingsOn(name, findings)}
                 isForExperts={isForExperts}
@@ -494,11 +503,11 @@ export function Workspace({ state, table, drafts, uploads, records, environment 
                             : {
                                   found: records.found,
                                   picked: record && record.name,
-                                  loading: record && row === null ? record.row : state.columns,
+                                  loading: pending ? pending.row : state.columns,
                                   onFind: (text) => void records.find(table, text),
                                   onPick: (name) => void records.pick(table, name),
                                   onLeave: leave,
-                                  onRetry: () => void (record && row === null ? records.pick(table, record.name) : loadColumns()),
+                                  onRetry: () => void (pending ? records.pick(table, pending.name) : loadColumns()),
                               }
                     }
                     onSituation={(next) => {

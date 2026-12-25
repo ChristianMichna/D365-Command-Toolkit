@@ -2,10 +2,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { entriesIn, type BarControl } from "../../core/ribbon/appBar";
 import { conditionKey, type Condition } from "../../core/ribbon/conditions";
+import type { BarLocation } from "../../core/ribbon/location";
 import type { Offer } from "../../core/ribbon/offers";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { Action } from "../../core/ribbon/ownChains";
-import { conditionText, reasonText, recordText, shortFunction } from "../ribbonText";
+import { conditionText, reasonText, recordText, screenAt, shortFunction } from "../ribbonText";
 import { focusAround } from "../focusAround";
 import { useMessages, type Messages } from "../i18n";
 import { boardRows, canAct, hasOwnCommand, type BoardRow, type ChainState, type ConditionState, type Selection } from "../workspace";
@@ -27,16 +28,26 @@ function actionText(action: Action, m: Messages["details"]): { title: string; hi
 
 const Connector = ({ broken }: { broken: boolean }) => <span className={broken ? "connector broken" : "connector"} aria-hidden="true" />;
 
-function ConditionButton({ state, selected, onSelect }: { state: ConditionState; selected: boolean; onSelect: () => void }) {
+interface ConditionButtonProps {
+    state: ConditionState;
+    location: BarLocation | null;
+    selected: boolean;
+    onSelect: () => void;
+}
+
+function ConditionButton({ state, location, selected, onSelect }: ConditionButtonProps) {
     const m = useMessages();
     const { text, kind } = conditionText(state.condition, m);
-    const hint = recordText(state.values, m) ?? kind;
+    const notes = [recordText(state.values, m) ?? kind];
+    if (state.nowhere.length) notes.push(m.checks.nowhere[screenAt(location)]);
+    if (state.assumed) notes.push(m.checks.assumed);
+    const hint = notes.join(", ");
     return (
         <button type="button" className={`condition ${state.answer}`} aria-pressed={selected} title={`${text}\n${hint}`} onClick={onSelect}>
             <Icon name={state.answer === "no" ? "close" : "check"} />
             <span className={state.values.size ? "row-text wrap" : "row-text"}>
                 <span>{text}</span>
-                <span className="secondary">{state.assumed ? `${hint}, ${m.checks.assumed}` : hint}</span>
+                <span className="secondary">{hint}</span>
             </span>
         </button>
     );
@@ -102,6 +113,7 @@ function Conditions({
                                 <ConditionButton
                                     key={key}
                                     state={state}
+                                    location={chain.chain.button.location}
                                     selected={selection?.condition === key}
                                     onSelect={() => onSelect({ button: id, condition: key })}
                                 />
