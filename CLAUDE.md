@@ -21,6 +21,9 @@ German): https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr. Read it before large
   CSS classes. No tests that restate the implementation or mock internals. Every new Web API query gets a contract assertion.
 - **KISS and clean code.** Nothing "for later". Code, comments and docs are English; UI texts come in German and English.
 - Larger changes are planned in the concept first, UI changes as mockups. Every PR is reviewed by a fresh `code-reviewer` agent, which only reports.
+- **A PR that changes something the user sees, texts and errors included, is tried by a fresh `average-user` agent before the `code-reviewer`.** Start
+  `npm run dev` and give it the URL and the goal of the PR in everyday words, without naming a button or a way. A `BLOCKS` finding holds up the merge, unless
+  it was there before the PR: then tell the owner. At most three runs per PR. If the third still says `GETS LOST`, the owner decides.
 - Checks run in the cloud and never take over the owner's screen.
 
 ## Rules that must not be broken
