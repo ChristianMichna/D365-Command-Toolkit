@@ -142,10 +142,10 @@ describe("a new condition", () => {
         expect(details().getByText(/trifft die Bedingung auch zu/)).toBeVisible();
         await addCondition(user, "F4", /^Spaltenwert/);
         await pickRow(user, "Spalte", /^Name/);
-        expect(details().getByText(/Sonst erscheint der Button nie/)).toBeVisible();
+        expect(details().getByText(/Sonst trifft die Bedingung nie zu/)).toBeVisible();
         await type(user, "ist gleich", "Contoso{Enter}");
         expect(asked("F4")).toEqual(["Name ist „Contoso“"]);
-        expect(details().getByText(/Sonst erscheint der Button nie/)).toBeVisible();
+        expect(details().getByText(/Sonst trifft die Bedingung nie zu/)).toBeVisible();
     });
 
     /** Leaves only the value rules that `stays` wants, so that nothing else asks for the columns. */
@@ -206,7 +206,7 @@ describe("a new condition", () => {
         await openButton(user, /^Zwei/);
         await addCondition(user, "Zwei", /^Eigenes JavaScript/);
         await pickRow(user, "Datei", /^cmdkit_\/lab\.js/);
-        expect(details().getByText(/^Der Button erscheint nur, wenn die Funktion wahr liefert/)).toBeVisible();
+        expect(details().getByText(/^Die Bedingung trifft nur zu, wenn die Funktion wahr liefert/)).toBeVisible();
         // The button asks this one already. It can ask it again, because it may get something else.
         await pickRow(user, "Funktion", /^cmdkit\.canRun/);
         expect(conditions("Zwei").getAllByRole("button", { name: /^canRun/ })).toHaveLength(2);
@@ -312,5 +312,83 @@ describe("a condition other buttons have too", () => {
         await click(user, "Datensatz ist neu");
         await click(user, "Datensatz ist inaktiv");
         expect((await openFirst(user)).getByRole("button", { name: /^Datensatz ist inaktiv/ })).toBeVisible();
+    });
+});
+
+describe("for experts", () => {
+    const experts = async (user: User) => {
+        await user.click(screen.getByRole("button", { name: "Einstellungen" }));
+        await user.click(screen.getByRole("switch", { name: "Oder-Bedingungen und Umkehren" }));
+        await user.click(screen.getByRole("button", { name: "Fertig" }));
+    };
+    const alternatives = () =>
+        within(details().getByRole("region", { name: "Eine davon genügt" }))
+            .getAllByRole("listitem")
+            .map((each) => each.textContent);
+    const reasons = (name: string) => within(screen.getByRole("article", { name })).queryByText("gerade zu sehen");
+
+    it("one of several conditions is enough, whatever they ask for", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await openButton(user, /^F1/);
+        await user.click(situation("Vorhandener Datensatz"));
+        await user.click(conditions("F1").getByRole("button", { name: /^Datensatz ist neu/ }));
+        expect(details().queryByRole("button", { name: "Oder eine andere Bedingung" })).toBeNull();
+        expect(reasons("F1")).toBeNull();
+        await experts(user);
+
+        await click(user, "Oder eine andere Bedingung");
+        await click(user, /^Eigenes JavaScript/);
+        await pickRow(user, "Datei", /lab\.js/);
+        await pickRow(user, "Funktion", /^cmdkit\.canRun/);
+        expect(details().getByRole("heading", { name: "Datensatz ist neu oder canRun" })).toBeVisible();
+        expect(alternatives()).toEqual(["Datensatz ist neu", "canRun"]);
+        // A script may say yes.
+        expect(reasons("F1")).toBeVisible();
+        // The new one is open, and the other one a click away.
+        expect(details().getByRole("region", { name: "Übergibt" })).toBeVisible();
+        await click(user, "Datensatz ist neu");
+        await user.click(choice("Formularstatus", "Datensatz ist inaktiv"));
+        expect(alternatives()).toEqual(["Datensatz ist inaktiv", "canRun"]);
+
+        // A privilege and a script do not fit into one rule.
+        await click(user, "Oder eine andere Bedingung");
+        expect(details().queryByRole("button", { name: /^Recht/ })).toBeNull();
+        expect(details().getByText(/Ein Recht lässt sich im Ribbon nicht mit JavaScript/)).toBeVisible();
+        await click(user, "Oder eine andere Bedingung");
+
+        await click(user, "„Datensatz ist inaktiv“ entfernen");
+        expect(details().getByRole("heading", { name: "canRun" })).toBeVisible();
+        expect(details().queryByRole("region", { name: "Eine davon genügt" })).toBeNull();
+        await user.click(undo());
+        await user.click(undo());
+        expect(alternatives()).toEqual(["Datensatz ist neu", "canRun"]);
+    });
+
+    it("the opposite of a condition counts, also for a value the app does not know", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
+        await pickRow(user, "Spalte", /^Kind/);
+        await pickRow(user, "ist gleich", /^Big/);
+        await experts(user);
+        await user.click(choice("Diese Bedingung", "darf nicht zutreffen"));
+        expect(details().getByRole("heading", { name: "Nicht: Kind ist „Big“" })).toBeVisible();
+        expect(details().getByText(/^Ist die Spalte leer/)).toBeVisible();
+        await user.click(choice("Diese Bedingung", "muss zutreffen"));
+        expect(details().getByText(/Sonst trifft die Bedingung nie zu/)).toBeVisible();
+        await user.click(undo());
+
+        // Two values that must not be there add up.
+        await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
+        await pickRow(user, "Spalte", /^Kind/);
+        await pickRow(user, "ist gleich", /^Small/);
+        expect(asked("Eins & <Zwei>")).toEqual(["Nicht: Kind ist „Big“", "Kind ist „Small“"]);
+
+        // Without the switch they stay, and the window says how to change them.
+        await user.click(screen.getByRole("button", { name: "Einstellungen" }));
+        await user.click(screen.getByRole("button", { name: /^Einfach/ }));
+        await user.click(screen.getByRole("button", { name: "Fertig" }));
+        await user.click(conditions("Eins & <Zwei>").getByRole("button", { name: /^Nicht: Kind/ }));
+        expect(details().queryByRole("group", { name: "ist gleich" })).toBeNull();
+        expect(details().getByText(/„Oder-Bedingungen und Umkehren“ einschaltest/)).toBeVisible();
     });
 });

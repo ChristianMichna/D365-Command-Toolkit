@@ -4,8 +4,8 @@ import { useMessages } from "../i18n";
 import { Choices } from "./Choices";
 
 interface Props {
-    /** What gives the answer. */
-    of: "value" | "javascript";
+    /** What gives the answer. "opposite" is a function that must say no. */
+    of: "value" | "javascript" | "opposite";
     isMet: boolean;
     /** Null while there is no condition yet. */
     onChange: ((isMet: boolean) => void) | null;

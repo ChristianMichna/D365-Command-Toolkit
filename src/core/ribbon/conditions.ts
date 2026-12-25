@@ -69,15 +69,16 @@ const CLIENTS: Record<string, AppQuestion> = { Modern: "modernApp", Refresh: "ol
 /** XML writes a yes as "true" or "1". */
 const isOn = (value: string | undefined, otherwise: boolean) => (value === undefined ? otherwise : value === "true" || value === "1");
 
-/** Whether a rule without an answer is met. The app takes it for a yes where the rule says nothing about it. */
-export const countsUnknown = ({ Default }: XmlElement["attributes"]) => isOn(Default, true);
+export const isInverted = ({ InvertResult }: XmlElement["attributes"]) => isOn(InvertResult, false);
+/** Whether a rule without an answer is met. The app takes `Default` for the answer, yes where it is missing, and then inverts it like any other. */
+export const isMetUnknown = (attributes: XmlElement["attributes"]) => isOn(attributes.Default, true) !== isInverted(attributes);
 
 function questionOfXml(rule: XmlElement): Question {
     const { name, attributes: a } = rule;
     const of = a.AppliesTo === "SelectedEntity" ? "selected" : "primary";
     const other: Question = { kind: "other", name };
     const app = (asks: AppQuestion | undefined): Question => (asks ? { kind: "app", asks } : other);
-    const orUnknown = countsUnknown(a);
+    const orUnknown = isMetUnknown(a);
     switch (name) {
         case "OrRule":
             return { kind: "anyOf", groups: elementsOf(rule).map(checksOfXml) };
@@ -120,7 +121,7 @@ function questionOfXml(rule: XmlElement): Question {
 
 /** The rules inside a DisplayRule, an EnableRule or a branch of an OrRule. */
 export const checksOfXml = (element: XmlElement): Check[] =>
-    elementsOf(element).map((rule) => ({ ...questionOfXml(rule), inverted: isOn(rule.attributes.InvertResult, false) }));
+    elementsOf(element).map((rule) => ({ ...questionOfXml(rule), inverted: isInverted(rule.attributes) }));
 
 /** A rule in the data of the app. Which fields it has depends on its type. */
 export interface RawRule {
@@ -165,7 +166,7 @@ function questionOfApp(rule: RawRule): Question {
     /** Null means that the rule does not ask for it, which is not the same as 0. */
     const number = (field: string) => (typeof rule[field] === "number" ? rule[field] : NaN);
     const of = rule.AppliesTo === 2 ? "selected" : "primary";
-    const orUnknown = rule.DefaultValue !== false;
+    const orUnknown = (rule.DefaultValue !== false) !== rule.InvertResult;
     const other: Question = { kind: "other", name: name || `Rule ${String(rule.RuleType)}` };
     switch (name) {
         case "":

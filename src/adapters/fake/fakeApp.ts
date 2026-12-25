@@ -35,8 +35,10 @@ const rawCommand = (command: XmlElement): RawCommand => ({
 
 function rawRule(rule: XmlElement): RawRule {
     const { InvertResult, Field, Value, Default, FunctionName, Library, Minimum = -1, Maximum = -1, State = "" } = rule.attributes;
-    const inverted = { InvertResult: InvertResult === "true" };
-    const DefaultValue = Default !== "false";
+    const inverted = { InvertResult: InvertResult === "true" || InvertResult === "1" };
+    const DefaultValue = Default !== "false" && Default !== "0";
+    if (rule.name === "OrRule")
+        return { __type: "OrBlockRulePart", ...inverted, OrGroups: elementsOf(rule).map((group) => ({ Rules: elementsOf(group).map(rawRule) })) };
     if (rule.name === "ValueRule") return { __type: "ValueRulePart", ...inverted, Field, Value, DefaultValue };
     if (rule.name === "CustomRule")
         return { __type: "JavaScriptRulePart", ...inverted, FunctionName, Library, DefaultValue, Parameters: rawParameters(rule, false) };

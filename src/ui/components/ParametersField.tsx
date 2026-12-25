@@ -7,6 +7,7 @@ import { useMessages } from "../i18n";
 import { parameterName } from "../ribbonText";
 import { Icon } from "./Icon";
 import { PickList } from "./PickList";
+import { RowButton } from "./RowButton";
 import { TextField } from "./TextField";
 
 const OF_LIST: FilledIn[] = [
@@ -84,23 +85,6 @@ interface Props {
     location: BarLocation;
     parameters: Parameter[];
     onChange: (parameters: Parameter[]) => void;
-}
-
-function RowButton({ icon, text, onClick }: { icon: "up" | "close"; text: string; onClick: () => void }) {
-    return (
-        <button
-            type="button"
-            className="button bare"
-            aria-label={text}
-            title={text}
-            onClick={(event) => {
-                focusAround(event);
-                onClick();
-            }}
-        >
-            <Icon name={icon} />
-        </button>
-    );
 }
 
 export function ParametersField({ location, parameters, onChange }: Props) {

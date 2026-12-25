@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { loadAppBar } from "../../src/core/ribbon/appBar";
-import { demandIn, FORM_STATE_DEMANDS, type Demand } from "../../src/core/ribbon/conditionEditing";
+import { demandIn, FORM_STATE_DEMANDS, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
@@ -13,19 +13,23 @@ import { buttonOf, openLab } from "../support/openLab";
 import { LAB, PROVEN } from "../support/publishing";
 
 type Lab = Awaited<ReturnType<typeof openLab>>;
-const [R1, R2, R3, V1] = [buttonOf("R1"), buttonOf("R2"), buttonOf("R3"), buttonOf("V1")];
+const [R1, R2, R3, V1, V2] = [buttonOf("R1"), buttonOf("R2"), buttonOf("R3"), buttonOf("V1"), buttonOf("V2")];
 const CLEAN = { status: "ready", value: [] };
 const { new: NEW, saved: SAVED, editable: EDITABLE } = FORM_STATE_DEMANDS;
-const ONE: Demand = { kind: "selection", minimum: 1, maximum: 1 };
-const BIG: Demand = { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false };
+const ONE = { kind: "selection", minimum: 1, maximum: 1, inverted: false } satisfies Demand;
+const BIG = { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false, inverted: false } satisfies Demand;
 const CAN_RUN = {
     kind: "javascript",
     library: "cmdkit_/lab.js",
     functionName: "cmdkit.canRun",
     parameters: [filledIn("PrimaryControl")],
     orUnknown: false,
+    inverted: false,
 } satisfies Demand;
-const MAY_WRITE: Demand = { kind: "privilege", privilege: "Write", table: LAB.name };
+const MAY_WRITE = { kind: "privilege", privilege: "Write", table: LAB.name, inverted: false } satisfies Demand;
+
+const not = <T extends SingleDemand>(demand: T): T => ({ ...demand, inverted: true });
+const either = (...of: SingleDemand[]): Demand => ({ kind: "anyOf", of });
 
 const conditionsOf = ({ draft }: Lab, { id }: { id: string }) => ownChains(draft(), null).find((chain) => chain.button.id === id)!.conditions;
 /** What a button asks for, as far as the user can change it. Every button of the form asks the lab's own script too. */
@@ -42,7 +46,11 @@ const sharing = (rule = '<FormStateRule State="Existing" Default="false" />') =>
 describe("a new condition", () => {
     it.each([
         ["form", R3, [SAVED, MAY_WRITE, BIG, CAN_RUN]],
-        ["view", V1, [ONE, { kind: "selection", minimum: 2, maximum: null }, { kind: "privilege", privilege: "AppendTo", table: "account" }]],
+        // The opposite of the same.
+        ["form", R2, [not(EDITABLE), not(MAY_WRITE), not(BIG), { ...not(BIG), orUnknown: true }, not(CAN_RUN)]],
+        ["form", R3, [either(NEW, BIG), either(NEW, not(MAY_WRITE)), either(not(CAN_RUN), BIG, SAVED)]],
+        ["view", V2, [either(ONE, CAN_RUN), not(ONE)]],
+        ["view", V1, [ONE, { ...ONE, minimum: 2, maximum: null }, { ...MAY_WRITE, privilege: "AppendTo", table: "account" }]],
     ] as const)("on the %s arrives in the app the way the preview has shown it", async (location, button, demands) => {
         const lab = await openLab(undefined, location);
         const before = conditionsOf(lab, button).length;
@@ -266,8 +274,57 @@ describe("changing a condition", () => {
         expect(asInApp(await loadAppBar(createFakeDataverseClient(lab.world), LAB, "form"))).toEqual(asInApp(preview));
     });
 
+    it("turns an answer around, and a missing answer only when the user wants that", async () => {
+        const lab = await sharing('<ValueRule Field="cmdkit_kind" Value="1" Default="false" InvertResult="1" />');
+        const small = { ...BIG, value: "1" };
+        // The app inverts what the rule says about a missing answer too.
+        expect(demandsOf(lab, R2)).toEqual([{ ...not(small), orUnknown: true }]);
+        const change = (demand: Demand) => {
+            lab.state().setCondition(R2, demand, { name: RULE, forAll: true });
+            return /<ValueRule Field="cmdkit_kind" Value="1" (.*) \/>/.exec(lab.xmlOf(RULE.id)!)?.[1];
+        };
+        expect(change(not(small))).toBe('Default="true" InvertResult="1"');
+        expect(change(small)).toBe('Default="false"');
+        expect(change({ ...not(small), orUnknown: true })).toBe('Default="false" InvertResult="true"');
+        expect(demandsOf(lab, R2)).toEqual([{ ...not(small), orUnknown: true }]);
+    });
+
+    it("takes in another way to be met and gives it up again, and leaves the others alone", async () => {
+        const rule = '<ValueRule Field="cmdkit_kind" Value="1" Default="0" InvertResult="0" />';
+        const lab = await sharing(rule);
+        const small = { ...BIG, value: "1" };
+        const change = (demand: Demand) => {
+            lab.state().setCondition(R2, demand, { name: RULE, forAll: true });
+            return lab.xmlOf(RULE.id)!.replace(`<DisplayRule Id="${RULE.id}">`, "").replace("</DisplayRule>", "");
+        };
+        const big = '<ValueRule Field="cmdkit_kind" Value="2" Default="false" />';
+        expect(change(either(small, BIG))).toBe(`<OrRule><Or>${rule}</Or><Or>${big}</Or></OrRule>`);
+        expect(change(either(NEW, small, BIG))).toBe(`<OrRule><Or><FormStateRule State="Create" /></Or><Or>${rule}</Or><Or>${big}</Or></OrRule>`);
+        expect(change(either(small, { ...BIG, value: "3" }))).toBe(`<OrRule><Or>${rule}</Or><Or>${big.replace("2", "3")}</Or></OrRule>`);
+        expect(lab.state().findings).toEqual(CLEAN);
+        expect(await lab.run(lab.own(), lab.draft())).toEqual(PROVEN);
+        expect(change(small)).toBe(rule);
+    });
+
+    it.each(["only this button", "all"])("moves to where the schema allows all of it, for %s", async (who) => {
+        const lab = await sharing('<FormStateRule State="Create" />');
+        const name = lab.state().setCondition(R2, either(NEW, CAN_RUN), { name: RULE, forAll: who === "all" })!;
+        expect(name.type).toBe("enable");
+        expect(demandsOf(lab, R2)).toEqual([either(NEW, CAN_RUN)]);
+        expect(demandsOf(lab, R3)).toEqual([who === "all" ? either(NEW, CAN_RUN) : NEW]);
+        expect(lab.xmlOf(RULE.id) === undefined).toBe(who === "all");
+        expect(lab.state().findings).toEqual(CLEAN);
+        const preview = lab.shown();
+        expect(await lab.run(lab.own(), lab.draft())).toEqual(PROVEN);
+        expect(asInApp(await loadAppBar(createFakeDataverseClient(lab.world), LAB, "form"))).toEqual(asInApp(preview));
+        // No type of rule knows both.
+        expect(lab.state().setCondition(R2, either(MAY_WRITE, CAN_RUN), { name })).toBeNull();
+        expect(lab.state().setCondition(R2, either(MAY_WRITE, CAN_RUN))).toBeNull();
+    });
+
     it("is not offered for what the tool would have to simplify, nor for a rule of Microsoft", async () => {
-        for (const rule of ['<FormStateRule State="Existing" InvertResult="true" />', '<FormStateRule State="Create" /><FormStateRule State="Existing" />'])
+        const two = '<FormStateRule State="Create" /><FormStateRule State="Existing" />';
+        for (const rule of [two, `<OrRule><Or>${two}</Or><Or><FormStateRule State="Disabled" /></Or></OrRule>`])
             expect(demandsOf(await sharing(rule), R2)).toEqual([]);
         const lab = await openLab(undefined, "view");
         lab.state().addCondition(V1, { type: "enable", id: "Mscrm.SelectionCountExactlyOne" });

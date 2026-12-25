@@ -118,7 +118,7 @@ export const RULES = {
 export type ConditionName = Pick<Condition, "type" | "id">;
 
 /** Changes the rules of one type that a button names. */
-export const changeRules = (
+const changeRules = (
     ribbon: OwnRibbon,
     button: ButtonName,
     type: Condition["type"],
@@ -130,6 +130,21 @@ export const addCondition = (ribbon: OwnRibbon, button: ButtonName, { type, id }
     changeRules(ribbon, button, type, surroundings, (rules) =>
         rules.some(({ attributes }) => attributes.Id === id) ? rules : [...rules, element(RULES[type].rule, { Id: id })],
     );
+
+/** Lets a command go by another rule instead of one. A rule of another type stands last there. */
+export function swapRule(command: XmlElement, from: ConditionName, to: ConditionName): XmlElement {
+    const { list, rule } = RULES[to.type];
+    const isIt = ({ attributes }: XmlElement) => attributes.Id === from.id;
+    const named = element(rule, { Id: to.id });
+    if (from.type === to.type) return changeList(command, list, (rules) => rules.map((each) => (isIt(each) ? named : each)));
+    const { list: before } = RULES[from.type];
+    const isThere = command.children.some((child) => child.kind === "element" && child.name === before && elementsOf(child).some(isIt));
+    if (!isThere) return command;
+    const without = changeList(command, before, (rules) => rules.filter((each) => !isIt(each)));
+    return changeList(without, list, (rules) => [...rules, named]);
+}
+export const swapCondition = (ribbon: OwnRibbon, button: ButtonName, from: ConditionName, to: ConditionName, surroundings: Surroundings): OwnRibbon =>
+    changeCommand(ribbon, button, surroundings, (command) => swapRule(command, from, to));
 
 /** Takes a condition away from a button. What it asks for is deleted when nothing else needs it. */
 export function removeCondition(ribbon: OwnRibbon, button: ButtonName, { type, id }: ConditionName, surroundings: Surroundings): OwnRibbon {

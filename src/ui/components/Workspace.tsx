@@ -4,7 +4,7 @@ import { draftOf, type RibbonState } from "../../app/ribbonStore";
 import type { UploadState } from "../../app/uploadStore";
 import type { Environment } from "../../core/ports";
 import type { NewButton } from "../../core/ribbon/commandEditing";
-import { demandIn, isOthersToo, type ConditionChange, type Demand } from "../../core/ribbon/conditionEditing";
+import { demandIn, isOthersToo, type ConditionChange, type Demand, type SingleDemand } from "../../core/ribbon/conditionEditing";
 import { conditionKey, scriptsIn, type Check, type Condition } from "../../core/ribbon/conditions";
 import { draftBar } from "../../core/ribbon/draftBar";
 import { imageOf, replacesAnother, textsOf } from "../../core/ribbon/editing";
@@ -18,11 +18,12 @@ import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { previewBar, previewOf, type PreviewButton, type Situation } from "../../core/ribbon/preview";
 import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyling";
 import type { Table } from "../../core/solutions";
+import { useFeature } from "../features";
 import { useMessages } from "../i18n";
 import { chainStates, conditionStates, findingsOf, findingsOn, hasOwnCommand, openMenus, ownMenusOf, placeIn, withAnswer, type Selection } from "../workspace";
 import { ButtonEditor, IconField, TEXT_ATTRIBUTES } from "./ButtonEditor";
 import { ChainBoard } from "./ChainBoard";
-import { ConditionEditor } from "./ConditionEditor";
+import { ConditionEditor, isCombined } from "./ConditionEditor";
 import { ConditionPicker } from "./ConditionPicker";
 import { ConditionDetails, Findings, OtherButtonDetails, OwnButtonDetails } from "./Details";
 import { FunctionPicker } from "./FunctionPicker";
@@ -37,7 +38,7 @@ const asksForValue = (checks: Check[]): boolean =>
     checks.some((check) => check.kind === "value" || (check.kind === "anyOf" && check.groups.some(asksForValue)));
 
 /** What a condition is about. Different privileges and columns add up. */
-function subjectOf(demand: Demand): string {
+function subjectOf(demand: SingleDemand): string {
     if (demand.kind === "privilege") return `${demand.kind} ${demand.privilege} ${demand.table}`;
     return demand.kind === "value" ? `${demand.kind} ${demand.column}` : demand.kind;
 }
@@ -54,6 +55,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
     const { own, bar: published, location } = state;
     const [situation, setSituation] = useState<Situation>(situationsAt(location)[0]);
     const [answeredNo, setAnsweredNo] = useState(NONE);
+    const canCombine = useFeature("combining");
     const [picked, setPicked] = useState<Selection | null>(null);
 
     const base = own.status === "ready" ? own.value : null;
@@ -121,10 +123,10 @@ export function Workspace({ state, table, uploads, environment }: Props) {
      * Two conditions about the same thing only get into each other's way, so the user goes on at the one that is there. A function can be
      * asked again, because it may get something else.
      */
-    const addNew = ({ button, conditions }: Chain, demand: Demand) => {
+    const addNew = ({ button, conditions }: Chain, demand: SingleDemand) => {
         const isSame = (each: Condition) => {
             const has = ribbon && demandIn(ribbon, each);
-            return has && subjectOf(has) === subjectOf(demand);
+            return has && !isCombined(has) && has.kind !== "anyOf" && subjectOf(has) === subjectOf(demand);
         };
         const same = demand.kind === "javascript" ? undefined : conditions.find(isSame);
         // The user has chosen the value, while the others only begin with a usual one.
@@ -195,7 +197,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         loadFunctions: state.loadFunctions,
         isLikely: (script: string) => usedScripts.has(script) || script.startsWith(`${state.solution?.prefix}_`),
     };
-    const sources = { location, columns: { of: state.columns, load: loadColumns }, scripts };
+    const sources = { table: table.name, location, columns: { of: state.columns, load: loadColumns }, scripts };
     const functionPicker = ({ button, actions }: Chain, problems: ReactNode) => {
         const current = actions.find((action) => action.kind === "javascript") ?? null;
         return (
@@ -286,7 +288,6 @@ export function Workspace({ state, table, uploads, environment }: Props) {
             return (
                 <ConditionPicker
                     button={button.label}
-                    table={table.name}
                     offers={offers}
                     sources={sources}
                     onNew={(demand) => addNew(chain.chain, demand)}
@@ -302,13 +303,15 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                 </OwnButtonDetails>
             );
         const name = condition.condition;
-        const demand = ribbon && hasOwnCommand(chain.chain) ? demandIn(ribbon, name) : null;
+        const demand = ribbon && state.surroundings && hasOwnCommand(chain.chain) ? demandIn(ribbon, name) : null;
+        const isForExperts = demand !== null && isCombined(demand) && !canCombine;
         const usedBy = chain.chain.conditions.find((each) => conditionKey(each) === selection?.condition)?.usedBy ?? [];
         return (
             <ConditionDetails
                 button={button.label}
                 state={condition}
                 findings={findingsOn(name, findings)}
+                isForExperts={isForExperts}
                 sharedWith={usedBy.map(({ label }) => label)}
                 onAnswer={(met) => setAnsweredNo(withAnswer(answeredNo, condition.condition, met))}
                 onRemove={
@@ -320,7 +323,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                         : null
                 }
             >
-                {ribbon && demand && state.surroundings && (
+                {ribbon && demand && state.surroundings && !isForExperts && (
                     <ConditionEditor
                         // The copy for one button takes the place of the shared one.
                         key={`${button.id}|${chain.conditions.indexOf(condition)}`}
