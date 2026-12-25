@@ -10,6 +10,7 @@ import { ProblemError } from "../errors";
 import type { DataverseClient } from "../ports";
 import type { Table } from "../solutions";
 import { collectionUrl, getRows } from "../webApi";
+import type { XmlElement } from "../xml/xml";
 import { checksOfApp, unknownRule, type Condition, type RawRule } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
 import { APP_CONTEXT, type BarLocation } from "./location";
@@ -45,6 +46,11 @@ export interface BarControl {
     conditions: Condition[];
     /** The lists of a menu, or null for a plain button. The app fills a menu without any by itself. */
     menu: BarList[] | null;
+    /**
+     * The attributes a plain button of Microsoft or an installed solution is written with. Missing for own buttons, and where the look comes
+     * from another table.
+     */
+    written?: XmlElement["attributes"];
     /** The own ribbon hides it for everybody. The app does not have it; the user may show it again. */
     isHidden?: true;
 }
@@ -187,6 +193,15 @@ export function placesOf(metadata: AppMetadata, location: BarLocation): { groups
 export const loadAppBar = async (client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> =>
     barFrom(await loadAppData(client, table.name, location), table, location);
 
+const ATTRIBUTES = ["LabelText", "Alt", "ToolTipTitle", "ToolTipDescription", "Sequence", "ModernImage"] as const;
+
+function writtenAs(raw: RawControl): XmlElement["attributes"] {
+    const attributes: XmlElement["attributes"] = { Id: ribbonId(raw.Id) };
+    if (raw.Command !== undefined) attributes.Command = ribbonId(raw.Command);
+    for (const name of ATTRIBUTES) if (raw[name] !== undefined) attributes[name] = raw[name];
+    return attributes;
+}
+
 function barFrom(metadata: AppMetadata, table: Table, location: BarLocation): AppBar {
     const ribbon = metadata.Ribbons?.[0] ?? {};
     const tabs = tabsOf(metadata, location);
@@ -205,6 +220,7 @@ function barFrom(metadata: AppMetadata, table: Table, location: BarLocation): Ap
             sequence: raw.Sequence === undefined ? null : Number(raw.Sequence),
             conditions: command === null ? [] : conditionsOf(command),
             menu: raw.Menu || raw.ControlType === "FlyoutAnchor" ? (raw.Menu?.MenuSection ?? []).map((section) => list(section.Item)) : null,
+            ...(raw.ControlType === "Button" && !raw.Menu && !isCustomized(raw) && { written: writtenAs(raw) }),
         };
     };
     const groups = tabs
@@ -249,7 +265,8 @@ export async function loadOriginals(client: DataverseClient, table: Table, locat
         id: idHere(id),
         controls: controls
             .filter((control) => !customized.has(control.id) && originals.has(idHere(control.id)))
-            .map((control) => ({ ...control, id: idHere(control.id), menu: control.menu?.map(listHere) ?? null })),
+            // The attributes may differ from the ones here, so nobody may write them.
+            .map((control) => ({ ...control, written: undefined, id: idHere(control.id), menu: control.menu?.map(listHere) ?? null })),
     });
     return { table: table.name, location, groups: groups.map((group) => ({ ...group, id: idHere(group.id), list: listHere(group.list) })) };
 }

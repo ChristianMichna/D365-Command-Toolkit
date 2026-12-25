@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { OpenAppState } from "../../app/openAppStore";
 import type { Publishing } from "../../app/publishStore";
 import { groupChanges } from "../../core/ribbon/changeGroups";
-import { ownButtons } from "../../core/ribbon/ownButtons";
+import { ownChains } from "../../core/ribbon/ownChains";
+import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { verdictOf, type PublishProof } from "../../core/ribbon/publish";
 import { carryOver, type PartName } from "../../core/ribbon/ribbonChanges";
 import { groupText, partText } from "../changeText";
@@ -60,9 +61,12 @@ function Place({ name, isGood, children }: { name: string; isGood: boolean; chil
     );
 }
 
+/** The own buttons, which give a part its name. */
+const ownLabels = (ribbon: OwnRibbon) => ownChains(ribbon, null).map(({ button }) => button);
+
 function Proof({ proof, publishing: { table, solution, base, draft } }: { proof: PublishProof; publishing: Publishing }) {
     const m = useMessages().publish;
-    const buttons = [...ownButtons(draft), ...ownButtons(base)];
+    const buttons = [draft, base].flatMap(ownLabels);
     const list = (parts: PartName[]) => (
         <ul className="plain">
             {parts.map((part) => (
@@ -203,7 +207,7 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                 {result?.kind === "blocked" &&
                     result.findings.map(({ part, problem }, index) => (
                         <p key={index} className="notice">
-                            {partText(part, ownButtons(draft))}
+                            {partText(part, ownLabels(draft))}
                             <span className="more">{problemText(problem, messages)}</span>
                         </p>
                     ))}

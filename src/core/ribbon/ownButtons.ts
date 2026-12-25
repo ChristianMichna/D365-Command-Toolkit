@@ -54,7 +54,7 @@ const ENTRIES = new Set(["Button", "ToggleButton", "FlyoutAnchor", "ColorPicker"
 type Standing = Pick<OwnButton, "list" | "isInline"> & { control: XmlElement };
 
 /** The controls an action adds: a single one, or a whole group or menu with everything in it. */
-export function controlsIn(action: XmlElement): Standing[] {
+function controlsIn(action: XmlElement): Standing[] {
     const inside = (parent: XmlElement, list: string | null, isInline: boolean): Standing[] =>
         elementsOf(parent).flatMap((element) => {
             if (element.name === "Controls") return inside(element, element.attributes.Id ?? null, true);

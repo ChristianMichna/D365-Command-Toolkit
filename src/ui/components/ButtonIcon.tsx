@@ -46,6 +46,13 @@ export function ButtonIcon({ icon }: { icon: IconReference }) {
         </span>
     );
 
+    if (icon.kind === "unknown") {
+        return (
+            <span className="button-icon lost" role="img" aria-label={m.iconUnknown} title={m.iconUnknown}>
+                ?
+            </span>
+        );
+    }
     if (icon.kind === "glyph") {
         if (font === "failed") return missing;
         return (

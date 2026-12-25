@@ -4,7 +4,7 @@ import type { Loadable, RibbonState } from "../../app/ribbonStore";
 import { groupChanges } from "../../core/ribbon/changeGroups";
 import { draftBar } from "../../core/ribbon/draftBar";
 import type { HistoryEntry } from "../../core/ribbon/history";
-import { ownButtons } from "../../core/ribbon/ownButtons";
+import { ownChains } from "../../core/ribbon/ownChains";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { previewBar } from "../../core/ribbon/preview";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
@@ -54,7 +54,7 @@ function OldBar({ state, table, current, ribbon, isAppBehind }: Pick<EntryProps,
     const m = useMessages();
     const { bar, location, originals, loadPicturesOf, selectLocation } = state;
     useEffect(() => void loadPicturesOf(ribbon), [loadPicturesOf, ribbon, bar.status]);
-    const own = useMemo(() => new Set(ownButtons(ribbon).map(({ id }) => id)), [ribbon]);
+    const own = useMemo(() => new Set(ownChains(ribbon, null).map(({ button }) => button.id)), [ribbon]);
     const buttons = useMemo(
         () => (bar.status === "ready" ? previewBar(draftBar(bar.value, current, ribbon, originals[location]), table, situationsAt(location)[0], NONE) : []),
         [bar, current, ribbon, table, location, originals],

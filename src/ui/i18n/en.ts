@@ -125,6 +125,8 @@ export interface Messages {
         hints: Record<"webResources" | "microsoft", string>;
         none: string;
         noneHint: string;
+        /** The own icon of a button of Microsoft. */
+        original: string;
         upload: string;
         uploading: string;
         uploadFailed: (file: string, button: string) => string;
@@ -153,6 +155,9 @@ export interface Messages {
         otherButton: string;
         hiddenForAll: string;
         hide: string;
+        /** Changing it would mean to copy the menu, and the app could not fill it any more. */
+        menuIconHint: string;
+        iconElsewhere: (place: string) => string;
         showAgain: string;
         hideThis: (label: string) => string;
         showThisAgain: (label: string) => string;
@@ -218,6 +223,7 @@ export interface Messages {
         changed: string;
         moved: string;
         icon: string;
+        originalIcon: string;
         entryOrder: string;
         hidden: string;
         shownAgain: string;
@@ -342,6 +348,8 @@ export interface Messages {
         oldBar: string;
     };
     iconMissing: string;
+    /** For a button of Microsoft that gets its own icon back, which no other table has. */
+    iconUnknown: string;
     load: { loading: string; refreshing: string; problems: Record<Problem, string>; retry: string };
     checks: {
         not: (text: string) => string;
@@ -485,6 +493,7 @@ export const en: Messages = {
         hints: { webResources: "Only web resources of the type SVG are listed.", microsoft: "The names are short, such as “Save” or “Delete”." },
         none: "No icon",
         noneHint: "The app then shows a puzzle piece.",
+        original: "Original from Microsoft",
         upload: "Upload an SVG",
         uploading: "Creating …",
         uploadFailed: (file, button) => `${file} did not become the icon of “${button}”.`,
@@ -519,6 +528,8 @@ export const en: Messages = {
         otherButton: "From Microsoft or another solution",
         hiddenForAll: "Hidden for everybody in the ribbon of this table.",
         hide: "Hide for everybody",
+        menuIconHint: "The icon of a menu of Microsoft cannot change.",
+        iconElsewhere: (place) => `The icon cannot change here. This button belongs to “${place}”.`,
         showAgain: "Show again",
         hideThis: (label) => `Hide “${label}” for everybody`,
         showThisAgain: (label) => `Show “${label}” again`,
@@ -603,6 +614,7 @@ export const en: Messages = {
         changed: "Changed",
         moved: "Another place",
         icon: "Another icon",
+        originalIcon: "The original icon again",
         entryOrder: "Entries in another order",
         hidden: "Hidden for everybody",
         shownAgain: "Shown again",
@@ -762,6 +774,7 @@ export const en: Messages = {
         oldBar: "Your browser may show the old bar for a while, even after a reload.",
     },
     iconMissing: "The icon could not be loaded",
+    iconUnknown: "The original icon. It shows again once this is published.",
     load: {
         loading: "Loading …",
         refreshing: "Updating …",

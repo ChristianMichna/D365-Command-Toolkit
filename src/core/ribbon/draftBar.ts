@@ -4,10 +4,12 @@ import { everyControl, everyList, type AppBar, type BarControl, type BarList } f
 import { sortedIn } from "./barOrder";
 import { textsOf } from "./editing";
 import { hiddenPlaces, placesOfHides } from "./hiding";
+import type { ButtonIcon } from "./icon";
 import { sameBar } from "./location";
 import { ownButtons, type OwnButton } from "./ownButtons";
 import { conditionsWith, ownCommands } from "./ownChains";
 import type { OwnRibbon } from "./ownRibbon";
+import { restyledIn } from "./restyling";
 import { changesBetween } from "./ribbonChanges";
 
 /** The order the app has them in. */
@@ -21,13 +23,13 @@ const CONDITION_TYPES = ["display", "enable"] as const;
 export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, ofMicrosoft?: AppBar): AppBar {
     const originals = ofMicrosoft && withOwnCommands(ofMicrosoft, bar, draft);
     const hides = { before: new Set(placesOfHides(base)), now: new Set(placesOfHides(draft)) };
-    if (!hides.before.size && !hides.now.size) return isSame(base, draft) ? bar : changedBar(bar, bar, base, draft);
+    if (!hides.before.size && !hides.now.size) return isSame(base, draft) ? bar : changedBar(bar, bar, base, draft, originals);
     const complete = withOriginals(bar, hides, base, originals);
     const inApp = new Set(everyList(bar).map(({ id }) => id));
     const restored = new Set(everyList(complete).flatMap(({ id }) => (inApp.has(id) ? [] : [id])));
     // Hidden buttons count for the order of the others, so they must be there before the own ones move.
     const isDrawn = isSame(base, draft) && !ownButtons(base).some(({ list }) => list !== null && restored.has(list));
-    return marked(isDrawn ? complete : withOriginals(changedBar(complete, bar, base, draft), hides, draft, originals), bar, base, draft);
+    return marked(isDrawn ? complete : withOriginals(changedBar(complete, bar, base, draft, originals), hides, draft, originals), bar, base, draft);
 }
 
 /** The originals as the app would have them with the commands and rules of the draft. */
@@ -121,8 +123,11 @@ function placeLike(original: BarControl[], others: BarControl[], control: BarCon
 /**
  * @param bar What the app has, with the hidden buttons.
  * @param inApp Only what the app has.
+ * @param originals Knows the icon a button of Microsoft gets back.
  */
-function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
+function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon, originals?: AppBar): AppBar {
+    const restyled = { before: restyledIn(base), now: restyledIn(draft) };
+    const originalIcon = (id: string): ButtonIcon => (originals && everyControl(originals).find((control) => control.id === id)?.icon) ?? { kind: "unknown" };
     // Another bar may have a button with the same id.
     const buttonsOf = (ribbon: OwnRibbon) => ownButtons(ribbon).filter(({ location }) => sameBar(location, bar.location));
     const buttons = buttonsOf(draft);
@@ -189,6 +194,9 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     function changed({ id, controls }: BarList): BarList {
         const others = controls.flatMap((control) => {
             const button = current.get(control.id);
+            // Only its icon is another one.
+            if (button && restyled.now.has(control.id)) return { ...control, icon: button.icon };
+            if (!button && restyled.before.has(control.id)) return { ...control, icon: originalIcon(control.id) };
             // It takes the place of another one, and keeps it.
             if (button) return button.list === null ? (controlOf(button, false) ?? []) : [];
             return old.has(control.id) ? [] : { ...control, menu: control.menu?.map(changed) ?? null };

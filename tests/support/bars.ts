@@ -11,6 +11,13 @@ function mapped(bar: AppBar, change: (control: BarControl) => BarControl | []): 
 /** What the app has of the preview of a draft. That one keeps hidden buttons, for the user to show them again. */
 export const withoutHidden = (bar: AppBar): AppBar => mapped(bar, (control) => (control.isHidden ? [] : control));
 
-/** Dataverse adds a rule to nearly every command that holds in every browser. The preview of a new button does not have it yet. */
+/**
+ * Dataverse adds a rule to nearly every command that holds in every browser. The preview of a new button does not have it yet, and how
+ * Microsoft writes a button only the app knows.
+ */
 export const asInApp = (bar: AppBar): AppBar =>
-    mapped(withoutHidden(bar), (control) => ({ ...control, conditions: control.conditions.filter(({ id }) => id !== "Mscrm.OutlookRenderTypeWeb") }));
+    mapped(withoutHidden(bar), (control) => ({
+        ...control,
+        written: undefined,
+        conditions: control.conditions.filter(({ id }) => id !== "Mscrm.OutlookRenderTypeWeb"),
+    }));

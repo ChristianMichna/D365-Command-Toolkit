@@ -1,14 +1,13 @@
 /** Bringing a picture from the user's computer into the environment, as the icon of a button. It is there at once and does not wait for a publish. */
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { DataverseClient, DataverseWriter, Environment } from "../core/ports";
-import { imageOf } from "../core/ribbon/editing";
-import type { ButtonName } from "../core/ribbon/ribbonEdits";
+import { givenImage, type IconOwner } from "../core/ribbon/restyling";
 import { uploadIcon } from "../core/webResources";
 import { checkConnection } from "./connection";
 import { draftOf, failureOf, type Loadable, type RibbonState } from "./ribbonStore";
 import { TIME_LIMIT_MS, within } from "./within";
 
-type LabelledButton = ButtonName & { label: string };
+type LabelledButton = IconOwner & { label: string };
 
 export interface UploadState {
     /** The last file and its button, with the name of its web resource. */
@@ -47,7 +46,7 @@ export function createUploadStore(host: UploadHost, ribbons: Pick<StoreApi<Ribbo
                 const content = new Uint8Array(await file.arrayBuffer());
                 await checkConnection(host, timeLimitMs, environment);
                 const name = await uploadIcon(client, actions, solution, { name: file.name, content });
-                await ribbons.getState().takePicture(name, table, button, imageOf(draft, button));
+                await ribbons.getState().takePicture(name, table, button, givenImage(draft, button));
                 finish({ status: "ready", value: name });
             } catch (error) {
                 finish(failureOf(error));

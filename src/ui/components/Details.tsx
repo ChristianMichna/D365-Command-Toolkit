@@ -186,6 +186,7 @@ export function OtherButtonDetails({
     isHidden,
     onToggle,
     onAddEntry,
+    children,
 }: {
     kicker: string;
     button: PreviewButton;
@@ -196,6 +197,8 @@ export function OtherButtonDetails({
     onToggle: (() => void) | null;
     /** Null for a button without a menu, and while nothing can be added. */
     onAddEntry: (() => void) | null;
+    /** The icon, as far as it can change. */
+    children: ReactNode;
 }) {
     const m = useMessages();
     return (
@@ -207,6 +210,7 @@ export function OtherButtonDetails({
             ) : (
                 <HiddenNotice visibility={visibility} />
             )}
+            {children}
             {onToggle && <HideButton isHidden={isHidden} onToggle={onToggle} />}
             {onAddEntry && (
                 <button type="button" className="button dashed" onClick={onAddEntry}>
