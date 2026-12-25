@@ -1821,6 +1821,15 @@
     "dependencyxml": null
    },
    {
+    "name": "msdyn_/internal.svg",
+    "webresourcetype": 11,
+    "ishidden": {
+     "Value": true
+    },
+    "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjQyNDI0IiBzdHJva2Utd2lkdGg9IjEuNSIgZD0iTTUgMS41aDZsMy41IDMuNXY2TDExIDE0LjVINUwxLjUgMTFWNXpNNSA4aDYiLz48L3N2Zz4=",
+    "dependencyxml": null
+   },
+   {
     "name": "cmdkit_/lab.js",
     "webresourcetype": 3,
     "content": "dmFyIGNtZGtpdD13aW5kb3cuY21ka2l0fHx7fTtjbWRraXQuaGVsbG89ZnVuY3Rpb24ocHJpbWFyeSl7Y29uc29sZS5sb2coImNtZGtpdC5oZWxsbyB2MSIscHJpbWFyeSYmcHJpbWFyeS5kYXRhP3ByaW1hcnkuZGF0YS5lbnRpdHkuZ2V0RW50aXR5TmFtZSgpOiJncmlkIik7WHJtLldlYkFwaS5jcmVhdGVSZWNvcmQoImNtZGtpdF9sYWIiLHtjbWRraXRfbmFtZToid3JpdHRlbiBieSBidXR0b24ifSkudGhlbihmdW5jdGlvbihyKXtjb25zb2xlLmxvZygiY3JlYXRlZCIsci5pZCl9LGZ1bmN0aW9uKGUpe2NvbnNvbGUubG9nKCJmYWlsZWQiLGUubWVzc2FnZSl9KTt9O2NtZGtpdC5jYW5SdW49ZnVuY3Rpb24ocHJpbWFyeSl7cmV0dXJuIHRydWU7fTsKLy8gYnVtcCAxNzk4MTI1NzExMjgx",

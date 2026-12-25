@@ -18,14 +18,10 @@ export async function loadIconNames(client: DataverseClient): Promise<string[]> 
     return rows.map(({ name }) => name).sort((a, b) => a.localeCompare(b));
 }
 
-/** An address must not become too long. */
-const AT_ONCE = 25;
+/** More names would make the address of the request too long. */
+export const PICTURES_AT_ONCE = 25;
 
 export async function loadPictures(client: DataverseClient, names: string[]): Promise<Pictures> {
-    if (names.length > AT_ONCE) {
-        const [first, others] = await Promise.all([loadPictures(client, names.slice(0, AT_ONCE)), loadPictures(client, names.slice(AT_ONCE))]);
-        return { ...first, ...others };
-    }
     const filter = names.map((name) => `name eq ${textLiteral(name)}`).join(" or ");
     const url = collectionUrl("webresourceset", { select: ["name", "webresourcetype", "content"], filter });
     const rows = await getRows<{ name: string; webresourcetype: number; content: string | null }>(client, url);

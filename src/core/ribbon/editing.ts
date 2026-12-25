@@ -26,7 +26,7 @@ export function textsOf(ribbon: OwnRibbon, button: ButtonName, attribute: TextAt
 }
 
 /** The icon as the ribbon names it, or null without one. */
-export const imageOf = (ribbon: OwnRibbon, button: ButtonName): string | null => attributesOf(ribbon, button).ModernImage ?? null;
+export const imageOf = (ribbon: OwnRibbon, button: ButtonName): string | null => attributesOf(ribbon, button).ModernImage || null;
 
 export const setImage = (ribbon: OwnRibbon, button: ButtonName, image: string | null): OwnRibbon => withAttribute(ribbon, button, "ModernImage", image);
 

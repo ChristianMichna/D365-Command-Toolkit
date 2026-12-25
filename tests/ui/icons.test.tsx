@@ -70,6 +70,31 @@ describe("the icon of a button", () => {
         expect(details().getByText("Ohne Symbol")).toBeVisible();
     });
 
+    it("offers each of Microsoft's pictures once, and none that nobody would see", async () => {
+        const { user } = await openWindow(/^Formular/, ({ tables }) => {
+            const button = tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.CustomAction")!;
+            button.rdx = String(button.rdx).replace('ModernImage="Save"', 'ModernImage="SendByEmail"');
+        });
+        await user.click(details().getByRole("button", { name: "Symbol ändern" }));
+        // Two names of one picture: choosing the other one would be a change nobody sees.
+        const mail = details().getByRole("button", { name: "Mail" });
+        expect(mail).toHaveAttribute("aria-pressed", "true");
+        await user.click(mail);
+        expect(undo()).toHaveAttribute("aria-disabled", "true");
+        expect(offered()).toContain("Appointment");
+        for (const name of ["NewAppointment", "SendByEmail", "Import", "More"]) expect(offered()).not.toContain(name);
+    });
+
+    it("counts an empty name as no icon", async () => {
+        const { user } = await openWindow(/^Formular/, ({ tables }) => {
+            const button = tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.CustomAction")!;
+            button.rdx = String(button.rdx).replace('ModernImage="Save"', 'ModernImage=""');
+        });
+        expect(details().getByText("Ohne Symbol")).toBeVisible();
+        await user.click(details().getByRole("button", { name: "Symbol ändern" }));
+        expect(details().getByRole("button", { name: /^Ohne Symbol/ })).toHaveAttribute("aria-pressed", "true");
+    });
+
     it("tells when the pictures cannot be loaded, and tries again", async () => {
         const { user, client } = await openWindow(/^Formular/);
         const getJson = client.getJson.bind(client);

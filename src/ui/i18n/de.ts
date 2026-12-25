@@ -374,7 +374,7 @@ export const de: Messages = {
         notInApp: (table) => `Keine App enthält ${table}. Ansehen kannst du die Leiste trotzdem in jeder.`,
         oldBar: "Dein Browser zeigt vielleicht noch eine Weile die alte Leiste, auch nach dem Neuladen.",
     },
-    iconMissing: "Das Icon ließ sich nicht laden",
+    iconMissing: "Das Symbol ließ sich nicht laden",
     load: {
         loading: "Lädt …",
         refreshing: "Wird aktualisiert …",

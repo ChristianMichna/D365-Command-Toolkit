@@ -57,5 +57,5 @@ export function ButtonIcon({ icon }: { icon: IconReference }) {
     // Null when it cannot be had, undefined while it is on its way.
     const image = icon.kind === "webResource" ? pictures[icon.name] : environmentUrl && `${environmentUrl}/uclient/resources/images/${icon.file}.svg`;
     if (image === null || (image && image === brokenSource)) return missing;
-    return <span className="button-icon">{image && <img src={image} alt="" onError={() => setBrokenSource(image)} />}</span>;
+    return <span className="button-icon">{image && <img src={image} alt="" loading="lazy" onError={() => setBrokenSource(image)} />}</span>;
 }

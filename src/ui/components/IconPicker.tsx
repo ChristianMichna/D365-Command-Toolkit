@@ -32,7 +32,9 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, is
         current === null || iconOf(current).kind === "webResource" ? "webResources" : "microsoft",
     );
     const [text, setText] = useState("");
-    useEffect(() => void loadIcons(), [loadIcons]);
+    useEffect(() => {
+        if (source === "webResources") void loadIcons();
+    }, [source, loadIcons]);
 
     // The current icon may be far down.
     const grid = useRef<HTMLDivElement>(null);

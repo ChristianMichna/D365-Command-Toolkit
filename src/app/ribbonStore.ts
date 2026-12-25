@@ -20,7 +20,7 @@ import type { ButtonName } from "../core/ribbon/ribbonEdits";
 import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../core/scripts";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
-import { loadIconNames, loadPictures, type Pictures } from "../core/webResources";
+import { loadIconNames, loadPictures, PICTURES_AT_ONCE, type Pictures } from "../core/webResources";
 import { TIME_LIMIT_MS, within } from "./within";
 
 export type Loadable<T> =
@@ -172,19 +172,25 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
 
         async function loadPicturesNamed(wanted: string[]): Promise<void> {
             const names = [...new Set(wanted)].filter((name) => !asked.has(name));
-            if (!names.length) return;
             const opening = asked;
             names.forEach((name) => opening.add(name));
-            try {
-                const pictures = await within(timeLimitMs, loadPictures(client, names));
-                if (opening !== asked) return;
-                set((state) => ({ pictures: { ...state.pictures, ...pictures } }));
-            } catch {
-                // An icon is no reason to stop: the window marks the ones it does not have, and the next look tries again.
-                names.forEach((name) => opening.delete(name));
-                if (opening !== asked) return;
-                set((state) => ({ pictures: { ...Object.fromEntries(names.map((name) => [name, null])), ...state.pictures } }));
+            /** Each group shows as soon as it is there. */
+            async function load(group: string[]) {
+                let pictures: Pictures;
+                try {
+                    pictures = await within(timeLimitMs, loadPictures(client, group));
+                } catch {
+                    // An icon is no reason to stop: the window marks the ones it does not have, and the next look tries again.
+                    group.forEach((name) => opening.delete(name));
+                    pictures = Object.fromEntries(group.map((name) => [name, get().pictures[name] ?? null]));
+                }
+                // When the table was opened again meanwhile, the newer request for the same picture counts.
+                const current = Object.entries(pictures).filter(([name]) => opening === asked || !asked.has(name));
+                set((state) => ({ pictures: { ...state.pictures, ...Object.fromEntries(current) } }));
             }
+            const groups: string[][] = [];
+            for (let start = 0; start < names.length; start += PICTURES_AT_ONCE) groups.push(names.slice(start, start + PICTURES_AT_ONCE));
+            await Promise.all(groups.map(load));
         }
 
         /** The tables with changes nobody has published yet. They stay on the state they were made from; publishing compares it with the current one. */
