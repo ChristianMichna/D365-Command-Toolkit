@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFakeHost } from "../../src/adapters/fake/fakeHost";
 import { demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import type { Environment } from "../../src/core/ports";
 import { App } from "../../src/ui/App";
 import { createGatedClient } from "./gatedClient";
 
@@ -15,12 +16,14 @@ export const bar = () =>
 export const undo = () => screen.getByRole("button", { name: "Rückgängig" });
 export const field = (name: string) => details().getByRole("textbox", { name });
 
-export async function openWindow(place: RegExp, change: (world: FakeWorld) => void = () => {}, firstEnvironment?: () => Promise<never>) {
+export async function openWindow(place: RegExp, change: (world: FakeWorld) => void = () => {}, firstEnvironment?: () => Promise<Environment>) {
     const world = demoWorld();
     change(world);
     const fake = createFakeHost(world);
     const gated = createGatedClient(fake.client);
     const user = userEvent.setup();
+    /** The addresses the window has opened in the browser. */
+    const opened: string[] = [];
     let asked = false;
     /** What stands behind the window. A test may put something else in the place of a part. */
     const host = {
@@ -32,6 +35,7 @@ export async function openWindow(place: RegExp, change: (world: FakeWorld) => vo
             if (firstEnvironment && isFirst) return firstEnvironment();
             return Promise.resolve({ name: "Contoso", url: "https://contoso.example", stage: "Dev" });
         },
+        openPage: (url: string) => Promise.resolve(opened.push(url)),
         wait: () => Promise.resolve(),
     };
     render(<App host={host} locale="de" />);
@@ -42,7 +46,7 @@ export async function openWindow(place: RegExp, change: (world: FakeWorld) => vo
     };
     await openTable();
     await screen.findByRole("group", { name: "Leiste" });
-    return { ...gated, user, openTable, world, fake, host };
+    return { ...gated, user, openTable, world, fake, host, opened };
 }
 export const type = async (user: ReturnType<typeof userEvent.setup>, name: string, text: string) => {
     await user.clear(field(name));

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Command Toolkit</title>
+    </head>
+    <body>
+        <p id="message">Opening the app with its current command bar …</p>
+        <script>
+            // A used browser keeps showing the old command bar of an app. This page belongs to the same address as the app, so it can empty the store the
+            // app has in this browser. It only ever goes on to the app itself.
+            // Measured on a real environment: the bar is only new at once without both the service worker and the local storage. Emptying one of them, or
+            // the caches and the database of the app, still shows the old one.
+            (async () => {
+                const query = new URLSearchParams(location.search);
+                const asked = new URLSearchParams(query.get("data") ?? query.get("Data") ?? "");
+                const app = asked.get("app") ?? "";
+                const table = asked.get("table") ?? "";
+                if (!/^[0-9a-f-]{36}$/i.test(app) || !/^\w+$/.test(table)) {
+                    document.getElementById("message").textContent = "The Command Toolkit opens this page when you want to look at your buttons in the app.";
+                    return;
+                }
+                const emptied = Promise.allSettled([
+                    navigator.serviceWorker.getRegistrations().then((workers) => Promise.all(workers.map((worker) => worker.unregister()))),
+                    caches.keys().then((names) => Promise.all(names.map((name) => caches.delete(name)))),
+                ]);
+                // Another open tab of the app can hold on to its store. That must not keep the user here.
+                await Promise.race([emptied, new Promise((resolve) => setTimeout(resolve, 5000))]);
+                localStorage.clear();
+                location.replace(`/main.aspx?appid=${app}&pagetype=entitylist&etn=${table}`);
+            })();
+        </script>
+    </body>
+</html>

@@ -1,5 +1,5 @@
 /** The tool inside the Power Platform ToolBox. The host signs in and attaches the token; the tool never sees it. */
-import type { DataverseActions, DataverseClient, Environment, LocalStore, SaveFile } from "../../core/ports";
+import type { DataverseActions, DataverseClient, Environment, LocalStore, OpenPage, SaveFile } from "../../core/ports";
 
 /** True when the tool runs inside PPTB. */
 export const hasPptbHost = () => "dataverseAPI" in window && "toolboxAPI" in window;
@@ -24,6 +24,12 @@ export const createPptbSaveFile =
     (files: Pick<ToolBoxAPI.FileSystemAPI, "saveFile">): SaveFile =>
     (name, content) =>
         files.saveFile(name, content);
+
+/** PPTB opens the browser, and the profile in it, that belongs to the connection. */
+export const createPptbOpenPage =
+    (utils: Pick<ToolBoxAPI.UtilsAPI, "openInConnectionBrowser">): OpenPage =>
+    (url) =>
+        utils.openInConnectionBrowser(url);
 
 export async function pptbEnvironment(connections: Pick<ToolBoxAPI.ConnectionsAPI, "getActiveConnection">): Promise<Environment | null> {
     const connection = await connections.getActiveConnection();

@@ -1529,6 +1529,22 @@ button.version:hover {
     overflow: hidden;
 }
 
+.open-app {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+}
+
+.open-app .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+}
+
 .steps {
     gap: 14px;
 }

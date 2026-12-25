@@ -2194,6 +2194,39 @@
     "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.FolderTracking",
     "entity": null
    }
+  ],
+  "appmodules": [
+   {
+    "appmoduleid": "a1a1a1a1-0000-4000-8000-000000000001",
+    "appmoduleidunique": "a1a1a1a1-0000-4000-8000-0000000000f1",
+    "name": "Command Lab App",
+    "clienttype": 4,
+    "statecode": 0
+   },
+   {
+    "appmoduleid": "a1a1a1a1-0000-4000-8000-000000000002",
+    "appmoduleidunique": "a1a1a1a1-0000-4000-8000-0000000000f2",
+    "name": "Sales",
+    "clienttype": 4,
+    "statecode": 0
+   }
+  ],
+  "appmodulecomponents": [
+   {
+    "_appmoduleidunique_value": "a1a1a1a1-0000-4000-8000-0000000000f1",
+    "objectid": "84a117ed-cb61-4ba7-b913-4a4d4c99e3d6",
+    "componenttype": 1
+   },
+   {
+    "_appmoduleidunique_value": "a1a1a1a1-0000-4000-8000-0000000000f1",
+    "objectid": "608861bc-50a4-4c5f-a02c-21fe1943e2cf",
+    "componenttype": 1
+   },
+   {
+    "_appmoduleidunique_value": "a1a1a1a1-0000-4000-8000-0000000000f2",
+    "objectid": "608861bc-50a4-4c5f-a02c-21fe1943e2cf",
+    "componenttype": 1
+   }
   ]
  },
  "bars": {

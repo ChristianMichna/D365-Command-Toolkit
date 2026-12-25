@@ -16,5 +16,11 @@ export const createFakeHost = (world = demoWorld()) => ({
         link.click();
         return Promise.resolve();
     },
-    loadEnvironment: (): Promise<Environment | null> => Promise.resolve({ name: "Command Lab", url: ".", stage: "Demo" }),
+    /** The demo has no app, so it only says what would open. */
+    openPage: (url: string) => {
+        const text = `Demo. In a real environment the app opens here:\n\n${url}`;
+        window.open(URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" })), "_blank", "noopener");
+        return Promise.resolve();
+    },
+    loadEnvironment: (): Promise<Environment | null> => Promise.resolve({ name: "Demo", url: ".", stage: "Dev" }),
 });
