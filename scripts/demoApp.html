@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Stands in for the real app in the trial run of `npm run dev`: one record, its bar, and the script behind the buttons in a frame of its own. -->
+<!-- Stands in for the real app in the trial run of `npm run dev`: a list, one record, their bars, and the script behind the buttons in a frame of its own. -->
 <html>
     <head>
         <meta charset="utf-8" />
@@ -19,6 +19,7 @@
                 font-weight: 600;
             }
             [role="menubar"],
+            [role="menu"],
             main {
                 margin: 10px;
                 padding: 8px;
@@ -46,10 +47,8 @@
     <body>
         <header>Command Lab App</header>
         <div role="menubar"></div>
-        <main>
-            <h2>Vorschau 1</h2>
-            <p>Command Lab</p>
-        </main>
+        <div role="menu" hidden></div>
+        <main></main>
         <script>
             const SCRIPT = `
                 window.cmdkit = {
@@ -63,21 +62,40 @@
             const frame = document.createElement("iframe");
             frame.hidden = true;
             frame.src = "/uclient/blank.htm";
-            const add = (id, label, run) => {
+            const bar = document.querySelector("[role=menubar]");
+            const menu = document.querySelector("[role=menu]");
+            const add = (to, id, label, run) => {
                 const button = document.createElement("button");
-                button.dataset.id = `cmdkit_lab|NoRelationship|Form|${id}`;
+                button.dataset.id = id;
                 button.textContent = label;
                 button.addEventListener("click", run);
-                document.querySelector("[role=menubar]").append(button);
+                to.append(button);
+            };
+            /** What does not fit into the bar is in a menu beside it, as in the app. */
+            const addMore = () => add(bar, "OverflowButton", "⋮", () => (menu.hidden = !menu.hidden));
+            const showList = () => {
+                document.querySelector("main").innerHTML = "<h2>Active Command Labs</h2><button>Vorschau 1</button>";
+                document.querySelector("main button").addEventListener("click", () => {
+                    history.pushState(null, "", location.search.replace("entitylist", "entityrecord"));
+                    void showRecord();
+                });
+                add(bar, "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.NewRecord", "New", () => {});
+            };
+            const showRecord = async () => {
+                document.querySelector("main").innerHTML = "<h2>Vorschau 1</h2><p>Command Lab</p>";
+                bar.replaceChildren();
+                const { cmdkit } = frame.contentWindow;
+                const form = "cmdkit_lab|NoRelationship|Form|";
+                add(bar, `${form}Mscrm.Form.cmdkit_lab.Save`, "Save", () => fetch("/api/data/v9.2/cmdkit_labs(1)", { method: "PATCH", body: "{}" }));
+                if (await cmdkit.canRun(FORM)) add(bar, `${form}cmdkit.lab.R1.Button`, "Eins & <Zwei>", () => cmdkit.hello(FORM));
+                add(menu, `${form}cmdkit.lab.R2.Button`, "Zwei", () => cmdkit.hello(FORM));
+                addMore();
             };
             frame.addEventListener("load", () => {
                 const inner = frame.contentWindow;
                 const script = inner.document.createElement("script");
                 script.src = `data:text/javascript,${encodeURIComponent(SCRIPT)}`;
-                script.addEventListener("load", async () => {
-                    add("Mscrm.Form.cmdkit_lab.Save", "Save", () => fetch("/api/data/v9.2/cmdkit_labs(1)", { method: "PATCH", body: "{}" }));
-                    if (await inner.cmdkit.canRun(FORM)) add("cmdkit.lab.R1.Button", "Eins & <Zwei>", () => inner.cmdkit.hello(FORM));
-                });
+                script.addEventListener("load", () => (location.search.includes("entitylist") ? showList() : showRecord()));
                 inner.document.head.append(script);
             });
             document.body.append(frame);

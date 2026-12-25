@@ -6,6 +6,7 @@
 import page from "virtual:helper-page";
 import type { DataverseActions, DataverseClient } from "./ports";
 import { importSolution, packageFile } from "./solutionPackage";
+import type { BarLocation } from "./ribbon/location";
 import type { Table } from "./solutions";
 import { collectionUrl, getRows, textLiteral } from "./webApi";
 
@@ -26,6 +27,8 @@ export interface AppAccess {
 export interface Trial {
     button: string;
     label: string;
+    /** The bar it sits in. */
+    place: BarLocation;
     /** Null for the list of the table. */
     record: string | null;
     /** The functions its conditions ask, and those its click runs. */
@@ -107,9 +110,9 @@ export function appUrl(environmentUrl: string, app: App, table: Pick<Table, "nam
 }
 
 /** The address at which the page runs the app for a trial. */
-export function trialUrl(environmentUrl: string, app: App, table: Pick<Table, "name">, { button, label, record, rules, actions }: Trial): string {
+export function trialUrl(environmentUrl: string, app: App, table: Pick<Table, "name">, { button, label, place, record, rules, actions }: Trial): string {
     const lists = { rules: rules.join(","), actions: actions.join(",") };
-    return pageUrl(environmentUrl, { app: app.id, table: table.name, ...(record !== null && { record }), button, label, ...lists });
+    return pageUrl(environmentUrl, { app: app.id, table: table.name, ...(record !== null && { record }), button, label, place, ...lists });
 }
 
 /** Dataverse lets a page have no parameter but this one. */

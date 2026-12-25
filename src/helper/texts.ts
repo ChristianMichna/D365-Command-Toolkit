@@ -10,6 +10,12 @@ const en = {
     safeHint: "This is the real app with its real data. Whatever would write is blocked, no matter where you click. Reading is real.",
     starting: "The app is starting …",
     notStarted: "The app does not start here. Try it again, or look at the button in the app itself.",
+    looking: "Looking for the button …",
+    openRecord: "Open a record in the app",
+    where: {
+        form: "The button is on the form. Click on a row of the list, then it shows up.",
+        subgrid: "The button is above a list inside of a form. Open a record and the tab with that list. It only shows up when its conditions are met.",
+    },
     left: "The app is gone",
     leftHint: "Something wanted to lead to another page, and the trial run does not let it load. Start once more to go on.",
     missing: "The button is not in the bar",
@@ -69,6 +75,13 @@ const de: typeof en = {
     safeHint: "Das ist die echte App mit ihren echten Daten. Alles, was schreiben würde, wird abgefangen, egal wo du klickst. Gelesen wird echt.",
     starting: "Die App startet …",
     notStarted: "Die App startet hier nicht. Versuch es noch einmal oder sieh dir den Button in der App selbst an.",
+    looking: "Der Button wird gesucht …",
+    openRecord: "Öffne in der App einen Datensatz",
+    where: {
+        form: "Der Button ist auf dem Formular. Klick auf eine Zeile der Liste, dann taucht er auf.",
+        subgrid:
+            "Der Button ist über einer Liste in einem Formular. Öffne einen Datensatz und die Registerkarte mit dieser Liste. Er taucht nur auf, wenn seine Bedingungen erfüllt sind.",
+    },
     left: "Die App ist weg",
     leftHint: "Etwas wollte zu einer anderen Seite führen, und die lädt der Probelauf nicht. Mit „Noch einmal“ geht es von vorn los.",
     missing: "Der Button ist nicht in der Leiste",

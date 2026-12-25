@@ -4,6 +4,7 @@
  * others end here and get a made-up answer.
  * It covers the ways scripts usually write. It is no wall against somebody who wants to get past it.
  */
+import { guardFrameCode, nativeOf } from "./frameCode";
 import { createsRecord, pathOf } from "./requests";
 
 export type Realm = Window & typeof globalThis;
@@ -112,11 +113,13 @@ function guardXhr(realm: Realm, { blocked, passed }: Reports) {
         for (const [name, value] of Object.entries(values)) Object.defineProperty(request, name, { value, configurable: true });
         for (const event of ["readystatechange", "load", "loadend"]) request.dispatchEvent(new realm.ProgressEvent(event));
     };
-    xhr.open = function (method: string, url: string | URL, isAsync?: boolean, ...rest: unknown[]) {
+    xhr.open = function (method: string, url: string | URL, ...rest: unknown[]) {
         // A script may use the same one again, and the next answer may be real.
         for (const name of madeUp.get(this) ?? []) Reflect.deleteProperty(this, name);
-        asked.set(this, { method: method.toUpperCase(), url: new URL(url, realm.document.baseURI).href, body: "", isAnswered: true, isAsync: isAsync ?? true });
-        open.call(this, method, url, isAsync ?? true, ...rest);
+        // Only a missing word means "do not wait". An undefined one means "wait".
+        const isAsync = !rest.length || Boolean(rest[0]);
+        asked.set(this, { method: method.toUpperCase(), url: new URL(url, realm.document.baseURI).href, body: "", isAnswered: true, isAsync });
+        open.call(this, method, url, isAsync, ...rest.slice(1));
     };
     xhr.setRequestHeader = function (name: string, value: string) {
         const request = asked.get(this);
@@ -137,9 +140,12 @@ function guardXhr(realm: Realm, { blocked, passed }: Reports) {
     };
 }
 
-function refuseForm({ method, action }: HTMLFormElement, realm: Realm, { blocked, opened }: Pick<Reports, "blocked" | "opened">) {
-    if (method === "get") opened(action);
-    else blocked({ method: "POST", url: action, body: "" }, realm);
+/** A field called "action" or "method" hides what the form says itself. Its attributes stay readable. */
+const methodOf = (form: HTMLFormElement) => (form.getAttribute("method") ?? "get").toLowerCase();
+function refuseForm(form: HTMLFormElement, realm: Realm, { blocked, opened }: Pick<Reports, "blocked" | "opened">) {
+    const url = new URL(form.getAttribute("action") ?? "", realm.document.baseURI).href;
+    if (methodOf(form) === "post") blocked({ method: "POST", url, body: "" }, realm);
+    else opened(url);
 }
 const opensTab = ({ target, download }: HTMLAnchorElement) => target !== "" && target !== "_self" && !download;
 
@@ -157,7 +163,7 @@ function guardOtherWays(realm: Realm, { blocked, refused, opened }: Reports) {
     const forms = realm.HTMLFormElement.prototype;
     const { submit } = forms;
     forms.submit = function () {
-        if (this.method === "dialog") submit.call(this);
+        if (methodOf(this) === "dialog") submit.call(this);
         else refuseForm(this, realm, { blocked, opened });
     };
     const { click } = realm.HTMLElement.prototype;
@@ -178,7 +184,6 @@ function guardOtherWays(realm: Realm, { blocked, refused, opened }: Reports) {
     }
 }
 
-const nativeOf = <T>(prototype: object, name: string) => Object.getOwnPropertyDescriptor(prototype, name) as TypedPropertyDescriptor<T> | undefined;
 /** Taken from the first window, before its own are replaced. They work for the frames of every window. */
 let frameWindow: (() => Realm | null) | undefined;
 let frameDocument: (() => Document | null) | undefined;
@@ -190,32 +195,7 @@ function guardFrame(frame: HTMLIFrameElement, reports: Reports) {
     return inner;
 }
 
-/** A frame whose page comes with it as text would run its scripts before anybody can look into it. It stays empty. */
-function guardFrames(realm: Realm, reports: Reports) {
-    const { HTMLIFrameElement, Element, Document, DOMParser, Range, ShadowRoot } = realm;
-    const refuse = (code: string) => {
-        // An old way to say "empty".
-        if (!/^\s*javascript:\s*(false|void\(?\s*0\)?|''|"")?\s*;?\s*$/i.test(code)) reports.opened(code.slice(0, 200));
-    };
-    const isCode = (name: string, value: string) => {
-        if (/^srcdoc$/i.test(name)) return true;
-        return /^src$/i.test(name) && URL.canParse(value) && new URL(value).protocol === "javascript:";
-    };
-    const setMarkup = nativeOf<string>(Element.prototype, "innerHTML")?.set;
-    const cleaned = (markup: unknown) =>
-        String(markup).replace(/<iframe(?=[\s/>])(?:"[^"]*"|'[^']*'|[^"'>])*>/gi, (tag) => {
-            const inert = realm.document.createElement("template");
-            setMarkup?.call(inert, tag);
-            const frame = inert.content.firstElementChild;
-            const codes = [...(frame?.attributes ?? [])].filter(({ name, value }) => isCode(name, value));
-            if (!frame || !codes.length) return tag;
-            for (const { name, value } of codes) {
-                refuse(value);
-                frame.removeAttribute(name);
-            }
-            return frame.outerHTML.replace(/<\/iframe>$/, "");
-        });
-
+function guardFrameAccess({ HTMLIFrameElement }: Realm, reports: Reports) {
     Object.defineProperty(HTMLIFrameElement.prototype, "contentWindow", {
         configurable: true,
         enumerable: true,
@@ -231,84 +211,29 @@ function guardFrames(realm: Realm, reports: Reports) {
             return frameDocument?.call(this) ?? null;
         },
     });
-    for (const name of ["src", "srcdoc"] as const) {
-        const native = nativeOf<string>(HTMLIFrameElement.prototype, name);
-        if (!native) continue;
-        Object.defineProperty(HTMLIFrameElement.prototype, name, {
-            ...native,
-            set(this: HTMLIFrameElement, value: string) {
-                if (isCode(name, value)) refuse(value);
-                else native.set?.call(this, value);
-            },
-        });
-    }
-    const { setAttribute, setAttributeNS, setAttributeNode } = Element.prototype;
-    Element.prototype.setAttribute = function (name, value) {
-        if (this.localName === "iframe" && isCode(name, value)) refuse(value);
-        else setAttribute.call(this, name, value);
-    };
-    Element.prototype.setAttributeNS = function (space, name, value) {
-        if (this.localName === "iframe" && isCode(name, value)) refuse(value);
-        else setAttributeNS.call(this, space, name, value);
-    };
-    Element.prototype.setAttributeNode = function (attribute) {
-        if (this.localName !== "iframe" || !isCode(attribute.name, attribute.value)) return setAttributeNode.call(this, attribute);
-        refuse(attribute.value);
-        return null;
-    };
-    for (const [prototype, name] of [
-        [Element.prototype, "innerHTML"],
-        [Element.prototype, "outerHTML"],
-        [ShadowRoot.prototype, "innerHTML"],
-    ] as const) {
-        const native = nativeOf<string>(prototype, name);
-        if (!native) continue;
-        Object.defineProperty(prototype, name, {
-            ...native,
-            set(this: Element, value: string | null) {
-                native.set?.call(this, value === null ? "" : cleaned(value));
-            },
-        });
-    }
-    for (const prototype of [Element.prototype, ShadowRoot.prototype]) {
-        const { setHTMLUnsafe } = prototype as { setHTMLUnsafe?: (markup: string) => void };
-        // Not every browser has it.
-        if (!setHTMLUnsafe) continue;
-        prototype.setHTMLUnsafe = function (markup) {
-            setHTMLUnsafe.call(this, cleaned(markup));
-        };
-    }
-    const { insertAdjacentHTML } = Element.prototype;
-    Element.prototype.insertAdjacentHTML = function (position, markup) {
-        insertAdjacentHTML.call(this, position, cleaned(markup));
-    };
-    const { parseFromString } = DOMParser.prototype;
-    DOMParser.prototype.parseFromString = function (markup, type) {
-        return parseFromString.call(this, type === "text/html" ? cleaned(markup) : markup, type);
-    };
-    const { createContextualFragment } = Range.prototype;
-    Range.prototype.createContextualFragment = function (markup) {
-        return createContextualFragment.call(this, cleaned(markup));
-    };
-    // Opening a page anew takes away all that listens to it.
-    const { open } = Document.prototype as { open: (this: Document, ...rest: string[]) => Document };
+}
+
+/** Opening a page anew takes away all that listens to it. */
+function guardWriting(realm: Realm, reports: Reports, clean: (markup: unknown) => string) {
+    const pages = realm.Document.prototype;
+    const { open } = pages as { open: (this: Document, ...rest: string[]) => Document };
     const reopen = (document: Document) => {
         const opened = open.call(document);
         listen(document, realm, reports);
         return opened;
     };
-    Object.assign(Document.prototype, {
+    Object.assign(pages, {
         open(this: Document, ...rest: string[]) {
             // With three words it opens a new tab, as the window does.
             return rest.length > 2 ? realm.open(...rest) : reopen(this);
         },
     });
     for (const name of ["write", "writeln"] as const) {
-        const native = Document.prototype[name];
-        Document.prototype[name] = function (...markup: string[]) {
+        const native = pages[name];
+        pages[name] = function (...markup: string[]) {
             // Writing into a page that has loaded opens it anew.
             if (this.readyState === "complete") reopen(this);
-            native.call(this, cleaned(markup.join("")));
+            native.call(this, clean(markup.join("")));
             listen(this, realm, reports);
         };
     }
@@ -351,9 +276,10 @@ function listen(document: Document, realm: Realm, reports: Reports) {
             // all others had their chance to take care of it.
             "submit",
             (event) => {
-                if (event.defaultPrevented) return;
+                const form = event.target as HTMLFormElement;
+                if (event.defaultPrevented || methodOf(form) === "dialog") return;
                 event.preventDefault();
-                refuseForm(event.target as HTMLFormElement, realm, reports);
+                refuseForm(form, realm, reports);
             },
             false,
         ],
@@ -361,6 +287,8 @@ function listen(document: Document, realm: Realm, reports: Reports) {
             "click",
             (event) => {
                 const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
+                // It would tell another address about the click.
+                link?.removeAttribute("ping");
                 // Whoever handles the click itself says so while the event is on its way.
                 if (link && opensTab(link)) setTimeout(() => event.defaultPrevented || reports.opened(link.href));
             },
@@ -403,5 +331,6 @@ export function guard(realm: Realm, reports: Reports): void {
     guardFetch(realm, reports);
     guardXhr(realm, reports);
     guardOtherWays(realm, reports);
-    guardFrames(realm, reports);
+    guardFrameAccess(realm, reports);
+    guardWriting(realm, reports, guardFrameCode(realm, reports));
 }

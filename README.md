@@ -85,7 +85,8 @@ beacons, forms, workers, sockets and frames. A content security policy in every 
 pages from loading inside the app. So an HTML web resource on a form or in a dialog stays empty, and the log names it. This holds against scripts that save the
 usual ways, not against one that is made to get past it. Two things the guard cannot stop: a plug-in that writes when something is read, and an address
 outside of Dataverse that does something when it is only asked (`GET`). When a script asks one by `fetch` or `XMLHttpRequest`, the log names it as
-"sent for real". Pictures and scripts from other addresses load without a word.
+"sent for real". Pictures and scripts from other addresses load without a word. The app runs in a frame here, so a script that looks for anything
+but `Xrm` in the topmost window (`top.document`, `top.$`) does not find it and fails.
 
 Before anything is sent, the current state and the draft go into the history of the table (`src/core/ribbon/history.ts`), which stays on the user's
 computer: the original from before the first change on this computer for good, and the newest hundred versions. The window names each by what it has

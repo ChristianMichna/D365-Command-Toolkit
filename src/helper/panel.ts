@@ -1,5 +1,5 @@
 /** What the user sees beside the app. */
-import type { Outcome } from "./functions";
+import { describe, type Outcome } from "./functions";
 import type { Kind, Texts } from "./texts";
 
 const SLOW_MS = 1000;
@@ -90,7 +90,7 @@ export function openPanel({ label, url, rules, getLog }: Shown, texts: Texts) {
             const time = texts.seconds(ms);
             const isSilent = "value" in outcome && outcome.value === "undefined";
             const look = "error" in outcome ? "bad" : isSilent || ms >= SLOW_MS ? "warn" : outcome.value === "true" ? "good" : "";
-            const text = "error" in outcome ? `${texts.kinds.threw}: ${outcome.error}` : `${outcome.value} · ${time}`;
+            const text = "error" in outcome ? `${texts.kinds.threw}: ${describe(outcome.error)}` : `${outcome.value} · ${time}`;
             const hints = [isSilent && texts.noAnswer, ms >= SLOW_MS && texts.slow(time)].filter((hint) => hint !== false);
             ruleRows.get(name)?.replaceChildren(el("strong", "", name), el("span", `tag ${look}`, text), ...hints.map((hint) => el("span", "hint", hint)));
         },

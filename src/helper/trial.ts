@@ -11,6 +11,8 @@ export interface Trial {
     /** The id of the button in the ribbon. */
     button: string;
     label: string;
+    /** The bar it sits in. */
+    place: "form" | "view" | "subgrid";
     /** The functions its conditions ask, and those its click runs. */
     rules: string[];
     actions: string[];
@@ -33,7 +35,8 @@ function reportsTo(log: ClickLog, app: Realm, { button, rules, actions }: Trial,
     const listening = new WeakSet();
 
     const clicked = ({ target }: Event) => {
-        const command = (target as Element).closest("[role=menubar] [data-id]");
+        // What does not fit into the bar is in a menu, which is no part of the bar.
+        const command = (target as Element).closest(":is([role=menubar], [role=menu]) [data-id*='|']");
         if (!command) return;
         if (lastPart(command) === button) log.clicked();
         else log.clickedOther(command.textContent.trim());
@@ -71,8 +74,8 @@ function reportsTo(log: ClickLog, app: Realm, { button, rules, actions }: Trial,
             // The scripts of the customer run in the inner frames of the app. The app itself logs a lot in its own window.
             if (listening.has(realm.console)) return;
             listening.add(realm.console);
-            realm.addEventListener("error", ({ message }) => log.failed(message));
-            realm.addEventListener("unhandledrejection", ({ reason }) => log.failed(describe(reason)));
+            realm.addEventListener("error", ({ error, message }) => log.failed(error ?? message));
+            realm.addEventListener("unhandledrejection", ({ reason }) => log.failed(reason));
             for (const level of ["log", "info", "warn", "error"] as const) {
                 const native = realm.console[level].bind(realm.console);
                 realm.console[level] = (...args: unknown[]) => {
@@ -105,19 +108,29 @@ async function startApp(app: Realm, url: string, reports: Reports): Promise<bool
 }
 
 /** Keeps telling whether the button is in the bar, and marks it there. */
-function watchBar({ button, label }: Trial, { frame, showState }: Panel, hasPage: boolean, texts: Texts): void {
+function watchBar({ button, label, place }: Trial, { frame, showState }: Panel, hasPage: boolean, texts: Texts): void {
     const startedAt = performance.now();
     let barSince = Infinity;
+    let shownPage = "";
     setInterval(() => {
         const page = frame.contentDocument;
         if (!page) return showState("warn", texts.left, texts.leftHint);
         const now = performance.now();
+        const { search } = new URL(page.URL);
+        // Another page of the app starts with the bar of the last one.
+        if (search !== shownPage) {
+            barSince = Infinity;
+            if (shownPage) showState("", texts.looking);
+        }
+        shownPage = search;
         if (page.querySelector("[role=menubar] button")) barSince = Math.min(barSince, now);
         const found = [...page.querySelectorAll<HTMLElement>("[data-id]")].find((each) => lastPart(each) === button);
         if (found) {
             found.style.outline = "3px solid #6c5cff";
             showState("good", texts.there, texts.thereHint(label));
-        } else if (now - barSince >= MISSING_AFTER_MS) showState("warn", texts.missing, texts.missingHint);
+        } else if (barSince < Infinity && place !== "view" && !/[?&]pagetype=entityrecord\b/.test(search))
+            showState("warn", texts.openRecord, texts.where[place]);
+        else if (now - barSince >= MISSING_AFTER_MS) showState("warn", texts.missing, place === "subgrid" ? texts.where.subgrid : texts.missingHint);
         else if (!hasPage || (barSince === Infinity && now - startedAt > GIVE_UP_MS)) showState("bad", texts.notStarted);
     }, 500);
 }

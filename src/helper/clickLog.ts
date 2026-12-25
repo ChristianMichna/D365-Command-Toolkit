@@ -1,11 +1,21 @@
 /** Keeps the log of the last click on the button, and says how it went. */
 import { newClick, resultOf, type Click } from "./click";
-import type { Call, Ended } from "./functions";
+import { describe, type Call, type Ended } from "./functions";
 import type { Panel } from "./panel";
 import type { Kind, Texts } from "./texts";
 
 const SILENT_AFTER_MS = 3000;
 const LOOKS = { running: "", failed: "bad", silent: "warn", clean: "good" } as const;
+
+/**
+ * The app runs in a frame here, and the browser does not let a script lead the window around it to another page. In the app itself that would work.
+ * The answer is the address, as far as the browser names it, or null for any other error.
+ */
+function pageKept(error: unknown): string | null {
+    const { name, message } = Object(error) as Partial<Error>;
+    if (name !== "SecurityError" || !/navigat/i.test(message ?? "")) return null;
+    return /'((?:https?|mailto|tel):[^']*)'/.exec(message ?? "")?.[1] ?? "";
+}
 
 /** `functions` are those the click should run. */
 export function clickLog(label: string, functions: readonly string[], panel: Panel, texts: Texts) {
@@ -14,11 +24,10 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
     const settle = () => {
         if (!click) return;
         const result = resultOf(click, functions);
-        const hints = [
-            result === "failed" && click.isDoubtful && texts.doubtful,
-            result === "silent" && texts.silent([...click.missing].join(", ")),
-            click.held.size > 0 && texts.held([...click.held].join(", ")),
-        ];
+        const held = click.held.size > 0 && texts.held([...click.held].join(", "));
+        // What it would have done says more than that nothing went wrong.
+        if (result === "clean" && held) return panel.showResult("warn", held, texts.results.clean);
+        const hints = [result === "failed" && click.isDoubtful && texts.doubtful, result === "silent" && texts.silent([...click.missing].join(", ")), held];
         panel.showResult(LOOKS[result], texts.results[result], hints.filter(Boolean).join(" "));
     };
     const row = (kind: Kind, text: string, tag = "") => {
@@ -27,9 +36,20 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
         click.lines.push([time, texts.kinds[kind], text, tag].filter(Boolean).join("  "));
         panel.addRow(time, kind, text, tag);
     };
-    const fail = (kind: Kind, text: string) => {
+    const hold = (kind: Kind, text: string, isAnswered = false) => {
+        if (!click) return;
+        row(kind, text, texts.blockedTag);
+        if (isAnswered && !click.hasMadeUp) row("madeUp", texts.madeUp);
+        click.hasMadeUp ||= isAnswered;
+        if (!click.isOver) click.held.add(texts.kinds[kind]);
+        settle();
+    };
+    const fail = (kind: Kind, error: unknown, name = "") => {
+        const page = pageKept(error);
+        // In the app the user would be on that page by now, and the script behind them.
+        if (page !== null) return hold("opened", page);
         if (click && !click.hasFailed) Object.assign(click, { hasFailed: true, isDoubtful: click.held.size > 0 });
-        row(kind, text);
+        row(kind, `${name}${describe(error)}`);
         settle();
     };
 
@@ -54,16 +74,9 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
             click.isOver = true;
         },
         /** Something was blocked. `isAnswered` tells whether the script believes that it worked. */
-        hold: (kind: Kind, text: string, isAnswered = false) => {
-            if (!click) return;
-            row(kind, text, texts.blockedTag);
-            if (isAnswered && !click.hasMadeUp) row("madeUp", texts.madeUp);
-            click.hasMadeUp ||= isAnswered;
-            if (!click.isOver) click.held.add(texts.kinds[kind]);
-            settle();
-        },
+        hold,
         /** An error outside of the functions of the button. */
-        failed: (text: string) => (click?.isOver ? row("error", text) : fail("error", text)),
+        failed: (error: unknown) => (click?.isOver ? row("error", describe(error)) : fail("error", error)),
         started: (call: Call): Ended => {
             const mine = click;
             if (!mine) return () => {};
@@ -75,7 +88,7 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
                 mine.running--;
                 // The log shows a newer click by now.
                 if (mine !== click) return;
-                if ("error" in outcome) return fail("threw", `${call.name}: ${outcome.error}`);
+                if ("error" in outcome) return fail("threw", outcome.error, `${call.name}: `);
                 const time = texts.seconds(ms);
                 row("ended", `${call.name}, ${outcome.value === "undefined" ? time : texts.returns(outcome.value, time)}`);
                 settle();

@@ -34,9 +34,11 @@ const get = (name: string, shape: RegExp) => {
 };
 const ID = /^[0-9a-f-]{36}$/i;
 const NAMES = /^[\p{L}\p{N}_$.]+(,[\p{L}\p{N}_$.]+)*$/u;
+const PLACES = ["form", "view", "subgrid"] as const;
 const app = get("app", ID);
 const table = get("table", /^\w+$/);
 const record = get("record", ID);
+const place = PLACES.find((each) => each === asked.get("place")) ?? "view";
 const button = asked.get("button");
 
 document.documentElement.lang = texts === textsFor("de") ? "de" : "en";
@@ -49,7 +51,7 @@ else {
         if (button === null) location.replace(url);
         else {
             const list = (name: string) => get(name, NAMES).split(",").filter(Boolean);
-            void startTrial({ url, button, label: asked.get("label") ?? button, rules: list("rules"), actions: list("actions") }, texts);
+            void startTrial({ url, button, label: asked.get("label") ?? button, place, rules: list("rules"), actions: list("actions") }, texts);
         }
     });
 }

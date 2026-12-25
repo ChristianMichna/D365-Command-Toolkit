@@ -1,7 +1,7 @@
 /** Watches the functions behind a button: when they start, how long they take and what comes out. */
 import type { Realm } from "./guard";
 
-export type Outcome = { value: string } | { error: string };
+export type Outcome = { value: string } | { error: unknown };
 
 export interface Call {
     name: string;
@@ -63,12 +63,12 @@ export function watchFunctions(realm: Realm, names: readonly string[], started: 
                     if (typeof (result as PromiseLike<unknown> | null | undefined)?.then === "function")
                         void (result as PromiseLike<unknown>).then(
                             (value) => end({ value: describe(value) }),
-                            (error: unknown) => end({ error: describe(error) }),
+                            (error: unknown) => end({ error }),
                         );
                     else end({ value: describe(result) });
                     return result;
                 } catch (error) {
-                    end({ error: describe(error) });
+                    end({ error });
                     throw error;
                 }
             },

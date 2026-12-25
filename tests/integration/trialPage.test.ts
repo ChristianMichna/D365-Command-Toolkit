@@ -9,7 +9,16 @@ const RECORD = "b2b2b2b2-0000-4000-8000-000000000001";
 const BUTTON = "contoso.approve.Button";
 const ORIGIN = "https://contoso.example";
 const BAR = `<body><div role="menubar"><button data-id="order|NoRelationship|Form|${BUTTON}">Freigeben</button></div></body>`;
-const ASKED = { app: APP, table: "order", record: RECORD, button: BUTTON, label: "Freigeben", rules: "Contoso.canApprove", actions: "Contoso.approve" };
+const ASKED = {
+    app: APP,
+    table: "order",
+    record: RECORD,
+    button: BUTTON,
+    label: "Freigeben",
+    place: "form",
+    rules: "Contoso.canApprove",
+    actions: "Contoso.approve",
+};
 
 /** The one of Node knows no page that an address could belong to. */
 class PageRequest extends Request {
@@ -45,13 +54,14 @@ async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = 
             Object.assign(window, { fetch, Request: PageRequest, Response, setInterval });
             Object.defineProperty(window.navigator, "language", { value: "de-DE" });
             Object.defineProperty(window.navigator, "clipboard", { value: { writeText: (text: string) => Promise.resolve(copied.push(text)) } });
-            // Unlike a browser, jsdom does not give a document the address of the page that has opened it.
-            window.History.prototype.replaceState = () => {};
+            // Unlike a browser, jsdom does not give a document the address of the page that has opened it. So it cannot change it either.
             const replaceChildren = Object.getOwnPropertyDescriptor(window.Element.prototype, "replaceChildren")?.value as typeof document.body.replaceChildren;
             window.Element.prototype.replaceChildren = function (...nodes) {
                 replaceChildren.apply(this, nodes);
                 const inner = this.querySelector("iframe")?.contentWindow;
-                if (inner) (inner as Realm).History.prototype.replaceState = () => {};
+                if (!inner) return;
+                (inner as Realm).History.prototype.replaceState = (_, __, address) =>
+                    Object.defineProperty(inner.document, "URL", { value: new URL(address ?? "", ORIGIN).href, configurable: true });
             };
         },
     }) as unknown as { window: Realm };
@@ -133,6 +143,39 @@ describe("the page of the trial run", () => {
         expect(panel()).toContain("Der Button ist nicht in der Leiste");
     });
 
+    const LIST_BAR = BAR.replace(BUTTON, "Mscrm.NewRecord");
+    it.each([
+        ["form", "Öffne in der App einen Datensatz", "auf dem Formular"],
+        ["subgrid", "Öffne in der App einen Datensatz", "über einer Liste in einem Formular"],
+        ["view", "Der Button ist nicht in der Leiste", "Eine Bedingung ist nicht erfüllt"],
+    ])("says in the list of the table where to find a button of the %s", async (place, title, hint) => {
+        const { window, inApp, look, panel } = await openTrial({ app: LIST_BAR, asked: { ...ASKED, record: "", place } });
+        const now = vi.spyOn(window.performance, "now").mockReturnValue(1000);
+        look();
+        now.mockReturnValue(5000);
+        look();
+        expect(panel()).toContain(title);
+        expect(panel()).toContain(hint);
+        // Another page of the app starts anew.
+        inApp.history.replaceState(null, "", "/main.aspx?pagetype=entityrecord");
+        look();
+        expect(panel()).toContain("Der Button wird gesucht");
+    });
+
+    it("follows a button into the menu that holds what the bar has no room for", async () => {
+        const menu = `<div role="menubar"><button>⋮</button></div>${BAR.replace("menubar", "menu").replace("</div>", '<button data-id="a|b|Form|Save">Speichern</button></div>')}`;
+        const { inApp, scripts, look, panel, rows, result } = await openTrial({ app: menu, functions: { approve: () => 1 } });
+        look();
+        expect(panel()).toContain("Klick in der App auf „Freigeben“");
+        const [, button, save] = [...inApp.document.querySelectorAll("button")];
+        button!.click();
+        scripts.Contoso.approve!();
+        expect(rows().at(-1)?.[0]).toBe("Funktion fertig");
+        save!.click();
+        expect(rows().at(-1)).toEqual(["Klick auf einen anderen Befehl", "Speichern"]);
+        expect(result()).toBe("Ohne Fehler durchgelaufen");
+    });
+
     it("says that the app does not start here when its page is out of reach", async () => {
         const { look, panel } = await openTrial({ app: "" });
         look();
@@ -180,7 +223,7 @@ describe("the page of the trial run", () => {
         beacon(inApp, "/api/data/v9.0/UpdateRecentItems");
         expect(rows()).toEqual([]);
         await click({ getAttribute() {} }, "Rahmenvertrag");
-        expect(result()).toBe("Ohne Fehler durchgelaufenAbgefangen, würde in Produktion aber passieren: Datensatz anlegen");
+        expect(result()).toBe("Abgefangen, würde in Produktion aber passieren: Datensatz anlegenOhne Fehler durchgelaufen");
         expect(rows()).toEqual([
             ["Klick", "Freigeben"],
             ["Funktion gestartet", 'Contoso.approve, bekommt formContext, "Rahmenvertrag"'],
@@ -277,6 +320,16 @@ describe("the page of the trial run", () => {
         const trial = await openTrial({ functions: { approve: async () => Promise.resolve(trial.scripts.open("/order")).then((tab) => tab!.focus()) } });
         await expect(trial.click()).rejects.toThrow("null");
         expect(trial.result()).toContain("Mit einem Fehler beendetDavor hat der Probelauf etwas abgefangen");
+    });
+
+    it("takes it for a page that did not open when the browser keeps a script from leading the app there", async () => {
+        const refusal = "Failed to set the 'href' property on 'Location': The current window does not have permission to navigate the target frame to";
+        const { click, rows, result } = await openTrial({
+            functions: { approve: () => Promise.reject(new DOMException(`${refusal} '${ORIGIN}/main.aspx?etn=order'.`, "SecurityError")) },
+        });
+        await expect(click()).rejects.toThrow("permission");
+        expect(rows()).toContainEqual(["Seite öffnen", `${ORIGIN}/main.aspx?etn=order`, "abgefangen"]);
+        expect(result()).toBe("Abgefangen, würde in Produktion aber passieren: Seite öffnenOhne Fehler durchgelaufen");
     });
 
     it("does not count what the user does afterwards", async () => {

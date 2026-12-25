@@ -47,6 +47,7 @@ describe("the trial run", () => {
             record: expect.stringMatching(/^[\da-f-]{36}$/) as string,
             button: "cmdkit.lab.R1.Button",
             label: "Eins & <Zwei>",
+            place: "form",
             rules: "cmdkit.canRun",
             actions: "cmdkit.hello",
         });

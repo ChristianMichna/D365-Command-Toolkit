@@ -173,6 +173,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         return {
             button: button.id,
             label: button.label,
+            place: location,
             record: location === "form" && record ? record.name.id : null,
             rules: names(conditions.flatMap(({ checks }) => scriptsIn(checks))),
             actions: names(actions.filter((action) => action.kind === "javascript")),
