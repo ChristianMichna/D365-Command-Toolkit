@@ -26,6 +26,8 @@ export interface Version {
     file: string;
     /** The file that was sent before it, when it took two (see `translations.ts`). */
     between?: string;
+    /** The version the environment held before it. The one before may never have arrived there. */
+    base?: number;
 }
 
 /** The app is known to show them, or was before the tool changed anything. */
@@ -35,13 +37,14 @@ const SETTLED = new Set<VersionState>(["original", "proven", "notVisible"]);
 const KEPT_VERSIONS = 100;
 
 const isVersion = (value: unknown): value is Version => {
-    const { number, savedAt, state, file, between = "" } = (value ?? {}) as Partial<Version>;
+    const { number, savedAt, state, file, between = "", base = 0 } = (value ?? {}) as Partial<Version>;
     return (
         typeof number === "number" &&
         typeof savedAt === "string" &&
         STATES.some((known) => known === state) &&
         typeof file === "string" &&
-        typeof between === "string"
+        typeof between === "string" &&
+        typeof base === "number"
     );
 };
 
@@ -53,21 +56,26 @@ export function ribbonOf({ file }: Pick<Version, "file">): OwnRibbon {
 
 /** A version as the user looks at it. */
 export interface HistoryEntry extends Pick<Version, "number" | "savedAt" | "state"> {
-    ribbon: OwnRibbon;
-    /** What has changed since the version before it. */
+    /** Null when it cannot be read. The others can still be. */
+    ribbon: OwnRibbon | null;
+    /** What its publish has changed. Empty when nobody knows any more. */
     changes: ChangeGroup[];
-    /** Whether it is the one the environment holds. */
-    isCurrent: boolean;
 }
 
 /** The newest first. */
-export function historyEntries(versions: Version[], current: OwnRibbon): HistoryEntry[] {
-    const ribbons = versions.map(ribbonOf);
-    const newest = ribbons.map((ribbon) => !changesBetween(ribbon, current).length).lastIndexOf(true);
+export function historyEntries(versions: Version[]): HistoryEntry[] {
+    const read = (version: Version) => {
+        try {
+            return ribbonOf(version);
+        } catch {
+            return null;
+        }
+    };
+    const ribbons = new Map(versions.map((version) => [version.number, read(version)]));
     return versions
-        .flatMap(({ number, savedAt, state }, index) => {
-            const ribbon = ribbons[index];
-            return ribbon ? [{ number, savedAt, state, ribbon, changes: groupChanges(ribbons[index - 1] ?? ribbon, ribbon), isCurrent: index === newest }] : [];
+        .map(({ number, savedAt, state, base = number - 1 }) => {
+            const [before, ribbon] = [ribbons.get(base), ribbons.get(number) ?? null];
+            return { number, savedAt, state, ribbon, changes: before && ribbon ? groupChanges(before, ribbon) : [] };
         })
         .reverse();
 }
@@ -109,14 +117,20 @@ export function createHistory(store: LocalStore, environment: string) {
         const [original, ...others] = versions;
         return store.set(keyOf(table), original ? [original, ...others.slice(-KEPT_VERSIONS)] : []);
     };
-    const add = (versions: Version[], state: VersionState, ribbon: OwnRibbon, between: OwnRibbon | null = null): Version[] => [
+    const add = (
+        versions: Version[],
+        state: VersionState,
+        ribbon: OwnRibbon,
+        sent: { between: OwnRibbon | null; base?: number } = { between: null },
+    ): Version[] => [
         ...versions,
         {
             number: (versions.at(-1)?.number ?? 0) + 1,
             savedAt: new Date().toISOString(),
             state,
             file: ribbonFile(ribbon),
-            ...(between && { between: ribbonFile(between) }),
+            ...(sent.between && { between: ribbonFile(sent.between) }),
+            ...(sent.base && { base: sent.base }),
         },
     ];
 
@@ -132,7 +146,8 @@ export function createHistory(store: LocalStore, environment: string) {
             let versions = await load(table);
             if (!versions.length) versions = add(versions, "original", base);
             if (!sinceLast(versions, ({ state }) => state !== "open").some((version) => holds(version, current))) versions = add(versions, "found", current);
-            if (!versions.slice(-1).some((newest) => holds(newest, draft))) versions = add(versions, "open", draft, between);
+            const before = versions.filter((version) => holds(version, current)).at(-1)?.number;
+            if (!versions.slice(-1).some((newest) => holds(newest, draft))) versions = add(versions, "open", draft, { between, base: before });
             await save(table, versions);
 
             const inDoubt = sinceLast(versions, ({ state }) => SETTLED.has(state));

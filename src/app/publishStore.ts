@@ -1,7 +1,7 @@
 /** Publishing as the window shows it: one at a time, step by step, with what was found afterwards. The user can go on working meanwhile. */
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { DataverseActions, DataverseClient, Environment, LocalStore } from "../core/ports";
-import { createHistory, type Version } from "../core/ribbon/history";
+import { createHistory, historyEntries, type HistoryEntry } from "../core/ribbon/history";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { publishRibbon, type PublishResult, type PublishStep } from "../core/ribbon/publish";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
@@ -44,8 +44,8 @@ export interface PublishState {
     /** Sends the loaded state of the open table again, for one that the app does not show. */
     repeat: () => Promise<void>;
     dismiss: () => void;
-    /** The published states of the table asked for last, the oldest first. */
-    history: Loadable<Version[]>;
+    /** The published states of the table asked for last, the newest first. */
+    history: Loadable<HistoryEntry[]>;
     loadHistory: (table: Table) => Promise<void>;
 }
 
@@ -89,7 +89,8 @@ export function createPublishStore(
             if (!environment || environment.url !== get().environment?.url) return { kind: "otherEnvironment" };
             const earlier = sentFrom(get(), base);
             const onStep = (step: PublishStep) => {
-                if (step === "import") noteSent(base.table, { base, drafts: [...earlier, draft] });
+                // The loaded state itself is no surprise when it arrives late.
+                if (step === "import" && changesBetween(base, draft).length) noteSent(base.table, { base, drafts: [...earlier, draft] });
                 update(({ steps, wasSent }) => ({
                     steps: [...ended(steps), { step, since: Date.now(), until: null }],
                     wasSent: wasSent || step === "import",
@@ -154,7 +155,7 @@ export function createPublishStore(
                 set({ history: { status: "loading" } });
                 const { environment } = get();
                 const history = await within(timeLimitMs, environment ? createHistory(localStore, environment.url).load(table.name) : Promise.resolve([])).then(
-                    (value) => ({ status: "ready" as const, value }),
+                    (versions) => ({ status: "ready" as const, value: historyEntries(versions) }),
                     failureOf,
                 );
                 if (request === asked) set({ history });

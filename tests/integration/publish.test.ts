@@ -466,6 +466,9 @@ describe("what the app does not know is never taken for published", () => {
         const turning = await publishWith((look) => look === 1);
         expect(turning.result).toEqual(PROVEN);
         expect(turning.waited()).toBeGreaterThan(5_000);
+        // Only the last look finds the new state everywhere, and nothing confirms it.
+        const late = await publishWith((look, request) => (look < 7 ? request < 3 : look === 7));
+        expect((await late.history.load(LAB.name)).at(-1)?.state).toBe("open");
         // The servers never agree: the history must not take that for the end of the old state.
         const stuckOld = await publishWith((_look, request) => request < 3);
         expect(proofOf(stuckOld).verdict).toBe("notVisible");

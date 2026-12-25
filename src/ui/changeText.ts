@@ -44,11 +44,15 @@ export function groupText({ button, facts, changes }: ChangeGroup, m: Messages):
     return { title: button.label, facts: texts.length ? texts : [m.changes.onlyInXml] };
 }
 
-/** What becomes of a button when these changes go out: it returns, it goes, or it only changes. */
-export function effectOf({ button, facts, changes }: ChangeGroup): "returns" | "goes" | "changes" {
-    const isAll = (kind: "added" | "deleted") => facts.some((fact) => fact.kind === kind && fact.button.id === button?.id);
-    if (button ? isAll("added") : changes.every(({ before }) => !before)) return "returns";
-    return (button ? isAll("deleted") : changes.every(({ after }) => !after)) ? "goes" : "changes";
+/** What becomes of a button when these changes go out: it returns, it goes, or it only changes. The facts tell the rest. */
+export function effectText(group: ChangeGroup, m: Messages): { effect: "returns" | "goes" | "changes"; title: string; facts: string[] } {
+    const { button, facts, changes } = group;
+    const { title, facts: texts } = groupText(group, m);
+    const whole = facts.findIndex((fact) => fact.button.id === button?.id && (fact.kind === "added" || fact.kind === "deleted"));
+    const isNew = button ? facts[whole]?.kind === "added" : changes.every(({ before }) => !before);
+    const isGone = button ? facts[whole]?.kind === "deleted" : changes.every(({ after }) => !after);
+    if (!isNew && !isGone) return { effect: "changes", title, facts: texts };
+    return { effect: isNew ? "returns" : "goes", title, facts: button ? texts.filter((_, index) => index !== whole) : [] };
 }
 
 /** Names a part by the button it belongs to, as far as one is known. */

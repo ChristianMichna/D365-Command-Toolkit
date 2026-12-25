@@ -214,9 +214,12 @@ export interface Messages {
         /** For a state that somebody made elsewhere and that is not in the history yet. */
         notKept: string;
         changed: (first: string, others: number) => string;
-        repeated: string;
+        /** For a state nobody knows the changes of any more. */
+        published: string;
         unpublished: (changes: string) => string;
         unconfirmed: string;
+        onlySent: string;
+        unreadable: string;
         inEnvironment: string;
         state: (number: number) => string;
         /** @param time ISO 8601. */
@@ -236,6 +239,7 @@ export interface Messages {
         sameWay: string;
         currentHint: string;
         unconfirmedHint: string;
+        busy: string;
         repeat: string;
         openAsDraft: string;
         goBack: string;
@@ -543,12 +547,14 @@ export const en: Messages = {
         failed: "The history cannot be read.",
         original: "Original before the first change",
         neverDeleted: "is never deleted",
-        found: "Changed outside of this tool",
+        found: "Changed elsewhere",
         notKept: "Now in the environment. The next publish keeps it.",
         changed: (first, others) => (others ? `${first} and ${others} more ${others === 1 ? "change" : "changes"}` : first),
-        repeated: "Published again",
+        published: "Published",
         unpublished: (changes) => `${changes}, not published yet`,
         unconfirmed: "not confirmed in the app",
+        onlySent: "sent, but not confirmed",
+        unreadable: "cannot be read",
         inEnvironment: "in the environment",
         state: (number) => `State ${number}`,
         when: (time) => new Date(time).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" }),
@@ -567,6 +573,7 @@ export const en: Messages = {
         sameWay: "Going back is a publish like any other, with the same checks. If the old state has errors, you see what to fix first.",
         currentHint: "The environment holds this state right now.",
         unconfirmedHint: "The environment holds this state, but nobody has seen it in the app yet. Publishing it again renews the bar.",
+        busy: "Look at the result of the last publish first.",
         repeat: "Publish again",
         openAsDraft: "Load as draft",
         goBack: "Compare and go back",

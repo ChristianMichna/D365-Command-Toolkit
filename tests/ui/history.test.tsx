@@ -1,7 +1,12 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { createHistory, type Version } from "../../src/core/ribbon/history";
+import { loadOwnRibbon, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import { publishRibbon } from "../../src/core/ribbon/publish";
+import { menu, placedIn, withParts, without } from "../support/drafts";
 import { bar, openWindow, type, undo } from "../support/openWindow";
+import { LAB } from "../support/publishing";
 
 type Window = Awaited<ReturnType<typeof openWindow>>;
 const click = async ({ user }: Window, name: string | RegExp) => user.click(await screen.findByRole("button", { name }));
@@ -105,10 +110,97 @@ describe("the history of a table", () => {
         await window.openTable();
         await screen.findByRole("article", { name: "Tre" });
         await click(window, "Verlauf");
-        expect(await screen.findByText("Außerhalb des Tools geändert")).toBeVisible();
+        expect(await screen.findByText("Woanders geändert")).toBeVisible();
         expect(versions().map((name) => name.includes("in der Umgebung"))).toEqual([false, false]);
         await click(window, /^2 /);
         expect(effects()).toEqual(["Geändert Uno Beschriftung: „Tre“ ist jetzt „Uno“"]);
+    });
+
+    it("takes a change only for dropped when going back would drop it", async () => {
+        const window = await published();
+        await type(window.user, "Beschriftung", "Due{Enter}");
+        await click(window, "Verlauf");
+        await click(window, /^2 /);
+        expect(screen.getByText("Diesen Stand hat die Umgebung gerade.")).toBeVisible();
+        expect(screen.queryByText("Verworfen")).toBeNull();
+        await click(window, /^1 /);
+        expect(screen.getByText("Verworfen")).toBeVisible();
+        await click(window, "Vergleichen und zurückkehren");
+        await click(window, "Zurück zum Entwurf");
+        await click(window, "Verlauf");
+        // The draft is that state already.
+        expect(await heading("Stand 1")).toBeVisible();
+        expect(screen.queryByText("Verworfen")).toBeNull();
+    });
+
+    it("names what happens to the other buttons when a menu comes back", async () => {
+        const window = await openWindow(/^Formular/);
+        const { client, actions, localStore } = window.fake;
+        const base = await loadOwnRibbon(client, LAB.name);
+        const history = createHistory(localStore, "https://contoso.example");
+        const solution = String(window.world.tables.solutions!.find(({ uniquename }) => uniquename === "cmdkit_lab")!.solutionid);
+        const publish = async (from: OwnRibbon, draft: OwnRibbon) => {
+            const tools = { client, actions, history, wait: () => Promise.resolve(), onStep: () => {} };
+            expect((await publishRibbon(tools, { solutionId: solution, base: from, draft })).kind).toBe("written");
+            return draft;
+        };
+        const inMenu = await publish(base, withParts(base, menu("own.More", "Zwo")));
+        await publish(inMenu, withParts(without(inMenu, "own.More"), placedIn("Mscrm.Form.cmdkit_lab.MainTab.Save.Controls", "own.More.Zwo", 95)));
+        await click(window, /^Command Lab/);
+        await window.openTable();
+        await click(window, "Verlauf");
+        expect(await heading("Stand 2")).toBeVisible();
+        expect(effects()).toEqual([expect.stringMatching(/^Kommt zurück Menu .*Zwo: Anderer Platz$/)]);
+    });
+
+    it("tells what a publish has changed, not what a failed one before it had wanted", async () => {
+        const window = await openWindow(/^Formular/);
+        const refuse = vi.spyOn(window.fake.actions, "execute").mockRejectedValueOnce(new Error("No privilege."));
+        await publishLabel(window, "Uno");
+        expect(await heading("Das Veröffentlichen hat nicht geklappt")).toBeVisible();
+        refuse.mockRestore();
+        await click(window, "Zurück zum Entwurf");
+        await screen.findByRole("group", { name: "Leiste" });
+        await window.user.click(undo());
+        await click(window, "Neuer Button");
+        await window.user.keyboard("Freigeben{Enter}");
+        await click(window, "Veröffentlichen 1");
+        await click(window, "In Contoso veröffentlichen");
+        await click(window, "Weiterarbeiten");
+        await click(window, "Verlauf");
+        await heading(/^Stand/);
+        expect(versions()).toEqual([
+            expect.stringMatching(/^3 Freigeben: Neu \d/),
+            expect.stringMatching(/^2 Uno: .*gesendet, aber nicht bestätigt/),
+            expect.stringMatching(/^1 /),
+        ]);
+    });
+
+    it("does not take the publish of another table for one of this table", async () => {
+        const window = await published((world) => {
+            world.appRefreshes = false;
+            const [lab] = world.tables.solutioncomponents!;
+            const account = world.tables.EntityDefinitions!.find(({ LogicalName }) => LogicalName === "account")!;
+            world.tables.solutioncomponents!.push({ ...lab, objectid: account.MetadataId });
+        });
+        const openTable = async (name: RegExp) => {
+            await click(window, /^(Command Lab|Account)cmdkit_lab/);
+            await click(window, name);
+            await click(window, /^Formular/);
+        };
+        await openTable(/^Account/);
+        await click(window, "Neuer Button");
+        await window.user.keyboard("Freigeben{Enter}");
+        const held = vi.spyOn(window.fake.actions, "execute").mockReturnValue(new Promise(() => {}));
+        await click(window, "Veröffentlichen 1");
+        await click(window, "In Contoso veröffentlichen");
+        await click(window, "Weiterarbeiten");
+        await openTable(/^Command Lab/);
+        await click(window, "Verlauf");
+        expect(await screen.findByRole("button", { name: /^2 .*in der App nicht bestätigt/ })).toBeVisible();
+        expect(screen.getByRole("button", { name: "Vergleichen und zurückkehren" })).toBeDisabled();
+        expect(screen.getByText("Sieh dir zuerst das Ergebnis des letzten Veröffentlichens an.")).toBeVisible();
+        held.mockRestore();
     });
 
     it("publishes a state again that the app did not show", async () => {
@@ -135,6 +227,20 @@ describe("the history of a table", () => {
         expect(name).toBe("cmdkit_lab-1.xml");
         expect(content).toContain('<Title description="Eins &amp; &lt;Zwei&gt;" languagecode="1033" />');
         expect(content).toMatch(/^<RibbonDiffXml>\n {2}<CustomActions>/);
+    });
+
+    it("still shows the other states when one cannot be read, and keeps the draft", async () => {
+        const window = await published();
+        const { localStore } = window.fake;
+        const key = "history|https://contoso.example|cmdkit_lab";
+        const [original, ...others] = (await localStore.get(key)) as Version[];
+        await localStore.set(key, [original, ...others.map((version) => ({ ...version, file: "bm8gemlw" }))]);
+        await type(window.user, "Beschriftung", "Due{Enter}");
+        await click(window, "Verlauf");
+        expect(await screen.findByRole("button", { name: /^2 .*lässt sich nicht lesen/ })).toBeDisabled();
+        expect(await heading("Stand 1")).toBeVisible();
+        await click(window, "Verlauf");
+        expect(await screen.findByRole("article", { name: "Due" })).toBeVisible();
     });
 
     it("explains a history it cannot read, and tries again", async () => {

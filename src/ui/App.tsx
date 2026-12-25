@@ -102,11 +102,11 @@ export function App({ host, locale }: Props) {
                     state={state}
                     table={table}
                     current={base}
-                    openChanges={changes}
+                    draft={draft ?? base}
                     history={history}
-                    isPublishing={isRunning}
+                    isPublishing={isRunning && publishing.table.name === table.name}
                     onLoad={() => void publisher.loadHistory(table)}
-                    onExport={({ number, ribbon }) => host.saveFile(`${table.name}-${number}.xml`, ribbonText(ribbon))}
+                    onExport={(number, ribbon) => host.saveFile(`${table.name}-${number}.xml`, ribbonText(ribbon))}
                     onOpenAsDraft={(ribbon) => {
                         state.replaceDraft(ribbon);
                         setPage("ribbon");

@@ -3,12 +3,13 @@ import { useEffect, useMemo, useState } from "react";
 import type { Loadable, RibbonState } from "../../app/ribbonStore";
 import { groupChanges } from "../../core/ribbon/changeGroups";
 import { draftBar } from "../../core/ribbon/draftBar";
-import { historyEntries, type HistoryEntry, type Version } from "../../core/ribbon/history";
+import type { HistoryEntry } from "../../core/ribbon/history";
 import { ownButtons } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { previewBar } from "../../core/ribbon/preview";
+import { changesBetween } from "../../core/ribbon/ribbonChanges";
 import type { Table } from "../../core/solutions";
-import { effectOf, groupText } from "../changeText";
+import { effectText, groupText } from "../changeText";
 import { useMessages, type Messages } from "../i18n";
 import { ButtonIcon } from "./ButtonIcon";
 import { Icon } from "./Icon";
@@ -21,12 +22,13 @@ interface Props {
     table: Table;
     /** The state the environment holds, and what the user has changed at it. */
     current: OwnRibbon;
-    openChanges: number;
-    history: Loadable<Version[]>;
+    draft: OwnRibbon;
+    history: Loadable<HistoryEntry[]>;
+    /** Whether a publish of this table is running. */
     isPublishing: boolean;
     onLoad: () => void;
     /** Rejects when the file cannot be written. */
-    onExport: (entry: HistoryEntry) => Promise<unknown>;
+    onExport: (number: number, ribbon: OwnRibbon) => Promise<unknown>;
     onOpenAsDraft: (ribbon: OwnRibbon) => void;
     /** Null while another publish has not been looked at. */
     onGoBack: ((ribbon: OwnRibbon) => void) | null;
@@ -37,8 +39,11 @@ const isUnconfirmed = ({ state }: HistoryEntry) => state === "open" || state ===
 
 function titleOf({ state, changes }: HistoryEntry, m: Messages): string {
     if (state === "original" || state === "found") return m.history[state];
-    const [first] = changes.map((group) => groupText(group, m));
-    return first ? m.history.changed(`${first.title}: ${first.facts[0] ?? ""}`, changes.length - 1) : m.history.repeated;
+    const [first, ...others] = changes.flatMap((group) => {
+        const { title, facts } = groupText(group, m);
+        return facts.map((fact) => `${title}: ${fact}`);
+    });
+    return first ? m.history.changed(first, others.length) : m.history.published;
 }
 
 const NONE: ReadonlySet<string> = new Set();
@@ -78,13 +83,22 @@ function OldBar({ state, table, current, ribbon }: Pick<Props, "state" | "table"
     );
 }
 
-function Entry({ entry, ...props }: { entry: HistoryEntry } & Omit<Props, "history" | "isPublishing" | "onLoad">) {
+interface EntryProps extends Omit<Props, "history" | "isPublishing" | "onLoad"> {
+    entry: HistoryEntry;
+    ribbon: OwnRibbon;
+    /** Whether the environment got the current state with it. An older one may hold the same. */
+    isCurrent: boolean;
+}
+
+function Entry({ entry, ribbon, isCurrent, state, table, current, draft, onExport, onOpenAsDraft, onGoBack, onRepeat }: EntryProps) {
     const m = useMessages();
-    const { state, table, current, openChanges, onExport, onOpenAsDraft, onGoBack, onRepeat } = props;
-    const { number, ribbon, isCurrent } = entry;
+    const { number } = entry;
     const [isXmlShown, setIsXmlShown] = useState(false);
     const [failure, setFailure] = useState<string | null>(null);
     const effects = useMemo(() => groupChanges(current, ribbon), [current, ribbon]);
+    const isSame = !effects.length;
+    const openChanges = useMemo(() => (changesBetween(draft, ribbon).length ? groupChanges(current, draft).length : 0), [current, draft, ribbon]);
+    const canRepeat = isCurrent && isUnconfirmed(entry);
 
     return (
         <div className="panel diff-panel">
@@ -99,7 +113,7 @@ function Entry({ entry, ...props }: { entry: HistoryEntry } & Omit<Props, "histo
                     className="button"
                     onClick={() => {
                         setFailure(null);
-                        onExport(entry).catch((error: unknown) => setFailure(error instanceof Error ? error.message : String(error)));
+                        onExport(number, ribbon).catch((error: unknown) => setFailure(error instanceof Error ? error.message : String(error)));
                     }}
                 >
                     {m.history.export}
@@ -112,24 +126,21 @@ function Entry({ entry, ...props }: { entry: HistoryEntry } & Omit<Props, "histo
                     </p>
                 )}
                 <OldBar state={state} table={table} current={current} ribbon={ribbon} />
-                {(effects.length > 0 || openChanges > 0) && (
+                {!isSame && (
                     <section className={isXmlShown ? "with-diff" : undefined}>
                         <div className="state-title">
                             <h2>{m.history.effects}</h2>
-                            {effects.length > 0 && (
-                                <button type="button" className="button" aria-pressed={isXmlShown} onClick={() => setIsXmlShown(!isXmlShown)}>
-                                    {m.history.asXml}
-                                </button>
-                            )}
+                            <button type="button" className="button" aria-pressed={isXmlShown} onClick={() => setIsXmlShown(!isXmlShown)}>
+                                {m.history.asXml}
+                            </button>
                         </div>
                         <ul className="plain effects" aria-label={m.history.effects}>
                             {effects.map((group, index) => {
-                                const { title, facts } = groupText(group, m);
-                                const effect = effectOf(group);
+                                const { effect, title, facts } = effectText(group, m);
                                 return (
                                     <li key={index}>
                                         <span className={`effect ${effect}`}>{m.history[effect]}</span> <strong>{title}</strong>
-                                        {effect === "changes" && <span className="secondary"> {facts.join(" · ")}</span>}
+                                        {facts.length > 0 && <span className="secondary"> {facts.join(" · ")}</span>}
                                     </li>
                                 );
                             })}
@@ -150,15 +161,21 @@ function Entry({ entry, ...props }: { entry: HistoryEntry } & Omit<Props, "histo
             </div>
             <footer>
                 <span className="row-text wrap secondary">
-                    {!isCurrent ? m.history.sameWay : isUnconfirmed(entry) ? m.history.unconfirmedHint : m.history.currentHint}
+                    {!onGoBack && (canRepeat || !isSame)
+                        ? m.history.busy
+                        : canRepeat
+                          ? m.history.unconfirmedHint
+                          : isSame
+                            ? m.history.currentHint
+                            : m.history.sameWay}
                 </span>
-                {isCurrent && isUnconfirmed(entry) && (
+                {canRepeat && (
                     <button type="button" className="button primary" disabled={!onRepeat} onClick={() => onRepeat?.()}>
                         <Icon name="refresh" />
                         {m.history.repeat}
                     </button>
                 )}
-                {!isCurrent && (
+                {!isSame && (
                     <>
                         <button type="button" className="button" onClick={() => onOpenAsDraft(ribbon)}>
                             {m.history.openAsDraft}
@@ -176,18 +193,28 @@ function Entry({ entry, ...props }: { entry: HistoryEntry } & Omit<Props, "histo
 
 export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) {
     const m = useMessages();
-    const { table, current, openChanges } = props;
+    const { table, current, draft } = props;
     const [picked, setPicked] = useState<number | null>(null);
-    const entries = useMemo(() => (history.status === "ready" ? historyEntries(history.value, current) : []), [history, current]);
-    // Somebody who opens the history mostly wants the state before.
-    const selected = entries.find(({ number }) => number === picked) ?? entries.find(({ isCurrent }) => !isCurrent) ?? entries[0];
-    const isChangedElsewhere = entries.length > 0 && !entries.some(({ isCurrent }) => isCurrent) && !isPublishing;
+    const entries = history.status === "ready" ? history.value : [];
+    const inEnvironment = useMemo(
+        () => (history.status === "ready" ? history.value.find(({ ribbon }) => ribbon && !changesBetween(ribbon, current).length) : undefined),
+        [history, current],
+    );
+    // Somebody who opens the history mostly wants the state before. It stays chosen when a publish ends meanwhile.
+    const first = entries.find((entry) => entry !== inEnvironment && entry.ribbon) ?? inEnvironment;
+    if (picked === null && first) setPicked(first.number);
+    const selected = entries.find(({ number }) => number === picked);
+    const openChanges = useMemo(() => groupChanges(current, draft).length, [current, draft]);
 
-    const detailsOf = (entry: HistoryEntry) => [
-        m.history.when(entry.savedAt),
-        ...(entry.state === "original" ? [m.history.neverDeleted] : []),
-        ...(isUnconfirmed(entry) ? [isPublishing && entry === entries[0] ? m.publish.running : m.history.unconfirmed] : []),
-    ];
+    function detailsOf(entry: HistoryEntry): string {
+        const { state, savedAt, ribbon } = entry;
+        const details = [m.history.when(savedAt)];
+        if (state === "original") details.push(m.history.neverDeleted);
+        if (!ribbon) details.push(m.history.unreadable);
+        else if (isPublishing && entry === entries[0]) details.push(m.publish.running);
+        else if (isUnconfirmed(entry)) details.push(state === "open" && entry !== inEnvironment ? m.history.onlySent : m.history.unconfirmed);
+        return details.join(", ");
+    }
 
     return (
         <main className="workspace">
@@ -204,7 +231,7 @@ export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) 
                         </span>
                     </div>
                 )}
-                {isChangedElsewhere && (
+                {entries.length > 0 && !inEnvironment && !isPublishing && (
                     <div className="version current">
                         <span className="number">–</span>
                         <span className="row-text wrap">
@@ -217,20 +244,21 @@ export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) 
                     <button
                         key={entry.number}
                         type="button"
-                        className={`version${entry.isCurrent ? " current" : ""}`}
+                        className={`version${entry === inEnvironment ? " current" : ""}`}
                         aria-pressed={entry === selected}
+                        disabled={!entry.ribbon}
                         onClick={() => setPicked(entry.number)}
                     >
                         <span className="number">{entry.number}</span>{" "}
                         <span className="row-text wrap">
                             <span>{titleOf(entry, m)} </span>
-                            <span className="secondary">{detailsOf(entry).join(", ")} </span>
-                            {entry.isCurrent && <span className="pill visible">{m.history.inEnvironment}</span>}
+                            <span className="secondary">{detailsOf(entry)} </span>
+                            {entry === inEnvironment && <span className="pill visible">{m.history.inEnvironment}</span>}
                         </span>
                     </button>
                 ))}
             </nav>
-            {selected && <Entry key={selected.number} entry={selected} {...props} />}
+            {selected?.ribbon && <Entry key={selected.number} entry={selected} ribbon={selected.ribbon} isCurrent={selected === inEnvironment} {...props} />}
         </main>
     );
 }
