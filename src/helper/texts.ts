@@ -35,6 +35,7 @@ const en = {
     passedTag: "sent for real",
     held: (kinds: string) => `Blocked. Without the trial run this would happen: ${kinds}`,
     heldLater: (kinds: string) => `Blocked after you had gone on in the app, so probably not from the button: ${kinds}`,
+    failedLater: "There was an error after you had gone on in the app, so probably not from the button. The log has it.",
     kinds: {
         click: "Click",
         started: "Function started",
@@ -107,6 +108,7 @@ const de: typeof en = {
     passedTag: "wirklich gesendet",
     held: (kinds) => `Abgefangen. Ohne Probelauf würde das passieren: ${kinds}`,
     heldLater: (kinds) => `Abgefangen, nachdem du in der App weitergemacht hast, also wohl nicht vom Button: ${kinds}`,
+    failedLater: "Es gab einen Fehler, nachdem du in der App weitergemacht hast, also wohl nicht vom Button. Er steht im Protokoll.",
     kinds: {
         click: "Klick",
         started: "Funktion gestartet",

@@ -7,7 +7,7 @@ export interface Click {
     running: number;
     /** The functions have had the time they usually need to start. */
     isOverdue: boolean;
-    /** The user has gone on to something else since. What happens from there on is not about the button. */
+    /** The user has gone on to something else since. What happens from there on is probably not about the button. */
     isOver: boolean;
     hasFailed: boolean;
     /** The trial run had stepped in before the error, so the error may be about that. */
@@ -16,8 +16,9 @@ export interface Click {
     hasMadeUp: boolean;
     /** What was blocked, in the words of the user. */
     held: Set<string>;
-    /** The same after the user has gone on. Nobody can tell whose doing it is. */
+    /** The same, and whether there was an error, after the user has gone on. Nobody can tell whose doing it is. */
     heldLater: Set<string>;
+    hasFailedLater: boolean;
     lines: string[];
 }
 
@@ -32,6 +33,7 @@ export const newClick = (functions: readonly string[]): Click => ({
     hasMadeUp: false,
     held: new Set(),
     heldLater: new Set(),
+    hasFailedLater: false,
     lines: [],
 });
 

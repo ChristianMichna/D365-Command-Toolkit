@@ -38,6 +38,8 @@ interface Opened {
 
 async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = {}) {
     const ticks: Array<() => void> = [];
+    /** What waits for seconds. */
+    const slow: Array<() => void> = [];
     const fetched: string[] = [];
     const copied: string[] = [];
     const tabs: string[] = [];
@@ -51,8 +53,10 @@ async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = 
                 fetched.push(new PageRequest(request).url);
                 return Promise.resolve(new Response(app));
             };
+            const wait = window.setTimeout.bind(window);
+            const setTimeout = (run: () => void, ms = 0) => (ms < 1000 ? wait(run, ms) : slow.push(run));
             const setInterval = (tick: () => void) => ticks.push(tick);
-            Object.assign(window, { open: (page: string) => void tabs.push(page), fetch, Request: PageRequest, Response, setInterval });
+            Object.assign(window, { open: (page: string) => void tabs.push(page), fetch, Request: PageRequest, Response, setInterval, setTimeout });
             Object.defineProperty(window.navigator, "language", { value: "de-DE" });
             Object.defineProperty(window.navigator, "clipboard", { value: { writeText: (text: string) => Promise.resolve(copied.push(text)) } });
             // jsdom cannot load what a page has made itself. The page it loads instead is there at once. And it does not give a document the address of the page that has opened it.
@@ -91,6 +95,8 @@ async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = 
         copied,
         tabs,
         look: () => ticks[0]!(),
+        /** The seconds are over that the functions have to start. */
+        waitLong: () => slow.splice(0).forEach((run) => run()),
         panel: () => document.querySelector("aside")!.textContent,
         result: () => below("[role=status]")!.textContent,
         rows: () => [...below("ol")!.children].map((row) => [...row.children].slice(1).map((part) => part.textContent)),
@@ -294,11 +300,12 @@ describe("the page of the trial run", () => {
 
     it("names the functions that have not started, and takes it back when they start late after all", async () => {
         const functions: Functions = { approve: () => 1 };
-        const { inApp, click, scripts, result, rows } = await openTrial({ asked: { ...ASKED, actions: "Contoso.approve,Contoso.send" }, functions });
+        const { inApp, click, scripts, result, rows, waitLong } = await openTrial({ asked: { ...ASKED, actions: "Contoso.approve,Contoso.send" }, functions });
         click();
         beacon(inApp, "/api/data/v9.0/UpdateRecentItems");
         expect(result()).toBe("Läuft noch …");
-        await vi.waitFor(() => expect(result()).toMatch(/^Noch nicht alles gestartet.*: Contoso\.send\./), { timeout: 4000 });
+        waitLong();
+        expect(result()).toMatch(/^Noch nicht alles gestartet.*: Contoso\.send\./);
         const script = scripts.document.createElement("script");
         functions.send = () => 1;
         scripts.document.head.append(script);
@@ -423,27 +430,78 @@ describe("the page of the trial run", () => {
         expect(result()).toBe("Ohne Fehler durchgelaufenAbgefangen, nachdem du in der App weitergemacht hast, also wohl nicht vom Button: Datensatz anlegen");
     });
 
-    it("does not count what is saved while the user goes on in the form, unless the button has asked something", async () => {
-        const { inApp, scripts, click, rows, result } = await openTrial({
-            asked: { ...ASKED, actions: "Contoso.approve,Contoso.late" },
-            app: `${BAR}<main></main><div role="dialog"></div>`,
-            functions: { approve: () => 1 },
+    describe("tells what the user does in the form from what the button does", () => {
+        const start = async (approve: () => unknown) => {
+            const trial = await openTrial({ app: `${BAR}<main></main>`, functions: { approve } });
+            const form = trial.inApp.document.querySelector("main")!;
+            const { KeyboardEvent } = trial.inApp;
+            return { ...trial, press: (key: string) => form.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })) };
+        };
+        const HELD = "Abgefangen. Ohne Probelauf würde das passieren: Datensatz anlegenOhne Fehler durchgelaufen.";
+        const save = ({ scripts }: { scripts: Realm }) => beacon(scripts, "/api/data/v9.2/orders");
+
+        it("once the user goes on", async () => {
+            const trial = await start(() => 1);
+            trial.click();
+            trial.waitLong();
+            trial.press("a");
+            save(trial);
+            expect(trial.rows().at(-1)).toEqual(["Datensatz anlegen", "orders: x", "abgefangen"]);
+            expect(trial.result()).toMatch(/^Ohne Fehler durchgelaufen.*also wohl nicht vom Button: Datensatz anlegen$/);
         });
-        const used = (type: string, how = {}) => inApp.document.querySelector("main")!.dispatchEvent(new inApp.KeyboardEvent(type, { bubbles: true, ...how }));
-        const save = (batch = false) => beacon(scripts, `/api/data/v9.2/${batch ? "$batch" : "orders"}`);
-        click();
-        await vi.waitFor(() => expect(result()).toMatch(/^Noch nicht alles gestartet/), { timeout: 4000 });
-        // The app shows the list of a lookup beside its dialog.
-        used("pointerdown");
-        inApp.document.querySelector("[role=dialog]")!.remove();
-        used("keydown", { key: "Alt" });
-        save();
-        expect(result()).toContain("Ohne Probelauf würde das passieren: Datensatz anlegen");
-        used("keydown", { key: "a" });
-        save(true);
-        expect(rows().at(-1)).toEqual(["Mehrere Anfragen auf einmal", "x", "abgefangen"]);
-        expect(result()).toMatch(/Ohne Probelauf würde das passieren: Datensatz anlegen/);
-        expect(result()).toMatch(/also wohl nicht vom Button: Mehrere Anfragen auf einmal$/);
+
+        it("but not within the first seconds", async () => {
+            const trial = await start(() => 1);
+            trial.click();
+            trial.press("a");
+            save(trial);
+            expect(trial.result()).toBe(HELD);
+        });
+
+        it("but not while a function is running, nor by the key that leads to another window", async () => {
+            let end = () => {};
+            const trial = await start(() => new Promise<void>((resolve) => (end = resolve)));
+            const done = trial.click();
+            trial.waitLong();
+            trial.press("a");
+            end();
+            await done;
+            trial.press("Alt");
+            save(trial);
+            expect(trial.result()).toBe(HELD);
+        });
+
+        it("but not while the button may have asked something", async () => {
+            const trial = await start(() => 1);
+            trial.click();
+            trial.waitLong();
+            const dialog = trial.inApp.document.createElement("div");
+            dialog.role = "dialog";
+            trial.inApp.document.body.append(dialog);
+            // The app shows the list of a lookup beside its dialog.
+            trial.press("a");
+            dialog.remove();
+            save(trial);
+            expect(trial.result()).toBe(HELD);
+        });
+
+        it("and names what goes wrong by then, as either may be the reason", async () => {
+            const trial = await start(() => 1);
+            trial.click();
+            trial.waitLong();
+            trial.press("a");
+            const { ErrorEvent } = trial.scripts;
+            trial.scripts.dispatchEvent(new ErrorEvent("error", { error: new Error("Not approved.") }));
+            expect(trial.rows().at(-1)).toEqual(["Fehler in einem Skript", "Not approved."]);
+            expect(trial.result()).toMatch(/^Ohne Fehler durchgelaufenEs gab einen Fehler, nachdem du in der App weitergemacht hast/);
+            const kept = new DOMException(
+                "The current window does not have permission to navigate the target frame to 'https://contoso.example/x'.",
+                "SecurityError",
+            );
+            trial.scripts.dispatchEvent(new ErrorEvent("error", { error: kept }));
+            expect(trial.rows().at(-1)).toEqual(["Seite öffnen", "https://contoso.example/x", "abgefangen"]);
+            expect(trial.result()).toContain("also wohl nicht vom Button: Seite öffnen");
+        });
     });
 
     it("names what goes to other addresses, also when the script did the same before the click", async () => {
@@ -507,8 +565,12 @@ describe("the page of the trial run", () => {
     });
 
     it("keeps a function whose name has a mistake in it, beside one that works", async () => {
-        const { click, result } = await openTrial({ asked: { ...ASKED, actions: "Contoso.approve,Contoso.send()" }, functions: { approve: () => 1 } });
+        const { click, result, waitLong } = await openTrial({
+            asked: { ...ASKED, actions: "Contoso.approve,Contoso.send()" },
+            functions: { approve: () => 1 },
+        });
         click();
-        await vi.waitFor(() => expect(result()).toMatch(/^Noch nicht alles gestartet.*: Contoso\.send\(\)\. Vielleicht gibt es keine/), { timeout: 4000 });
+        waitLong();
+        expect(result()).toMatch(/^Noch nicht alles gestartet.*: Contoso\.send\(\)\. Vielleicht gibt es keine/);
     });
 });

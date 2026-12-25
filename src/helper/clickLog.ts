@@ -17,6 +17,9 @@ function pageKept(error: unknown): string | null {
     return /'((?:https?|mailto|tel):[^']*)'/.exec(message ?? "")?.[1] ?? "";
 }
 
+/** Whether something may as well be about what the user does by now. While a function of the button is running, it is about the button. */
+const isLater = ({ isOver, running }: Click) => isOver && running === 0;
+
 /** `functions` are those the click should run. */
 export function clickLog(label: string, functions: readonly string[], panel: Panel, texts: Texts) {
     let click: Click | null = null;
@@ -27,16 +30,16 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
         if (!click) return;
         const result = resultOf(click, functions);
         const held = click.held.size > 0 && texts.held([...click.held].join(", "));
-        const later = click.heldLater.size > 0 && texts.heldLater([...click.heldLater].join(", "));
+        const later = [click.heldLater.size > 0 && texts.heldLater([...click.heldLater].join(", ")), click.hasFailedLater && texts.failedLater];
         // What it would have done says more than that nothing went wrong.
-        if (result === "clean" && held) return panel.showResult("warn", held, [`${texts.results.clean}.`, later].filter(Boolean).join(" "));
+        if (result === "clean" && held) return panel.showResult("warn", held, [`${texts.results.clean}.`, ...later].filter(Boolean).join(" "));
         const hints = [
             result === "failed" && click.isDoubtful && texts.doubtful,
             result === "silent" && texts.silent([...click.missing].join(", ")),
             held,
-            later,
+            ...later,
         ];
-        panel.showResult(LOOKS[result], texts.results[result], hints.filter(Boolean).join(" "));
+        panel.showResult(result === "clean" && click.hasFailedLater ? "warn" : LOOKS[result], texts.results[result], hints.filter(Boolean).join(" "));
     };
     const row = (kind: Kind, text: string, tag = "") => {
         if (!click) return;
@@ -50,14 +53,15 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
         row(kind, text, texts.blockedTag);
         if (isAnswered && !click.hasMadeUp) row("madeUp", texts.madeUp);
         click.hasMadeUp ||= isAnswered;
-        (click.isOver && !click.running ? click.heldLater : click.held).add(texts.kinds[kind]);
+        (isLater(click) ? click.heldLater : click.held).add(texts.kinds[kind]);
         settle();
     };
     const fail = (kind: Kind, error: unknown, name = "") => {
         const page = pageKept(error);
         // In the app the user would be on that page by now, and the script behind them.
         if (page !== null) return hold("opened", page);
-        if (click && !click.hasFailed) Object.assign(click, { hasFailed: true, isDoubtful: hasSteppedIn });
+        if (click && kind === "error" && isLater(click)) click.hasFailedLater = true;
+        else if (click && !click.hasFailed) Object.assign(click, { hasFailed: true, isDoubtful: hasSteppedIn });
         row(kind, `${name}${describe(error)}`);
         settle();
     };
@@ -89,7 +93,7 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
         /** Something was blocked. `isAnswered` tells whether the script believes that it worked. */
         hold,
         /** An error outside of the functions of the button. */
-        failed: (error: unknown) => (click?.isOver ? row("error", describe(error)) : fail("error", error)),
+        failed: (error: unknown) => fail("error", error),
         started: (call: Call): Ended => {
             const mine = click;
             if (!mine) return () => {};
