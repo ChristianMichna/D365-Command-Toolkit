@@ -786,7 +786,7 @@ export const en: Messages = {
         noText: (language) => `The text is missing here. Whoever uses ${language} may only see a technical name in the app.`,
         oneLanguage: "This environment has only one language installed.",
         alwaysEveryLanguage: "Shows in every language, also after a change.",
-        everyLanguage: "Shows in every language until you change it in one.",
+        everyLanguage: "Shows in every language right now.",
         sameTooltip: "The tooltip says the same and changes along with it.",
         languageHint: "The list and the preview show the language you use the app in. A tooltip that you empty goes away in every language.",
         moreLanguages: (languages) => `This environment also has: ${languages}.`,

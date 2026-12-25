@@ -22,7 +22,7 @@ import {
 } from "../core/ribbon/commandEditing";
 import { changeCondition, makeCondition, type ConditionChange, type Demand } from "../core/ribbon/conditionEditing";
 import { draftBar } from "../core/ribbon/draftBar";
-import { setImage, setText, textsOf, type TextField } from "../core/ribbon/editing";
+import { setImage, setText, textFrom, textsOf, type TextField } from "../core/ribbon/editing";
 import { hiddenPlaces, hide, placesOfHides, showAgain } from "../core/ribbon/hiding";
 import { webResourceImage } from "../core/ribbon/icon";
 import { BAR_LOCATIONS, sameBar, type BarLocation } from "../core/ribbon/location";
@@ -355,7 +355,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             const isUnnamed = field.attribute === "LabelText" && label?.language === null && label.text === givenNames.get(button.id);
             const target = isUnnamed ? { ...field, language: null } : field;
             // Without its last text a tooltip is taken away. The user who empties the field mostly wants to write another one.
-            const draft = isTyping && !value ? from : setText(from, button, target, value, surroundings, languages);
+            const draft = isTyping && !textFrom(value) ? from : setText(from, button, target, value, surroundings, languages);
             const after = changesBetween(from, draft).length ? { draft, past: [...(before?.past ?? []), from] } : before;
             if (after !== edits) showDraft(after);
             typing = isTyping ? { field: name, before, after } : null;

@@ -38,6 +38,12 @@ export const setImage = (ribbon: OwnRibbon, button: ButtonName, image: string | 
 /** What XML can hold. Anything else, such as a control character from a copied text, would make the ribbon unreadable. */
 const NOT_IN_XML = /[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu;
 
+/** What the ribbon gets of an input. Nothing but spaces is no text. */
+export function textFrom(input: string): string {
+    const text = input.replace(NOT_IN_XML, "");
+    return text.trim() ? text : "";
+}
+
 export interface TextField {
     attribute: TextAttribute;
     language: string | null;
@@ -77,8 +83,7 @@ export function setText(
     surroundings: Surroundings | null,
     languages: string[] = [],
 ): OwnRibbon {
-    const cleaned = wanted.replace(NOT_IN_XML, "");
-    const text = cleaned.trim() ? cleaned : "";
+    const text = textFrom(wanted);
     const stored = attributesOf(ribbon, button);
     const isForAll = (attribute: TextAttribute) => textsOf(ribbon, button, attribute).some((each) => each.language === null);
     const language = isForAll(field.attribute) ? null : field.language;

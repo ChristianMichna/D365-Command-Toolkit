@@ -15,7 +15,9 @@ export interface FakeWorld {
     tables: Record<string, Row[]>;
     /** What the app gets for the lab table, by ribbon context. The table "contact" answers with a bar nobody has changed, every other one with this one. */
     bars: Record<string, unknown>;
-    /** The codes of the installed languages. The environment was made in the first one. */
+    /** The code of the language the environment was made in. */
+    baseLanguage: number;
+    /** The codes of all installed languages. */
     languages: number[];
     /** 0 for a user who has never chosen one. */
     userLanguage: number;
@@ -26,7 +28,14 @@ export interface FakeWorld {
 }
 
 /** A fresh copy, so a test can change it. */
-export const demoWorld = (): FakeWorld => ({ ...structuredClone(recorded), languages: [1033, 1031], userLanguage: 1033, pageSize: 5000, appRefreshes: true });
+export const demoWorld = (): FakeWorld => ({
+    ...structuredClone(recorded),
+    baseLanguage: 1033,
+    languages: [1031, 1033],
+    userLanguage: 1033,
+    pageSize: 5000,
+    appRefreshes: true,
+});
 
 const OWN_SETTINGS = `usersettingscollection?$select=uilanguageid&$filter=${encodeURIComponent("Microsoft.Dynamics.CRM.EqualUserId(PropertyName='systemuserid')")}`;
 
@@ -54,7 +63,7 @@ export function createFakeDataverseClient(world: FakeWorld = demoWorld()): Datav
         const parameters = new URLSearchParams(search);
         if (path === "GetClientMetadata(ClientMetadataQuery=@q)") return appData(JSON.parse(parameters.get("@q") ?? "{}") as Parameters<typeof appData>[0]);
         if (path === "RetrieveProvisionedLanguages()") return { RetrieveProvisionedLanguages: world.languages };
-        if (path === "organizations") return { value: [{ languagecode: world.languages[0] }] };
+        if (path === "organizations") return { value: [{ languagecode: world.baseLanguage }] };
         if (url === OWN_SETTINGS) return { value: [{ uilanguageid: world.userLanguage }] };
         // Every table has the columns of the lab table.
         const table = world.tables[path.replace(/^EntityDefinitions\(LogicalName='\w+'\)/, "EntityDefinitions(LogicalName='cmdkit_lab')")];

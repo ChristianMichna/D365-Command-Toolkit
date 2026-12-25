@@ -1,7 +1,7 @@
 /** Texts in the languages of the environment. */
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { bar, board, choice, details, field, openWindow, type } from "../support/openWindow";
+import { bar, board, choice, details, field, openWindow, type, undo } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
 const open = (user: User, name: RegExp) => user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name }));
@@ -37,7 +37,7 @@ describe("the languages of a button", () => {
         await user.keyboard("Approve{Enter}");
         await user.click(choice("Sprache", "Deutsch"));
         expect(field("Beschriftung")).toHaveValue("Approve");
-        expect(details().getAllByText("Steht in allen Sprachen, bis du ihn in einer änderst.")).not.toHaveLength(0);
+        expect(details().getAllByText("Steht gerade in allen Sprachen.")).not.toHaveLength(0);
         await type(user, "Beschriftung", "Genehmigen{Enter}");
         await user.click(choice("Sprache", "Englisch"));
         expect(field("Beschriftung")).toHaveValue("Approve");
@@ -86,6 +86,37 @@ describe("the languages of a button", () => {
         expect(hint()).toBeNull();
         await type(user, "Beschriftung", "Two{Enter}");
         expect(field("Tooltip")).toHaveValue("Zwei");
+    });
+
+    it("keep their tooltips while the user begins one with a space", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => {
+            const rows = world.tables.ribbondiffs!;
+            const button = rows.find(({ diffid }) => diffid === "cmdkit.lab.R1.CustomAction")!;
+            button.rdx = String(button.rdx).replace(/ToolTipTitle="[^"]*"/, 'ToolTipTitle="$LocLabels:cmdkit.lab.R2.Label"');
+            const label = rows.find(({ diffid }) => diffid === "cmdkit.lab.R2.Label")!;
+            label.rdx = String(label.rdx).replace("</Titles>", '<Title description="Alt" languagecode="1031" /></Titles>');
+        });
+        await user.click(choice("Sprache", "Deutsch"));
+        await type(user, "Tooltip", " Hilfe{Enter}");
+        expect(field("Tooltip")).toHaveValue(" Hilfe");
+        await user.click(choice("Sprache", "Englisch"));
+        expect(field("Tooltip")).toHaveValue("Zwei");
+        await user.click(undo());
+        await user.click(choice("Sprache", "Deutsch"));
+        expect(field("Tooltip")).toHaveValue("Alt");
+    });
+
+    it("can be loaded again, and until then a change is for everybody", async () => {
+        const { user, world } = await openWindow(/^Formular/, (each) => void Reflect.deleteProperty(each, "languages"));
+        await user.click(screen.getByRole("button", { name: "Einstellungen" }));
+        await user.click(screen.getByRole("button", { name: /^Experte/ }));
+        await user.click(screen.getByRole("button", { name: "Fertig" }));
+        const problem = within(details().getByRole("alert"));
+        await type(user, "Tooltip", "Hilfe{Enter}");
+        world.languages = [1033, 1031];
+        await user.click(problem.getByRole("button", { name: "Nochmal versuchen" }));
+        await user.click(await details().findByRole("button", { name: "Deutsch" }));
+        expect(field("Tooltip")).toHaveValue("Hilfe");
     });
 
     it("are no topic where there is only one", async () => {

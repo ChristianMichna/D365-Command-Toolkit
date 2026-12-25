@@ -46,7 +46,7 @@ export function TextsField({ texts, languages: { installed, load, chosen, onChoo
     const others = ofEnvironment.filter((each) => !(used.length ? used : ofEnvironment.slice(0, 1)).includes(each));
     return (
         <>
-            {canTranslate && <LoadState of={installed} onRetry={load} />}
+            {canTranslate && <LoadState of={installed} what={m.language} onRetry={load} />}
             {all.length > 1 && (
                 <Choices
                     name={m.language}

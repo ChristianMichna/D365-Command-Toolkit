@@ -97,7 +97,7 @@ export type NewAction = ({ kind: "javascript" } & FunctionCall) | { kind: "url";
 /** An address the app can open: a page of the web, or one of the environment that begins with "/". Null for anything else. */
 export function addressIn(text: string): string | null {
     const address = text.trim();
-    return /^(https?:\/\/[^\s\p{C}/]|\/(?!\/))[^\s\p{C}]*$/iu.test(address) ? address : null;
+    return /^(https?:\/\/[^\s\p{C}/]|\/(?![/\\]))[^\s\p{C}]*$/iu.test(address) ? address : null;
 }
 
 const changeActions = (ribbon: OwnRibbon, button: ButtonName, surroundings: Surroundings, change: (actions: XmlElement[]) => XmlElement[]): OwnRibbon =>
