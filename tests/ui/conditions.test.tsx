@@ -236,6 +236,8 @@ describe("a new condition", () => {
         // One the tool does not find is there once the name is complete.
         await addCondition(user, "Zwei", /^Eigenes JavaScript/);
         await pickRow(user, "Datei", /^cmdkit_\/lab\.js/);
+        await user.type(details().getByRole("textbox", { name: "Name der Funktion" }), " {Enter}");
+        expect(details().getByRole("textbox", { name: "Name der Funktion" })).toHaveFocus();
         await type(user, "Name der Funktion", "cmdkit.secret");
         expect(conditions("Zwei").queryByRole("button", { name: /^secret/ })).toBeNull();
         await click(user, "Hinzufügen");

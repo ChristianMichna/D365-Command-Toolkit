@@ -266,7 +266,7 @@ export interface Messages {
         conditionAdded: (condition: string) => string;
         conditionRemoved: (condition: string) => string;
         conditionChanged: (condition: string) => string;
-        calls: (functionName: string) => string;
+        calls: (call: string) => string;
         onlyInXml: string;
         discard: string;
         view: string;
@@ -726,7 +726,7 @@ export const en: Messages = {
         conditionAdded: (condition) => `New condition: ${condition}`,
         conditionRemoved: (condition) => `Condition removed: ${condition}`,
         conditionChanged: (condition) => `Condition changed: ${condition}`,
-        calls: (functionName) => `A click calls ${functionName}`,
+        calls: (call) => `A click calls ${call}`,
         onlyInXml: "Only to be seen in the XML",
         discard: "Discard everything",
         view: "View",

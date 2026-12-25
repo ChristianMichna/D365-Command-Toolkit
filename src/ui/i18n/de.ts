@@ -310,7 +310,7 @@ export const de: Messages = {
         conditionAdded: (condition) => `Neue Bedingung: ${condition}`,
         conditionRemoved: (condition) => `Bedingung entfernt: ${condition}`,
         conditionChanged: (condition) => `Bedingung geändert: ${condition}`,
-        calls: (functionName) => `Ein Klick ruft ${functionName} auf`,
+        calls: (call) => `Ein Klick ruft ${call} auf`,
         onlyInXml: "Nur im XML zu sehen",
         discard: "Alles verwerfen",
         view: "Ansicht",

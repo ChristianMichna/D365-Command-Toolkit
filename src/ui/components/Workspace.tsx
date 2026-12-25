@@ -122,10 +122,11 @@ export function Workspace({ state, table, uploads, environment }: Props) {
      * asked again, because it may get something else.
      */
     const addNew = ({ button, conditions }: Chain, demand: Demand) => {
-        const same = conditions.find((each) => {
+        const isSame = (each: Condition) => {
             const has = ribbon && demandIn(ribbon, each);
-            return has && demand.kind !== "javascript" && subjectOf(has) === subjectOf(demand);
-        });
+            return has && subjectOf(has) === subjectOf(demand);
+        };
+        const same = demand.kind === "javascript" ? undefined : conditions.find(isSame);
         // The user has chosen the value, while the others only begin with a usual one.
         if (same && demand.kind === "value") setCondition(button, demand, { name: same });
         else if (same) setPicked({ button: button.id, condition: conditionKey(same) });

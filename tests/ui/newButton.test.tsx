@@ -162,12 +162,6 @@ describe("the function of a button", () => {
         expect(passes().getByRole("button", { name: "Nein" })).toHaveAttribute("aria-pressed", "true");
         await user.click(undo());
         expect(passes().getByRole("button", { name: "Ja" })).toHaveAttribute("aria-pressed", "true");
-        // What an undo brings back does not take the keyboard away.
-        await click(user, "Wert 1 entfernen: Text");
-        await add(user, /^Text/);
-        undo().focus();
-        await user.keyboard("{Enter}{Enter}");
-        expect(undo()).toHaveFocus();
         await click(user, "Fertig");
         expect(details().getByText('"freigeben", ID des Datensatzes, 1.5, Ja')).toBeVisible();
         await user.click(screen.getByRole("button", { name: /^Veröffentlichen/ }));
@@ -183,6 +177,30 @@ describe("the function of a button", () => {
         const notice = await details().findByText(/Die App führt „cmdkit_\/lab\.js“ nicht aus/);
         await user.click(await details().findByRole("button", { name: "cmdkit.hello" }));
         await waitFor(() => expect(notice).not.toBeInTheDocument());
+    });
+
+    it("does not take the keyboard away when an undo brings a text back", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await openFunction(user);
+        await add(user, /^Text/);
+        await user.keyboard("a{Enter}");
+        await click(user, "Wert 2 entfernen: Text");
+        await add(user, /^Text/);
+        undo().focus();
+        await user.keyboard("{Enter}{Enter}");
+        expect(field("Text")).toHaveValue("a");
+        expect(undo()).toHaveFocus();
+    });
+
+    it("shows a yes another tool has written as 1", async () => {
+        const { user } = await openWindow(/^Formular/, ({ tables }) => {
+            const command = tables.ribboncommands!.find(({ command }) => command === "cmdkit.lab.R1.Command")!;
+            command.commanddefinition = String(command.commanddefinition).replace(/<CrmParameter[^>]*>/, '<BoolParameter Value="1" />');
+        });
+        await openFunction(user);
+        expect(passes().getByRole("button", { name: "1" })).toHaveAttribute("aria-pressed", "true");
+        await user.click(passes().getByRole("button", { name: "Ja" }));
+        expect(passes().queryByRole("button", { name: "1" })).toBeNull();
     });
 
     it("can be typed in when the tool does not find it", async () => {
