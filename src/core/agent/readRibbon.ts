@@ -24,9 +24,16 @@ interface OwnButtonReport {
     /** Null when its place does not tell the bar. */
     bar: BarLocation | null;
     isMenu: boolean;
-    /** The ids of the menus around it, the outermost first. */
+    /** Whether the app has it in this bar. Null when the app did not tell its bar. */
+    inApp: boolean | null;
+    /** The id of the group or menu list it stands in. Null for one that takes the place of another button. */
+    list: string | null;
+    /** The ids of the menus around it, the outermost first. Without the button in the app only the own menus are known, and `list` has to tell. */
     inMenus: string[];
-    /** `isOwn` tells whether this ribbon defines it. Otherwise it belongs to Microsoft or an installed solution. Null for a button that runs nothing. */
+    /**
+     * `isOwn` tells whether this ribbon defines it. Otherwise it belongs to Microsoft, an installed solution or the ribbon for all tables, or it is
+     * missing, which `problems` tells. Null for a button that runs nothing.
+     */
     command: { id: string; isOwn: boolean } | null;
     /**
      * All of them must hold for the button to appear. `sharedWith` holds the ids of other own buttons with the same one. Null when nobody here knows
@@ -56,14 +63,14 @@ export interface RibbonReport {
      */
     bar: BarButton[] | null;
     barProblem?: string;
-    /** The ids of the buttons and groups of Microsoft and of installed solutions that the own ribbon hides, in all bars. */
+    /** The ids of the buttons and groups of Microsoft and of installed solutions that this ribbon hides, in all bars. The ribbon for all tables may hide more. */
     hidden: string[];
-    /** What the own ribbon changes besides, in all bars, such as another icon for a button of Microsoft or an own version of one of its commands. */
+    /** What this ribbon changes besides, in all bars, such as another icon for a button of Microsoft or an own version of one of its commands. */
     otherChanges: PartName[];
     problems: Finding[];
 }
 
-function ownButtonReport(ribbon: OwnRibbon, chain: Chain, chains: Chain[]): OwnButtonReport {
+function ownButtonReport(ribbon: OwnRibbon, chain: Chain, chains: Chain[], bar: AppBar | null): OwnButtonReport {
     const { button, conditions, foreignCommand, explained } = chain;
     const menus = chain.control ? chain.menus : ownMenusOf(chain, chains).map((menu) => menu.button);
     return {
@@ -77,6 +84,8 @@ function ownButtonReport(ribbon: OwnRibbon, chain: Chain, chains: Chain[]): OwnB
         icon: imageOf(ribbon, button),
         bar: button.location,
         isMenu: button.menu !== null,
+        inApp: bar && chain.control !== null,
+        list: button.list,
         inMenus: menus.map(({ id }) => id),
         command: button.command === null ? null : { id: button.command, isOwn: !foreignCommand },
         conditions:
@@ -109,7 +118,7 @@ export async function readRibbon(client: DataverseClient, table: Table, location
     return {
         table: table.name,
         version: versionOf(ribbon),
-        ownButtons: inThisBar.map((chain) => ownButtonReport(ribbon, chain, inThisBar)),
+        ownButtons: inThisBar.map((chain) => ownButtonReport(ribbon, chain, inThisBar, appBar)),
         bar: appBar && barReport(appBar, new Set(inThisBar.map(({ button }) => button.id))),
         ...(typeof bar === "string" && { barProblem: bar }),
         hidden: [...hiddenPlaces(ribbon)],

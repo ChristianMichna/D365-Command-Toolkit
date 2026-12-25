@@ -7,7 +7,7 @@ import { loadAppBar } from "../../src/core/ribbon/appBar";
 import { partOf } from "../../src/core/ribbon/ownRibbon";
 import { parseXml } from "../../src/core/xml/xml";
 import { invokeHeadless } from "../../src/headless";
-import { button, menu } from "../support/drafts";
+import { button, menu, placedIn } from "../support/drafts";
 import { LAB } from "../support/publishing";
 
 const { invocation, agents } = JSON.parse(readFileSync("pptb.config.json", "utf8")) as {
@@ -96,6 +96,8 @@ describe("an AI that reads", () => {
             ],
             icon: "$webresource:cmdkit_/star.svg",
             id: "cmdkit.lab.R3.Button",
+            inApp: true,
+            list: "Mscrm.Form.cmdkit_lab.MainTab.Save.Controls",
             inMenus: [],
             isMenu: false,
             label: "Drei",
@@ -151,6 +153,18 @@ describe("an AI that reads", () => {
         ]);
     });
 
+    it("does not take a button for one of the bar when the app does not have it", async () => {
+        const list = "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel.Controls";
+        const place = async (wrap?: typeof withoutBar) => {
+            connect((world) => store(world, placedIn(list, "own.Entry", 5)), wrap);
+            const { ownButtons } = await read({ table: "cmdkit_lab", bar: "view" });
+            return ownButtons.find(({ id }) => id === "own.Entry");
+        };
+        // In both cases nobody knows the menu around it, so the list has to tell.
+        expect(await place()).toMatchObject({ inApp: false, list });
+        expect(await place(withoutBar)).toMatchObject({ inApp: null, list });
+    });
+
     it("learns what is wrong with the ribbon", async () => {
         connect((world) => {
             store(world, button("own.New", "New")[0]!);
@@ -188,7 +202,11 @@ describe("the answer to a call that does not work", () => {
     it.each([
         ["an unknown action", { action: "publish" }, 'The action must be "read".'],
         ["no input", null, 'The action must be "read".'],
-        ["an unknown solution", { action: "read", solution: "nope" }, 'There is no solution "nope". Call read without solution and table to list them.'],
+        [
+            "an unknown solution",
+            { action: "read", solution: "nope" },
+            'There is no unmanaged solution "nope". Call read without solution and table to list them.',
+        ],
         ["an unknown table", { action: "read", table: "nope" }, 'There is no table "nope". Call read with a solution to list its tables.'],
         ["an unknown bar", { action: "read", table: "cmdkit_lab", bar: "ribbon" }, "bar must be one of form, view, subgrid."],
         ["something else than a name", { action: "read", table: 5 }, "table must be a text."],

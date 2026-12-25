@@ -39,7 +39,7 @@ async function read(client: DataverseClient, input: Input): Promise<unknown> {
     const solutions = await loadSolutions(client);
     if (!solutionName) return { solutions: solutions.map(named) };
     const solution = solutions.find(({ name }) => name === solutionName);
-    if (!solution) throw new Error(`There is no solution "${solutionName}". Call read without solution and table to list them.`);
+    if (!solution) throw new Error(`There is no unmanaged solution "${solutionName}". Call read without solution and table to list them.`);
     return { solution: solution.name, tables: (await loadTables(client, solution.id)).map(named) };
 }
 

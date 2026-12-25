@@ -106,7 +106,8 @@ and gets plain data, never XML. So far it can only read, always what is publishe
 - `{ "action": "read" }` lists the solutions, and with `"solution"` the tables of one,
 - `{ "action": "read", "table": "account", "bar": "form" }` names the own buttons with their texts, icons, conditions and what a click does, the classic buttons of
   the bar in its order, and for the whole table the hidden buttons, other changes such as an own version of a command of Microsoft, and what is wrong with the
-  ribbon. `version` names the state of the ribbon and changes with it. Modern commands are not included.
+  ribbon. `version` names the state of the ribbon and changes with it. Modern commands are not included, nor what the ribbon for all tables or an
+  installed solution hides or changes.
 
 Nothing the AI can call writes to an environment (`src/core/agent/`). The log of PPTB gets the name of the action and how it ended, nothing from the input.
 
