@@ -202,20 +202,34 @@ export function carryOut({ base, changes, aroundOf }: ReadyPlan, wanted = [...ch
 }
 
 /** The places of the changes that do something. A plan may also say what is so already. */
-export function placesWithEffect(plan: ReadyPlan): number[] {
-    const { steps } = carryOut(plan);
-    return steps.flatMap(({ change, ribbon }, index) => (changesBetween(steps[index - 1]?.ribbon ?? plan.base.ribbon, ribbon).length ? [change] : []));
+const placesWithEffect = ({ base }: ReadyPlan, { steps }: PlanResult) =>
+    steps.flatMap(({ change, ribbon }, index) => (changesBetween(steps[index - 1]?.ribbon ?? base.ribbon, ribbon).length ? [change] : []));
+
+/** What the user gets with the changes of a plan they want. All lists hold places of changes. */
+export interface Choice {
+    result: PlanResult;
+    /** The changes to choose from: those with an effect beside all others. The rest never comes along. */
+    offered: number[];
+    /** Those that come along. */
+    taken: number[];
+    /** Those that do not work without an unwanted one. */
+    blocked: number[];
+    /** Those that change nothing without an unwanted one. */
+    idle: number[];
 }
 
-/** The wanted changes as far as they work without the others. `blocked` holds the places of those that do not. */
-export function carryOutWhatWorks(plan: ReadyPlan, wanted: number[]): PlanResult & { blocked: number[] } {
+/** What the user sees and what goes into their draft both come from here. */
+export function choose(plan: ReadyPlan, unwanted: ReadonlySet<number>): Choice {
+    const offered = placesWithEffect(plan, carryOut(plan));
+    const wanted = offered.filter((place) => !unwanted.has(place));
     const blocked = new Set<number>();
     for (;;) {
-        const result = carryOut(
-            plan,
-            wanted.filter((change) => !blocked.has(change)),
-        );
-        if (!result.problems.length) return { ...result, blocked: [...blocked] };
+        const working = wanted.filter((place) => !blocked.has(place));
+        const result = carryOut(plan, working);
+        if (!result.problems.length) {
+            const taken = placesWithEffect(plan, result);
+            return { result, offered, taken, blocked: [...blocked], idle: working.filter((place) => !taken.includes(place)) };
+        }
         for (const { change } of result.problems) blocked.add(change);
     }
 }

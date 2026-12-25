@@ -1,7 +1,7 @@
 /** The plans an AI has left for the user. The window finds them on the user's computer, shows what they would lead to and takes them into the draft. */
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { findTarget } from "../core/agent/agentTool";
-import { carryOutWhatWorks, placesWithEffect, preparePlan, type ReadyPlan } from "../core/agent/checkPlan";
+import { carryOut, choose, preparePlan, type ReadyPlan } from "../core/agent/checkPlan";
 import { createProposals, type Outcome, type Proposal } from "../core/agent/proposals";
 import { ProblemError } from "../core/errors";
 import type { DataverseClient, Environment, LocalStore } from "../core/ports";
@@ -42,9 +42,6 @@ interface Host {
     timeLimitMs?: number;
 }
 
-/** The user cannot decide on a change without an effect, because the page does not show it. So it never comes along. */
-const wantedOf = (plan: ReadyPlan, { unwanted }: Review) => placesWithEffect(plan).filter((change) => !unwanted.has(change));
-
 export function createProposalStore(host: Host, drafts: Pick<DraftState, "load">, ribbons: Pick<StoreApi<RibbonState>, "getState">): StoreApi<ProposalState> {
     const { client, timeLimitMs = TIME_LIMIT_MS } = host;
     const localStore: LocalStore = {
@@ -70,7 +67,7 @@ export function createProposalStore(host: Host, drafts: Pick<DraftState, "load">
 
         function settle(proposal: Proposal, outcome: Outcome) {
             decided.add(keyOf(proposal));
-            set(({ waiting }) => ({ waiting: waiting.filter((each) => each.proposedAt !== proposal.proposedAt), review: null }));
+            set(({ waiting }) => ({ waiting: waiting.filter((each) => keyOf(each) !== keyOf(proposal)), review: null }));
             void proposals()
                 .then((kept) => kept?.settle(proposal, outcome))
                 .catch(() => undefined);
@@ -99,6 +96,9 @@ export function createProposalStore(host: Host, drafts: Pick<DraftState, "load">
                 try {
                     const { solution, plan } = await within(timeLimitMs, prepare(proposal));
                     if (get().review?.proposal !== proposal) return;
+                    // All of it worked when it was proposed. The user decides on the whole proposal or not at all.
+                    const { problems } = carryOut(plan);
+                    if (problems.length) throw new ProblemError("failingPlan", problems.map(({ problem }) => problem).join(" "));
                     // The user goes on with this table, whether they take anything or not.
                     const ribbon = ribbons.getState();
                     const isThere = ribbon.solution?.id === solution.id;
@@ -113,25 +113,26 @@ export function createProposalStore(host: Host, drafts: Pick<DraftState, "load">
             },
             toggle(place) {
                 const { review } = get();
-                if (!review) return;
+                if (!review || review.isTaking) return;
                 const unwanted = new Set(review.unwanted);
                 if (!unwanted.delete(place)) unwanted.add(place);
                 set({ review: { ...review, unwanted } });
             },
             async accept() {
                 const { review } = get();
-                if (!review || review.isTaking) return false;
-                const { proposal } = review;
+                if (review?.plan.status !== "ready" || review.isTaking) return false;
+                const { proposal, unwanted } = review;
+                const plan = review.plan.value;
                 change(proposal, { isTaking: true });
                 try {
-                    // The environment and the draft may have changed while the user was reading.
-                    const { plan } = await within(timeLimitMs, prepare(proposal));
+                    // Fails when the environment or the draft has changed while the user was reading.
+                    await within(timeLimitMs, prepare(proposal));
                     const current = get().review;
                     if (current?.proposal !== proposal || !current.isTaking) return false;
-                    const wanted = wantedOf(plan, current);
-                    const { ribbon, blocked } = carryOutWhatWorks(plan, wanted);
-                    if (!ribbons.getState().takePlan(plan.base, ribbon)) throw new ProblemError("outdatedPlan", "The table has changed meanwhile.");
-                    settle(proposal, { status: "accepted", accepted: wanted.filter((place) => !blocked.includes(place)) });
+                    // Exactly what the user has seen, not what the plan would lead to by now.
+                    const { result, taken } = choose(plan, unwanted);
+                    if (!ribbons.getState().takePlan(plan.base, result.ribbon)) throw new ProblemError("outdatedPlan", "The table has changed meanwhile.");
+                    settle(proposal, { status: "accepted", accepted: taken });
                     return true;
                 } catch (error) {
                     change(proposal, { plan: failureOf(error), isTaking: false });

@@ -259,6 +259,20 @@ describe("checking the ribbon of a table", () => {
         expect(findings).toEqual(ready());
     });
 
+    it("finds functions whatever the case of the names of their scripts, as the app does", async () => {
+        const findings = await findingsAfter((world) => {
+            const dependencyxml = `<Dependencies><Dependency componentType="WebResource"><Library name="cmdkit_/base.js" /></Dependency></Dependencies>`;
+            world.tables.webresourceset!.push(
+                { name: "cmdkit_/Base.js", webresourcetype: 3, content: btoa("base.start = 1;"), dependencyxml: null },
+                { name: "cmdkit_/More.js", webresourcetype: 3, content: btoa("var more = {};"), dependencyxml },
+            );
+            world.tables.webresourceset!.find((row) => row.name === "cmdkit_/lab.js")!.name = "cmdkit_/Lab.js";
+            edit("ribboncommands", COMMAND, "cmdkit_/lab.js", "cmdkit_/more.js")(world);
+            edit("ribboncommands", COMMAND, "cmdkit.hello", "base.start")(world);
+        });
+        expect(findings).toEqual(ready());
+    });
+
     it("does not take a function whose name only stands in a picture", async () => {
         const findings = await findingsAfter((world) => {
             world.tables.webresourceset!.find((row) => row.name === "cmdkit_/star.svg")!.content = btoa("<svg><!-- cmdkit.goodbye --></svg>");

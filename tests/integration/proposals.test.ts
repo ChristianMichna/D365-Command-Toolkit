@@ -6,7 +6,7 @@ import { createProposalStore } from "../../src/app/proposalStore";
 import { createRibbonStore, draftOf } from "../../src/app/ribbonStore";
 import { textsOf } from "../../src/core/ribbon/editing";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
-import { call, connect, disconnect, hangSettings, read, resultOf, windowHost } from "../support/agent";
+import { call, connect, disconnect, hangSettings, read, resultOf, windowHost, withoutBar } from "../support/agent";
 import { buttonOf } from "../support/openLab";
 import { LAB } from "../support/publishing";
 
@@ -28,8 +28,8 @@ async function propose(changes: unknown[] = CHANGES, summary = "A button beside 
     return resultOf({ action: "propose", ...TABLE, version, changes, summary });
 }
 
-function openWindow(world: FakeWorld) {
-    const host = { ...windowHost(world), wait: () => Promise.resolve() };
+function openWindow(world: FakeWorld, client = windowHost(world).client) {
+    const host = { ...windowHost(world), client, wait: () => Promise.resolve() };
     const drafts = createDraftStore(host).getState();
     const ribbons = createRibbonStore({ client: host.client, drafts });
     const proposals = createProposalStore(host, drafts, ribbons).getState;
@@ -163,6 +163,46 @@ describe("a plan an AI proposes", () => {
         expect(textsOf(draftOf(ribbons())!, buttonOf("R3"), "ToolTipTitle")).toMatchObject([{ text: "Drei" }]);
         await written();
         expect(await wasProposal()).toMatchObject({ accepted: [2] });
+    });
+
+    it("does not count a change that does nothing without the one the user leaves out", async () => {
+        const world = connect();
+        await propose([
+            { do: "setText", button: R3, text: "label", value: "Three" },
+            // The tooltip follows the label, and this holds it back.
+            { do: "setText", button: R3, text: "tooltipTitle", value: "Drei" },
+            { do: "deleteButton", button: "cmdkit.lab.R2.Button" },
+        ]);
+        const { proposals, look, written } = openWindow(world);
+        await look();
+        proposals().toggle(0);
+        await proposals().accept();
+        await written();
+        expect(await wasProposal()).toMatchObject({ accepted: [2] });
+    });
+
+    it("brings along just what the user has seen, also when the app does not tell its bar any more", async () => {
+        const world = connect();
+        await propose();
+        let isGone = true;
+        const { client } = windowHost(world);
+        const getJson = (url: string) => client.getJson(url);
+        const { labels, proposals, look, written } = openWindow(world, { getJson: (url) => (isGone ? withoutBar(getJson) : getJson)(url) });
+        // The place of the new button is not known, so there is nothing to decide on.
+        await look();
+        expect(proposals().review?.plan).toMatchObject({
+            status: "failed",
+            reason: "failingPlan",
+            message: expect.stringMatching(/did not tell its bar/) as string,
+        });
+        expect(await proposals().accept()).toBe(false);
+        isGone = false;
+        await look();
+        isGone = true;
+        expect(await proposals().accept()).toBe(true);
+        expect(labels()).toContain("Fresh");
+        await written();
+        expect(await wasProposal()).toMatchObject({ accepted: [0, 1, 2, 3] });
     });
 
     it.each([

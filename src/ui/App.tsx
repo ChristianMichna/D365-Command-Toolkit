@@ -80,9 +80,17 @@ export function App({ host, locale }: Props) {
 
     useEffect(() => {
         const { refresh } = proposalStore.getState();
-        void refresh();
-        const timer = setInterval(() => void refresh(), LOOK_EVERY_MS);
-        return () => clearInterval(timer);
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let isOver = false;
+        const look = async () => {
+            await refresh();
+            if (!isOver) timer = setTimeout(() => void look(), LOOK_EVERY_MS);
+        };
+        void look();
+        return () => {
+            isOver = true;
+            clearTimeout(timer);
+        };
     }, [proposalStore]);
 
     useEffect(() => {

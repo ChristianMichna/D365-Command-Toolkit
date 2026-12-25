@@ -25,6 +25,8 @@ async function propose({ fake: { client, localStore } }: Window) {
         { do: "setIcon", button: "new", icon: "Edit" },
         { do: "setText", button: "cmdkit.lab.R3.Button", text: "label", value: "Three" },
         { do: "hide", button: "Mscrm.Form.cmdkit_lab.Delete" },
+        // The tooltip would follow the label.
+        { do: "setText", button: "cmdkit.lab.R3.Button", text: "tooltipTitle", value: "Drei" },
     ];
     await ask({ action: "propose", version, changes, summary: "Ein Neuling neben Eins." });
     return async () => (await ask({ action: "read" })).proposal.status;
@@ -43,19 +45,26 @@ it("shows what an AI proposes while the window is open, and takes over what the 
     const status = await propose(window);
     await user.click(await tile());
     expect(await screen.findByText("Ein Neuling neben Eins.")).toBeVisible();
-    expect(await screen.findByRole("button", { name: "4 Änderungen übernehmen" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "5 Änderungen übernehmen" })).toBeEnabled();
     expect(board()).toEqual(["Neuling", "Three"]);
     expect(within(screen.getByRole("article", { name: "Neuling" })).getByText("Neu")).toBeVisible();
     expect(labelsIn("Jetzt")).toEqual(expect.arrayContaining(["Drei", "Delete"]));
     expect(labelsIn("Danach")).toEqual(expect.arrayContaining(["Neuling", "Three"]));
     expect(labelsIn("Danach")).not.toContain("Delete");
 
+    // Without the new label the tooltip is still the old one.
+    const label = choices().getByRole("checkbox", { name: /^Beschriftung.*Three/ });
+    await user.click(label);
+    expect(choices().getByRole("checkbox", { name: /Ändert nichts ohne die Änderung, die du abgewählt hast\.$/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "3 Änderungen übernehmen" })).toBeEnabled();
+    await user.click(label);
+
     // The icon is nothing without its button.
     await user.click(within(choices().getByRole("group", { name: "Neuling" })).getByRole("checkbox", { name: "Neu" }));
     expect(choices().getByRole("checkbox", { name: /^Anderes Symbol/ })).toBeDisabled();
     expect(choices().getByText("Braucht eine Änderung, die du abgewählt hast.")).toBeVisible();
     expect(labelsIn("Danach")).not.toContain("Neuling");
-    await user.click(screen.getByRole("button", { name: "2 Änderungen übernehmen" }));
+    await user.click(screen.getByRole("button", { name: "3 Änderungen übernehmen" }));
 
     expect(await screen.findByRole("button", { name: "Veröffentlichen 2" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Vorschlag deiner KI" })).not.toBeInTheDocument();

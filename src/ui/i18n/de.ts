@@ -370,6 +370,7 @@ export const de: Messages = {
         marks: { new: "Neu", changed: "Geändert" },
         pick: "Auswählen",
         blocked: "Braucht eine Änderung, die du abgewählt hast.",
+        idle: "Ändert nichts ohne die Änderung, die du abgewählt hast.",
         accept: (count) => (count === 1 ? "1 Änderung übernehmen" : `${count} Änderungen übernehmen`),
         acceptHint: "Sie kommen in deinen Entwurf. Veröffentlicht ist damit noch nichts.",
         taking: "Wird übernommen …",
@@ -583,6 +584,7 @@ export const de: Messages = {
             draftUnread:
                 "Dein Entwurf zu dieser Tabelle lässt sich gerade nicht lesen. Machst du ohne ihn weiter, geht er mit deiner nächsten Änderung verloren.",
             outdatedPlan: "Seit dem Vorschlag hat sich der Ribbon oder dein Entwurf geändert. Bitte deine KI, neu zu lesen und einen neuen zu machen.",
+            failingPlan: "Ein Teil des Vorschlags geht gerade nicht. Versuch es noch einmal, oder bitte deine KI um einen neuen.",
             incomplete: "Die Antwort von Dataverse ist unvollständig.",
             otherEnvironment:
                 "Das Tool ist nicht mehr mit der Umgebung verbunden, für die dieses Fenster geöffnet wurde. Verbinde es wieder, oder öffne das Tool neu.",

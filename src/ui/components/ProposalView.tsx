@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ProposalState, Review } from "../../app/proposalStore";
 import type { RibbonState } from "../../app/ribbonStore";
 import { barWith } from "../../core/agent/shownBar";
-import { carryOut, carryOutWhatWorks, placesWithEffect, type PlanResult, type ReadyPlan } from "../../core/agent/checkPlan";
+import { carryOut, choose, type PlanResult, type ReadyPlan } from "../../core/agent/checkPlan";
 import { groupChanges } from "../../core/ribbon/changeGroups";
 import { ownButtons } from "../../core/ribbon/ownButtons";
 import { ownChains } from "../../core/ribbon/ownChains";
@@ -38,7 +38,7 @@ function describe(plan: ReadyPlan, result: PlanResult, m: Messages): About[] {
     const [all, taken] = [effects(plan, carryOut(plan), m), effects(plan, result, m)];
     const factsOf = (place: number, key: string) => {
         const [now, before] = [taken, all].map((each) => each.filter((effect) => effect.place === place && (effect.key ?? effect.title) === key));
-        return (now?.length ? now : (before ?? [])).flatMap(({ facts }) => facts);
+        return [...new Set((now?.length ? now : (before ?? [])).flatMap(({ facts }) => facts))];
     };
     return [...new Map(all.map(({ key, title }) => [key ?? title, title]))].map(([key, title]) => {
         const places = new Set(all.flatMap((each) => ((each.key ?? each.title) === key ? [each.place] : [])));
@@ -135,15 +135,10 @@ export function ProposalView({ state, review, proposals, onLeave }: Props) {
     const { proposal, plan, unwanted, isTaking } = review;
     const [isXmlShown, setIsXmlShown] = useState(false);
     const ready = plan.status === "ready" ? plan.value : null;
-    const places = useMemo(() => (ready ? placesWithEffect(ready) : []), [ready]);
-    const result = useMemo(() => {
-        const wanted = places.filter((place) => !unwanted.has(place));
-        return ready && carryOutWhatWorks(ready, wanted);
-    }, [ready, places, unwanted]);
-    const groups = useMemo(() => (ready && result ? describe(ready, result, m) : []), [ready, result, m]);
-    const isBlocked = (place: number) => result?.blocked.includes(place) ?? false;
-    const isTaken = (place: number) => !unwanted.has(place) && !isBlocked(place);
-    const taken = places.filter(isTaken).length;
+    const choice = useMemo(() => ready && choose(ready, unwanted), [ready, unwanted]);
+    const groups = useMemo(() => (ready && choice ? describe(ready, choice.result, m) : []), [ready, choice, m]);
+    /** Why a change the user wants does not come along. */
+    const missesOut = (place: number) => (choice?.blocked.includes(place) ? m.proposal.blocked : choice?.idle.includes(place) ? m.proposal.idle : null);
     const draftChanges = ready ? groupChanges(ready.base.published, ready.base.ribbon).length : 0;
     const accept = async () => {
         if (await proposals.accept()) onLeave();
@@ -178,21 +173,21 @@ export function ProposalView({ state, review, proposals, onLeave }: Props) {
             <div className="center" tabIndex={-1}>
                 <LoadState of={plan} what={m.proposal.failed} onRetry={() => void proposals.look(proposal)} />
                 {ready &&
-                    result &&
+                    choice &&
                     (isXmlShown ? (
                         <div className="panel diff-panel">
-                            <RibbonDiff before={ready.base.ribbon} after={result.ribbon} names={{ before: m.proposal.now, after: m.proposal.then }} />
+                            <RibbonDiff before={ready.base.ribbon} after={choice.result.ribbon} names={{ before: m.proposal.now, after: m.proposal.then }} />
                         </div>
                     ) : (
-                        <Outcome state={state} plan={ready} result={result} />
+                        <Outcome state={state} plan={ready} result={choice.result} />
                     ))}
             </div>
             <aside className="panel details proposed" tabIndex={-1} aria-label={m.proposal.pick}>
-                {ready && (
+                {choice && (
                     <>
                         <div>
                             <span className="kicker">{m.proposal.pick}</span>
-                            <h2>{m.changes.count(places.length)}</h2>
+                            <h2>{m.changes.count(choice.offered.length)}</h2>
                         </div>
                         {groups.map(({ key, title, changes }) => (
                             <fieldset key={key}>
@@ -201,15 +196,15 @@ export function ProposalView({ state, review, proposals, onLeave }: Props) {
                                     <label key={place}>
                                         <input
                                             type="checkbox"
-                                            checked={isTaken(place)}
-                                            disabled={isBlocked(place) || isTaking}
+                                            checked={choice.taken.includes(place)}
+                                            disabled={missesOut(place) !== null || isTaking}
                                             onChange={() => proposals.toggle(place)}
                                         />
                                         <span className="row-text wrap">
                                             {facts.map((fact) => (
                                                 <span key={fact}>{fact}</span>
                                             ))}
-                                            {isBlocked(place) && <span className="secondary">{m.proposal.blocked}</span>}
+                                            {missesOut(place) && <span className="secondary">{missesOut(place)}</span>}
                                         </span>
                                     </label>
                                 ))}
@@ -219,15 +214,15 @@ export function ProposalView({ state, review, proposals, onLeave }: Props) {
                 )}
                 <span className="space" />
                 <div className="decide">
-                    {ready && (
+                    {choice && (
                         <>
                             <button
                                 type="button"
                                 className="button primary"
-                                disabled={!taken || isTaking || state.own.status !== "ready"}
+                                disabled={!choice.taken.length || isTaking || state.own.status !== "ready"}
                                 onClick={() => void accept()}
                             >
-                                {isTaking ? m.proposal.taking : m.proposal.accept(taken)}
+                                {isTaking ? m.proposal.taking : m.proposal.accept(choice.taken.length)}
                             </button>
                             <button type="button" className="button" aria-pressed={isXmlShown} onClick={() => setIsXmlShown(!isXmlShown)}>
                                 {m.proposal.compare}

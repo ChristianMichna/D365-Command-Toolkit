@@ -335,6 +335,8 @@ export interface Messages {
         pick: string;
         /** A change that needs one the user does not want. */
         blocked: string;
+        /** A change that is so already without one the user does not want. */
+        idle: string;
         accept: (count: number) => string;
         acceptHint: string;
         taking: string;
@@ -893,6 +895,7 @@ export const en: Messages = {
         marks: { new: "New", changed: "Changed" },
         pick: "Choose",
         blocked: "Needs a change you have deselected.",
+        idle: "Changes nothing without the change you have deselected.",
         accept: (count) => (count === 1 ? "Accept 1 change" : `Accept ${count} changes`),
         acceptHint: "They go into your draft. Nothing is published yet.",
         taking: "Accepting …",
@@ -1104,6 +1107,7 @@ export const en: Messages = {
             unreadable: "A part of this ribbon cannot be read. The tool shows none of it, so that nothing goes missing unnoticed.",
             draftUnread: "Your draft for this table cannot be read right now. If you go on without it, your next change replaces it.",
             outdatedPlan: "The ribbon or your draft has changed since this was proposed. Ask your AI to read again and to make a new proposal.",
+            failingPlan: "A part of the proposal does not work right now. Try again, or ask your AI for a new one.",
             incomplete: "The answer of Dataverse is incomplete.",
             otherEnvironment: "The tool is no longer connected with the environment this window was opened for. Connect it again, or open the tool anew.",
             noSvg: "This is no SVG the app can draw.",

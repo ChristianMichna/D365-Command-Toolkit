@@ -35,7 +35,9 @@ async function readWebResources(client: DataverseClient, names: string[]): Promi
 
 /** The web resources a script names as its dependencies. The app loads its scripts along with it. Translated texts (.resx) are none, so there is no need to fetch them. */
 const dependenciesOf = ({ dependencyxml }: WebResource) =>
-    [...(dependencyxml ?? "").matchAll(/<Library\s[^>]*?\bname="([^"]+)"/g)].map(([, name = ""]) => name).filter((name) => !/\.resx$/i.test(name));
+    [...(dependencyxml ?? "").matchAll(/<Library\s[^>]*?\bname="([^"]+)"/g)]
+        .map(([, name = ""]) => name.toLowerCase())
+        .filter((name) => !/\.resx$/i.test(name));
 
 const webResourcesIn = (references: Reference[]) => [...new Set(references.flatMap(({ what, id }) => (what === "webResource" ? [id] : [])))];
 
@@ -46,13 +48,18 @@ async function loadWebResources(client: DataverseClient, wanted: Reference[]): P
     const isScript = ({ webresourcetype }: WebResource) => webresourcetype === SCRIPT;
     const scripts = named.filter(isScript);
     const alongWith = await readWebResources(client, [...new Set(scripts.flatMap(dependenciesOf))]);
-    const wordsOf = new Map([...alongWith.filter(isScript), ...scripts].map(({ name, content }) => [name, new Set(atob(content ?? "").split(/[^\w$]+/))]));
+    // The app finds a script whatever the case of its name.
+    const wordsOf = new Map(
+        [...alongWith.filter(isScript), ...scripts].map(({ name, content }) => [name.toLowerCase(), new Set(atob(content ?? "").split(/[^\w$]+/))]),
+    );
     const found = named.map(({ name }) => ({ what: "webResource" as const, id: name }));
     return (references) => {
         // A function may come from any script of the ribbon, because the app keeps them all loaded. A script that does not
         // contain the name cannot offer it.
-        const inRibbon = new Set(webResourcesIn(references));
-        const loaded = scripts.filter(({ name }) => inRibbon.has(name)).flatMap((script) => [script.name, ...dependenciesOf(script)]);
+        const inRibbon = new Set(webResourcesIn(references).map((name) => name.toLowerCase()));
+        const loaded = scripts
+            .filter(({ name }) => inRibbon.has(name.toLowerCase()))
+            .flatMap((script) => [script.name.toLowerCase(), ...dependenciesOf(script)]);
         const isOffered = (name: string) => BUILT_IN.includes(name) || loaded.some((script) => wordsOf.get(script)?.has(name));
         return [...found, ...references.filter(({ what, id }) => what === "function" && isOffered(id.split(".").at(-1) ?? ""))];
     };
