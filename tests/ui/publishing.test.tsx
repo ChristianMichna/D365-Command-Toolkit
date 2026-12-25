@@ -199,6 +199,7 @@ describe("when somebody else has published", () => {
         await click(window, "In Contoso veröffentlichen");
         expect(await heading(/^Angekommen/)).toBeVisible();
         expect(window.world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.Label")!.rdx).toContain("Eins");
+        expect(screen.queryByRole("button", { name: "Zurück zum Stand davor" })).toBeNull();
         await click(window, "Weiterarbeiten");
         expect(await screen.findByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
     });

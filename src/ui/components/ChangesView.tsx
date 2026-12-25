@@ -66,7 +66,7 @@ export function ChangesView({ state, before, draft, environment, isInDoubt, onCo
                         </button>
                     );
                 })}
-                {groups.length > 0 && (
+                {(groups.length > 0 || isInDoubt) && (
                     <section aria-label={m.publish.checked}>
                         <h2>{problems.length ? m.publish.problems : m.publish.checked}</h2>
                         {findings.status === "loading" && <p className="hint">{m.findings.checking}</p>}

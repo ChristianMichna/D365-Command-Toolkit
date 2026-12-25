@@ -3,6 +3,7 @@ import { useStore } from "zustand";
 import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
 import { groupChanges } from "../core/ribbon/changeGroups";
+import { changesBetween } from "../core/ribbon/ribbonChanges";
 import { IconSourcesContext, useAppFont } from "./components/ButtonIcon";
 import { ChangesView } from "./components/ChangesView";
 import { Icon } from "./components/Icon";
@@ -54,7 +55,7 @@ export function App({ host, locale }: Props) {
                     onRetry={() => void publisher.retry()}
                     onGoOn={work}
                     onGoBack={
-                        table?.name === publishing.table.name
+                        table?.name === publishing.table.name && changesBetween(publishing.base, publishing.draft).length
                             ? () => {
                                   state.replaceDraft(publishing.base);
                                   publisher.dismiss();

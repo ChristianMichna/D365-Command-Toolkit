@@ -193,7 +193,7 @@ export const de: Messages = {
         count: (count) => (count === 1 ? "1 Änderung" : `${count} Änderungen`),
         none: "Es gibt nichts zu veröffentlichen. Der Entwurf ist gleich dem Ribbon in der Umgebung.",
         inDoubt:
-            "Der Entwurf hat keine Änderungen. Der letzte Versuch ist aber abgebrochen, und was er gesendet hat, kann aktiv sein. Veröffentliche nochmal, um diesen Stand sicher herzustellen.",
+            "Der Entwurf hat keine Änderungen. Der letzte Versuch ist aber nicht bestätigt, und was er gesendet hat, kann aktiv sein. Veröffentliche nochmal, um diesen Stand sicher herzustellen.",
         added: "Neu",
         deleted: "Gelöscht",
         changed: "Geändert",

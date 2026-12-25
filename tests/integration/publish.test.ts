@@ -424,25 +424,39 @@ describe("what the app does not know is never taken for published", () => {
 
     it("does not trust the first server that has the new state while another one still answers with the old one", async () => {
         const old = createFakeDataverseClient(demoWorld());
-        /** The first look, number 0, is the one before the publish and asks for the three bars once, the others three times at the same time. */
+        /** The first look, number 0, is the one before the publish and asks for the three bars once, the others six times at the same time. */
         const publishWith = (isOld: (look: number, answer: number) => boolean) => {
             let asked = 0;
-            const isOldNow = (index: number) => (index < 3 ? isOld(0, 0) : isOld(1 + Math.floor((index - 3) / 9), (index - 3) % 9));
+            const isOldNow = (index: number) => (index < 3 ? isOld(0, 0) : isOld(1 + Math.floor((index - 3) / 18), (index - 3) % 18));
             const wrapClient = (client: DataverseClient): DataverseClient => ({
                 getJson: (url) => (url.startsWith("GetClientMetadata") && isOldNow(asked++) ? old : client).getJson(url),
             });
             return publish(uno, { wrapClient });
         };
-        const slow = await publishWith((look) => look === 2 || look === 3);
+        const slow = await publishWith((look) => look >= 2 && look <= 4);
         expect(slow.result).toEqual(PROVEN);
         expect(slow.waited()).toBeGreaterThan(10_000);
         expect(proofOf(await publishWith((look) => look > 1)).verdict).toBe("missing");
         // A single old answer for the form is enough: the user may get that one.
-        for (const answer of [0, 3, 6]) expect((await publishWith((look, each) => look < 3 && each === answer)).waited()).toBeGreaterThan(10_000);
+        for (const answer of [0, 9, 15]) expect((await publishWith((look, each) => look < 3 && each === answer)).waited()).toBeGreaterThan(10_000);
         // The last look counts no more than the others when it is the first that finds everything.
-        const LAST = 5;
+        const LAST = 7;
         expect((await publishWith((look) => look > 0 && look < LAST)).result).toEqual(PROVEN);
         expect(proofOf(await publishWith((look) => look > 0 && look !== LAST)).verdict).toBe("missing");
+    });
+
+    it("does not stop at an old text that the draft has in another language while other servers show the new one", async () => {
+        const german = '$&<Title description="Eins &amp; &lt;Zwei&gt;" languagecode="1031" />';
+        const change: Change = (ribbon) => edited(edited(ribbon, "cmdkit.lab.R1.Label", "Eins", "Uno"), "cmdkit.lab.R1.Label", "<Title [^>]*>", german);
+        const old = createFakeDataverseClient(demoWorld());
+        let asked = 0;
+        // Every third answer of the first looks is old.
+        const wrapClient = (client: DataverseClient): DataverseClient => ({
+            getJson: (url) => (url.startsWith("GetClientMetadata") && ++asked < 60 && asked % 9 === 4 ? old : client).getJson(url),
+        });
+        const published = await publish(change, { wrapClient });
+        expect(published.result).toEqual(PROVEN);
+        expect(published.waited()).toBeGreaterThan(10_000);
     });
 
     it.each<[string, Change, { kind: string; id: string }]>([

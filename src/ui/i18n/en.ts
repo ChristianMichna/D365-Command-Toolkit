@@ -478,7 +478,8 @@ export const en: Messages = {
     changes: {
         count: (count) => (count === 1 ? "1 change" : `${count} changes`),
         none: "There is nothing to publish. The draft is the same as the ribbon in the environment.",
-        inDoubt: "The draft has no changes. But the last publish broke off, and what it sent may be live. Publish once more to bring this state back for sure.",
+        inDoubt:
+            "The draft has no changes. But the last publish was not confirmed, and what it sent may be live. Publish once more to bring this state back for sure.",
         added: "New",
         deleted: "Deleted",
         changed: "Changed",

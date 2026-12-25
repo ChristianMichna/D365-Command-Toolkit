@@ -109,7 +109,8 @@ export function createPublishStore(
             const result = await send(request);
             const isStored = (await isStoredAfter(request, result)) ?? request.isStored;
             if (isStored) {
-                noteSent(request.draft.table, null);
+                // When the draft is the old state and nothing was finished, an earlier draft may still be on its way.
+                if (result?.kind === "written" || changesBetween(request.base, request.draft).length) noteSent(request.draft.table, null);
                 ribbons.getState().settle(request.table, request.draft);
             }
             update(({ steps }) => ({ result, isStored, steps: ended(steps) }));

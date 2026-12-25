@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDataverseActions";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeLocalStore } from "../../src/adapters/fake/fakeLocalStore";
-import { createPublishStore } from "../../src/app/publishStore";
+import { createPublishStore, type PublishState } from "../../src/app/publishStore";
 import type { DataverseActions, DataverseClient } from "../../src/core/ports";
 import { textsOf } from "../../src/core/ribbon/editing";
 import { loadOwnRibbon, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
@@ -262,6 +262,35 @@ describe("publishing from the window", () => {
         lab.publishState().dismiss();
         await lab.publishState().publish();
         expect(lab.publishState().publishing).toBeNull();
+    });
+
+    it.each([
+        ["again", (state: PublishState) => state.retry()],
+        [
+            "from the draft",
+            (state: PublishState) => {
+                state.dismiss();
+                return state.publish();
+            },
+        ],
+    ])("does not forget a draft on its way when bringing the old state back fails too, and tries %s", async (_how, again) => {
+        const lab = await setup();
+        lab.rename("Uno");
+        lab.loseAnswerTo("PublishXml");
+        await lab.publishState().publish();
+        lab.publishState().dismiss();
+        lab.loseAnswerTo("");
+        lab.state().undo();
+        // Dataverse takes no second import while the first one is still running.
+        lab.refuse((name) => name === "ImportSolution");
+        await lab.publishState().publish();
+        expect(lab.verdict()).toBe("failed");
+        lab.refuse(() => false);
+        await lab.finishLate();
+        expect(lab.labelOf(await lab.stored())).toBe("Uno");
+        await again(lab.publishState());
+        expect(lab.verdict()).toBe("proven");
+        expect(lab.labelOf(await lab.stored())).toBe("Eins & <Zwei>");
     });
 
     it("sends nothing when the window works on another environment by now", async () => {

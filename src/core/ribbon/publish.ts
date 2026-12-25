@@ -69,31 +69,30 @@ interface Tools {
 }
 
 /** The pauses before each new look at a proof. */
-const PAUSES = [2_000, 4_000, 8_000, 16_000];
+const PAUSES = [2_000, 4_000, 6_000, 6_000, 6_000, 6_000];
 /** Before one more look when the last one was the first that missed nothing. */
 const LAST_PAUSE = 4_000;
-/** How often each look asks the app at once. One slow server showed an old text for up to 20 seconds, in about every fourth answer. */
-const ANSWERS = 3;
+/** How often each look asks the app at once. After about every second publish one server showed an old text for 15 to 20 seconds, in every fifth answer. */
+const ANSWERS = 6;
 
 const isSame = (a: OwnRibbon, b: OwnRibbon) => !changesBetween(a, b).length;
 
-/** The app as the least advanced of several answers shows it, because the user may get any of them. */
-async function proveInAnswers(...what: Parameters<typeof proveInApp>): Promise<AppProof> {
-    const [first, ...others] = await Promise.all([proveInApp(...what), ...Array.from({ length: ANSWERS - 1 }, () => proveInApp(...what))]);
-    return others.reduce((worst, next) => {
-        const isWorse = next.missing.length - worst.missing.length || next.unseen.length - worst.unseen.length;
-        return isWorse > 0 ? next : worst;
-    }, first);
-}
-
-async function prove(client: DataverseClient, draft: OwnRibbon, before: Before): Promise<PublishProof> {
+/** One look at every place. It is settled when nothing is missing and all answers of the app tell the same. */
+async function prove(client: DataverseClient, draft: OwnRibbon, before: Before): Promise<{ proof: PublishProof; isSettled: boolean }> {
     // A look that fails proves nothing. It must not hide what the other one found.
-    const [stored, app] = await Promise.allSettled([loadOwnRibbon(client, draft.table), proveInAnswers(client, draft, before)]);
-    return {
+    const [stored, app] = await Promise.allSettled([
+        loadOwnRibbon(client, draft.table),
+        Promise.all(Array.from({ length: ANSWERS }, () => proveInApp(client, draft, before))),
+    ]);
+    // The user may get any of the answers, so the least advanced one counts.
+    const answers = app.status === "fulfilled" ? app.value : [];
+    const [worst] = [...answers].sort((a, b) => b.missing.length - a.missing.length || b.unseen.length - a.unseen.length);
+    const proof = {
         environment: stored.status === "fulfilled" ? changesBetween(draft, stored.value).map((change) => change.part) : null,
-        app: app.status === "fulfilled" ? app.value : null,
+        app: worst ?? null,
         errors: [stored, app].flatMap((look) => (look.status === "rejected" ? [messageOf(look.reason)] : [])),
     };
+    return { proof, isSettled: verdictOf(proof) !== "missing" && answers.every(({ unseen }) => unseen.length === worst?.unseen.length) };
 }
 
 export async function publishRibbon({ client, actions, history, wait, onStep }: Tools, request: PublishRequest): Promise<PublishResult> {
@@ -159,18 +158,17 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         begin("prove");
         const look = () => prove(client, draft, { mayShow, oldBars, sharedParts });
         // The servers of Dataverse take a new state up one after the other. So one look may see the new one and the user still the
-        // old one, or the other way around. Only two looks in a row that miss nothing count, each with several answers.
-        let proof = await look();
-        const missesNothing = () => verdictOf(proof) !== "missing";
+        // old one, or the other way around. Only two settled looks in a row count.
+        let { proof, isSettled } = await look();
         const isConfirmedAfter = async (pause: number) => {
-            const didBefore = missesNothing();
+            const wasSettled = isSettled;
             await wait(pause);
-            proof = await look();
-            return didBefore && missesNothing();
+            ({ proof, isSettled } = await look());
+            return wasSettled && isSettled;
         };
         let isConfirmed = false;
         for (const pause of PAUSES) isConfirmed ||= await isConfirmedAfter(pause);
-        if (!isConfirmed && missesNothing()) await isConfirmedAfter(LAST_PAUSE);
+        if (!isConfirmed && isSettled) await isConfirmedAfter(LAST_PAUSE);
         const verdict = verdictOf(proof);
         // Without a note the version stays open, which is the careful side. The publish itself is done.
         if (verdict !== "notVisible" || !proof.app?.isRepeat) await history.finish(table, number, verdict).catch(() => undefined);
