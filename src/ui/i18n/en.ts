@@ -1,4 +1,5 @@
 import type { Passes } from "../../core/ribbon/commandEditing";
+import type { Demand } from "../../core/ribbon/conditionEditing";
 import type { Problem } from "../../core/errors";
 import type { PublishStep } from "../../core/ribbon/publish";
 import type { Check, Condition } from "../../core/ribbon/conditions";
@@ -87,18 +88,31 @@ export interface Messages {
         incomplete: string;
         whatHappens: string;
         pickFunction: string;
-        takeCondition: string;
+        addCondition: string;
+        takeOver: string;
         foreignCommand: string;
         empty: string;
     };
     conditionPicker: {
         kicker: (button: string) => string;
         title: string;
+        new: string;
+        kinds: Record<Demand["kind"], { title: string; hint: string }>;
         hint: string;
-        nothing: string;
         own: string;
         microsofts: string;
         usedBy: (count: number) => string;
+    };
+    conditionEditor: {
+        rows: string;
+        minimum: string;
+        maximum: string;
+        noMaximum: string;
+        mayDo: string;
+        /** Which buttons a change is for. */
+        goesFor: string;
+        onlyThis: string;
+        all: (count: number) => string;
     };
     functionPicker: {
         kicker: (button: string) => string;
@@ -360,6 +374,8 @@ export interface Messages {
         never: string;
         assumed: string;
         formStates: Named;
+        /** Every record that is not new. */
+        saved: string;
         formState: string;
         selection: (minimum: number, maximum: number | null) => string;
         selectionKind: string;
@@ -457,18 +473,34 @@ export const en: Messages = {
         incomplete: "Not complete yet: no function",
         whatHappens: "What should happen?",
         pickFunction: "Choose a function",
-        takeCondition: "Take over a condition",
+        addCondition: "Add a condition",
+        takeOver: "Take over from other buttons:",
         foreignCommand: "Command from elsewhere",
         empty: "This place has no own buttons yet.",
     },
     conditionPicker: {
         kicker: (button) => `Condition for ${button}`,
-        title: "Take over a condition",
-        hint: "Other buttons in this bar have these conditions.",
-        nothing: "There are no other conditions in this bar.",
+        title: "Add a condition",
+        new: "New",
+        kinds: {
+            formState: { title: "Form state", hint: "New, saved or inactive" },
+            selection: { title: "Selection", hint: "How many rows are selected" },
+            privilege: { title: "Privilege", hint: "What the user may do" },
+        },
+        hint: "Or take over one that other buttons in this bar have:",
         own: "From your buttons",
         microsofts: "From Microsoft",
         usedBy: (count) => `used by ${count} ${count === 1 ? "button" : "buttons"}`,
+    },
+    conditionEditor: {
+        rows: "Selected rows",
+        minimum: "At least",
+        maximum: "At most",
+        noMaximum: "no limit",
+        mayDo: "User may",
+        goesFor: "Change applies to",
+        onlyThis: "Only this button",
+        all: (count) => `All ${count} buttons`,
     },
     functionPicker: {
         kicker: (button) => `On a click on ${button}`,
@@ -800,8 +832,10 @@ export const en: Messages = {
         never: "Never met",
         assumed: "assumed",
         formStates: { Create: "Record is new", Existing: "Record is saved and editable", ReadOnly: "Record is read-only", Disabled: "Record is inactive" },
+        saved: "Record is saved",
         formState: "Form state",
         selection: (minimum, maximum) => {
+            if (maximum === 0) return "No row selected";
             if (minimum === maximum) return minimum === 1 ? "Exactly 1 row selected" : `Exactly ${minimum} rows selected`;
             if (maximum === null) return minimum === 0 ? "Any number of rows selected" : `At least ${minimum} ${minimum === 1 ? "row" : "rows"} selected`;
             return `${minimum} to ${maximum} rows selected`;

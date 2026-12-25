@@ -4,6 +4,7 @@ import { draftOf, type RibbonState } from "../../app/ribbonStore";
 import type { UploadState } from "../../app/uploadStore";
 import type { Environment } from "../../core/ports";
 import type { NewButton } from "../../core/ribbon/commandEditing";
+import { demandIn, isOthersToo, type ConditionChange, type Demand } from "../../core/ribbon/conditionEditing";
 import { conditionKey, type Condition } from "../../core/ribbon/conditions";
 import { draftBar } from "../../core/ribbon/draftBar";
 import { imageOf, replacesAnother, textsOf } from "../../core/ribbon/editing";
@@ -21,6 +22,7 @@ import { useMessages } from "../i18n";
 import { chainStates, conditionStates, findingsOf, hasOwnCommand, openMenus, ownMenusOf, placeIn, withAnswer, type Selection } from "../workspace";
 import { ButtonEditor, IconField, TEXT_ATTRIBUTES } from "./ButtonEditor";
 import { ChainBoard } from "./ChainBoard";
+import { ConditionEditor } from "./ConditionEditor";
 import { ConditionPicker } from "./ConditionPicker";
 import { ConditionDetails, Findings, OtherButtonDetails, OwnButtonDetails } from "./Details";
 import { FunctionPicker } from "./FunctionPicker";
@@ -93,6 +95,18 @@ export function Workspace({ state, table, uploads, environment }: Props) {
     const selected = chains.find((each) => each.chain.button.id === selection?.button);
     const offers = selected && ribbon ? offersFor(selected.chain, everyChain, ribbon, appBar) : { own: [], microsofts: [] };
     const take = (condition: Condition) => selected && state.addCondition(selected.chain.button, condition);
+    /** Shows the condition the button has then, which another one may have come for. */
+    const setCondition = (button: OwnButton, demand: Demand, change?: ConditionChange) => {
+        const name = state.setCondition(button, demand, change);
+        if (name) setPicked({ button: button.id, condition: conditionKey(name) });
+    };
+    /** Two conditions about the same thing only get into each other's way, so the user goes on at the one that is there. Different privileges add up. */
+    const addNew = ({ button, conditions }: Chain, demand: Demand) => {
+        const isSame = (other: Demand | null) => (other?.kind === "privilege" ? JSON.stringify(other) === JSON.stringify(demand) : other?.kind === demand.kind);
+        const same = ribbon && conditions.find((each) => isSame(demandIn(ribbon, each)));
+        if (same) setPicked({ button: button.id, condition: conditionKey(same) });
+        else setCondition(button, demand);
+    };
     // The menus around the selected one. The app opens none it does not show.
     const around = appBar ? openMenus(appBar, selection?.button) : [];
     const [outermost] = around;
@@ -236,7 +250,17 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         if (selection?.choosing === "function") return functionPicker(chain.chain, <Findings of={findingsOf(chain.chain, findings)} />);
         if (selection?.choosing === "icon" && ribbon) return iconPicker(ribbon, button);
         if (selection?.choosing === "condition")
-            return <ConditionPicker button={button.label} offers={offers} onTake={take} onDone={() => setPicked({ button: button.id })} />;
+            return (
+                <ConditionPicker
+                    button={button.label}
+                    location={location}
+                    table={table.name}
+                    offers={offers}
+                    onNew={(demand) => addNew(chain.chain, demand)}
+                    onTake={take}
+                    onDone={() => setPicked({ button: button.id })}
+                />
+            );
         const condition = chain.conditions.find((each) => conditionKey(each.condition) === selection?.condition);
         if (!condition)
             return (
@@ -244,12 +268,14 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                     {ribbon && editor(ribbon, button)}
                 </OwnButtonDetails>
             );
+        const name = condition.condition;
+        const demand = ribbon && hasOwnCommand(chain.chain) ? demandIn(ribbon, name) : null;
         const usedBy = chain.chain.conditions.find((each) => conditionKey(each) === selection?.condition)?.usedBy ?? [];
         return (
             <ConditionDetails
                 button={button.label}
                 state={condition}
-                sharedWith={everyChain.filter((each) => usedBy.includes(each.button.id)).map((each) => each.button.label)}
+                sharedWith={usedBy.map(({ label }) => label)}
                 onAnswer={(met) => setAnsweredNo(withAnswer(answeredNo, condition.condition, met))}
                 onRemove={
                     state.surroundings && hasOwnCommand(chain.chain)
@@ -259,7 +285,17 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                           }
                         : null
                 }
-            />
+            >
+                {ribbon && demand && state.surroundings && (
+                    <ConditionEditor
+                        // The copy for one button takes the place of the shared one.
+                        key={`${button.id}|${chain.conditions.indexOf(condition)}`}
+                        demand={demand}
+                        others={isOthersToo(ribbon, name, state.surroundings) ? 0 : usedBy.length}
+                        onChange={(next, change) => setCondition(button, next, { name, ...change })}
+                    />
+                )}
+            </ConditionDetails>
         );
     };
     const panel = details();

@@ -4,12 +4,14 @@ import { useState } from "react";
 export function TextField({
     name,
     value,
+    placeholder,
     isFresh = false,
     onType,
     onChange,
 }: {
     name: string;
     value: string;
+    placeholder?: string;
     /** The user has just made this and will want to overwrite the text. */
     isFresh?: boolean;
     /** Shows what the user is typing before it is taken over. */
@@ -27,6 +29,7 @@ export function TextField({
             <span className="label">{name}</span>
             <input
                 className="field"
+                placeholder={placeholder}
                 autoFocus={isFresh}
                 onFocus={isFresh ? (event) => event.target.select() : undefined}
                 value={typed?.text ?? value}

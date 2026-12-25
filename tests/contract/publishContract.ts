@@ -8,6 +8,7 @@ import { installPage, loadAppAccess } from "../../src/core/openApp";
 import { entriesIn, everyControl, loadAppBar, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { addButton, addCondition, removeCondition, setFunction } from "../../src/core/ribbon/commandEditing";
+import { FORM_STATE_DEMANDS, makeCondition } from "../../src/core/ribbon/conditionEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setImage, setText } from "../../src/core/ribbon/editing";
 import { hide, showAgain } from "../../src/core/ribbon/hiding";
@@ -117,9 +118,9 @@ export function describePublishContract(
             ] as const)
                 draft = moveButton(draft, draftBar(view, base, draft), buttonOf(key), { beside, side: "after" }, surroundings);
             draft = deleteButton(draft, buttonOf("F4"), surroundings);
-            for (const [bar, passes, rule, beside] of [
-                [form, "PrimaryControl", "Mscrm.CanWritePrimary", buttonOf("R1").id],
-                [view, "SelectedControlSelectedItemIds", "Mscrm.SelectionCountExactlyOne", buttonOf("V3").id],
+            for (const [bar, passes, rule, beside, demand] of [
+                [form, "PrimaryControl", "Mscrm.CanWritePrimary", buttonOf("R1").id, FORM_STATE_DEMANDS.saved],
+                [view, "SelectedControlSelectedItemIds", "Mscrm.SelectionCountExactlyOne", buttonOf("V3").id, { kind: "selection", minimum: 1, maximum: null }],
             ] as const) {
                 const { location } = bar;
                 const { ribbon, button: added } = addButton(
@@ -132,6 +133,8 @@ export function describePublishContract(
                 draft = setFunction(draft, added, { library: "cmdkit_/lab.js", functionName: "cmdkit.hello", passes }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: rule }, surroundings);
+                for (const each of [demand, { kind: "privilege", privilege: "Append", table }] as const)
+                    draft = makeCondition(draft, added, each, "cmdkit", surroundings)!.ribbon;
             }
             // Buttons the app has already lose and get conditions too.
             draft = addCondition(draft, buttonOf("F1"), { type: "enable", id: "Mscrm.CanWritePrimary" }, surroundings);

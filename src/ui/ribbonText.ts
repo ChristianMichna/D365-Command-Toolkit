@@ -61,9 +61,12 @@ function join(parts: Phrase[], by: "and" | "or", m: Messages["checks"]): Phrase 
 }
 
 function phraseOf(check: Check, m: Messages["checks"]): Phrase {
+    if (check.kind === "formState" && check.state === "Create" && check.inverted) return { text: m.saved };
     const { text, by } = plainText(check, m);
     return check.inverted ? { text: m.not(by ? `(${text})` : text), by: "not" } : { text, by };
 }
+
+export const checkText = (check: Check, m: Messages["checks"]) => phraseOf(check, m).text;
 
 const allOf = (checks: Check[], m: Messages["checks"]): Phrase => {
     const parts = checks.map((check) => phraseOf(check, m));

@@ -75,18 +75,34 @@ export const de: Messages = {
         incomplete: "Noch unvollständig: Funktion fehlt",
         whatHappens: "Was soll passieren?",
         pickFunction: "Funktion wählen",
-        takeCondition: "Bedingung übernehmen",
+        addCondition: "Bedingung hinzufügen",
+        takeOver: "Von anderen Buttons übernehmen:",
         foreignCommand: "Befehl von außerhalb",
         empty: "An diesem Ort gibt es noch keine eigenen Buttons.",
     },
     conditionPicker: {
         kicker: (button) => `Bedingung für ${button}`,
-        title: "Bedingung übernehmen",
-        hint: "Diese Bedingungen haben andere Buttons in dieser Leiste.",
-        nothing: "In dieser Leiste gibt es keine weiteren Bedingungen.",
+        title: "Bedingung hinzufügen",
+        new: "Neu",
+        kinds: {
+            formState: { title: "Formularstatus", hint: "Neu, gespeichert oder inaktiv" },
+            selection: { title: "Auswahl", hint: "Wie viele Zeilen markiert sind" },
+            privilege: { title: "Recht", hint: "Was der Benutzer darf" },
+        },
+        hint: "Oder eine übernehmen, die andere Buttons in dieser Leiste haben:",
         own: "Von deinen Buttons",
         microsofts: "Von Microsoft",
         usedBy: (count) => `benutzt von ${count} ${count === 1 ? "Button" : "Buttons"}`,
+    },
+    conditionEditor: {
+        rows: "Ausgewählte Zeilen",
+        minimum: "Mindestens",
+        maximum: "Höchstens",
+        noMaximum: "ohne Grenze",
+        mayDo: "Benutzer darf",
+        goesFor: "Änderung gilt für",
+        onlyThis: "Nur diesen Button",
+        all: (count) => `Alle ${count} Buttons`,
     },
     functionPicker: {
         kicker: (button) => `Beim Klick auf ${button}`,
@@ -427,8 +443,10 @@ export const de: Messages = {
             ReadOnly: "Datensatz ist schreibgeschützt",
             Disabled: "Datensatz ist inaktiv",
         },
+        saved: "Datensatz ist gespeichert",
         formState: "Formularstatus",
         selection: (minimum, maximum) => {
+            if (maximum === 0) return "Keine Zeile ausgewählt";
             if (minimum === maximum) return minimum === 1 ? "Genau 1 Zeile ausgewählt" : `Genau ${minimum} Zeilen ausgewählt`;
             if (maximum === null)
                 return minimum === 0 ? "Beliebig viele Zeilen ausgewählt" : `Mindestens ${minimum} ${minimum === 1 ? "Zeile" : "Zeilen"} ausgewählt`;

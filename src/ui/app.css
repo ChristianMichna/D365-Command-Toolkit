@@ -305,6 +305,13 @@ button[aria-disabled="true"] {
     flex-direction: column;
 }
 
+.segments.vertical button {
+    height: auto;
+    min-height: 32px;
+    padding-block: 6px;
+    white-space: normal;
+}
+
 .segments button {
     display: flex;
     align-items: center;
@@ -502,6 +509,15 @@ summary {
 
 .editor {
     gap: 14px;
+}
+
+.editor.pair {
+    flex-direction: row;
+}
+
+.editor.pair label {
+    flex: 1;
+    min-width: 0;
 }
 
 .place {

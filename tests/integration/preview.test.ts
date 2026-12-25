@@ -201,7 +201,7 @@ describe("the chain of an own button", () => {
             const command = tables.ribboncommands!.find((row) => row.command === "cmdkit.lab.R2.Command")!;
             command.commanddefinition = String(command.commanddefinition).replace("cmdkit.lab.R2.Enable", "cmdkit.lab.R1.Enable");
         });
-        expect(chain("R1").conditions.map((condition) => condition.usedBy)).toEqual([[], ["cmdkit.lab.R2.Button"]]);
+        expect(chain("R1").conditions.map((condition) => condition.usedBy.map(({ id }) => id))).toEqual([[], ["cmdkit.lab.R2.Button"]]);
     });
 
     it("finds Microsoft's rules and commands in the data of the app", async () => {

@@ -8,7 +8,7 @@ import { commandsOf, referenceKey } from "./references";
 import { attributesOf, isFree, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
-const element = (name: string, attributes: Record<string, string>, children: XmlElement[] = []): XmlElement => ({
+export const element = (name: string, attributes: Record<string, string>, children: XmlElement[] = []): XmlElement => ({
     kind: "element",
     name,
     attributes,
@@ -60,17 +60,24 @@ export function addButton(
     return { ribbon: { ...ribbon, parts: [...ribbon.parts, ...added] }, button: { id: button, action } };
 }
 
+/** The command of a button, and whether others run it too. Null for one that is not part of this ribbon. */
+export function commandOf(ribbon: OwnRibbon, button: ButtonName, surroundings: Surroundings) {
+    const name = attributesOf(ribbon, button).Command?.toLowerCase();
+    const command = ribbon.parts.find(({ id, xml }) => xml.name === "CommandDefinition" && id.toLowerCase() === name);
+    if (!command) return null;
+    const runs = ribbon.parts.flatMap(({ xml }) => withDescendants(xml)).flatMap(commandsOf);
+    const isShared = runs.filter((each) => each.toLowerCase() === name).length > 1 || surroundings.has(referenceKey({ what: "command", id: command.id }));
+    return { ...command, isShared };
+}
+
 /**
  * Changes the command of a button. Where others run it too, they keep it, and this button gets one of its own. A command that is
  * not part of this ribbon stays as it is, because nobody knows what it is made of.
  */
 function changeCommand(ribbon: OwnRibbon, button: ButtonName, surroundings: Surroundings, change: (command: XmlElement) => XmlElement): OwnRibbon {
-    const name = attributesOf(ribbon, button).Command?.toLowerCase();
-    const command = ribbon.parts.find(({ id, xml }) => xml.name === "CommandDefinition" && id.toLowerCase() === name);
+    const command = commandOf(ribbon, button, surroundings);
     if (!command || JSON.stringify(change(command.xml)) === JSON.stringify(command.xml)) return ribbon;
-    const runs = ribbon.parts.flatMap(({ xml }) => withDescendants(xml)).flatMap(commandsOf);
-    const isShared = runs.filter((each) => each.toLowerCase() === name).length > 1 || surroundings.has(referenceKey({ what: "command", id: command.id }));
-    if (!isShared) return mapParts(ribbon, ({ xml }) => (xml === command.xml ? change(xml) : xml));
+    if (!command.isShared) return mapParts(ribbon, ({ xml }) => (xml === command.xml ? change(xml) : xml));
     const id = newId(ribbon, `${button.id.replace(/\.Button$/, "")}.Command`, surroundings);
     const own = change({ ...command.xml, attributes: { ...command.xml.attributes, Id: id } });
     const pointed = withAttribute(ribbon, button, "Command", id);
@@ -105,24 +112,28 @@ export function setFunction(ribbon: OwnRibbon, button: ButtonName, { library, fu
     );
 }
 
-const RULES = {
+export const RULES = {
     display: { list: "DisplayRules", rule: "DisplayRule", what: "displayRule" },
     enable: { list: "EnableRules", rule: "EnableRule", what: "enableRule" },
 } as const;
-type ConditionName = Pick<Condition, "type" | "id">;
+export type ConditionName = Pick<Condition, "type" | "id">;
+
+/** Changes the rules of one type that a button names. */
+export const changeRules = (
+    ribbon: OwnRibbon,
+    button: ButtonName,
+    type: Condition["type"],
+    surroundings: Surroundings,
+    change: (rules: XmlElement[]) => XmlElement[],
+): OwnRibbon => changeCommand(ribbon, button, surroundings, (command) => changeList(command, RULES[type].list, change));
 
 export const addCondition = (ribbon: OwnRibbon, button: ButtonName, { type, id }: ConditionName, surroundings: Surroundings): OwnRibbon =>
-    changeCommand(ribbon, button, surroundings, (command) =>
-        changeList(command, RULES[type].list, (rules) =>
-            rules.some(({ attributes }) => attributes.Id === id) ? rules : [...rules, element(RULES[type].rule, { Id: id })],
-        ),
+    changeRules(ribbon, button, type, surroundings, (rules) =>
+        rules.some(({ attributes }) => attributes.Id === id) ? rules : [...rules, element(RULES[type].rule, { Id: id })],
     );
 
 /** Takes a condition away from a button. What it asks for is deleted when nothing else needs it. */
 export function removeCondition(ribbon: OwnRibbon, button: ButtonName, { type, id }: ConditionName, surroundings: Surroundings): OwnRibbon {
-    const { list, what } = RULES[type];
-    const without = changeCommand(ribbon, button, surroundings, (command) =>
-        changeList(command, list, (rules) => rules.filter(({ attributes }) => attributes.Id !== id)),
-    );
-    return withoutUnused(without, [{ what, id }], surroundings);
+    const without = changeRules(ribbon, button, type, surroundings, (rules) => rules.filter(({ attributes }) => attributes.Id !== id));
+    return withoutUnused(without, [{ what: RULES[type].what, id }], surroundings);
 }
