@@ -1,7 +1,7 @@
 /** Writes changes of a ribbon into the recorded data of the app, the way Dataverse does it. */
 import { ribbonId, type AppMetadata, type RawCommand, type RawControl, type RawControls, type RawParameter } from "../../core/ribbon/appBar";
 import { placeFor } from "../../core/ribbon/barOrder";
-import { FORM_STATES, labelIdOf, PRIVILEGES, type RawRule } from "../../core/ribbon/conditions";
+import { DEPTHS, FORM_STATES, labelIdOf, PRIVILEGES, type RawRule } from "../../core/ribbon/conditions";
 import { APP_CONTEXT, locationOf } from "../../core/ribbon/location";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { parameterInApp, parametersOf } from "../../core/ribbon/parameters";
@@ -44,10 +44,14 @@ function rawRule(rule: XmlElement): RawRule {
         return { __type: "JavaScriptRulePart", ...inverted, FunctionName, Library, DefaultValue, Parameters: rawParameters(rule, false) };
     if (rule.name === "SelectionCountRule") return { __type: "SelectionCountRulePart", ...inverted, Minimum: Number(Minimum), Maximum: Number(Maximum) };
     if (rule.name === "FormStateRule") return { __type: "FormStateRulePart", ...inverted, FormState: FORM_STATES.indexOf(State) + 1 };
-    if (rule.name === "EntityPrivilegeRule") {
+    const PrivilegeDepth = DEPTHS.findIndex((depth) => depth === rule.attributes.PrivilegeDepth);
+    if (rule.name === "EntityPrivilegeRule" || rule.name === "RecordPrivilegeRule") {
         const { PrivilegeType = "", EntityName = "" } = rule.attributes;
-        return { __type: "PrivilegeRulePart", ...inverted, PrivilegeType: 2 ** PRIVILEGES.indexOf(PrivilegeType), EntityLogicalName: EntityName };
+        const type = 2 ** PRIVILEGES.indexOf(PrivilegeType);
+        return { __type: "PrivilegeRulePart", ...inverted, PrivilegeType: type, PrivilegeDepth, EntityLogicalName: EntityName };
     }
+    if (rule.name === "MiscellaneousPrivilegeRule")
+        return { __type: "MiscellaneousPrivilegeRulePart", ...inverted, PrivilegeName: rule.attributes.PrivilegeName, PrivilegeDepth };
     throw new Error(`The fake does not know how the app writes a ${rule.name}.`);
 }
 

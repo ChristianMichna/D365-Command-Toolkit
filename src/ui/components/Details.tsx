@@ -92,6 +92,8 @@ interface ConditionProps {
     location: BarLocation;
     /** The forms or views the user may have open, as soon as they are known. */
     screens: Screen[] | undefined;
+    /** Whose rights the preview goes by. Null for the user of the tool. */
+    user: string | null;
     state: ConditionState;
     findings: Finding[];
     /** The labels of the other own buttons with this condition. */
@@ -109,6 +111,7 @@ export function ConditionDetails({
     button,
     location,
     screens,
+    user,
     state: { condition, answer, assumed, values },
     findings,
     sharedWith,
@@ -120,6 +123,8 @@ export function ConditionDetails({
     const m = useMessages();
     const group = m.conditionGroups[condition.type];
     const inRecord = recordText(values, m);
+    const [right, ...others] = condition.checks;
+    const isAboutRight = right?.kind === "privilege" && !others.length && !assumed;
     return (
         <Panel kicker={m.details.conditionOf(button)} title={conditionText(condition, m).text}>
             <div className="explanation">
@@ -132,7 +137,12 @@ export function ConditionDetails({
             {inRecord && (
                 <div className="explanation">
                     <strong>{inRecord}</strong>
-                    {!screens && <span>{m.details.recordHint}</span>}
+                    {!screens?.length && <span>{m.details.recordHint}</span>}
+                </div>
+            )}
+            {isAboutRight && (
+                <div className="explanation">
+                    <strong>{(answer === "yes") === right.inverted ? m.details.mayNot(user) : m.details.may(user)}</strong>
                 </div>
             )}
             <ColumnWarnings columns={columnsIn(condition.checks)} location={location} screens={screens ?? []} />
@@ -254,6 +264,7 @@ export function OwnButtonDetails({
 
 export function OtherButtonDetails({
     kicker,
+    location,
     button: { control, visibility },
     conditions,
     isHidden,
@@ -262,6 +273,7 @@ export function OtherButtonDetails({
     children,
 }: {
     kicker: string;
+    location: BarLocation;
     button: PreviewButton;
     conditions: ConditionState[];
     /** Whether the own ribbon hides it for everybody. */
@@ -293,11 +305,12 @@ export function OtherButtonDetails({
             )}
             {conditions.length > 0 && <span className="label">{m.details.allConditions}</span>}
             <ul className="plain conditions-list">
-                {conditions.map(({ condition, answer, assumed }) => (
+                {conditions.map(({ condition, answer, assumed, nowhere }) => (
                     <li key={conditionKey(condition)} className={`condition ${answer}`} title={condition.id}>
                         <Icon name={answer === "no" ? "close" : "check"} />
                         <span className="row-text wrap">
                             <span>{conditionText(condition, m).text}</span>
+                            {nowhere.length > 0 && <span className="secondary">{m.checks.nowhere[screenAt(location)]}</span>}
                             {assumed && <span className="secondary">{m.checks.assumed}</span>}
                         </span>
                     </li>

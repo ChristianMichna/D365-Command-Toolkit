@@ -24,6 +24,7 @@ import { findTable, loadSolutions, loadTables, type Table } from "../../src/core
 import { loadIconNames, loadPictures, PICTURES_AT_ONCE } from "../../src/core/webResources";
 import { collectionUrl, getRows } from "../../src/core/webApi";
 import { findRecords, loadRecord, valuesIn } from "../../src/core/records";
+import { findUsers, loadRights } from "../../src/core/rights";
 import { loadScreens, type Screen } from "../../src/core/screens";
 import { parseXml } from "../../src/core/xml/xml";
 import type { DataverseClient } from "../../src/core/ports";
@@ -160,6 +161,25 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             };
             expect(await valuesOf("Vorschau 1")).toEqual({ cmdkit_name: "Vorschau 1", cmdkit_kind: "2", cmdkit_ready: "1", statecode: "0", statuscode: "1" });
             expect(await valuesOf("Vorschau 3")).toEqual({ cmdkit_name: "Vorschau 3", cmdkit_kind: null, cmdkit_ready: null, statecode: "1", statuscode: "2" });
+        });
+
+        it("knows what a user may do in general and with one record", async () => {
+            const [record] = await findRecords(client, lab, "Vorschau 1");
+            const rightsOf = async (user: string | null) => {
+                const asked = { tables: ["account", "nothing"], others: ["Flow", "Nothing"] };
+                const { depths, onRecord } = await loadRights(client, { user, table: lab.name, record: record!.id, asked });
+                return { depths: Object.fromEntries(depths), onRecord: [...onRecord].sort() };
+            };
+            const PRIVILEGES = ["Append", "AppendTo", "Assign", "Create", "Delete", "Read", "Share", "Write"];
+            const all = (depth: string | null) =>
+                Object.fromEntries(
+                    [...["account", lab.name].flatMap((table) => PRIVILEGES.map((privilege) => `${table}|${privilege}`)), "Flow"].map((key) => [key, depth]),
+                );
+            expect(await rightsOf(null)).toEqual({ depths: all("Global"), onRecord: PRIVILEGES });
+
+            const users = await findUsers(client, " dan ju");
+            expect(users.map(({ name }) => name)).toEqual(["Dan Jump"]);
+            expect(await rightsOf(users[0]!.id)).toEqual({ depths: all(null), onRecord: [] });
         });
 
         it("names the same icon in the own ribbon and in the data of the app", async () => {

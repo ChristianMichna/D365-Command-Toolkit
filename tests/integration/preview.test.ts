@@ -10,6 +10,7 @@ import { ownChains } from "../../src/core/ribbon/ownChains";
 import { answerTo, previewBar, situationWith, type Situation } from "../../src/core/ribbon/preview";
 import { loadColumns } from "../../src/core/columns";
 import { findRecords, loadRecord, valuesIn } from "../../src/core/records";
+import { loadRights } from "../../src/core/rights";
 import { loadScreens } from "../../src/core/screens";
 import { loadSolutions, loadTables } from "../../src/core/solutions";
 import realApp from "../fixtures/realApp.json";
@@ -61,7 +62,16 @@ describe("the preview with a real record", () => {
         const client = createFakeDataverseClient(demoWorld());
         const lab = { name: "cmdkit_lab" };
         const [record] = await findRecords(client, lab, name);
-        return situationWith(location, valuesIn(await loadRecord(client, lab, record!.id), await loadColumns(client, lab.name)));
+        const situation = situationWith(location, valuesIn(await loadRecord(client, lab, record!.id), await loadColumns(client, lab.name)));
+        const asked = { tables: [], others: ["BulkDelete", "BulkEdit", "DocumentGeneration", "ExportToExcel", "Flow", "WriteCustomization"] };
+        return {
+            situation,
+            everything: {
+                ...situation,
+                screens: (await loadScreens(client, lab.name))[location],
+                rights: await loadRights(client, { user: null, table: lab.name, record: record!.id, asked }),
+            },
+        };
     }
 
     // Nobody has to say any more which conditions the record does not meet.
@@ -70,7 +80,7 @@ describe("the preview with a real record", () => {
         ["inactive", "form", "Vorschau 3"],
         ["view1", "view", "Vorschau 1"],
     ] as const)("shows the buttons of the real app for it: %s", async (name, location, record) => {
-        const { preview } = await open(await withRecord(location, record));
+        const { preview } = await open((await withRecord(location, record)).everything);
         const visible = preview().filter((button) => button.visibility.visible);
         expect(visible.map((button) => button.control.id)).toEqual(realApp[name]);
     });
@@ -94,7 +104,7 @@ describe("the preview with a real record", () => {
             tables.ribbonrules!.find((row) => row.ruleid === "cmdkit.lab.F4.Enable")!.ruledefinition =
                 `<EnableRule Id="cmdkit.lab.F4.Enable"><ValueRule ${xml.join(" ")} /></EnableRule>`;
         });
-        expect(answerTo(chain("F4").conditions[0]!, table, await withRecord("form", "Vorschau 3"), new Set())).toBe(expected);
+        expect(answerTo(chain("F4").conditions[0]!, table, (await withRecord("form", "Vorschau 3")).situation, new Set())).toBe(expected);
     });
 });
 

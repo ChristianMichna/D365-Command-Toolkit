@@ -466,4 +466,32 @@ describe("a condition about a column the user does not see", () => {
         await openCondition(user, "FE", /^Status ist „Active“/);
         expect(details().queryByText(/Formularen/)).toBeNull();
     });
+
+    it("speaks of views in a view", async () => {
+        const { user } = await openWindow(/^Hauptansicht/, ({ tables }) => {
+            const rule = tables.ribbonrules!.find(({ ruleid }) => ruleid === "cmdkit.lab.V7.Enable");
+            rule!.ruledefinition = String(rule!.ruledefinition).replace("cmdkit_name", "cmdkit_kind");
+        });
+        await openCondition(user, "V7", /Kind ist .*in keiner Ansicht/);
+        expect(details().getByText(/^„Kind“ steht in keiner Ansicht dieser Tabelle/)).toBeVisible();
+    });
+
+    it("warns of nothing while the forms did not load", async () => {
+        const { user } = await openWindow(/^Formular/, ({ tables }) => {
+            Reflect.deleteProperty(tables, "systemforms");
+        });
+        await openCondition(user, "FB", /^createdon ist „x“/);
+        expect(details().queryByText(/Formular dieser Tabelle/)).toBeNull();
+        expect(details().getByRole("group", { name: "In der Vorschau annehmen" })).toBeVisible();
+    });
+});
+
+describe("a condition about a right that has to go far", () => {
+    it("says how far", async () => {
+        await openWindow(/^Formular/, ({ tables }) => {
+            const rule = tables.ribbonrules!.find(({ ruleid }) => ruleid === "cmdkit.lab.NurAdmin");
+            rule!.ruledefinition = String(rule!.ruledefinition).replace("Basic", "Global");
+        });
+        expect(conditions("Eins & <Zwei>").getByRole("button", { name: /^Benutzer darf ändern \(in der ganzen Organisation\)/ })).toBeVisible();
+    });
 });

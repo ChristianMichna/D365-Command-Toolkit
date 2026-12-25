@@ -3,6 +3,7 @@ import { useStore } from "zustand";
 import { createDraftStore } from "../app/draftStore";
 import { createOpenAppStore, type OpenAppHost } from "../app/openAppStore";
 import { createRecordStore } from "../app/recordStore";
+import { createRightsStore } from "../app/rightsStore";
 import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
 import { createProposalStore } from "../app/proposalStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
@@ -46,6 +47,7 @@ export function App({ host, locale }: Props) {
     const [proposalStore] = useState(() => createProposalStore(host, draftStore.getState(), store));
     const [uploadStore] = useState(() => createUploadStore(host, store));
     const [recordStore] = useState(() => createRecordStore(host));
+    const [rightsStore] = useState(() => createRightsStore(host));
     const [tableStore] = useState(() => createTableStore(host, store));
     const [openAppStore] = useState(() => createOpenAppStore(host));
     const [settingsStore] = useState(() => createSettingsStore(host.localStore));
@@ -56,6 +58,7 @@ export function App({ host, locale }: Props) {
     const proposals = useStore(proposalStore);
     const uploads = useStore(uploadStore);
     const records = useStore(recordStore);
+    const rights = useStore(rightsStore);
     const tables = useStore(tableStore);
     const { environment, publishing, inDoubt, history, ...publisher } = useStore(publishStore);
     const [page, setPage] = useState<"start" | "ribbon" | "publish" | "history" | "proposal">("start");
@@ -232,6 +235,7 @@ export function App({ host, locale }: Props) {
                     drafts={drafts}
                     uploads={uploads}
                     records={records}
+                    rights={rights}
                     environment={environment}
                 />
             );

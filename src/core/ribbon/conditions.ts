@@ -38,7 +38,11 @@ export type Check = { inverted: boolean } & (
     | { kind: "javascript"; library: string; functionName: string; orUnknown: boolean }
     | { kind: "tableProperty"; of: WhichTable; property: string; expected: boolean }
     | { kind: "tableName"; of: WhichTable; name: string }
-    | { kind: "privilege"; privilege: string; table: string | null }
+    /**
+     * `depth`: how far it has to go, where the own records of the user are not enough. `ofRecord`: the user must have it on the very record,
+     * and not just on some of the table.
+     */
+    | { kind: "privilege"; privilege: string; table: string | null; depth?: Depth; ofRecord?: true }
     | { kind: "relationship"; type: string }
     | { kind: "app"; asks: AppQuestion }
     | { kind: "feature"; name: string; expected: boolean }
@@ -73,12 +77,20 @@ export const isInverted = ({ InvertResult }: XmlElement["attributes"]) => isOn(I
 /** Whether a rule without an answer is met. The app takes `Default` for the answer, yes where it is missing, and then inverts it like any other. */
 export const isMetUnknown = (attributes: XmlElement["attributes"]) => isOn(attributes.Default, true) !== isInverted(attributes);
 
+const reaching = (depth: Depth | undefined) => (depth && depth !== "Basic" ? { depth } : {});
+/** The app gets a rule about the record and one about its table without a depth as the same, so for the tool they are the same too. */
+const privilegeQuestion = (privilege: string, table: string | undefined, depth: Depth | undefined): Question =>
+    !table && !depth
+        ? { kind: "privilege", privilege, table: null, ofRecord: true }
+        : { kind: "privilege", privilege, table: table || null, ...reaching(depth) };
+
 function questionOfXml(rule: XmlElement): Question {
     const { name, attributes: a } = rule;
     const of = a.AppliesTo === "SelectedEntity" ? "selected" : "primary";
     const other: Question = { kind: "other", name };
     const app = (asks: AppQuestion | undefined): Question => (asks ? { kind: "app", asks } : other);
     const orUnknown = isMetUnknown(a);
+    const depth = DEPTHS.find((each) => each === a.PrivilegeDepth);
     switch (name) {
         case "OrRule":
             return { kind: "anyOf", groups: elementsOf(rule).map(checksOfXml) };
@@ -97,9 +109,9 @@ function questionOfXml(rule: XmlElement): Question {
             return a.EntityName && !a.Context ? { kind: "tableName", of, name: a.EntityName } : other;
         case "EntityPrivilegeRule":
         case "RecordPrivilegeRule":
-            return a.PrivilegeType ? { kind: "privilege", privilege: a.PrivilegeType, table: a.EntityName ?? null } : other;
+            return a.PrivilegeType ? privilegeQuestion(a.PrivilegeType, a.EntityName, depth) : other;
         case "MiscellaneousPrivilegeRule":
-            return { kind: "privilege", privilege: a.PrivilegeName ?? "", table: null };
+            return { kind: "privilege", privilege: a.PrivilegeName ?? "", table: null, ...reaching(depth) };
         case "RelationshipTypeRule":
             return a.RelationshipType ? { kind: "relationship", type: a.RelationshipType } : other;
         case "CommandClientTypeRule":
@@ -139,6 +151,9 @@ const HIDE_ON_TABLETS = 27;
 export const FORM_STATES = ["Create", "Existing", "ReadOnly", "Disabled"];
 /** Each has the number 2 to the power of its place. */
 export const PRIVILEGES = ["Create", "Read", "Write", "Delete", "Assign", "Share", "Append", "AppendTo"];
+/** How far a privilege goes: to the records of the user, those of the business unit, also of the ones below, or to all. */
+export const DEPTHS = ["Basic", "Local", "Deep", "Global"] as const;
+export type Depth = (typeof DEPTHS)[number];
 const RELATIONSHIPS = ["NoRelationship", "OneToMany", "ManyToMany"];
 const TABLE_PROPERTIES: Record<number, string> = {
     2: "WorksWithQueue",
@@ -191,10 +206,10 @@ function questionOfApp(rule: RawRule): Question {
             return text("EntityLogicalName") && !text("EntityContextName") ? { kind: "tableName", of, name: text("EntityLogicalName") } : other;
         case "Privilege": {
             const privilege = PRIVILEGES[Math.log2(number("PrivilegeType"))];
-            return privilege ? { kind: "privilege", privilege, table: text("EntityLogicalName") || null } : other;
+            return privilege ? privilegeQuestion(privilege, text("EntityLogicalName"), DEPTHS[number("PrivilegeDepth")]) : other;
         }
         case "MiscellaneousPrivilege":
-            return { kind: "privilege", privilege: text("PrivilegeName"), table: null };
+            return { kind: "privilege", privilege: text("PrivilegeName"), table: null, ...reaching(DEPTHS[number("PrivilegeDepth")]) };
         case "RelationshipType": {
             const type = RELATIONSHIPS[number("RelationshipType")];
             return type ? { kind: "relationship", type } : other;

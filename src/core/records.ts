@@ -1,9 +1,8 @@
 /** Real records of a table, so that the preview can answer what depends on their values. The tool only reads them. */
 import type { Column } from "./columns";
-import { ProblemError } from "./errors";
 import type { DataverseClient } from "./ports";
 import type { Table } from "./solutions";
-import { collectionUrl, getRows, textLiteral } from "./webApi";
+import { collectionUrl, getRows, getWith, textLiteral } from "./webApi";
 
 export interface RecordName {
     id: string;
@@ -41,28 +40,29 @@ async function namesOf(client: DataverseClient, { name }: Pick<Table, "name">): 
     return names;
 }
 
-/** The records with this text in their name, those changed last first. */
+/** The rows of a set with this text in their name, those changed last first. */
+export async function searchNames(
+    client: DataverseClient,
+    set: string,
+    { id, name }: { id: string; name: string | null },
+    text: string,
+    among?: string,
+): Promise<RecordName[]> {
+    const wanted = text.trim();
+    const filters = [among, name && wanted ? `contains(${name},${textLiteral(wanted)})` : undefined].filter((each) => each !== undefined);
+    const url = collectionUrl(set, { select: name ? [id, name] : [id], filter: filters.join(" and "), newest: MOST });
+    const rows = await getRows<Record<string, string | null>>(client, url);
+    return rows.map((row) => ({ id: row[id] ?? "", name: (name && row[name]) || (row[id] ?? "") }));
+}
+
 export async function findRecords(client: DataverseClient, table: Pick<Table, "name">, text: string): Promise<RecordName[]> {
     const { EntitySetName, PrimaryIdAttribute: id, PrimaryNameAttribute: name } = await namesOf(client, table);
-    const wanted = text.trim();
-    const rows = await getRows<Record<string, string | null>>(
-        client,
-        collectionUrl(EntitySetName, {
-            select: name ? [id, name] : [id],
-            filter: name && wanted ? `contains(${name},${textLiteral(wanted)})` : undefined,
-            newest: MOST,
-        }),
-    );
-    return rows.map((row) => ({ id: row[id] ?? "", name: (name && row[name]) || (row[id] ?? "") }));
+    return searchNames(client, EntitySetName, { id, name }, text);
 }
 
 export async function loadRecord(client: DataverseClient, table: Pick<Table, "name">, id: string): Promise<RecordRow> {
     const { EntitySetName, PrimaryIdAttribute } = await namesOf(client, table);
-    const url = `${EntitySetName}(${id})`;
-    const row = (await client.getJson(url)) as RecordRow;
-    // PPTB turns an answer it cannot read into an empty object.
-    if (!row[PrimaryIdAttribute]) throw new ProblemError("incomplete", `The answer of Dataverse is incomplete: ${url}`);
-    return row;
+    return getWith<RecordRow>(client, `${EntitySetName}(${id})`, PrimaryIdAttribute);
 }
 
 /** The values of the columns the tool can compare like the app. A column that is not among them has no known answer. */

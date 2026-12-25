@@ -236,6 +236,12 @@ export interface Messages {
         rows: (count: number) => string;
         realRecord: string;
         recordHint: string;
+        /** Null for the user of the tool. */
+        seenBy: (name: string | null) => string;
+        seenByHint: string;
+        findUser: string;
+        me: string;
+        rightsFailed: string;
         record: (name: string) => string;
         withoutRecord: string;
         findRecord: string;
@@ -267,6 +273,9 @@ export interface Messages {
         no: string;
         assumeHint: string;
         recordHint: string;
+        /** Null for the user of the tool. */
+        may: (name: string | null) => string;
+        mayNot: (name: string | null) => string;
         columnNowhere: Record<"form" | "view", (column: string) => string>;
         columnMissing: Record<"form" | "view", (column: string, names: string) => string>;
         unexplainedHint: string;
@@ -527,8 +536,11 @@ export interface Messages {
         valueKind: string;
         script: string;
         privileges: Named;
-        privilege: (name: string) => string;
+        /** `depth` is one of `depths`. */
+        privilege: (name: string, depth: string | undefined) => string;
+        depths: Named;
         privilegeKind: (table: string | null) => string;
+        recordPrivilegeKind: string;
         tableProperty: (property: string, expected: boolean) => string;
         tableName: (name: string) => string;
         tableKind: string;
@@ -812,6 +824,11 @@ export const en: Messages = {
         hint: "Without modern commands. Click a button to select it, or a menu to open it. Drag your own buttons to their place.",
         records: { existing: "Existing record", new: "New record", inactive: "Inactive record" },
         realRecord: "Real record",
+        seenBy: (name) => `Seen by: ${name ?? "me"}`,
+        seenByHint: "Shows the bar with the rights of this user",
+        findUser: "Find a user",
+        me: "Me",
+        rightsFailed: "The rights of the user did not load. The preview takes them as given.",
         recordHint: "Shows the bar for a real record of this table and its values",
         record: (name) => `Record: ${name}`,
         withoutRecord: "Without a real record",
@@ -842,6 +859,8 @@ export const en: Messages = {
         yes: "Met",
         no: "Not met",
         assumeHint: "The tool cannot know this. It depends on the user, the record or a script.",
+        may: (name) => (name === null ? "You have this right." : `${name} has this right.`),
+        mayNot: (name) => (name === null ? "You do not have this right." : `${name} does not have this right.`),
         recordHint: "The app only knows a value whose column is on the form or in the view.",
         columnNowhere: {
             form: (column) => `“${column}” is on no form of this table, so the app never knows its value here.`,
@@ -1182,8 +1201,10 @@ export const en: Messages = {
             Append: "append",
             AppendTo: "append to",
         },
-        privilege: (name) => `User may ${name}`,
+        privilege: (name, depth) => (depth === undefined ? `User may ${name}` : `User may ${name} (${depth})`),
+        depths: { Local: "in the business unit", Deep: "in the business unit and those below", Global: "in the whole organization" },
         privilegeKind: (table) => (table ? `Privilege on ${table}` : "Privilege"),
+        recordPrivilegeKind: "Privilege on this record",
         tableProperty: (property, expected) => `${property} is ${expected ? "on" : "off"}`,
         tableName: (name) => `Table is ${name}`,
         tableKind: "Table",

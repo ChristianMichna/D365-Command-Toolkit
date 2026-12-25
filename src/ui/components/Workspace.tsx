@@ -1,8 +1,9 @@
 /** One place of a table: the list, the chains, the details and the preview. */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { DraftState } from "../../app/draftStore";
 import { draftOf, type RibbonState } from "../../app/ribbonStore";
 import type { RecordState } from "../../app/recordStore";
+import type { RightsState } from "../../app/rightsStore";
 import type { UploadState } from "../../app/uploadStore";
 import type { Environment } from "../../core/ports";
 import type { NewButton } from "../../core/ribbon/commandEditing";
@@ -20,6 +21,7 @@ import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { previewBar, previewOf, situationWith, type PreviewButton, type Situation } from "../../core/ribbon/preview";
 import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyling";
 import { valuesIn } from "../../core/records";
+import { privilegesIn } from "../../core/rights";
 import type { Table } from "../../core/solutions";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
@@ -65,14 +67,20 @@ interface Props {
     drafts: DraftState;
     uploads: UploadState;
     records: RecordState;
+    rights: RightsState;
     environment: Environment | null | undefined;
 }
 
-export function Workspace({ state, table, drafts, uploads, records, environment }: Props) {
+export function Workspace({ state, table, drafts, uploads, records, rights, environment }: Props) {
     const m = useMessages();
     const { own, bar: published, location } = state;
     const [chosenSituation, setChosenSituation] = useState<Situation>(situationsAt(location)[0]);
-    const { picked: record, leave } = records;
+    const { picked: record, leave: leaveRecord } = records;
+    const { user, load: loadRights, leave: leaveRights } = rights;
+    const leave = useCallback(() => {
+        leaveRecord();
+        leaveRights();
+    }, [leaveRecord, leaveRights]);
     useEffect(() => leave, [leave]);
     const row = record?.row.status === "ready" ? record.row.value : null;
     /** Null as soon as the record itself is there. */
@@ -83,8 +91,10 @@ export function Workspace({ state, table, drafts, uploads, records, environment 
         (): Situation => ({
             ...(row && columns && location !== "subgrid" ? situationWith(location, valuesIn(row, columns)) : chosenSituation),
             screens,
+            // Without the record nobody can tell what the user may do with it.
+            rights: row && rights.rights.status === "ready" ? rights.rights.value : undefined,
         }),
-        [row, columns, location, chosenSituation, screens],
+        [row, columns, location, chosenSituation, screens, rights.rights],
     );
     const [answeredNo, setAnsweredNo] = useState(NONE);
     const canCombine = useFeature("combining");
@@ -150,6 +160,24 @@ export function Workspace({ state, table, drafts, uploads, records, environment 
     useEffect(() => {
         if (needsColumns) void loadColumns();
     }, [needsColumns, loadColumns]);
+
+    /** What the rules of the bar ask about the user, as soon as a record is picked. */
+    const aboutUser = useMemo(() => {
+        if (!record || !appBar) return null;
+        const conditions = [...everyChain, ...everyControl(appBar)].flatMap((each) => each.conditions);
+        return {
+            user: user && user.id,
+            table: table.name,
+            record: record.name.id,
+            asked: privilegesIn(
+                conditions.flatMap(({ checks }) => checks),
+                table.name,
+            ),
+        };
+    }, [user, record, appBar, everyChain, table]);
+    useEffect(() => {
+        if (aboutUser) void loadRights(aboutUser);
+    }, [aboutUser, loadRights]);
 
     const selected = chains.find((each) => each.chain.button.id === selection?.button);
     const offers = selected && ribbon ? offersFor(selected.chain, everyChain, ribbon, appBar) : { own: [], microsofts: [] };
@@ -331,6 +359,7 @@ export function Workspace({ state, table, drafts, uploads, records, environment 
             return (
                 button && (
                     <OtherButtonDetails
+                        location={location}
                         kicker={ownIds ? m.details.otherButton : m.chain.button}
                         button={button}
                         conditions={conditionStates(button.control.conditions, assumptions)}
@@ -374,6 +403,7 @@ export function Workspace({ state, table, drafts, uploads, records, environment 
                 button={button.label}
                 location={location}
                 screens={screens}
+                user={user && user.name}
                 state={condition}
                 findings={findingsOn(name, findings)}
                 isForExperts={isForExperts}
@@ -508,6 +538,14 @@ export function Workspace({ state, table, drafts, uploads, records, environment 
                                   onPick: (name) => void records.pick(table, name),
                                   onLeave: leave,
                                   onRetry: () => void (pending ? records.pick(table, pending.name) : loadColumns()),
+                                  seenBy: {
+                                      found: rights.found,
+                                      onFind: (text) => void rights.find(text),
+                                      user,
+                                      rights: rights.rights,
+                                      onPick: rights.seeAs,
+                                      onRetry: () => void rights.retry(),
+                                  },
                               }
                     }
                     onSituation={(next) => {

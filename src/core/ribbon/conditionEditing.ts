@@ -125,8 +125,10 @@ function demandOfCheck(check: Check, rule: XmlElement): SingleDemand | null {
         case "formState":
         case "selection":
         case "value":
-        case "privilege":
             return check;
+        case "privilege":
+            // How far it has to go stays as it is written.
+            return { kind: check.kind, privilege: check.privilege, table: check.table, inverted: check.inverted };
         case "javascript":
             return { ...check, parameters: parametersOf(rule) };
         default:

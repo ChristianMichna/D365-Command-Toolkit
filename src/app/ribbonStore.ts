@@ -55,6 +55,10 @@ export const failureOf = (error: unknown): Extract<Loadable<never>, { status: "f
     message: messageOf(error),
 });
 
+/** What a query leads to. It never rejects. */
+export const loaded = <T>(timeLimitMs: number, work: Promise<T>): Promise<Loadable<T>> =>
+    within(timeLimitMs, work).then((value) => ({ status: "ready" as const, value }), failureOf);
+
 /** Everything the store loads. */
 interface Loaded {
     solutions: Solution[];

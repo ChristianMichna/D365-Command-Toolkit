@@ -61,12 +61,26 @@ export function describePublishContract(
 
         it("brings new, changed, deleted, hidden and no longer hidden buttons and changes to Microsoft's parts into the app", async () => {
             const label = '$&<Title description="Größer &amp; „besser“ 😀" languagecode="1031" />';
+            const [action, command, , text] = button("cmdkit.lab.Rights", "Rights");
+            const depths = ["None", "Basic", "Local", "Deep", "Global"].flatMap((depth) => [
+                `<EntityPrivilegeRule PrivilegeType="Write" PrivilegeDepth="${depth}" />`,
+                `<EntityPrivilegeRule PrivilegeType="Write" PrivilegeDepth="${depth}" EntityName="account" />`,
+                `<MiscellaneousPrivilegeRule PrivilegeName="Flow" PrivilegeDepth="${depth}" />`,
+            ]);
+            const rights = [
+                action!,
+                command!.replace("<DisplayRules />", '<DisplayRules><DisplayRule Id="cmdkit.lab.Rights.Display" /></DisplayRules>'),
+                `<DisplayRule Id="cmdkit.lab.Rights.Display">${depths.join("")}</DisplayRule>`,
+                '<EnableRule Id="cmdkit.lab.Rights.Enable"><RecordPrivilegeRule PrivilegeType="Write" AppliesTo="PrimaryEntity" /></EnableRule>',
+                text!,
+            ];
             await publish((current) => {
                 const changed = edited(without(without(current, "cmdkit.lab.R2."), "cmdkit.lab.HideFlow"), "cmdkit.lab.R1.Label", "<Title [^>]*>", label);
                 const renamed = edited(changed, "cmdkit.lab.R1.Label", 'description="[^"]*"', 'description="Größer &amp; „besser“ 😀"');
                 return withParts(
                     renamed,
                     ...button("cmdkit.lab.New", "Neu &lt;1&gt;"),
+                    ...rights,
                     menu("cmdkit.lab.Flyout", "A", "B"),
                     ...moved("Mscrm.Form.cmdkit_lab.Assign"),
                     hiddenGroup("Workflow"),
