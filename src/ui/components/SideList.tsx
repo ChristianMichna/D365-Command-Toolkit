@@ -3,8 +3,8 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { NewButton } from "../../core/ribbon/commandEditing";
 import type { Finding } from "../../core/ribbon/check";
 import { BAR_LOCATIONS, type BarLocation } from "../../core/ribbon/location";
-import type { otherChanges } from "../../core/ribbon/ownChains";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
+import type { RibbonPart } from "../../core/ribbon/ownRibbon";
 import type { PreviewButton } from "../../core/ribbon/preview";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
@@ -13,10 +13,16 @@ import { boardRows, findingsOf, type ChainState, type Selection } from "../works
 import { ButtonIcon } from "./ButtonIcon";
 import { Icon } from "./Icon";
 
+/** A part that belongs to no own button. */
+interface OtherChange extends RibbonPart {
+    /** The place it hides, if it does. */
+    hides: string | null;
+}
+
 interface Props {
     location: BarLocation;
     /** Null until the own ribbon is there: nothing is known about own or other buttons before. */
-    own: { buttons: OwnButton[]; chains: ChainState[]; changes: ReturnType<typeof otherChanges>; others: PreviewButton[] } | null;
+    own: { buttons: OwnButton[]; chains: ChainState[]; changes: OtherChange[]; others: PreviewButton[] } | null;
     /** The entries of the menus the user has opened, by the id of the menu. */
     entries: ReadonlyMap<string, PreviewButton[]>;
     /** The findings are not there yet. */
@@ -173,8 +179,8 @@ function Lists({
                     <details>
                         <summary>{m.list.withoutButton(changes.length)}</summary>
                         <ul className="plain">
-                            {changes.map(({ id, xml }) => {
-                                const target = xml.attributes.Location ?? id;
+                            {changes.map(({ id, xml, hides }) => {
+                                const target = hides ?? xml.attributes.Location ?? id;
                                 return (
                                     <li key={`${xml.name}:${id}`} className="row-text" title={target}>
                                         <span>{target}</span>
@@ -186,14 +192,14 @@ function Lists({
                                                     {problemText(problem, m)}
                                                 </span>
                                             ))}
-                                        {xml.name === "HideCustomAction" && onShowAgain && !ownIds.has(target) && (
+                                        {hides !== null && onShowAgain && !ownIds.has(hides) && (
                                             <button
                                                 type="button"
                                                 className="button"
-                                                aria-label={m.details.showThisAgain(shortId(target))}
+                                                aria-label={m.details.showThisAgain(shortId(hides))}
                                                 onClick={(event) => {
                                                     focusAround(event);
-                                                    onShowAgain(target);
+                                                    onShowAgain(hides);
                                                 }}
                                             >
                                                 {m.details.showAgain}

@@ -34,7 +34,8 @@ const isSame = (base: OwnRibbon, draft: OwnRibbon) => !changesBetween(base, draf
 function marked(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
     const [before, now] = [hiddenPlaces(base), hiddenPlaces(draft)];
     // What the app shows although the published ribbon hides it, it will go on showing.
-    for (const { id } of everyControl(inApp)) if (before.has(id)) now.delete(id);
+    const shown = [...everyControl(inApp), ...inApp.groups].map(({ id }) => id);
+    for (const id of shown) if (before.has(id)) now.delete(id);
     const inList = ({ id, controls }: BarList): BarList => ({
         id,
         controls: controls.map((control) => ({
@@ -43,7 +44,9 @@ function marked(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): 
             menu: control.menu?.map(inList) ?? null,
         })),
     });
-    return { ...bar, groups: bar.groups.map((group) => ({ ...group, list: inList(group.list) })) };
+    // A group is not for the user to hide, so it just goes.
+    const groups = bar.groups.filter(({ id }) => !now.has(id));
+    return { ...bar, groups: groups.map((group) => ({ ...group, list: inList(group.list) })) };
 }
 
 /**

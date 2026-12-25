@@ -411,7 +411,10 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 edit((draft) => moveButton(draft, barWith(draft), button, place, get().surroundings));
             },
             deleteButton: (button) => edit((draft) => deleteButton(draft, button, get().surroundings)),
-            hide: (id) => edit((draft) => hide(draft, id, get().solution?.prefix ?? "", get().surroundings)),
+            hide(id) {
+                const { own, solution, surroundings } = get();
+                if (own.status === "ready") edit((draft) => hide(draft, own.value, id, solution?.prefix ?? "", surroundings));
+            },
             showAgain: (id) => edit((draft) => showAgain(draft, id)),
             addButton(label, place, kind = "button") {
                 const { own, location, solution, surroundings } = get();

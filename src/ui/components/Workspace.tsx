@@ -14,7 +14,7 @@ import { entriesIn, everyControl } from "../../core/ribbon/appBar";
 import { otherChanges, ownChains, type Chain } from "../../core/ribbon/ownChains";
 import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
-import { previewBar, previewOf, type Situation } from "../../core/ribbon/preview";
+import { previewBar, previewOf, type PreviewButton, type Situation } from "../../core/ribbon/preview";
 import type { Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
 import { chainStates, conditionStates, findingsOf, hasOwnCommand, openMenus, ownMenusOf, placeIn, withAnswer, type Selection } from "../workspace";
@@ -61,7 +61,8 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         // The buttons the ribbon hides stand among the others of their bar, as far as the tool knows them.
         const listed = new Set(appBar && everyControl(appBar).flatMap(({ id, isHidden }) => (isHidden ? [id] : [])));
         const isElsewhere = (place: string | null) => place !== null && (listed.has(place) || !sameBar(locationOf(place), location));
-        return ribbon ? otherChanges(ribbon, everyChain).filter((part) => !isElsewhere(hiddenPlace(part, ribbon.table))) : [];
+        const all = ribbon ? otherChanges(ribbon, everyChain).map((part) => ({ ...part, hides: hiddenPlace(part, ribbon.table) })) : [];
+        return all.filter(({ hides }) => !isElsewhere(hides));
     }, [ribbon, everyChain, appBar, location]);
     const hidden = useMemo(() => (ribbon ? hiddenPlaces(ribbon) : NONE), [ribbon]);
     const findings = state.findings.status === "ready" ? state.findings.value : [];
@@ -91,9 +92,15 @@ export function Workspace({ state, table, uploads, environment }: Props) {
     // The menus around the selected one. The app opens none it does not show.
     const around = appBar ? openMenus(appBar, selection?.button) : [];
     const [outermost] = around;
-    const looks = around.map((menu) => ({ menu, entries: previewOf(entriesIn(menu), table, situation, answeredNo) }));
-    const isShown = previewOf(around, table, situation, answeredNo).map(({ visibility }) => visibility.visible);
-    const open = looks.filter((_, index) => isShown.slice(0, index + 1).every(Boolean));
+    const menus = previewOf(around, table, situation, answeredNo);
+    const looks = around.map((menu, index) => {
+        const closed = menus.slice(0, index + 1).find(({ visibility }) => !visibility.visible)?.control;
+        const entries = previewOf(entriesIn(menu), table, situation, answeredNo).map((entry): PreviewButton =>
+            closed && entry.visibility.visible ? { ...entry, visibility: { visible: false, reason: { kind: "menu", label: closed.label } } } : entry,
+        );
+        return { menu, entries, isOpen: !closed };
+    });
+    const open = looks.filter(({ isOpen }) => isOpen);
 
     const pickNew = (id: string | null) => id !== null && setPicked({ button: id, isNew: true });
     const add = (kind: NewButton["kind"]) => {

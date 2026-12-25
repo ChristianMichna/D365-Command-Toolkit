@@ -104,7 +104,7 @@ export type BoardRow = {
         /** A menu that is not an own one. `isOpen`: the entries of the app follow. */
         | { kind: "menu"; menu: BarControl; isOpen: boolean }
         | { kind: "appEntries"; menu: BarControl; entries: BarControl[] }
-        /** The place for the next entry. A menu the app does not have takes no button in: nobody would see it any more. */
+        /** The place for the next entry. A menu the app does not have, or will not have any more, takes no button in: nobody would see it any more. */
         | { kind: "add"; list: string; isEmpty: boolean; takesIn: boolean; root: string | null }
     );
 
@@ -133,7 +133,7 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
     function menuOfApp(menu: BarControl, own: ChainState[]): BoardRow[] {
         const isOpen = menu.id === open?.id;
         const entries = isOpen ? entriesIn(menu).filter(({ id }) => !ownIds.has(id)) : [];
-        const rest = below(own, menu.menu?.at(-1)?.id, [], null);
+        const rest = below(own, menu.menu?.at(-1)?.id, [], null, !menu.isHidden);
         const ofApp: BoardRow[] = entries.length ? [{ kind: "appEntries", menu, entries, rails: [rest.length > 0] }] : [];
         return [{ kind: "menu", menu, isOpen, rails: [] }, ...ofApp, ...rest];
     }

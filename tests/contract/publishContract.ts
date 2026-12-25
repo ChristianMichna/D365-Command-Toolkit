@@ -213,7 +213,7 @@ export function describePublishContract(
                 entries.push(...entriesIn(everyControl(view!).find(({ id }) => id === EXPORT)!).flatMap(({ id }) => (id.startsWith("Mscrm.") ? [id] : [])));
                 // The one behind the hidden ones has a smaller number than they. The own one must stay before it all the same.
                 const placed = moveButton(draft, view!, own, { beside: inView("Deactivate"), side: "after" }, null);
-                const hidden = [...buttons, entries[0]!].reduce((ribbon, id) => hide(ribbon, id, "cmdkit", null), placed);
+                const hidden = [...buttons, entries[0]!].reduce((ribbon, id) => hide(ribbon, draft, id, "cmdkit", null), placed);
                 return showAgain(hidden, "Mscrm.Form.cmdkit_lab.SaveAndClose");
             });
             const after = await arrives((draft) => [...buttons, entries[0]!].reduce(showAgain, draft));

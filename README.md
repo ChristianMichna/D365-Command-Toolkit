@@ -75,9 +75,11 @@ checks. The history also remembers what was not found in the app, so a later pub
 
 The window opens in German on a German system and in English everywhere else, until the tool has settings.
 
-Changes without an own button, such as hidden or replaced buttons of Microsoft, are listed by name only.
+Buttons and menu entries of Microsoft can be hidden for everybody and shown again. The app has no data about a hidden button, so its name and icon come from
+the bar of `contact` (or `account`), which has the same standard buttons. Hidden buttons that only one table has, and other changes without an own button,
+such as replaced commands of Microsoft, are listed by name only.
 
-Not included yet: hiding buttons of Microsoft and changing their icons, modern commands, entirely new conditions, the "related" variant of a subgrid,
+Not included yet: changing the icons of buttons of Microsoft, modern commands, entirely new conditions, the "related" variant of a subgrid,
 and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. A label with texts in several
 languages shows its first one.
 

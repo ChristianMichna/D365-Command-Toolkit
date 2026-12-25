@@ -108,7 +108,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                         else if (each.kind === "toggle") {
                             const others = everyControl(shown(draft)).filter(({ id }) => id.startsWith("Mscrm."));
                             const { id, isHidden } = others[each.button % others.length]!;
-                            draft = isHidden ? showAgain(draft, id) : hide(draft, id, "cmdkit", surroundings);
+                            draft = isHidden ? showAgain(draft, id) : hide(draft, base, id, "cmdkit", surroundings);
                         } else if (each.kind === "rename") {
                             const { language } = textsOf(draft, button, "LabelText")[0]!;
                             draft = setText(draft, button, { attribute: "LabelText", language }, each.text, surroundings);

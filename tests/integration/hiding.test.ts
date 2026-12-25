@@ -157,15 +157,21 @@ describe("a button of Microsoft", () => {
     });
 
     it("comes back with a group that was hidden as a whole", async () => {
-        const { state, placesIn, shown, publishDraft } = await open((ribbon) => withParts(ribbon, hiddenGroup("Collaborate"), hiding(`${FORM}.Assign`)));
+        const { state, own, placesIn, shown, publishDraft } = await open((ribbon) => withParts(ribbon, hiddenGroup("Collaborate"), hiding(`${FORM}.Assign`)));
         const hasGroup = () => shown().groups.some(({ id }) => id.endsWith(".Collaborate"));
         state().showAgain(`${FORM}.Assign`);
         expect(hasGroup()).toBe(false);
         await publishDraft();
+        const withGroupHidden = own();
         state().showAgain(`${FORM}.MainTab.Collaborate`);
         expect(placesIn("Collaborate").slice(1, 4)).toEqual(["QueueItemDetail", "Assign", "ViewHierarchy"]);
         await publishDraft();
         expect(hasGroup()).toBe(true);
+        // The way back, as the history offers it.
+        state().replaceDraft(withGroupHidden);
+        expect(hasGroup()).toBe(false);
+        await publishDraft();
+        expect(hasGroup()).toBe(false);
     });
 
     it("that has only been moved is not hidden", async () => {

@@ -41,12 +41,16 @@ describe("a button of Microsoft", () => {
         await user.click(await others().findByRole("button", { name: /^Save & Close\s*aus$/ }));
         await user.click(details().getByRole("button", { name: "Wieder einblenden" }));
         expect(bar().slice(0, 2)).toEqual(["Save", "Save & Close"]);
+        // Back again, there is nothing to publish.
+        await user.click(details().getByRole("button", { name: "Für alle ausblenden" }));
+        expect(bar()).not.toContain("Save & Close");
+        expect(screen.getByRole("button", { name: /^Veröffentlichen/ })).toBeDisabled();
     });
 
     it("nobody knows the look of can be shown again as well", async () => {
         const { user } = await openWindow(/^Formular/, (world) => {
             const row = world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.HideFlow")!;
-            row.rdx = String(row.rdx).replace("SaveAndClose", "MarkAsWon");
+            row.rdx = String(row.rdx).replace("cmdkit_lab.SaveAndClose", "{!EntityLogicalName}.MarkAsWon");
         });
         const changes = within(await screen.findByRole("region", { name: "Weitere Änderungen" }));
         await user.click(changes.getByText("1 nicht als Kette gezeigt"));
@@ -73,6 +77,16 @@ describe("a menu of Microsoft", () => {
         expect(again).toHaveFocus();
         await user.click(again);
         expect(opened("Export to Excel")).toEqual(before);
+    });
+
+    it("says of its entries that nobody gets to them while it is hidden", async () => {
+        const { user } = await openWindow(/^Hauptansicht/);
+        await user.click(others().getByRole("button", { name: /^Export to Excel\s*Menü/ }));
+        const [first] = opened("Export to Excel");
+        await user.click(details().getByRole("button", { name: "Für alle ausblenden" }));
+        await user.click(appEntries().getByRole("button", { name: first! }));
+        expect(details().getByText(/das Menü „Export to Excel“ ist nicht zu sehen/i)).toBeVisible();
+        expect(details().queryByText(/^In dieser Situation zu sehen/)).toBeNull();
     });
 
     it("lets the user show an entry again that the app has not dropped yet", async () => {

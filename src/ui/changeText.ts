@@ -1,6 +1,7 @@
 /** The changes of a draft in the words of the user. */
 import type { ButtonFact, ChangeGroup } from "../core/ribbon/changeGroups";
 import type { OwnButton } from "../core/ribbon/ownButtons";
+import { placeOf } from "../core/ribbon/references";
 import type { PartName } from "../core/ribbon/ribbonChanges";
 import type { Messages } from "./i18n";
 import { conditionText, shortFunction, shortId } from "./ribbonText";
@@ -33,7 +34,7 @@ function factText(fact: ButtonFact, m: Messages): string {
 /** The place a group is about that only hides one or shows it again. */
 function hiddenBy({ button, changes: [change] }: ChangeGroup): string | null {
     const xml = change?.after ?? change?.before;
-    return !button && xml?.name === "HideCustomAction" ? (xml.attributes.Location ?? null) : null;
+    return !button && xml?.name === "HideCustomAction" ? placeOf(xml) : null;
 }
 
 /** A group as a title and what has happened. The facts about entries of a menu name the entry. */
