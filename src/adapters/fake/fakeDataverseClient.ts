@@ -5,6 +5,7 @@
  * against both.
  */
 import type { DataverseClient } from "../../core/ports";
+import { untouchedBar } from "./fakeApp";
 import recorded from "./fixtures/commandLab.json";
 
 type Row = Record<string, unknown>;
@@ -12,7 +13,7 @@ type Row = Record<string, unknown>;
 export interface FakeWorld {
     /** Rows by entity set, the way the Web API returns them. */
     tables: Record<string, Row[]>;
-    /** What the app gets for the lab table, by ribbon context. Every table answers with it. */
+    /** What the app gets for the lab table, by ribbon context. The table "contact" answers with a bar nobody has changed, every other one with this one. */
     bars: Record<string, unknown>;
     /** A small number makes the fake cut answers into pages like Dataverse does after 5,000 rows. */
     pageSize: number;
@@ -38,12 +39,14 @@ function rowFilter(filter: string): (row: Row) => boolean {
 }
 
 export function createFakeDataverseClient(world: FakeWorld = demoWorld()): DataverseClient {
-    const appData = (query: { MetadataNames: string[] }) => ({ Metadata: JSON.stringify(world.bars[query.MetadataNames[0] ?? ""] ?? {}) });
+    const appData = ({ EntityLogicalName, MetadataNames: [context = ""] }: { EntityLogicalName: string; MetadataNames: string[] }) => ({
+        Metadata: JSON.stringify(EntityLogicalName === "contact" ? untouchedBar(context, EntityLogicalName) : (world.bars[context] ?? {})),
+    });
 
     const answer = (url: string): unknown => {
         const [path = "", search = ""] = url.split("?");
         const parameters = new URLSearchParams(search);
-        if (path === "GetClientMetadata(ClientMetadataQuery=@q)") return appData(JSON.parse(parameters.get("@q") ?? "{}") as { MetadataNames: string[] });
+        if (path === "GetClientMetadata(ClientMetadataQuery=@q)") return appData(JSON.parse(parameters.get("@q") ?? "{}") as Parameters<typeof appData>[0]);
         const table = world.tables[path];
         if (!table) throw new Error(`The fake does not know: ${url}`);
         const filter = parameters.get("$filter");

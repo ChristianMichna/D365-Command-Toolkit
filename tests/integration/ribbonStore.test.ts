@@ -99,7 +99,7 @@ describe("opening a table", () => {
             client: {
                 async getJson(url) {
                     const answer = await fake.getJson(url);
-                    if (url.startsWith("GetClientMetadata")) await new Promise<void>((resolve) => answers.push(resolve));
+                    if (url.startsWith("GetClientMetadata") && url.includes(LAB.name)) await new Promise<void>((resolve) => answers.push(resolve));
                     return answer;
                 },
             },

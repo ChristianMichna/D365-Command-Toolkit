@@ -8,7 +8,7 @@ import { entriesOf, ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { previewBar } from "../../src/core/ribbon/preview";
-import { withoutAddedRule } from "../support/bars";
+import { asInApp } from "../support/bars";
 import { menu, mixedMenu, mixedOrder, placedIn, withParts } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
 import { action, EXPORT_MENU, inExportMenu, LAB, PROVEN } from "../support/publishing";
@@ -38,7 +38,7 @@ async function openMenus(prepare?: (ribbon: OwnRibbon) => OwnRibbon, location: B
             expect(lab.state().findings).toEqual(CLEAN);
             const preview = lab.shown();
             expect(await lab.run(lab.own(), lab.draft())).toEqual(verdict);
-            expect(withoutAddedRule(await loadAppBar(createFakeDataverseClient(lab.world), LAB, location))).toEqual(withoutAddedRule(preview));
+            expect(asInApp(await loadAppBar(createFakeDataverseClient(lab.world), LAB, location))).toEqual(asInApp(preview));
         },
     };
 }

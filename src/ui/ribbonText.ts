@@ -16,6 +16,9 @@ interface Phrase {
     by?: "and" | "or" | "not";
 }
 
+/** What a technical name of Microsoft says: "SaveAndClose" for "Mscrm.Form.contact.SaveAndClose". */
+export const shortId = (id: string) => /([^.]+)(?:\.Button)?$/.exec(id)?.[1] ?? id;
+
 /** The last part of a function's name says what it does; the full name stands in the details. */
 export const shortFunction = (name: string) => name.slice(name.lastIndexOf(".") + 1);
 
@@ -84,6 +87,7 @@ export function reasonText(reason: HiddenReason, m: Messages): string {
             return m.reasons.menu(reason.label);
         case "ignoresSelection":
         case "emptyMenu":
+        case "hiddenForAll":
             return m.reasons[reason.kind];
     }
 }

@@ -5,11 +5,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { DataverseClient, DataverseWriter } from "../../src/core/ports";
 import { installPage, loadAppAccess } from "../../src/core/openApp";
-import { entriesIn, everyControl, loadAppBar, type AppBar } from "../../src/core/ribbon/appBar";
+import { entriesIn, everyControl, loadAppBar, loadOriginals, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { addButton, addCondition, removeCondition, setFunction } from "../../src/core/ribbon/commandEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setImage, setText } from "../../src/core/ribbon/editing";
+import { hide, showAgain } from "../../src/core/ribbon/hiding";
 import { createHistory, ribbonOf } from "../../src/core/ribbon/history";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
@@ -20,7 +21,7 @@ import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { loadSolutions } from "../../src/core/solutions";
 import { collectionUrl, getRows } from "../../src/core/webApi";
 import { loadIconNames, loadPictures, uploadIcon } from "../../src/core/webResources";
-import { withoutAddedRule } from "../support/bars";
+import { asInApp } from "../support/bars";
 import { button, edited, hiddenGroup, menu, mixedMenu, mixedOrder, moved, overrides, ownGroup, withParts, without } from "../support/drafts";
 import { createFakeLocalStore } from "../../src/adapters/fake/fakeLocalStore";
 
@@ -136,8 +137,8 @@ export function describePublishContract(
             // The servers of Dataverse take the new state up one after the other, within about two seconds.
             for (const bar of [form, view])
                 await expect
-                    .poll(async () => withoutAddedRule(await loadAppBar(client, lab, bar.location)), { timeout: 10_000, interval: 1000 })
-                    .toEqual(withoutAddedRule(draftBar(bar, base, draft)));
+                    .poll(async () => asInApp(await loadAppBar(client, lab, bar.location)), { timeout: 10_000, interval: 1000 })
+                    .toEqual(asInApp(draftBar(bar, base, draft)));
         }, 180_000);
 
         it("shows menus and their entries the way the preview of the draft did", async () => {
@@ -182,9 +183,39 @@ export function describePublishContract(
             await publish(() => draft);
             for (const bar of bars)
                 await expect
-                    .poll(async () => withoutAddedRule(await loadAppBar(client, lab, bar.location)), { timeout: 10_000, interval: 1000 })
-                    .toEqual(withoutAddedRule(draftBar(bar, base, draft)));
+                    .poll(async () => asInApp(await loadAppBar(client, lab, bar.location)), { timeout: 10_000, interval: 1000 })
+                    .toEqual(asInApp(draftBar(bar, base, draft)));
         }, 180_000);
+
+        it("hides buttons and entries of Microsoft and shows them again the way the preview did", async () => {
+            const lab = { name: table, displayName: "Command Lab", traits: [] };
+            const places = ["form", "view"] as const;
+            const originals = await Promise.all(places.map((location) => loadOriginals(client, lab, location)));
+            const EXPORT = "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel";
+            /** Publishes a change, and expects the bars the preview has shown. */
+            const arrives = async (change: (draft: OwnRibbon, bars: AppBar[]) => OwnRibbon) => {
+                const base = await loadOwnRibbon(client, table);
+                const bars = await Promise.all(places.map((location) => loadAppBar(client, lab, location)));
+                const draft = change(base, bars);
+                await publish(() => draft);
+                const previews = bars.map((bar, index) => draftBar(bar, base, draft, originals[index]));
+                for (const preview of previews)
+                    await expect
+                        .poll(async () => asInApp(await loadAppBar(client, lab, preview.location)), { timeout: 10_000, interval: 1000 })
+                        .toEqual(asInApp(preview));
+                return previews.map((preview) => everyControl(preview).map(({ id }) => id));
+            };
+            const entries: string[] = [];
+            const buttons = ["Mscrm.Form.cmdkit_lab.Close", "Mscrm.Form.cmdkit_lab.Deactivate"];
+            const before = await arrives((draft, [, view]) => {
+                entries.push(...entriesIn(everyControl(view!).find(({ id }) => id === EXPORT)!).flatMap(({ id }) => (id.startsWith("Mscrm.") ? [id] : [])));
+                const hidden = [...buttons, entries[0]!].reduce((ribbon, id) => hide(ribbon, id, "cmdkit", null), draft);
+                return showAgain(hidden, "Mscrm.Form.cmdkit_lab.SaveAndClose");
+            });
+            const after = await arrives((draft) => [...buttons, entries[0]!].reduce(showAgain, draft));
+            expect(after).toEqual(before);
+            expect(after.flat()).toEqual(expect.arrayContaining([...buttons, entries[0], "Mscrm.Form.cmdkit_lab.SaveAndClose"]));
+        }, 240_000);
 
         it("takes a new picture into the solution at once, never over another one", async () => {
             const solution = (await loadSolutions(client)).find(({ id }) => id === solutionId)!;
@@ -210,6 +241,9 @@ export function describePublishContract(
             expect(await upload("red", "PRÜFUNG (straße) 1-a.svg")).toBe(name);
             await expect(upload("blue")).rejects.toMatchObject({ problem: "nameTaken", message: name });
             await deletePicture(name);
+            // The tool relies on Dataverse to refuse these by itself.
+            const create = (other: string) => actions.create("webresource", { name: other, displayname: "a", webresourcetype: 11, content: btoa("<svg />") });
+            for (const other of ["CMDKIT_/Star.svg", "cmdkit_/a b.svg", "cmdkit_/a(1).svg", "cmdkit_//a.svg"]) await expect(create(other)).rejects.toThrow();
         }, 60_000);
 
         it("takes the page that opens the app, also when it has it already", async () => {

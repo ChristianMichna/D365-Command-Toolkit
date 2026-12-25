@@ -263,7 +263,7 @@ button[aria-disabled="true"] {
 }
 
 .row.sub {
-    width: auto;
+    width: calc(100% - var(--depth) * 21px);
     margin-left: calc(var(--depth) * 21px);
     border-left: 2px solid var(--border);
     border-radius: 0 10px 10px 0;
@@ -726,6 +726,27 @@ summary {
 .add-entry {
     display: flex;
     gap: 8px;
+}
+
+.chain.entry > .app-entries {
+    grid-column: 1 / 4;
+}
+
+.chain > .hint {
+    grid-column: 3 / 6;
+}
+
+.app-entry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 10px;
+    background: var(--surface-raised);
+}
+
+.app-entry.off .row-text {
+    color: var(--text-secondary);
+    text-decoration: line-through;
 }
 
 .take-in .offers {

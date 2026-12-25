@@ -6,13 +6,14 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { messageOf, ProblemError, type Problem } from "../core/errors";
 import type { DataverseClient } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
-import { everyControl, loadAppBar, type AppBar } from "../core/ribbon/appBar";
+import { everyControl, loadAppBar, loadOriginals, type AppBar } from "../core/ribbon/appBar";
 import { addButton, addCondition, removeCondition, setFunction, type FunctionCall, type NewButton } from "../core/ribbon/commandEditing";
 import type { Condition } from "../core/ribbon/conditions";
 import { draftBar } from "../core/ribbon/draftBar";
 import { imageOf, setImage, setText, type TextField } from "../core/ribbon/editing";
+import { hiddenPlaces, hide, showAgain } from "../core/ribbon/hiding";
 import { webResourceImage } from "../core/ribbon/icon";
-import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
+import { BAR_LOCATIONS, locationOf, sameBar, type BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../core/ribbon/placing";
@@ -59,6 +60,8 @@ export interface RibbonState extends Slots {
     solution: Solution | null;
     table: Table | null;
     location: BarLocation;
+    /** How the buttons look that the published ribbon hides, as far as another table knows. By place, and only once they are needed. */
+    originals: Partial<Record<BarLocation, AppBar>>;
     /** The icons that are web resources. One that is not in here yet is on its way. */
     pictures: Pictures;
     /** What the user has changed at the own ribbon, or null. The oldest state comes first; the published one is `own`. */
@@ -82,6 +85,9 @@ export interface RibbonState extends Slots {
     /** To another place of the open bar or of a menu in it. */
     moveButton(button: ButtonName, place: Place): void;
     deleteButton(button: ButtonName): void;
+    /** Hides a button or menu entry of Microsoft or an installed solution for everybody. */
+    hide: (id: string) => void;
+    showAgain: (id: string) => void;
     /**
      * Adds a button or a menu to the open bar, at the wanted place if that is possible.
      * @returns Its id, or null while it is not known which ids are taken.
@@ -170,11 +176,39 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
          * may show them here.
          */
         async function showPictures(ribbon = draftOf(get())): Promise<void> {
-            const { bar, location } = get();
+            const { bar, location, originals } = get();
             const ownHere = ribbon ? ownButtons(ribbon).filter((button) => (button.location ?? location) === location) : [];
             const inBar = bar.status === "ready" ? everyControl(bar.value) : [];
-            const icons = [...ownHere, ...inBar].map((button) => button.icon);
+            const hidden = ribbon && originals[location] ? everyControl(originals[location]).filter(({ id }) => hiddenPlaces(ribbon).has(id)) : [];
+            const icons = [...ownHere, ...inBar, ...hidden].map((button) => button.icon);
             await loadPicturesNamed(icons.flatMap((icon) => (icon.kind === "webResource" ? [icon.name] : [])));
+        }
+
+        /** The bars asked for how hidden buttons look, since the table was opened. */
+        let originalsAsked = new Set<BarLocation>();
+
+        /** Without them the user sees the hidden buttons by their ids only, so a failure stops nothing. The next look tries again. */
+        async function showOriginals(): Promise<void> {
+            const { table, own, bar, location } = get();
+            if (!table || own.status !== "ready" || bar.status !== "ready" || originalsAsked.has(location)) return;
+            const inBar = new Set(everyControl(bar.value).map(({ id }) => id));
+            if (![...hiddenPlaces(own.value)].some((id) => sameBar(locationOf(id), location) && !inBar.has(id))) return;
+            const opening = originalsAsked;
+            opening.add(location);
+            try {
+                const originals = await within(timeLimitMs, loadOriginals(client, table, location));
+                if (opening !== originalsAsked) return;
+                set((state) => ({ originals: { ...state.originals, [location]: originals } }));
+                await showPictures();
+            } catch {
+                opening.delete(location);
+            }
+        }
+
+        /** The bar with the changes of a draft. Null while there is none. */
+        function barWith(draft: OwnRibbon): AppBar | null {
+            const { own, bar, location, originals } = get();
+            return own.status === "ready" && bar.status === "ready" ? draftBar(bar.value, own.value, draft, originals[location]) : null;
         }
 
         async function loadPicturesNamed(wanted: string[]): Promise<void> {
@@ -206,7 +240,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         const fillOwn = async (table: Table) => {
             const kept = open.get(table.name);
             if (!(await fill("own", () => (kept ? Promise.resolve(kept.own) : loadOwnRibbon(client, table.name))))) return;
-            await Promise.all([showPictures(), checkOwn()]);
+            await Promise.all([showPictures(), showOriginals(), checkOwn()]);
         };
 
         /** What the surroundings were asked for by name. */
@@ -305,7 +339,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 if (request > (seenBars.get(key)?.request ?? 0)) seenBars.set(key, { bar, request });
                 return bar;
             });
-            await showPictures();
+            await Promise.all([showPictures(), showOriginals()]);
         };
 
         return {
@@ -315,6 +349,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             table: null,
             location: "form",
             pictures: {},
+            originals: {},
             own: IDLE,
             findings: IDLE,
             bar: IDLE,
@@ -337,12 +372,13 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             },
             async openTable(table, location) {
                 asked = new Set();
+                originalsAsked = new Set();
                 latest.delete("findings");
                 const kept = open.get(table.name);
                 // Somebody who has taken every change back starts afresh.
                 if (kept?.edits && !changesBetween(kept.own, kept.edits.draft).length) open.delete(table.name);
                 const edits = open.get(table.name)?.edits ?? null;
-                set({ table, location, own: LOADING, findings: IDLE, bar: seenBar(table, location), edits, surroundings: null });
+                set({ table, location, own: LOADING, findings: IDLE, bar: seenBar(table, location), originals: {}, edits, surroundings: null });
                 await Promise.all([fillOwn(table), fillBar(table, location)]);
             },
             async selectLocation(location) {
@@ -351,7 +387,11 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 if (table) await Promise.all([showPictures(), fillBar(table, location)]);
             },
             setText: (button, field, value, isTyping = false) => typeText(button, field, value, isTyping),
-            setImage: (button, image) => edit((draft) => setImage(draft, button, image)),
+            setImage(button, image) {
+                edit((draft) => setImage(draft, button, image));
+                // The picture is there from the list to choose from, unless it did not load there.
+                void showPictures();
+            },
             async takePicture(name, table, button, replaces) {
                 // The ribbon may have named it before, when it was missing, and in another case.
                 const missing = [...asked].filter((each) => each.toLowerCase() === name.toLowerCase());
@@ -360,24 +400,23 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 // The user may be somewhere else by now.
                 if (get().table?.name !== table.name) return;
                 const wasLookedUp = lookedUp.delete(referenceKey({ what: "webResource", id: name }));
-                const { edits } = get();
+                const { edits, findings } = get();
                 edit((draft) => (imageOf(draft, button) === replaces ? setImage(draft, button, webResourceImage(name)) : draft));
-                // An edit has already started the check.
-                if (wasLookedUp && get().edits === edits) void checkOwn();
+                // A check that is on its way may have asked for the picture too early. Otherwise an edit has started a new one.
+                if (findings.status === "loading" || (wasLookedUp && get().edits === edits)) void checkOwn();
             },
             moveButton(button, place) {
-                const { own, bar, surroundings } = get();
-                if (own.status !== "ready") return;
-                edit((draft) => moveButton(draft, bar.status === "ready" ? draftBar(bar.value, own.value, draft) : null, button, place, surroundings));
+                edit((draft) => moveButton(draft, barWith(draft), button, place, get().surroundings));
             },
             deleteButton: (button) => edit((draft) => deleteButton(draft, button, get().surroundings)),
+            hide: (id) => edit((draft) => hide(draft, id, get().solution?.prefix ?? "", get().surroundings)),
+            showAgain: (id) => edit((draft) => showAgain(draft, id)),
             addButton(label, place, kind = "button") {
-                const { own, bar, location, solution, surroundings } = get();
+                const { own, location, solution, surroundings } = get();
                 const draft = draftOf(get());
                 if (own.status !== "ready" || !draft || !surroundings) return null;
                 const { ribbon, button } = addButton(draft, own.value, { kind, location, prefix: solution?.prefix ?? "", label }, surroundings);
-                const shown = bar.status === "ready" ? draftBar(bar.value, own.value, ribbon) : null;
-                const placed = place ? moveButton(ribbon, shown, button, place, surroundings) : ribbon;
+                const placed = place ? moveButton(ribbon, barWith(ribbon), button, place, surroundings) : ribbon;
                 // A button of the bar may stand anywhere there, but an entry must not end up outside of its menu.
                 if (place && "into" in place && placed === ribbon) return null;
                 edit(() => placed);

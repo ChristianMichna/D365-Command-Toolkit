@@ -1,13 +1,14 @@
 /** The places of the table and the buttons of the open one. */
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { NewButton } from "../../core/ribbon/commandEditing";
 import type { Finding } from "../../core/ribbon/check";
 import { BAR_LOCATIONS, type BarLocation } from "../../core/ribbon/location";
 import type { otherChanges } from "../../core/ribbon/ownChains";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { PreviewButton } from "../../core/ribbon/preview";
+import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
-import { problemText } from "../ribbonText";
+import { problemText, shortId } from "../ribbonText";
 import { boardRows, findingsOf, type ChainState, type Selection } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
 import { Icon } from "./Icon";
@@ -16,6 +17,8 @@ interface Props {
     location: BarLocation;
     /** Null until the own ribbon is there: nothing is known about own or other buttons before. */
     own: { buttons: OwnButton[]; chains: ChainState[]; changes: ReturnType<typeof otherChanges>; others: PreviewButton[] } | null;
+    /** The entries of the menus the user has opened, by the id of the menu. */
+    entries: ReadonlyMap<string, PreviewButton[]>;
     /** The findings are not there yet. */
     checking: boolean;
     findings: Finding[];
@@ -24,6 +27,8 @@ interface Props {
     onSelect: (selection: Selection) => void;
     /** Null while no button can be added. */
     onAdd: ((kind: NewButton["kind"]) => void) | null;
+    /** Null while nothing can change. */
+    onShowAgain: ((id: string) => void) | null;
     /** The ids of the buttons nobody has published yet. */
     added: ReadonlySet<string>;
 }
@@ -69,7 +74,7 @@ function Row({
 export function SideList({ location, own, onLocation, ...props }: Props) {
     const m = useMessages();
     return (
-        <nav className="panel side">
+        <nav className="panel side" tabIndex={-1}>
             <div className="segments vertical" role="group" aria-label={m.list.place}>
                 {BAR_LOCATIONS.map((each) => (
                     <button key={each} type="button" aria-pressed={each === location} onClick={() => onLocation(each)}>
@@ -89,18 +94,37 @@ function Lists({
     chains,
     changes,
     others,
+    entries,
     checking,
     findings,
     selection,
     onSelect,
     onAdd,
+    onShowAgain,
     added,
 }: NonNullable<Props["own"]> & Omit<Props, "own" | "location" | "onLocation">) {
     const m = useMessages();
     const elsewhere = buttons.filter((button) => button.location === null);
-    const visible = others.filter((button) => button.visibility.visible);
-    const hidden = others.filter((button) => !button.visibility.visible);
-    const row = ({ control }: PreviewButton, off: boolean) => <Row key={control.id} button={control} off={off} selection={selection} onSelect={onSelect} />;
+    const ownIds = new Set(buttons.map(({ id }) => id));
+    /** What the user has hidden keeps its place among the others: it is there to be shown again. */
+    const isListed = ({ control, visibility }: PreviewButton) => visibility.visible || control.isHidden === true;
+    const hidden = others.filter((button) => !isListed(button));
+    const row = ({ control, visibility }: PreviewButton, depth = 0): ReactNode => (
+        <Fragment key={control.id}>
+            <Row
+                button={control}
+                depth={depth}
+                note={control.isHidden ? m.list.off : control.menu ? m.list.menu : ""}
+                off={!visibility.visible}
+                selection={selection}
+                onSelect={onSelect}
+            />
+            {entries
+                .get(control.id)
+                ?.filter((entry) => !ownIds.has(entry.control.id))
+                .map((entry) => row(entry, depth + 1))}
+        </Fragment>
+    );
     return (
         <>
             <section aria-label={m.list.own}>
@@ -162,6 +186,19 @@ function Lists({
                                                     {problemText(problem, m)}
                                                 </span>
                                             ))}
+                                        {xml.name === "HideCustomAction" && onShowAgain && !ownIds.has(target) && (
+                                            <button
+                                                type="button"
+                                                className="button"
+                                                aria-label={m.details.showThisAgain(shortId(target))}
+                                                onClick={(event) => {
+                                                    focusAround(event);
+                                                    onShowAgain(target);
+                                                }}
+                                            >
+                                                {m.details.showAgain}
+                                            </button>
+                                        )}
                                     </li>
                                 );
                             })}
@@ -172,11 +209,11 @@ function Lists({
             {others.length > 0 && (
                 <section aria-label={m.list.others}>
                     <h2 className="list-title">{m.list.others}</h2>
-                    {visible.map((button) => row(button, false))}
+                    {others.filter(isListed).map((button) => row(button))}
                     {hidden.length > 0 && (
                         <details>
                             <summary>{m.list.hiddenToo(hidden.length)}</summary>
-                            {hidden.map((button) => row(button, true))}
+                            {hidden.map((button) => row(button))}
                         </details>
                     )}
                 </section>

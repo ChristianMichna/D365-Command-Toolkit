@@ -1,5 +1,6 @@
 /** The own buttons as chains: button, conditions, click. Only the selected chain is open, the others say the one thing that matters. */
 import { useState, type CSSProperties } from "react";
+import { entriesIn, type BarControl } from "../../core/ribbon/appBar";
 import { conditionKey, type Condition } from "../../core/ribbon/conditions";
 import type { Offer } from "../../core/ribbon/offers";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
@@ -178,8 +179,39 @@ function ActionCard({
     );
 }
 
+/** The entries the app has in a menu of its own, each with a switch that hides it for everybody. */
+function AppEntries({
+    entries,
+    selection,
+    onSelect,
+    onHide,
+    onShowAgain,
+}: { entries: BarControl[] } & Pick<Props, "selection" | "onSelect" | "onHide" | "onShowAgain">) {
+    const m = useMessages();
+    return (
+        <div className="card app-entries" role="group" aria-label={m.chain.otherEntries}>
+            {entries.map(({ id, label, isHidden }) => {
+                const toggle = isHidden ? m.details.showThisAgain(label) : m.details.hideThis(label);
+                return (
+                    <div key={id} className={isHidden ? "app-entry off" : "app-entry"}>
+                        <button type="button" className="row" aria-pressed={selection?.button === id} onClick={() => onSelect({ button: id })}>
+                            <span className="row-text">{label}</span>
+                            {isHidden && <span className="secondary">{m.chain.hiddenForAll}</span>}
+                        </button>
+                        <button type="button" className="button" aria-label={toggle} title={toggle} onClick={() => (isHidden ? onShowAgain(id) : onHide(id))}>
+                            <Icon name={isHidden ? "hidden" : "visible"} />
+                        </button>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
 interface Props {
     chains: ChainState[];
+    /** The menu of the app the user is working with. */
+    openMenu: BarControl | null;
     barLoading: boolean;
     selection: Selection | null;
     onSelect: (selection: Selection) => void;
@@ -194,6 +226,8 @@ interface Props {
     onAddEntry: (list: string) => void;
     /** Takes a button into a menu. */
     onTakeIn: (button: OwnButton, list: string) => void;
+    onHide: (id: string) => void;
+    onShowAgain: (id: string) => void;
 }
 
 /** The lines that lead from a menu to its entries. */
@@ -265,11 +299,25 @@ function AddEntry({ row, buttons, ...props }: { row: Extract<BoardRow, { kind: "
     );
 }
 
-export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, canEdit, offers, onTake, onAddEntry, onTakeIn }: Props) {
+export function ChainBoard({
+    chains,
+    openMenu,
+    barLoading,
+    selection,
+    onSelect,
+    onUndo,
+    canEdit,
+    offers,
+    onTake,
+    onAddEntry,
+    onTakeIn,
+    onHide,
+    onShowAgain,
+}: Props) {
     const m = useMessages();
     const [onlySelected, setOnlySelected] = useState(false);
     const selected = chains.filter((each) => each.chain.button.id === selection?.button);
-    const rows = boardRows(chains, canEdit);
+    const rows = boardRows(chains, canEdit, openMenu);
     const isFocused = onlySelected && selected.length > 0;
     /** The chain alone. A menu keeps the place for its next entry. */
     const focused = (row: BoardRow): BoardRow[] => {
@@ -323,6 +371,13 @@ export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, ca
                                 />
                             </div>
                         );
+                    if (row.kind === "appEntries")
+                        return (
+                            <div key={`entries ${row.menu.id}`} tabIndex={-1} className={className} style={style}>
+                                <Branch rails={rails} />
+                                <AppEntries entries={row.entries} selection={selection} onSelect={onSelect} onHide={onHide} onShowAgain={onShowAgain} />
+                            </div>
+                        );
                     if (row.kind === "menu")
                         return (
                             <article key={`menu ${row.menu.id}`} tabIndex={-1} className={className} style={style} aria-label={row.menu.label}>
@@ -337,8 +392,9 @@ export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, ca
                                         <ButtonIcon icon={row.menu.icon} />
                                         <span className="row-text wrap">{row.menu.label}</span>
                                     </span>
-                                    <span className="pill">{m.chain.otherMenu}</span>
+                                    <span className="pill">{row.menu.isHidden ? m.chain.hiddenForAll : m.chain.otherMenu}</span>
                                 </button>
+                                {row.isOpen && <p className="hint">{entriesIn(row.menu).length ? m.chain.otherMenuHint : m.chain.filledByApp}</p>}
                             </article>
                         );
                     const each = row.chain;

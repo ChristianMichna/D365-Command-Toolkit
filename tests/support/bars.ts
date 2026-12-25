@@ -1,14 +1,16 @@
 import type { AppBar, BarControl, BarList } from "../../src/core/ribbon/appBar";
 
-const inList = ({ id, controls }: BarList): BarList => ({ id, controls: controls.map(withoutRule) });
-const withoutRule = (control: BarControl): BarControl => ({
-    ...control,
-    conditions: control.conditions.filter(({ id }) => id !== "Mscrm.OutlookRenderTypeWeb"),
-    menu: control.menu?.map(inList) ?? null,
-});
+function mapped(bar: AppBar, change: (control: BarControl) => BarControl | []): AppBar {
+    const inList = ({ id, controls }: BarList): BarList => ({
+        id,
+        controls: controls.map((control) => ({ ...control, menu: control.menu?.map(inList) ?? null })).flatMap(change),
+    });
+    return { ...bar, groups: bar.groups.map((group) => ({ ...group, list: inList(group.list) })) };
+}
+
+/** What the app has of the preview of a draft. That one keeps hidden buttons, for the user to show them again. */
+export const withoutHidden = (bar: AppBar): AppBar => mapped(bar, (control) => (control.isHidden ? [] : control));
 
 /** Dataverse adds a rule to nearly every command that holds in every browser. The preview of a new button does not have it yet. */
-export const withoutAddedRule = (bar: AppBar): AppBar => ({
-    ...bar,
-    groups: bar.groups.map((group) => ({ ...group, list: inList(group.list) })),
-});
+export const asInApp = (bar: AppBar): AppBar =>
+    mapped(withoutHidden(bar), (control) => ({ ...control, conditions: control.conditions.filter(({ id }) => id !== "Mscrm.OutlookRenderTypeWeb") }));

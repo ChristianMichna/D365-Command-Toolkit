@@ -5,6 +5,7 @@ import { textsOf } from "../../src/core/ribbon/editing";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { edited, menu, overrides, ownGroup, withParts } from "../support/drafts";
+import { withoutHidden } from "../support/bars";
 import { buttonOf, openLab } from "../support/openLab";
 import { action, LAB, PROVEN } from "../support/publishing";
 
@@ -360,7 +361,7 @@ describe("the preview of a draft", () => {
         state().deleteButton(buttonOf(deleted));
         const preview = shown();
         expect(await run(own(), draft())).toEqual(PROVEN);
-        expect(await loadAppBar(createFakeDataverseClient(world), LAB, location)).toEqual(preview);
+        expect(await loadAppBar(createFakeDataverseClient(world), LAB, location)).toEqual(withoutHidden(preview));
     });
 
     it("shows the text in the language of the user", async () => {

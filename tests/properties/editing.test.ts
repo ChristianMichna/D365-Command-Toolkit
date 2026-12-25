@@ -15,7 +15,7 @@ import { changesBetween, type RibbonChange } from "../../src/core/ribbon/ribbonC
 import { ribbonDiff } from "../../src/core/ribbon/ribbonDiff";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { parseXml, writeXml } from "../../src/core/xml/xml";
-import { withoutAddedRule } from "../support/bars";
+import { asInApp } from "../support/bars";
 import { menu, mixedMenu, ownGroup, withParts } from "../support/drafts";
 import { inExportMenu, LAB, publish } from "../support/publishing";
 
@@ -117,7 +117,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                     showsEveryChange(base, draft);
                     const current = await stored();
                     if (changesBetween(current, draft).length) expect((await run(current, draft)).kind).toBe("written");
-                    expect(withoutAddedRule(await loadAppBar(client, LAB, location))).toEqual(withoutAddedRule(shown(draft)));
+                    expect(asInApp(await loadAppBar(client, LAB, location))).toEqual(asInApp(shown(draft)));
                 }),
                 { numRuns: 60 },
             );

@@ -43,6 +43,8 @@ export interface BarControl {
     conditions: Condition[];
     /** The lists of a menu, or null for a plain button. The app fills a menu without any by itself. */
     menu: BarList[] | null;
+    /** The own ribbon hides it for everybody. The app does not have it; the user may show it again. */
+    isHidden?: true;
 }
 
 /** The buttons of a bar and the entries of their menus, each with the menus around it, the outermost first. */
@@ -57,6 +59,9 @@ export function everyPlace(bar: AppBar): Array<{ control: BarControl; menus: Bar
 }
 
 export const entriesIn = ({ menu }: Pick<BarControl, "menu">): BarControl[] => menu?.flatMap(({ controls }) => controls) ?? [];
+
+/** The entries of a menu the app has. */
+export const shownIn = (control: Pick<BarControl, "menu">): BarControl[] => entriesIn(control).filter(({ isHidden }) => !isHidden);
 
 /** The groups of a bar and the lists of its menus. */
 export const everyList = (bar: AppBar): BarList[] => [...bar.groups.map(({ list }) => list), ...everyControl(bar).flatMap(({ menu }) => menu ?? [])];
@@ -203,4 +208,19 @@ export async function loadAppBar(client: DataverseClient, table: Table, location
             list: list(group.Controls),
         }));
     return { table: table.name, location, groups };
+}
+
+/**
+ * The same bar of another table, with the ids it would have here. The data of the app only names the buttons a table hides. How the ones
+ * look that Microsoft gives to every table, a table that does not hide them knows. Every environment has these two.
+ */
+export async function loadOriginals(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
+    const other = table.name === "contact" ? "account" : "contact";
+    const { groups } = await loadAppBar(client, { ...table, name: other }, location);
+    const idHere = (id: string) => id.replaceAll(`.${other}.`, `.${table.name}.`);
+    const listHere = ({ id, controls }: BarList): BarList => ({
+        id: idHere(id),
+        controls: controls.map((control) => ({ ...control, id: idHere(control.id), menu: control.menu?.map(listHere) ?? null })),
+    });
+    return { table: table.name, location, groups: groups.map((group) => ({ ...group, id: idHere(group.id), list: listHere(group.list) })) };
 }

@@ -101,19 +101,23 @@ export type BoardRow = {
     /** `root` is the button of the bar it stands under. Null in a menu that is not an own one. */
     (
         | { kind: "chain"; chain: ChainState; entries: number; root: string | null }
-        /** A menu of Microsoft with own entries. */
-        | { kind: "menu"; menu: BarControl }
+        /** A menu that is not an own one. `isOpen`: the entries of the app follow. */
+        | { kind: "menu"; menu: BarControl; isOpen: boolean }
+        | { kind: "appEntries"; menu: BarControl; entries: BarControl[] }
         /** The place for the next entry. A menu the app does not have takes no button in: nobody would see it any more. */
         | { kind: "add"; list: string; isEmpty: boolean; takesIn: boolean; root: string | null }
     );
 
-/** The chains as the board shows them: every menu is followed by its entries, and after these comes the place for a new one. */
-export function boardRows(chains: ChainState[], canEdit: boolean): BoardRow[] {
-    const entriesIn = (lists: string[]) => chains.filter(({ chain: { button } }) => button.list !== null && lists.includes(button.list));
+/**
+ * The chains as the board shows them: every menu is followed by its entries, and after these comes the place for a new one.
+ * @param open The menu of the app the user is working with, if any. The board shows it even without own entries.
+ */
+export function boardRows(chains: ChainState[], canEdit: boolean, open: BarControl | null = null): BoardRow[] {
+    const chainsIn = (lists: string[]) => chains.filter(({ chain: { button } }) => button.list !== null && lists.includes(button.list));
 
     function withEntries(chain: ChainState, rails: boolean[], root: string | null): BoardRow[] {
         const { menu } = chain.chain.button;
-        const entries = entriesIn(menu ?? []);
+        const entries = chainsIn(menu ?? []);
         return [{ kind: "chain", chain, entries: entries.length, root, rails }, ...below(entries, menu?.at(-1), rails, root, chain.status !== "missing")];
     }
     function below(entries: ChainState[], list: string | undefined, rails: boolean[], root: string | null, takesIn = true): BoardRow[] {
@@ -124,13 +128,24 @@ export function boardRows(chains: ChainState[], canEdit: boolean): BoardRow[] {
 
     const isInOwnMenu = ({ chain: { button } }: ChainState) => chains.some(({ chain }) => button.list !== null && chain.button.menu?.includes(button.list));
     const outside = chains.filter((chain) => !isInOwnMenu(chain));
-    return outside.flatMap((chain, index) => {
+    const ownIds = new Set(chains.map(({ chain }) => chain.button.id));
+
+    function menuOfApp(menu: BarControl, own: ChainState[]): BoardRow[] {
+        const isOpen = menu.id === open?.id;
+        const entries = isOpen ? entriesIn(menu).filter(({ id }) => !ownIds.has(id)) : [];
+        const rest = below(own, menu.menu?.at(-1)?.id, [], null);
+        const ofApp: BoardRow[] = entries.length ? [{ kind: "appEntries", menu, entries, rails: [rest.length > 0] }] : [];
+        return [{ kind: "menu", menu, isOpen, rails: [] }, ...ofApp, ...rest];
+    }
+    const withOwn = outside.flatMap((chain, index) => {
         const menu = chain.chain.menus.at(-1);
         if (!menu) return withEntries(chain, [], chain.chain.button.id);
         const isIn = (each: ChainState) => each.chain.menus.at(-1)?.id === menu.id;
         if (outside.findIndex(isIn) !== index) return [];
-        return [{ kind: "menu", menu, rails: [] }, ...below(outside.filter(isIn), menu.menu?.at(-1)?.id, [], null)];
+        return menuOfApp(menu, outside.filter(isIn));
     });
+    const isShown = withOwn.some((row) => row.kind === "menu" && row.isOpen);
+    return open && !isShown ? [...menuOfApp(open, []), ...withOwn] : withOwn;
 }
 
 export type ButtonPlace = NonNullable<ReturnType<typeof placeIn>>;
@@ -145,7 +160,7 @@ export function placeIn(bar: AppBar, id: string, { table, situation, answeredNo 
     const [outermost] = place.menus;
     const menu = place.menus.at(-1);
     const all = menu ? entriesIn(menu) : bar.groups.flatMap((group) => group.list.controls);
-    const isSeen = (control: BarControl) => menu !== undefined || visibilityOf(control, table, situation, answeredNo).visible;
+    const isSeen = (control: BarControl) => (menu ? !control.isHidden : visibilityOf(control, table, situation, answeredNo).visible);
     const index = all.indexOf(place.control);
     const before = all.slice(0, index).filter(isSeen);
     return {
@@ -153,7 +168,7 @@ export function placeIn(bar: AppBar, id: string, { table, situation, answeredNo 
         before: before.at(-1),
         after: all.slice(index + 1).find(isSeen),
         /** For an entry: how many there are, and the button of the bar that opens the menu. */
-        inMenu: outermost ? { count: all.length, opener: outermost } : null,
+        inMenu: outermost ? { count: all.filter(isSeen).length, opener: outermost } : null,
     };
 }
 

@@ -3,7 +3,7 @@
  * tests/integration/preview.test.ts.
  */
 import type { Table, TableTrait } from "../solutions";
-import { entriesIn, type AppBar, type BarControl } from "./appBar";
+import { shownIn, type AppBar, type BarControl } from "./appBar";
 import { conditionKey, type Check, type Condition } from "./conditions";
 import type { BarLocation } from "./location";
 
@@ -17,7 +17,9 @@ export type HiddenReason =
     /** It sits in a menu that is not visible. */
     | { kind: "menu"; label: string }
     /** The app shows no menu without entries. */
-    | { kind: "emptyMenu" };
+    | { kind: "emptyMenu" }
+    /** The own ribbon hides it. */
+    | { kind: "hiddenForAll" };
 
 export type Visibility = { visible: true } | { visible: false; reason: HiddenReason };
 
@@ -135,15 +137,16 @@ export function answerTo(condition: Condition, table: Table, situation: Situatio
  * when one of its entries has such a rule.
  */
 const mindsSelection = ({ command, conditions, menu }: Previewed): boolean =>
-    command === EMAIL_A_LINK || conditions.some(({ checks }) => checks.some(mayAskForSelection)) || entriesIn({ menu }).some(mindsSelection);
+    command === EMAIL_A_LINK || conditions.some(({ checks }) => checks.some(mayAskForSelection)) || shownIn({ menu }).some(mindsSelection);
 
-export type Previewed = Pick<BarControl, "command" | "conditions" | "menu">;
+export type Previewed = Pick<BarControl, "command" | "conditions" | "menu" | "isHidden">;
 
 export function visibilityOf(control: Previewed, table: Table, situation: Situation, answeredNo: ReadonlySet<string>): Visibility {
+    if (control.isHidden) return { visible: false, reason: { kind: "hiddenForAll" } };
     const unmet = control.conditions.find((condition) => answerTo(condition, table, situation, answeredNo) === "no");
     if (unmet) return { visible: false, reason: { kind: "condition", condition: unmet } };
     const hasSelection = situation.location !== "form" && situation.selectedRows > 0;
-    if (control.menu?.length && !entriesIn(control).length) return { visible: false, reason: { kind: "emptyMenu" } };
+    if (control.menu?.length && !shownIn(control).length) return { visible: false, reason: { kind: "emptyMenu" } };
     if (hasSelection && !mindsSelection(control)) return { visible: false, reason: { kind: "ignoresSelection" } };
     return { visible: true };
 }

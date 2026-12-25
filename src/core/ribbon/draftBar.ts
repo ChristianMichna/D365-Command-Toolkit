@@ -1,8 +1,9 @@
 /** The bar as the app will show it once a draft is published. */
 import { conditionKey, isOldClientRule, type Condition } from "./conditions";
-import { everyControl, type AppBar, type BarControl, type BarList } from "./appBar";
-import { sortedIn } from "./barOrder";
+import { everyControl, everyList, type AppBar, type BarControl, type BarList } from "./appBar";
+import { placeFor, sortedIn } from "./barOrder";
 import { textsOf } from "./editing";
+import { hiddenPlaces } from "./hiding";
 import { sameBar } from "./location";
 import { ownButtons, type OwnButton } from "./ownButtons";
 import { ownCommands } from "./ownChains";
@@ -12,9 +13,55 @@ import { changesBetween } from "./ribbonChanges";
 /** The order the app has them in. */
 const CONDITION_TYPES = ["display", "enable"] as const;
 
-/** @param base The published ribbon the draft was made from. */
-export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
-    if (!changesBetween(base, draft).length) return bar;
+/**
+ * The buttons a draft hides stay in the bar with a mark, and so do those it shows again, without one.
+ * @param base The published ribbon the draft was made from.
+ * @param originals How the buttons look that the app does not have because the published ribbon hides them.
+ */
+export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, originals?: AppBar): AppBar {
+    return withHidden(changesBetween(base, draft).length ? changedBar(bar, base, draft) : bar, base, draft, originals);
+}
+
+function withHidden(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, originals: AppBar | undefined): AppBar {
+    const [before, now] = [hiddenPlaces(base), hiddenPlaces(draft)];
+    if (!before.size && !now.size) return bar;
+    const inBar = new Set(everyControl(bar).map(({ id }) => id));
+    const own = new Set(ownButtons(draft).map(({ id }) => id));
+    const isLeftOut = ({ id }: BarControl) => (before.has(id) || now.has(id)) && !inBar.has(id) && !own.has(id);
+    const leftOut = new Map(originals && everyList(originals).map(({ id, controls }) => [id, controls.filter(isLeftOut)] as const));
+    const marked = (control: BarControl): BarControl => ({
+        ...control,
+        // What the app shows although the published ribbon hides it, it will go on showing.
+        ...(now.has(control.id) && !(before.has(control.id) && inBar.has(control.id)) && { isHidden: true }),
+        menu: control.menu?.map(completed) ?? null,
+    });
+    const completed = ({ id, controls }: BarList): BarList => {
+        // A menu that is left out itself has its entries already.
+        const missing = leftOut.get(id)?.filter((control) => !controls.some((each) => each.id === control.id)) ?? [];
+        const all = [...controls];
+        for (const control of missing) {
+            let at = placeFor(
+                control.sequence ?? Infinity,
+                all.map(({ sequence }) => sequence),
+            );
+            // Own ones stand behind it when they have the same number.
+            while (own.has(all[at - 1]?.id ?? "") && all[at - 1]?.sequence === control.sequence) at--;
+            all.splice(at, 0, control);
+        }
+        return { id, controls: all.map(marked) };
+    };
+    const groups = [...bar.groups];
+    let at = 0;
+    for (const group of originals?.groups ?? []) {
+        const index = groups.findIndex(({ id }) => id === group.id);
+        if (index >= 0) at = index + 1;
+        // The app has no group without buttons.
+        else if (leftOut.get(group.list.id)?.length) groups.splice(at++, 0, { ...group, list: { id: group.list.id, controls: [] } });
+    }
+    return { ...bar, groups: groups.map((group) => ({ ...group, list: completed(group.list) })) };
+}
+
+function changedBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
     // Another bar may have a button with the same id.
     const buttonsOf = (ribbon: OwnRibbon) => ownButtons(ribbon).filter(({ location }) => sameBar(location, bar.location));
     const buttons = buttonsOf(draft);
