@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { DraftState } from "../../app/draftStore";
 import { draftOf, type RibbonState } from "../../app/ribbonStore";
+import type { RecordState } from "../../app/recordStore";
 import type { UploadState } from "../../app/uploadStore";
 import type { Environment } from "../../core/ports";
 import type { NewButton } from "../../core/ribbon/commandEditing";
@@ -16,8 +17,9 @@ import { entriesIn, everyControl, type BarControl } from "../../core/ribbon/appB
 import { otherChanges, ownChains, ownMenusOf, type Chain } from "../../core/ribbon/ownChains";
 import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
-import { previewBar, previewOf, type PreviewButton, type Situation } from "../../core/ribbon/preview";
+import { previewBar, previewOf, situationWith, type PreviewButton, type Situation } from "../../core/ribbon/preview";
 import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyling";
+import { valuesIn } from "../../core/records";
 import type { Table } from "../../core/solutions";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
@@ -61,13 +63,22 @@ interface Props {
     table: Table;
     drafts: DraftState;
     uploads: UploadState;
+    records: RecordState;
     environment: Environment | null | undefined;
 }
 
-export function Workspace({ state, table, drafts, uploads, environment }: Props) {
+export function Workspace({ state, table, drafts, uploads, records, environment }: Props) {
     const m = useMessages();
     const { own, bar: published, location } = state;
-    const [situation, setSituation] = useState<Situation>(situationsAt(location)[0]);
+    const [chosenSituation, setChosenSituation] = useState<Situation>(situationsAt(location)[0]);
+    const { picked: record, leave } = records;
+    useEffect(() => leave, [leave]);
+    const row = record?.row.status === "ready" ? record.row.value : null;
+    const columns = state.columns.status === "ready" ? state.columns.value : null;
+    const situation = useMemo(
+        () => (row && columns && location !== "subgrid" ? situationWith(location, valuesIn(row, columns)) : chosenSituation),
+        [row, columns, location, chosenSituation],
+    );
     const [answeredNo, setAnsweredNo] = useState(NONE);
     const canCombine = useFeature("combining");
     const [picked, setPicked] = useState<Selection | null>(null);
@@ -127,7 +138,8 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
     useEffect(() => void loadLanguages(), [loadLanguages]);
     const looksAt = appBar ? everyControl(appBar).filter(({ id }) => id === selection?.button) : [];
     const needsColumns =
-        state.columns.status === "idle" && [...everyChain, ...looksAt].some(({ conditions }) => conditions.some(({ checks }) => asksForValue(checks)));
+        state.columns.status === "idle" &&
+        (record !== null || [...everyChain, ...looksAt].some(({ conditions }) => conditions.some(({ checks }) => asksForValue(checks))));
     useEffect(() => {
         if (needsColumns) void loadColumns();
     }, [needsColumns, loadColumns]);
@@ -475,7 +487,24 @@ export function Workspace({ state, table, drafts, uploads, environment }: Props)
                     chains={buttons && chains}
                     situation={situation}
                     selection={selection}
-                    onSituation={setSituation}
+                    record={
+                        // Nobody has seen yet what the app takes from the rows of a subgrid.
+                        location === "subgrid"
+                            ? null
+                            : {
+                                  found: records.found,
+                                  picked: record && record.name,
+                                  loading: record && row === null ? record.row : state.columns,
+                                  onFind: (text) => void records.find(table, text),
+                                  onPick: (name) => void records.pick(table, name),
+                                  onLeave: leave,
+                                  onRetry: () => void (record && row === null ? records.pick(table, record.name) : loadColumns()),
+                              }
+                    }
+                    onSituation={(next) => {
+                        leave();
+                        setChosenSituation(next);
+                    }}
                     onSelect={find}
                     onMove={(button, place) => {
                         state.moveButton(button, place);

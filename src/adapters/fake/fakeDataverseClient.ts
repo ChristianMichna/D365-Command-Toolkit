@@ -45,10 +45,12 @@ export const demoWorld = (): FakeWorld => ({
 
 const OWN_SETTINGS = `usersettingscollection?$select=uilanguageid&$filter=${encodeURIComponent("Microsoft.Dynamics.CRM.EqualUserId(PropertyName='systemuserid')")}`;
 
-/** Reads a filter of the form `a eq 1 and b eq 'x'` or `a eq null or a eq 'y'`. */
+/** Reads a filter of the form `a eq 1 and b eq 'x'`, `a eq null or a eq 'y'` or `contains(a,'x')`. */
 function rowFilter(filter: string): (row: Row) => boolean {
     const either = filter.split(" or ");
     if (either.length > 1) return (row) => either.some((part) => rowFilter(part)(row));
+    const [isPart, name = "", part = ""] = /^contains\((\w+),'(.*)'\)$/.exec(filter) ?? [];
+    if (isPart) return (row) => String(row[name]).toLowerCase().includes(part.replaceAll("''", "'").toLowerCase());
     const conditions = filter.split(" and ").map((condition) => {
         const [, column = "", literal = ""] = /^([\w/]+) eq (true|false|null|\d+|'[^']*'|[0-9a-f-]{36})$/.exec(condition) ?? [];
         if (!column) throw new Error(`The fake does not understand the filter: ${condition}`);
@@ -58,6 +60,8 @@ function rowFilter(filter: string): (row: Row) => boolean {
     const valueAt = (row: Row, path: string) => path.split("/").reduce<unknown>((value, key) => (value as Row | undefined)?.[key], row);
     return (row) => conditions.every(({ column, value }) => String(valueAt(row, column)).toLowerCase() === value);
 }
+
+const newestFirst = (rows: Row[]) => [...rows].sort((a, b) => String(b.modifiedon).localeCompare(String(a.modifiedon)));
 
 export function createFakeDataverseClient(world: FakeWorld = demoWorld()): DataverseClient {
     const barOf = (table: string, context: string) => {
@@ -76,11 +80,19 @@ export function createFakeDataverseClient(world: FakeWorld = demoWorld()): Datav
         if (path === "RetrieveProvisionedLanguages()") return { RetrieveProvisionedLanguages: world.languages };
         if (path === "organizations") return { value: [{ languagecode: world.baseLanguage }] };
         if (url === OWN_SETTINGS) return { value: [{ uilanguageid: world.userLanguage }] };
+        const [, set = "", id] = /^(\w+)\(([0-9a-f-]{36})\)$/.exec(path) ?? [];
+        if (id) {
+            const record = world.tables[set]?.find((row) => Object.values(row).includes(id));
+            if (!record) throw new Error(`The fake has no record ${path}`);
+            return record;
+        }
         // Every table has the columns of the lab table.
         const table = world.tables[path.replace(/^EntityDefinitions\(LogicalName='\w+'\)/, "EntityDefinitions(LogicalName='cmdkit_lab')")];
         if (!table) throw new Error(`The fake does not know: ${url}`);
         const filter = parameters.get("$filter");
-        const rows = filter === null ? table : table.filter(rowFilter(filter));
+        const found = filter === null ? table : table.filter(rowFilter(filter));
+        const top = parameters.get("$top");
+        const rows = top ? newestFirst(found).slice(0, Number(top)) : found;
         const columns = `${parameters.get("$select") ?? ""},${parameters.get("$expand") ?? ""}`.split(",").filter(Boolean);
         const start = Number(parameters.get("$skiptoken") ?? 0);
         const value = rows.slice(start, start + world.pageSize).map((row) => Object.fromEntries(columns.map((column) => [column, row[column]])));

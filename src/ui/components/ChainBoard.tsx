@@ -5,7 +5,7 @@ import { conditionKey, type Condition } from "../../core/ribbon/conditions";
 import type { Offer } from "../../core/ribbon/offers";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { Action } from "../../core/ribbon/ownChains";
-import { conditionText, reasonText, shortFunction } from "../ribbonText";
+import { conditionText, reasonText, recordText, shortFunction } from "../ribbonText";
 import { focusAround } from "../focusAround";
 import { useMessages, type Messages } from "../i18n";
 import { boardRows, canAct, hasOwnCommand, type BoardRow, type ChainState, type ConditionState, type Selection } from "../workspace";
@@ -30,12 +30,13 @@ const Connector = ({ broken }: { broken: boolean }) => <span className={broken ?
 function ConditionButton({ state, selected, onSelect }: { state: ConditionState; selected: boolean; onSelect: () => void }) {
     const m = useMessages();
     const { text, kind } = conditionText(state.condition, m);
+    const hint = recordText(state.values, m) ?? kind;
     return (
-        <button type="button" className={`condition ${state.answer}`} aria-pressed={selected} title={text} onClick={onSelect}>
+        <button type="button" className={`condition ${state.answer}`} aria-pressed={selected} title={`${text}\n${hint}`} onClick={onSelect}>
             <Icon name={state.answer === "no" ? "close" : "check"} />
-            <span className="row-text">
+            <span className={state.values.size ? "row-text wrap" : "row-text"}>
                 <span>{text}</span>
-                <span className="secondary">{state.assumed ? `${kind}, ${m.checks.assumed}` : kind}</span>
+                <span className="secondary">{state.assumed ? `${hint}, ${m.checks.assumed}` : hint}</span>
             </span>
         </button>
     );

@@ -5,10 +5,14 @@ import type { DataverseClient } from "./ports";
 /** A text value inside an OData filter. */
 export const textLiteral = (value: string): string => `'${value.replaceAll("'", "''")}'`;
 
-/** The URL of a collection. Every query names its columns, so an answer holds only what the tool reads. */
-export function collectionUrl(set: string, query: { select: string[]; filter?: string }): string {
+/**
+ * The URL of a collection. Every query names its columns, so an answer holds only what the tool reads.
+ * `newest`: only so many rows, those somebody has changed last.
+ */
+export function collectionUrl(set: string, query: { select: string[]; filter?: string; newest?: number }): string {
     const parts = [`$select=${query.select.join(",")}`];
     if (query.filter) parts.push(`$filter=${encodeURIComponent(query.filter)}`);
+    if (query.newest) parts.push(`$orderby=modifiedon desc&$top=${query.newest}`);
     return `${set}?${parts.join("&")}`;
 }
 

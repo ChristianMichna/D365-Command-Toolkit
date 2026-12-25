@@ -23,6 +23,7 @@ import { loadFunctions, loadScripts } from "../../src/core/scripts";
 import { findTable, loadSolutions, loadTables, type Table } from "../../src/core/solutions";
 import { loadIconNames, loadPictures, PICTURES_AT_ONCE } from "../../src/core/webResources";
 import { collectionUrl, getRows } from "../../src/core/webApi";
+import { findRecords, loadRecord, valuesIn } from "../../src/core/records";
 import { parseXml } from "../../src/core/xml/xml";
 import type { DataverseClient } from "../../src/core/ports";
 
@@ -132,6 +133,21 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
                 choice("statecode", "Status", ["0", "Active"], ["1", "Inactive"]),
                 choice("statuscode", "Status Reason", ["1", "Active"], ["2", "Inactive"]),
             ]);
+        });
+
+        it("finds records by a part of their name, and reads their values the way a rule writes them", async () => {
+            const names = async (text: string) => (await findRecords(client, lab, text)).map(({ name }) => name);
+            expect(await names("")).toEqual(expect.arrayContaining(["Vorschau 1", "Vorschau 2", "Vorschau 3"]));
+            expect(await names(" vorschau 3 ")).toEqual(["Vorschau 3"]);
+            expect(await names("it's & nobody")).toEqual([]);
+
+            const columns = await loadColumns(client, lab.name);
+            const valuesOf = async (name: string) => {
+                const [record] = await findRecords(client, lab, name);
+                return Object.fromEntries(valuesIn(await loadRecord(client, lab, record!.id), columns));
+            };
+            expect(await valuesOf("Vorschau 1")).toEqual({ cmdkit_name: "Vorschau 1", cmdkit_kind: "2", cmdkit_ready: "1", statecode: "0", statuscode: "1" });
+            expect(await valuesOf("Vorschau 3")).toEqual({ cmdkit_name: "Vorschau 3", cmdkit_kind: null, cmdkit_ready: null, statecode: "1", statuscode: "2" });
         });
 
         it("names the same icon in the own ribbon and in the data of the app", async () => {

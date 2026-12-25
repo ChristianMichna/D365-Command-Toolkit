@@ -4,7 +4,7 @@ import type { Finding } from "../../core/ribbon/check";
 import { conditionKey, scriptsIn } from "../../core/ribbon/conditions";
 import type { ButtonIcon as IconReference } from "../../core/ribbon/icon";
 import type { PreviewButton, Visibility } from "../../core/ribbon/preview";
-import { conditionText, parametersText, problemText, reasonText } from "../ribbonText";
+import { conditionText, recordText, parametersText, problemText, reasonText } from "../ribbonText";
 import { useFeature } from "../features";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
@@ -84,7 +84,7 @@ interface ConditionProps {
 
 export function ConditionDetails({
     button,
-    state: { condition, answer, assumed },
+    state: { condition, answer, assumed, values },
     findings,
     sharedWith,
     onAnswer,
@@ -94,6 +94,7 @@ export function ConditionDetails({
 }: ConditionProps) {
     const m = useMessages();
     const group = m.conditionGroups[condition.type];
+    const inRecord = recordText(values, m);
     return (
         <Panel kicker={m.details.conditionOf(button)} title={conditionText(condition, m).text}>
             <div className="explanation">
@@ -103,6 +104,12 @@ export function ConditionDetails({
                 <span>{group.hint}</span>
             </div>
             <Findings of={findings} />
+            {inRecord && (
+                <div className="explanation">
+                    <strong>{inRecord}</strong>
+                    <span>{m.details.recordHint}</span>
+                </div>
+            )}
             {sharedWith.length > 0 && <p className="hint">{m.details.sharedWith(sharedWith.join(", "))}</p>}
             {children}
             {isForExperts && <FeatureHint feature="combining" text={m.details.forExperts} />}

@@ -5,6 +5,7 @@ import type { Finding } from "../core/ribbon/check";
 import { conditionKey, type Check, type Condition } from "../core/ribbon/conditions";
 import { ownMenusOf, type Chain } from "../core/ribbon/ownChains";
 import { answerTo, visibilityOf, type Answer, type Previewed, type Situation, type Visibility } from "../core/ribbon/preview";
+import type { RecordValues } from "../core/records";
 import type { Table } from "../core/solutions";
 
 /** A button, or one condition of it. */
@@ -29,9 +30,20 @@ export const canAct = (chain: Chain) => hasOwnCommand(chain) && !chain.button.me
 export const asksForValue = (checks: Check[]): boolean =>
     checks.some((check) => check.kind === "value" || (check.kind === "anyOf" && check.groups.some(asksForValue)));
 
+/** What a real record holds in the columns some checks ask for. */
+function valuesFor(checks: Check[], values: RecordValues): RecordValues {
+    const columns = checks.flatMap((check): string[] => {
+        if (check.kind === "anyOf") return check.groups.flatMap((group) => [...valuesFor(group, values).keys()]);
+        return check.kind === "value" && values.has(check.column) ? [check.column] : [];
+    });
+    return new Map(columns.map((column) => [column, values.get(column) ?? null]));
+}
+
 export interface ConditionState {
     condition: Condition;
     answer: Answer;
+    /** What the picked record holds in the columns it asks for. */
+    values: RecordValues;
     /** The tool cannot know the answer, so the user may change it. */
     assumed: boolean;
 }
@@ -56,6 +68,7 @@ export const conditionStates = (conditions: Condition[], { table, situation, ans
     conditions.map((condition) => ({
         condition,
         answer: answerTo(condition, table, situation, answeredNo),
+        values: valuesFor(condition.checks, situation.values ?? new Map()),
         assumed: answerTo(condition, table, situation, NOTHING) === "assumed",
     }));
 
