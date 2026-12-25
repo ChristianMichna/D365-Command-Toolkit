@@ -5,6 +5,7 @@
  */
 import { ProblemError } from "../errors";
 import type { LocalStore } from "../ports";
+import { groupChanges, type ChangeGroup } from "./changeGroups";
 import type { OwnRibbon } from "./ownRibbon";
 import { changesBetween } from "./ribbonChanges";
 import { readFile, ribbonFile } from "./solutionFile";
@@ -48,6 +49,27 @@ export function ribbonOf({ file }: Pick<Version, "file">): OwnRibbon {
     const { ribbon } = readFile(file);
     if (!ribbon) throw new ProblemError("unreadable", "A version of the history holds no ribbon.");
     return ribbon;
+}
+
+/** A version as the user looks at it. */
+export interface HistoryEntry extends Pick<Version, "number" | "savedAt" | "state"> {
+    ribbon: OwnRibbon;
+    /** What has changed since the version before it. */
+    changes: ChangeGroup[];
+    /** Whether it is the one the environment holds. */
+    isCurrent: boolean;
+}
+
+/** The newest first. */
+export function historyEntries(versions: Version[], current: OwnRibbon): HistoryEntry[] {
+    const ribbons = versions.map(ribbonOf);
+    const newest = ribbons.map((ribbon) => !changesBetween(ribbon, current).length).lastIndexOf(true);
+    return versions
+        .flatMap(({ number, savedAt, state }, index) => {
+            const ribbon = ribbons[index];
+            return ribbon ? [{ number, savedAt, state, ribbon, changes: groupChanges(ribbons[index - 1] ?? ribbon, ribbon), isCurrent: index === newest }] : [];
+        })
+        .reverse();
 }
 
 /** From the last version of that kind to the newest one. All of them when there is none. */

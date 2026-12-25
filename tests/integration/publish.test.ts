@@ -450,13 +450,26 @@ describe("what the app does not know is never taken for published", () => {
         const change: Change = (ribbon) => edited(edited(ribbon, "cmdkit.lab.R1.Label", "Eins", "Uno"), "cmdkit.lab.R1.Label", "<Title [^>]*>", german);
         const old = createFakeDataverseClient(demoWorld());
         let asked = 0;
-        // Every third answer of the first looks is old.
-        const wrapClient = (client: DataverseClient): DataverseClient => ({
-            getJson: (url) => (url.startsWith("GetClientMetadata") && ++asked < 60 && asked % 9 === 4 ? old : client).getJson(url),
-        });
-        const published = await publish(change, { wrapClient });
-        expect(published.result).toEqual(PROVEN);
-        expect(published.waited()).toBeGreaterThan(10_000);
+        /** The first look, number 0, is the one before the publish. */
+        const publishWith = (isOld: (look: number, request: number) => boolean) => {
+            asked = 0;
+            const isOldNow = (index: number) => index >= 3 && isOld(1 + Math.floor((index - 3) / 18), (index - 3) % 18);
+            const wrapClient = (client: DataverseClient): DataverseClient => ({
+                getJson: (url) => (url.startsWith("GetClientMetadata") && isOldNow(asked++) ? old : client).getJson(url),
+            });
+            return publish(change, { wrapClient });
+        };
+        const mixed = await publishWith((look, request) => look < 4 && request % 9 === 0);
+        expect(mixed.result).toEqual(PROVEN);
+        expect(mixed.waited()).toBeGreaterThan(10_000);
+        // Two looks that each agree in themselves, but not with each other.
+        const turning = await publishWith((look) => look === 1);
+        expect(turning.result).toEqual(PROVEN);
+        expect(turning.waited()).toBeGreaterThan(5_000);
+        // The servers never agree: the history must not take that for the end of the old state.
+        const stuckOld = await publishWith((_look, request) => request < 3);
+        expect(proofOf(stuckOld).verdict).toBe("notVisible");
+        expect((await stuckOld.history.load(LAB.name)).at(-1)?.state).toBe("open");
     });
 
     it.each<[string, Change, { kind: string; id: string }]>([

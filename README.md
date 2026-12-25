@@ -8,8 +8,7 @@ The [architecture concept](https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr) (G
 
 ## State
 
-Step 1 of 6 is done: a window that reads and explains, without changing anything. Of step 2, safe publishing, everything
-but the history is in the window.
+Steps 1 and 2 of 6 are done: a window that reads and explains, and publishes safely with a way back.
 
 - solutions and their tables,
 - the own buttons, commands, rules and labels of a table, in a fraction of a second,
@@ -45,8 +44,8 @@ but the history is in the window.
 
 Publishing (`src/core/ribbon/publish.ts`) sends nothing when the check finds an error, when the table is not
 part of the solution, or when somebody else has published since. Otherwise it imports a tiny helper solution (`cmdkit_transport`) with nothing but the ribbon of the table, publishes the table, and
-imports the bare table once more, because the app keeps its old copy of the ribbon until then. On the CDX test environment this takes 20 to 30 seconds.
-When a text loses a language it takes about 40: an import never removes a language, so the text has to go first and come back. The buttons carry it as
+imports the bare table once more, because the app keeps its old copy of the ribbon until then. On the CDX test environment this takes 30 to 60 seconds, depending on how soon all servers show the new state.
+When a text loses a language it takes about 20 more: an import never removes a language, so the text has to go first and come back. The buttons carry it as
 plain words meanwhile.
 
 "Published" is only said when the ribbon tables hold exactly the draft and the data the app draws from holds every change. When something is not found,
@@ -58,7 +57,8 @@ missing too. An own button the app did not show before either is named as "not v
 it has always shown. The exception is an entry of a menu that has been replaced: it is named with the first two publishes only.
 
 Before anything is sent, the current state and the draft go into the history of the table (`src/core/ribbon/history.ts`), which stays on the user's
-computer: the original from before the first change on this computer for good, and the newest hundred versions. Any of them can be published again, through the same
+computer: the original from before the first change on this computer for good, and the newest hundred versions. The window names each by what it has
+changed, shows how the bar looks with it and what going back would change, and hands it over as a file. Any of them can be published again, through the same
 checks. The history also remembers what was not found in the app, so a later publish is no success either as long as that is missing.
 
 - Publishing a table also publishes its other open changes, e.g. of forms.
@@ -70,7 +70,7 @@ The window opens in German on a German system and in English everywhere else, un
 
 Changes without an own button, such as hidden or replaced buttons of Microsoft, are listed by name only.
 
-Not included yet: hiding buttons of Microsoft, modern commands, other icons, entirely new conditions, the history in the window, the "related" variant of a subgrid,
+Not included yet: hiding buttons of Microsoft, modern commands, other icons, entirely new conditions, the "related" variant of a subgrid,
 and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. A label with texts in several
 languages shows its first one.
 

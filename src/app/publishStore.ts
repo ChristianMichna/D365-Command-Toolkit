@@ -1,12 +1,12 @@
 /** Publishing as the window shows it: one at a time, step by step, with what was found afterwards. The user can go on working meanwhile. */
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { DataverseActions, DataverseClient, Environment, LocalStore } from "../core/ports";
-import { createHistory } from "../core/ribbon/history";
+import { createHistory, type Version } from "../core/ribbon/history";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { publishRibbon, type PublishResult, type PublishStep } from "../core/ribbon/publish";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
 import type { Solution, Table } from "../core/solutions";
-import type { RibbonState } from "./ribbonStore";
+import { failureOf, type Loadable, type RibbonState } from "./ribbonStore";
 import { TIME_LIMIT_MS, within } from "./within";
 
 export interface Publishing {
@@ -41,7 +41,12 @@ export interface PublishState {
     publish: () => Promise<void>;
     /** Sends the same again. */
     retry: () => Promise<void>;
+    /** Sends the loaded state of the open table again, for one that the app does not show. */
+    repeat: () => Promise<void>;
     dismiss: () => void;
+    /** The published states of the table asked for last, the oldest first. */
+    history: Loadable<Version[]>;
+    loadHistory: (table: Table) => Promise<void>;
 }
 
 /** What publishing needs from outside, besides reading. */
@@ -116,6 +121,18 @@ export function createPublishStore(
             update(({ steps }) => ({ result, isStored, steps: ended(steps) }));
         }
 
+        /** Publishes a state of the open table that was made from the loaded one. */
+        async function publishState(draftOf: (own: OwnRibbon) => OwnRibbon | null) {
+            const { solution, table, own } = ribbons.getState();
+            const draft = own.status === "ready" ? draftOf(own.value) : null;
+            if (!solution || !table || own.status !== "ready" || !draft) return;
+            const wasSent = sentFrom(get(), own.value).length > 0;
+            await run({ solution, table, base: own.value, draft, steps: [], result: null, wasSent, isStored: false });
+        }
+
+        /** Only the last question for a history counts. */
+        let asked = Symbol();
+
         return {
             environment: undefined,
             publishing: null,
@@ -125,25 +142,22 @@ export function createPublishStore(
                     (environment) => set({ environment }),
                     () => set({ environment: null }),
                 ),
-            async publish() {
-                const { solution, table, own, edits } = ribbons.getState();
-                if (!solution || !table || own.status !== "ready") return;
-                const wasSent = sentFrom(get(), own.value).length > 0;
-                if (!edits && !wasSent) return;
-                await run({
-                    solution,
-                    table,
-                    base: own.value,
-                    draft: edits?.draft ?? own.value,
-                    steps: [],
-                    result: null,
-                    wasSent,
-                    isStored: false,
-                });
-            },
+            publish: () => publishState((own) => ribbons.getState().edits?.draft ?? (sentFrom(get(), own).length ? own : null)),
+            repeat: () => publishState((own) => own),
             async retry() {
                 const { publishing } = get();
                 if (publishing) await run(publishing);
+            },
+            history: { status: "idle" },
+            async loadHistory(table) {
+                const request = (asked = Symbol());
+                set({ history: { status: "loading" } });
+                const { environment } = get();
+                const history = await within(timeLimitMs, environment ? createHistory(localStore, environment.url).load(table.name) : Promise.resolve([])).then(
+                    (value) => ({ status: "ready" as const, value }),
+                    failureOf,
+                );
+                if (request === asked) set({ history });
             },
             dismiss: () => set(({ publishing }) => (publishing?.result ? { publishing: null } : {})),
         };

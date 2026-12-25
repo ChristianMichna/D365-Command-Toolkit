@@ -44,6 +44,13 @@ export function groupText({ button, facts, changes }: ChangeGroup, m: Messages):
     return { title: button.label, facts: texts.length ? texts : [m.changes.onlyInXml] };
 }
 
+/** What becomes of a button when these changes go out: it returns, it goes, or it only changes. */
+export function effectOf({ button, facts, changes }: ChangeGroup): "returns" | "goes" | "changes" {
+    const isAll = (kind: "added" | "deleted") => facts.some((fact) => fact.kind === kind && fact.button.id === button?.id);
+    if (button ? isAll("added") : changes.every(({ before }) => !before)) return "returns";
+    return (button ? isAll("deleted") : changes.every(({ after }) => !after)) ? "goes" : "changes";
+}
+
 /** Names a part by the button it belongs to, as far as one is known. */
 export function partText({ kind, id }: PartName, buttons: OwnButton[]): string {
     const owner = buttons.find((button) => button.id === id || button.action === id || (kind === "CommandDefinition" && button.command === id));

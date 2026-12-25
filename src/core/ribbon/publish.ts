@@ -161,17 +161,17 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         // old one, or the other way around. Only two settled looks in a row count.
         let { proof, isSettled } = await look();
         const isConfirmedAfter = async (pause: number) => {
-            const wasSettled = isSettled;
+            const [wasSettled, verdictBefore] = [isSettled, verdictOf(proof)];
             await wait(pause);
             ({ proof, isSettled } = await look());
-            return wasSettled && isSettled;
+            return wasSettled && isSettled && verdictOf(proof) === verdictBefore;
         };
         let isConfirmed = false;
         for (const pause of PAUSES) isConfirmed ||= await isConfirmedAfter(pause);
         if (!isConfirmed && isSettled) await isConfirmedAfter(LAST_PAUSE);
         const verdict = verdictOf(proof);
         // Without a note the version stays open, which is the careful side. The publish itself is done.
-        if (verdict !== "notVisible" || !proof.app?.isRepeat) await history.finish(table, number, verdict).catch(() => undefined);
+        if (verdict !== "notVisible" || (isSettled && !proof.app?.isRepeat)) await history.finish(table, number, verdict).catch(() => undefined);
         return { kind: "written", proof };
     } catch (error) {
         return { kind: "failed", step, message: messageOf(error) };
