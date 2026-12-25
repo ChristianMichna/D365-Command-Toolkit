@@ -94,22 +94,48 @@ const changeList = (command: XmlElement, list: string, change: (entries: XmlElem
 export interface FunctionCall {
     library: string;
     functionName: string;
-    /** Left out, the function gets what the one before got. */
+    /** Left out, the function gets what the one in its place got. */
     parameters?: Parameter[];
 }
 
-/** Lets a click call a function. It takes the place of the function the button called before. */
-export function setFunction(ribbon: OwnRibbon, button: ButtonName, { library, functionName, parameters }: FunctionCall, surroundings: Surroundings): OwnRibbon {
-    return changeCommand(ribbon, button, surroundings, (command) =>
-        changeList(command, "Actions", (actions) => {
-            const before = actions.find(({ name }) => name === "JavaScriptFunction");
-            const says = { Library: libraryReference(library), FunctionName: functionName };
-            const same = { ...element("JavaScriptFunction", says), children: before?.children ?? [] };
-            const call = parameters ? withParameters(same, parameters) : same;
-            return before ? actions.map((action) => (action === before ? call : action)) : [...actions, call];
-        }),
-    );
+/** What the user can let a click do. */
+export type NewAction = ({ kind: "javascript" } & FunctionCall) | { kind: "url"; address: string };
+
+/** An address the app can open: a page of the web, or one of the environment that begins with "/". Null for anything else. */
+export function addressIn(text: string): string | null {
+    const address = text.trim();
+    return /^(https?:\/\/[^\s\p{C}/]|\/)[^\s\p{C}]*$/iu.test(address) ? address : null;
 }
+
+const changeActions = (ribbon: OwnRibbon, button: ButtonName, surroundings: Surroundings, change: (actions: XmlElement[]) => XmlElement[]): OwnRibbon =>
+    changeCommand(ribbon, button, surroundings, (command) => changeList(command, "Actions", change));
+
+function actionFor(action: NewAction, before: XmlElement | undefined): XmlElement {
+    if (action.kind === "url") {
+        const old = before?.name === "Url" ? before : element("Url", {});
+        return { ...old, attributes: { ...old.attributes, Address: action.address } };
+    }
+    const { library, functionName, parameters } = action;
+    const says = { Library: libraryReference(library), FunctionName: functionName };
+    const call = { ...element("JavaScriptFunction", says), children: before?.name === "JavaScriptFunction" ? before.children : [] };
+    return parameters ? withParameters(call, parameters) : call;
+}
+
+/** Changes what a click does at one place, or adds something behind the last. */
+export const setAction = (ribbon: OwnRibbon, button: ButtonName, place: number, action: NewAction, surroundings: Surroundings): OwnRibbon =>
+    changeActions(ribbon, button, surroundings, (actions) => [...actions.slice(0, place), actionFor(action, actions[place]), ...actions.slice(place + 1)]);
+
+export const removeAction = (ribbon: OwnRibbon, button: ButtonName, place: number, surroundings: Surroundings): OwnRibbon =>
+    changeActions(ribbon, button, surroundings, (actions) => actions.filter((_, index) => index !== place));
+
+/** Lets an action change places with the one before it. */
+export const moveActionUp = (ribbon: OwnRibbon, button: ButtonName, place: number, surroundings: Surroundings): OwnRibbon =>
+    changeActions(ribbon, button, surroundings, (actions) => [
+        ...actions.slice(0, Math.max(place - 1, 0)),
+        ...actions.slice(place, place + 1),
+        ...actions.slice(Math.max(place - 1, 0), place),
+        ...actions.slice(place + 1),
+    ]);
 
 export const RULES = {
     display: { list: "DisplayRules", rule: "DisplayRule", what: "displayRule" },

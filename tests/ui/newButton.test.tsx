@@ -5,7 +5,7 @@ import { bar, board, details, field, openWindow, undo } from "../support/openWin
 const list = () => within(screen.getByRole("region", { name: "Eigene Buttons" }));
 const chain = (name: string) => within(screen.getByRole("article", { name }));
 const panel = () => screen.getByRole("complementary", { name: "Details" });
-const INCOMPLETE = "Noch unvollständig: Funktion fehlt";
+const INCOMPLETE = "Noch unvollständig: Aktion fehlt";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
 async function addButton(user: User, label = "Freigeben") {
@@ -29,7 +29,7 @@ describe("a new button", () => {
         await user.click(details().getByRole("button", { name: /^canRun.*benutzt von 3 Buttons/ }));
         expect(conditions.getByRole("button", { name: /^canRun/ })).toBeVisible();
 
-        await user.click(chain("Freigeben").getByRole("button", { name: /Funktion wählen/ }));
+        await user.click(chain("Freigeben").getByRole("button", { name: /Aktion wählen/ }));
         await user.click(await details().findByRole("button", { name: "cmdkit_/lab.js" }));
         await user.click(await details().findByRole("button", { name: "cmdkit.hello" }));
         expect(chain("Freigeben").getByRole("button", { name: /^hello/ })).toBeVisible();
@@ -58,7 +58,7 @@ describe("a new button", () => {
         await click("Bedingung entfernen");
         expect(panel()).toHaveFocus();
         await addButton(user);
-        await user.click(chain("Freigeben").getByRole("button", { name: /Funktion wählen/ }));
+        await user.click(chain("Freigeben").getByRole("button", { name: /Aktion wählen/ }));
         await click("cmdkit_/lab.js");
         await user.type(details().getByRole("textbox", { name: "Name der Funktion" }), "app.approve{Enter}");
         expect(chain("Freigeben").getByRole("button", { name: /^approve/ })).toBeVisible();

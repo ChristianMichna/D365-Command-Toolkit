@@ -8,7 +8,7 @@ import type { Action } from "../../core/ribbon/ownChains";
 import { conditionText, reasonText, shortFunction } from "../ribbonText";
 import { focusAround } from "../focusAround";
 import { useMessages, type Messages } from "../i18n";
-import { boardRows, canCall, hasOwnCommand, type BoardRow, type ChainState, type ConditionState, type Selection } from "../workspace";
+import { boardRows, canAct, hasOwnCommand, type BoardRow, type ChainState, type ConditionState, type Selection } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
 import { OfferButton } from "./ConditionPicker";
 import { Icon } from "./Icon";
@@ -157,7 +157,7 @@ function ActionCard({
     const { menu, command } = chain.button;
     const actions = chain.foreignCommand ? [{ title: m.foreignCommand, hint: command ?? "" }] : chain.actions.map((action) => actionText(action, details));
     if (menu) actions.push({ title: m.opensMenu, hint: menu.length ? m.entries(entries) : m.filledByApp });
-    const nothing = open && onChoose ? { title: m.whatHappens, hint: m.pickFunction } : { title: m.noAction, hint: "" };
+    const nothing = open && onChoose ? { title: m.whatHappens, hint: m.pickAction } : { title: m.noAction, hint: "" };
     const content = (
         <>
             {(actions.length ? actions : [nothing]).map(({ title, hint }, index) => (
@@ -351,7 +351,7 @@ export function ChainBoard({
                     <Icon name="focus" size={16} />
                     {m.chain.onlySelected}
                 </button>
-                {selected.some(({ chain }) => canCall(chain) && !chain.actions.length) && <span className="chip">{m.chain.incomplete}</span>}
+                {selected.some(({ chain }) => canAct(chain) && !chain.actions.length) && <span className="chip">{m.chain.incomplete}</span>}
                 {rows.some((row) => row.kind === "chain" && selected.includes(row.chain) && row.chain.chain.button.menu?.length && !row.entries) && (
                     <span className="chip">{m.chain.emptyMenu}</span>
                 )}
@@ -451,8 +451,8 @@ export function ChainBoard({
                                 chain={each.chain}
                                 entries={row.entries}
                                 open={open}
-                                choosing={open && selection.choosing === "function"}
-                                onChoose={canEdit && canCall(each.chain) ? () => onSelect({ button: button.id, choosing: "function" }) : null}
+                                choosing={open && selection.choosing === "action"}
+                                onChoose={canEdit && canAct(each.chain) ? () => onSelect({ button: button.id, choosing: "action" }) : null}
                             />
                         </article>
                     );

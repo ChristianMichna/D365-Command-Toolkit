@@ -14,7 +14,7 @@ export interface Selection {
     /** What the condition was when the user came to it. A change may give it another id or type, and it is still the same to them. */
     openedAs?: string;
     /** What the user is choosing for the button. */
-    choosing?: "condition" | "function" | "icon";
+    choosing?: "condition" | "action" | "icon";
     /** The user has just added the button. */
     isNew?: true;
 }
@@ -22,9 +22,8 @@ export interface Selection {
 /** Whether the command of a button is part of the open ribbon, so that its conditions can change. */
 export const hasOwnCommand = ({ button, foreignCommand }: Chain) => button.command !== null && !foreignCommand;
 
-/** Whether the user can choose what a click calls. A menu calls nothing, and a command that does several things is not simple. */
-export const canCall = (chain: Chain) =>
-    hasOwnCommand(chain) && !chain.button.menu && chain.actions.length < 2 && chain.actions.every(({ kind }) => kind === "javascript");
+/** Whether the user can choose what a click does. A click on a menu only opens it. */
+export const canAct = (chain: Chain) => hasOwnCommand(chain) && !chain.button.menu;
 
 export interface ConditionState {
     condition: Condition;

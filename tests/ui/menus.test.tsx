@@ -45,7 +45,7 @@ describe("a new menu", () => {
         expect(details().getByText("Eintrag im Menü „Dokumente“")).toBeVisible();
         expect(chain("Dokumente").getByText("2 Einträge")).toBeVisible();
 
-        await click(user, chain("Vertrag"), /Funktion wählen/);
+        await click(user, chain("Vertrag"), /Aktion wählen/);
         await click(user, details(), "cmdkit_/lab.js");
         await click(user, details(), "cmdkit.hello");
         expect(chain("Vertrag").getByRole("button", { name: /^hello/ })).toBeVisible();

@@ -8,7 +8,17 @@ import { loadColumns, type Column } from "../core/columns";
 import type { DataverseClient } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
 import { everyControl, loadAppBar, loadOriginals, type AppBar } from "../core/ribbon/appBar";
-import { addButton, addCondition, removeCondition, setFunction, type ConditionName, type FunctionCall, type NewButton } from "../core/ribbon/commandEditing";
+import {
+    addButton,
+    addCondition,
+    moveActionUp,
+    removeAction,
+    removeCondition,
+    setAction,
+    type ConditionName,
+    type NewAction,
+    type NewButton,
+} from "../core/ribbon/commandEditing";
 import { changeCondition, makeCondition, type ConditionChange, type Demand } from "../core/ribbon/conditionEditing";
 import { draftBar } from "../core/ribbon/draftBar";
 import { setImage, setText, type TextField } from "../core/ribbon/editing";
@@ -97,7 +107,11 @@ export interface RibbonState extends Slots {
      * @returns Its id, or null while it is not known which ids are taken.
      */
     addButton(label: string, place: Place | null, kind?: NewButton["kind"]): string | null;
-    setFunction(button: ButtonName, call: FunctionCall): void;
+    /** Lets a click do something, instead of what stands at that place or behind the last. The place counts from 0. */
+    setAction(button: ButtonName, place: number, action: NewAction): void;
+    removeAction(button: ButtonName, place: number): void;
+    /** The app does one after the other, without waiting for the end of the one before. */
+    moveActionUp(button: ButtonName, place: number): void;
     /** Gives a button a condition that is there already. */
     addCondition(button: ButtonName, condition: ConditionName): void;
     /**
@@ -453,7 +467,9 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 edit(() => placed);
                 return button.id;
             },
-            setFunction: (button, call) => editKnowing((draft, surroundings) => setFunction(draft, button, call, surroundings)),
+            setAction: (button, place, action) => editKnowing((draft, surroundings) => setAction(draft, button, place, action, surroundings)),
+            removeAction: (button, place) => editKnowing((draft, surroundings) => removeAction(draft, button, place, surroundings)),
+            moveActionUp: (button, place) => editKnowing((draft, surroundings) => moveActionUp(draft, button, place, surroundings)),
             addCondition: (button, condition) => editKnowing((draft, surroundings) => addCondition(draft, button, condition, surroundings)),
             setCondition(button, demand, change) {
                 const { solution, surroundings } = get();

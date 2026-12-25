@@ -1,10 +1,11 @@
-/** Tells somebody without the features for experts that "or" and "not" exist, right where they look for them. */
+/** Tells somebody without the features for experts that one exists, right where they look for it. */
+import type { Feature } from "../../app/settingsStore";
 import { useSwitchOn } from "../features";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 
-export function CombiningHint({ text }: { text: string }) {
-    const { conditionEditor: m } = useMessages();
+export function FeatureHint({ feature, text }: { feature: Extract<Feature, "combining" | "actions">; text: string }) {
+    const { switchOn: m } = useMessages();
     const switchOn = useSwitchOn();
     return (
         <div className="editor">
@@ -14,10 +15,10 @@ export function CombiningHint({ text }: { text: string }) {
                 className="button"
                 onClick={(event) => {
                     focusAround(event);
-                    switchOn("combining");
+                    switchOn(feature);
                 }}
             >
-                {m.combine}
+                {m[feature]}
             </button>
         </div>
     );
