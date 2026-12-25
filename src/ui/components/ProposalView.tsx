@@ -110,6 +110,7 @@ function Outcome({ state, plan, result: { ribbon, bar } }: ContentProps) {
                     hidden={NONE}
                     onHide={() => {}}
                     onShowAgain={() => {}}
+                    canTry={false}
                 />
             )}
             <section className="panel before-after">

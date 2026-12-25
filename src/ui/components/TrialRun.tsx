@@ -25,15 +25,14 @@ export function TrialRun({ table, environment, trial, isChanged, openApp }: Prop
     useEffect(() => close, [close]);
     const isOnItsWay = question !== null && !question.isAsked;
     return (
-        <section className="trial-run" aria-label={m.title}>
-            <span className="label">{m.title}</span>
+        <div className="trial-run">
             {!mayInstall(environment) ? (
                 <p className="hint">{m.onlyDev}</p>
             ) : !trial ? (
                 <p className="hint">{m.publishFirst}</p>
             ) : (
                 <>
-                    <button type="button" className="button" disabled={isOnItsWay} onClick={() => void openApp.look(table, environment, trial)}>
+                    <button type="button" className="button primary" disabled={isOnItsWay} onClick={() => void openApp.look(table, environment, trial)}>
                         <Icon name="open" />
                         {isOnItsWay ? m.starting : m.start}
                     </button>
@@ -42,6 +41,6 @@ export function TrialRun({ table, environment, trial, isChanged, openApp }: Prop
                     <OpenApp {...openApp} />
                 </>
             )}
-        </section>
+        </div>
     );
 }

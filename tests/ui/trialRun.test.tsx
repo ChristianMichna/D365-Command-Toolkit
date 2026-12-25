@@ -1,7 +1,7 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
-import { openWindow, type } from "../support/openWindow";
+import { details, openWindow, type } from "../support/openWindow";
 
 const APP = String(demoWorld().tables.appmodules![0]!.appmoduleid);
 const withPage = (version: string) => (world: FakeWorld) =>
@@ -14,10 +14,14 @@ async function openWithTrial({ change, stage = "Dev", place = /^Formular/ }: { c
     await press("Einstellungen");
     await window.user.click(screen.getByRole("switch", { name: "Probelauf" }));
     await press("Fertig");
-    return { ...window, press };
+    const tryIt = async () => {
+        await press("Ausprobieren");
+        await press(START);
+    };
+    return { ...window, press, tryIt };
 }
 const START = "In der echten App ausprobieren";
-const trial = () => within(screen.getAllByRole("region", { name: "Probelauf" })[0]!);
+const trial = details;
 /** What the window hands to the page, as the page reads it. */
 const handedOver = (address = "") => {
     const { origin, pathname, searchParams } = new URL(address);
@@ -27,14 +31,14 @@ const handedOver = (address = "") => {
 describe("the trial run", () => {
     it("is only there when the user has switched it on", async () => {
         await openWindow(/^Formular/);
-        expect(screen.queryByRole("region", { name: "Probelauf" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Ausprobieren" })).toBeNull();
     });
 
     it("opens the app on the picked record, with the button and the functions behind it", async () => {
-        const { user, press, opened } = await openWithTrial({ change: withPage("2.0.0.0") });
+        const { user, press, tryIt, opened } = await openWithTrial({ change: withPage("2.0.0.0") });
         await press("Echter Datensatz");
         await user.click(await screen.findByRole("button", { name: "Vorschau 1" }));
-        await press(START);
+        await tryIt();
         await vi.waitFor(() => expect(opened).toHaveLength(1));
         expect(handedOver(opened[0])).toEqual({
             page: "https://contoso.example/WebResources/cmdkit_/open.html",
@@ -52,9 +56,9 @@ describe("the trial run", () => {
         ["no page", undefined],
         ["the page of an older version", withPage("1.0.0.0")],
     ])("asks before it brings the page into an environment with %s", async (_, change) => {
-        const { press, opened, fake } = await openWithTrial({ change });
+        const { press, tryIt, opened, fake } = await openWithTrial({ change });
         const execute = vi.spyOn(fake.actions, "execute");
-        await press(START);
+        await tryIt();
         expect(await trial().findByRole("heading", { name: "Eine Hilfsseite in Contoso anlegen?" })).toBeVisible();
         expect(trial().queryByRole("button", { name: "Nur die App öffnen" })).toBeNull();
         expect(execute).not.toHaveBeenCalled();
@@ -64,15 +68,19 @@ describe("the trial run", () => {
     });
 
     it("does not start outside of a development environment", async () => {
-        await openWithTrial({ stage: "Production", change: withPage("2.0.0.0") });
+        const { press } = await openWithTrial({ stage: "Production", change: withPage("2.0.0.0") });
+        await press("Ausprobieren");
         expect(trial().getByText(/Das geht nur in einer Entwicklungsumgebung/)).toBeVisible();
         expect(screen.queryByRole("button", { name: START })).toBeNull();
     });
 
     it("says that it tries what is published, not the draft", async () => {
         const { user, press, opened } = await openWithTrial({ change: withPage("2.0.0.0") });
+        await press("Ausprobieren");
         expect(trial().queryByText(/ohne die Änderungen in deinem Entwurf/)).toBeNull();
+        await press("Fertig");
         await type(user, "Beschriftung", "Uno{Enter}");
+        await press("Ausprobieren");
         expect(trial().getByText(/ohne die Änderungen in deinem Entwurf/)).toBeVisible();
         await press(START);
         await vi.waitFor(() => expect(opened).toHaveLength(1));
@@ -82,13 +90,14 @@ describe("the trial run", () => {
     it("asks to publish a button first that the app does not have", async () => {
         const { press } = await openWithTrial();
         await press(/^Neuer Button/);
+        await press("Ausprobieren");
         expect(trial().getByText(/Veröffentliche ihn zuerst/)).toBeVisible();
         expect(screen.queryByRole("button", { name: START })).toBeNull();
     });
 
     it("drops its question when the user goes to another button", async () => {
-        const { user, press } = await openWithTrial();
-        await press(START);
+        const { user, tryIt } = await openWithTrial();
+        await tryIt();
         await screen.findByRole("heading", { name: "Eine Hilfsseite in Contoso anlegen?" });
         await user.click(screen.getAllByRole("button", { name: /^Zwei/ })[0]!);
         expect(screen.queryByRole("heading", { name: "Eine Hilfsseite in Contoso anlegen?" })).toBeNull();

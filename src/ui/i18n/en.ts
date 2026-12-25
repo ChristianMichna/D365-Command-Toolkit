@@ -498,6 +498,7 @@ export interface Messages {
     };
     /** The real click in the real app, without saving. */
     trial: {
+        open: string;
         title: string;
         start: string;
         starting: string;
@@ -1144,6 +1145,7 @@ export const en: Messages = {
         goOn: "Keep working",
     },
     trial: {
+        open: "Try it out",
         title: "Trial run",
         start: "Try it in the real app",
         starting: "Opening …",

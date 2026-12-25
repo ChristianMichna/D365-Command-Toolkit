@@ -48,7 +48,7 @@ import { TEXT_ATTRIBUTES } from "./TextsField";
 import { ChainBoard } from "./ChainBoard";
 import { ConditionEditor, isCombined } from "./ConditionEditor";
 import { ConditionPicker } from "./ConditionPicker";
-import { ConditionDetails, Findings, OtherButtonDetails, OwnButtonDetails } from "./Details";
+import { ConditionDetails, DoneButton, Findings, OtherButtonDetails, OwnButtonDetails, Panel } from "./Details";
 import { DetailsPanel } from "./DetailsPanel";
 import { IconPicker } from "./IconPicker";
 import { LoadState } from "./LoadState";
@@ -400,6 +400,20 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const { button } = chain.chain;
         if (selection?.choosing === "action") return actionPicker(chain.chain, <Findings of={findingsOf(chain.chain, findings)} />);
         if (selection?.choosing === "icon" && ribbon) return iconPicker(ribbon, button);
+        if (selection?.choosing === "trial" && environment && base)
+            return (
+                <Panel kicker={button.label} title={m.trial.title} icon={button.icon}>
+                    <TrialRun
+                        key={button.id}
+                        table={table}
+                        environment={environment}
+                        trial={trialOf(button.id)}
+                        isChanged={ribbon !== null && changesBetween(base, ribbon).length > 0}
+                        openApp={openApp}
+                    />
+                    <DoneButton onDone={() => setPicked({ button: button.id })} />
+                </Panel>
+            );
         if (selection?.choosing === "condition")
             return (
                 <ConditionPicker
@@ -417,16 +431,6 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
             return (
                 <OwnButtonDetails state={chain} findings={findingsOf(chain.chain, findings)}>
                     {ribbon && editor(ribbon, button)}
-                    {canTry && environment && base && !button.menu && (
-                        <TrialRun
-                            key={button.id}
-                            table={table}
-                            environment={environment}
-                            trial={trialOf(button.id)}
-                            isChanged={ribbon !== null && changesBetween(base, ribbon).length > 0}
-                            openApp={openApp}
-                        />
-                    )}
                 </OwnButtonDetails>
             );
         const name = condition.condition;
@@ -552,6 +556,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         hidden={hidden}
                         onHide={state.hide}
                         onShowAgain={state.showAgain}
+                        canTry={canTry && environment !== null && base !== null}
                     />
                 )}
                 <PreviewDock

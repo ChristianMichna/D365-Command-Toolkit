@@ -264,6 +264,8 @@ interface Props {
     hidden: ReadonlySet<string>;
     onHide: (id: string) => void;
     onShowAgain: (id: string) => void;
+    /** Whether the user wants to try buttons in the app. */
+    canTry: boolean;
 }
 
 /** The lines that lead from a menu to its entries. */
@@ -352,10 +354,12 @@ export function ChainBoard({
     hidden,
     onHide,
     onShowAgain,
+    canTry,
 }: Props) {
     const m = useMessages();
     const [onlySelected, setOnlySelected] = useState(false);
     const selected = chains.filter((each) => each.chain.button.id === selection?.button);
+    const open = selected[0]?.chain.button;
     const rows = boardRows(chains, canEdit, openMenu);
     // The user may have picked it in the list or in the preview. A new condition makes it taller.
     const openChain = useRef<HTMLElement>(null);
@@ -389,6 +393,17 @@ export function ChainBoard({
                         <Icon name="focus" size={16} />
                         {m.chain.onlySelected}
                     </button>
+                    {canTry && open && !open.menu && (
+                        <button
+                            type="button"
+                            className="button"
+                            aria-pressed={selection?.choosing === "trial"}
+                            onClick={() => onSelect({ button: open.id, choosing: "trial" })}
+                        >
+                            <Icon name="play" size={16} />
+                            {m.trial.open}
+                        </button>
+                    )}
                     {selected.some(({ chain }) => canAct(chain) && !chain.actions.length) && <span className="chip">{m.chain.incomplete}</span>}
                     {rows.some((row) => row.kind === "chain" && selected.includes(row.chain) && row.chain.chain.button.menu?.length && !row.entries) && (
                         <span className="chip">{m.chain.emptyMenu}</span>

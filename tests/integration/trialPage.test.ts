@@ -104,7 +104,8 @@ describe("the page of the trial run", () => {
     });
 
     it("tells whether the button is in the bar, and marks it", async () => {
-        const { inApp, look, panel } = await openTrial();
+        const { window, inApp, look, panel } = await openTrial();
+        const now = vi.spyOn(window.performance, "now").mockReturnValue(1000);
         const button = inApp.document.querySelector("button")!;
         expect(panel()).toContain("Die App startet");
         look();
@@ -112,6 +113,19 @@ describe("the page of the trial run", () => {
         expect(button.style.outline).not.toBe("");
         // Another button may begin with the same id.
         button.setAttribute("data-id", `order|NoRelationship|Form|${BUTTON}2`);
+        now.mockReturnValue(5000);
+        look();
+        expect(panel()).toContain("Der Button ist nicht in der Leiste");
+    });
+
+    it("does not call the button missing while its conditions may still be on their way", async () => {
+        const { window, look, panel } = await openTrial({ app: BAR.replace(BUTTON, "Mscrm.SavePrimary") });
+        const now = vi.spyOn(window.performance, "now").mockReturnValue(1000);
+        look();
+        now.mockReturnValue(3000);
+        look();
+        expect(panel()).toContain("Die App startet");
+        now.mockReturnValue(4500);
         look();
         expect(panel()).toContain("Der Button ist nicht in der Leiste");
     });
@@ -156,11 +170,13 @@ describe("the page of the trial run", () => {
                 },
             },
         });
-        const { inApp, click, rows, panel } = trial;
+        const { window, inApp, click, rows } = trial;
+        const result = () => window.document.querySelector(".log")!.previousElementSibling!.textContent;
         beacon(inApp, "https://telemetry.example/collect");
         beacon(inApp, "/api/data/v9.0/UpdateRecentItems");
         expect(rows()).toEqual([]);
         await click({ getAttribute() {} }, "Rahmenvertrag");
+        expect(result()).toBe("Ohne Fehler durchgelaufenAbgefangen, würde in Produktion aber passieren: Datensatz anlegen");
         expect(rows()).toEqual([
             ["Klick", "Freigeben"],
             ["Funktion gestartet", 'Contoso.approve, bekommt formContext, "Rahmenvertrag"'],
@@ -169,7 +185,6 @@ describe("the page of the trial run", () => {
             ["Antwort nachgestellt", expect.stringContaining("Ab hier kann es in Produktion anders laufen")],
             ["Funktion fertig", expect.stringMatching(/^Contoso\.approve, gibt nach .* s formContext zurück$/)],
         ]);
-        expect(panel()).toContain("Ohne Fehler durchgelaufen");
     });
 
     it("names what would have been written", async () => {

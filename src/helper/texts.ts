@@ -24,6 +24,7 @@ const en = {
     failed: "Ended with an error",
     running: "Running …",
     blockedTag: "blocked",
+    held: (kinds: string) => `Blocked, but it would happen in production: ${kinds}`,
     kinds: {
         click: "Click",
         started: "Function started",
@@ -75,6 +76,7 @@ const de: typeof en = {
     failed: "Mit einem Fehler beendet",
     running: "Läuft noch …",
     blockedTag: "abgefangen",
+    held: (kinds) => `Abgefangen, würde in Produktion aber passieren: ${kinds}`,
     kinds: {
         click: "Klick",
         started: "Funktion gestartet",

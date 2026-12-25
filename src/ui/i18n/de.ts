@@ -582,6 +582,7 @@ export const de: Messages = {
         goOn: "Weiterarbeiten",
     },
     trial: {
+        open: "Ausprobieren",
         title: "Probelauf",
         start: "In der echten App ausprobieren",
         starting: "Wird geöffnet …",

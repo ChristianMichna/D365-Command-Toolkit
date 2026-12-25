@@ -16,6 +16,8 @@ export interface Trial {
 const SLOW_MS = 1000;
 const GIVE_UP_MS = 90_000;
 const SILENT_AFTER_MS = 3000;
+/** The app shows its bar before the last conditions have answered. */
+const MISSING_AFTER_MS = 3000;
 
 type Child = Node | string | false;
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, ...children: Child[]): HTMLElementTagNameMap[K] {
@@ -94,7 +96,10 @@ export async function startTrial({ url, button, label, rules, actions }: Trial, 
     let running = 0;
     let hasFailed = false;
     let hasMadeUp = false;
-    let hasStarted = false;
+    /** No function has started since the click. */
+    let isWaiting = false;
+    /** What was blocked since the click. */
+    const held = new Set<string>();
     /** Other addresses to which the app has sent something before the first click. */
     const beforeClick = new Set<string>();
 
@@ -108,11 +113,15 @@ export async function startTrial({ url, button, label, rules, actions }: Trial, 
         lines.push([time, texts.kinds[kind], text, tag?.text].filter(Boolean).join("  "));
         const mark = tag !== undefined && el("span", `tag ${tag.look}`, tag.text);
         log.append(el("li", "", el("time", "", time), el("strong", "", texts.kinds[kind]), el("span", "hint", text), mark));
+        if (!tag) return;
+        held.add(texts.kinds[kind]);
+        settle();
     };
     const settle = () => {
-        if (running > 0) show(badge, "box", texts.running);
-        else if (hasFailed) show(badge, "box bad", texts.failed);
-        else show(badge, "box good", texts.clean);
+        const hint = held.size ? texts.held([...held].join(", ")) : "";
+        if (running > 0 || isWaiting) show(badge, "box", texts.running, hint);
+        else if (hasFailed) show(badge, "box bad", texts.failed, hint);
+        else show(badge, "box good", texts.clean, hint);
     };
     const fail = (kind: Kind, text: string) => {
         if (clickedAt === null) return;
@@ -136,7 +145,7 @@ export async function startTrial({ url, button, label, rules, actions }: Trial, 
     const actionStarted = (call: Call) => {
         row("started", [call.name, call.args.length > 0 && texts.gets(call.args.join(", "))].filter(Boolean).join(", "));
         running++;
-        hasStarted = true;
+        isWaiting = false;
         settle();
         call.ended = (outcome: Outcome, ms: number) => {
             running--;
@@ -164,14 +173,17 @@ export async function startTrial({ url, button, label, rules, actions }: Trial, 
         const path = (target as Element).closest("[data-id]");
         if (!path || !isButton(path)) return;
         clickedAt = performance.now();
-        hasFailed = hasMadeUp = hasStarted = false;
+        hasFailed = hasMadeUp = false;
+        isWaiting = true;
+        held.clear();
         running = 0;
         lines.length = 0;
         log.replaceChildren();
         row("click", label);
         show(badge, "box", texts.running);
         setTimeout(() => {
-            if (hasStarted) return;
+            if (!isWaiting) return;
+            isWaiting = false;
             if (actions.length) fail("silent", texts.silent);
             else settle();
         }, SILENT_AFTER_MS);
@@ -227,14 +239,15 @@ export async function startTrial({ url, button, label, rules, actions }: Trial, 
     inner.document.close();
 
     const startedAt = performance.now();
-    let hasBar = false;
+    let barSince = Infinity;
     setInterval(() => {
         const found = findButton();
-        hasBar ||= frame.contentDocument?.querySelector("[role=menubar] button") !== null;
+        const now = performance.now();
+        if (frame.contentDocument?.querySelector("[role=menubar] button")) barSince = Math.min(barSince, now);
         if (found) {
             found.style.outline = "3px solid #6c5cff";
             show(state, "box good", texts.there, texts.thereHint(label));
-        } else if (hasBar) show(state, "box warn", texts.missing, texts.missingHint);
-        else if (!html || performance.now() - startedAt > GIVE_UP_MS) show(state, "box bad", texts.notStarted);
+        } else if (now - barSince >= MISSING_AFTER_MS) show(state, "box warn", texts.missing, texts.missingHint);
+        else if (!html || (barSince === Infinity && now - startedAt > GIVE_UP_MS)) show(state, "box bad", texts.notStarted);
     }, 500);
 }
