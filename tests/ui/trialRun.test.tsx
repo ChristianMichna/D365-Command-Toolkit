@@ -52,6 +52,21 @@ describe("the trial run", () => {
         });
     });
 
+    it("says nothing of a call that only loads a script", async () => {
+        const loadFirst = (world: FakeWorld) => {
+            withPage("2.0.0.0")(world);
+            const command = world.tables.ribboncommands!.find(({ command }) => command === "cmdkit.lab.R1.Command")!;
+            command.commanddefinition = String(command.commanddefinition).replace(
+                "<Actions>",
+                '<Actions><JavaScriptFunction FunctionName="isNaN" Library="$webresource:cmdkit_/lab.js" />',
+            );
+        };
+        const { tryIt, opened } = await openWithTrial({ change: loadFirst });
+        await tryIt();
+        await vi.waitFor(() => expect(opened).toHaveLength(1));
+        expect(handedOver(opened[0])).toMatchObject({ actions: "cmdkit.hello" });
+    });
+
     it.each([
         ["no page", undefined],
         ["the page of an older version", withPage("1.0.0.0")],

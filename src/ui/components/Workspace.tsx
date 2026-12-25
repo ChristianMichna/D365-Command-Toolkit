@@ -23,6 +23,7 @@ import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
 import { previewBar, previewOf, situationWith, type PreviewButton, type Situation } from "../../core/ribbon/preview";
 import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyling";
+import { BUILT_IN } from "../../core/ribbon/surroundings";
 import { valuesIn } from "../../core/records";
 import { privilegesIn } from "../../core/rights";
 import type { Table } from "../../core/solutions";
@@ -166,7 +167,9 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const chain = publishedChains.find(({ button }) => button.id === id);
         if (!chain) return null;
         const { button, conditions, actions } = chain;
-        const names = (functions: Array<{ functionName: string }>) => [...new Set(functions.map(({ functionName }) => functionName))];
+        // A call of `isNaN` only loads a script, and says nothing about the button.
+        const names = (functions: Array<{ functionName: string }>) =>
+            [...new Set(functions.map(({ functionName }) => functionName))].filter((name) => !BUILT_IN.includes(name));
         return {
             button: button.id,
             label: button.label,

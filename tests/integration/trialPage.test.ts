@@ -95,7 +95,9 @@ describe("the page of the trial run", () => {
         const { window, fetched } = await openTrial();
         expect(fetched).toEqual([expect.stringMatching(`^${ORIGIN}/main.aspx\\?appid=${APP}&pagetype=entityrecord&etn=order&id=${RECORD}&`)]);
         expect(window.document.querySelector("meta[http-equiv]")?.getAttribute("content")).toContain(`frame-src ${ORIGIN}/uclient/blank.htm;`);
-        expect(window.document.querySelector("iframe")?.getAttribute("sandbox")).toBe("allow-scripts allow-same-origin allow-modals");
+        expect(window.document.querySelector("iframe")?.getAttribute("sandbox")).toBe(
+            "allow-scripts allow-same-origin allow-modals allow-forms allow-downloads",
+        );
     });
 
     it("guards the app before its first script runs", async () => {
@@ -163,7 +165,9 @@ describe("the page of the trial run", () => {
             functions: {
                 async approve(form, text) {
                     trial.scripts.console.log("Freigabe für", text);
-                    beacon(trial.scripts, "/api/data/v9.2/orders", '{"name":"A"}');
+                    const request = new trial.scripts.XMLHttpRequest();
+                    request.open("POST", `${ORIGIN}/api/data/v9.2/orders`);
+                    request.send('{"name":"A"}');
                     // The app writes too, but that is not about the button.
                     beacon(trial.inApp, "https://telemetry.example/collect");
                     await Promise.resolve();
@@ -198,6 +202,8 @@ describe("the page of the trial run", () => {
                     };
                     send("PATCH", "/api/data/v9.2/orders(1)", '{ "state": 1 }');
                     send("DELETE", "/api/data/v9.2/orders(1)");
+                    send("DELETE", "/api/data/v9.2/orders(1)/note");
+                    send("POST", "/api/data/v9.2/contoso_approveorder");
                     send("POST", "/api/data/v9.2/contoso_Approve");
                     send("POST", "/api/data/v9.2/$batch", `Content-Type: application/http\r\n\r\nPOST ${ORIGIN}/api/data/v9.2/tasks HTTP/1.1\r\n`);
                     send("POST", "https://flow.example/run", "{}");
@@ -209,7 +215,9 @@ describe("the page of the trial run", () => {
         const written = trial.rows().filter(([, , tag]) => tag === "abgefangen");
         expect(written.map(([kind, text]) => `${kind}: ${text}`).sort()).toEqual([
             "Aktion ausführen: contoso_Approve",
+            "Datensatz anlegen oder Aktion ausführen: contoso_approveorder",
             "Datensatz löschen: orders(1)",
+            "Datensatz ändern: orders(1)/note",
             'Datensatz ändern: orders(1): { "state": 1 }',
             "Etwas an eine fremde Adresse schicken: https://flow.example/run: {}",
             "Mehrere Anfragen auf einmal: POST tasks",
@@ -224,24 +232,18 @@ describe("the page of the trial run", () => {
         expect(panel()).toContain("Mit einem Fehler beendet");
     });
 
-    it("says that it has seen no function, whatever else the app does meanwhile", async () => {
-        const { inApp, click, rows, panel } = await openTrial();
+    it("names the functions that have not started, and takes it back when they start late after all", async () => {
+        const functions: Functions = { approve: () => 1 };
+        const { inApp, click, scripts, result, rows } = await openTrial({ asked: { ...ASKED, actions: "Contoso.approve,Contoso.send" }, functions });
         click();
         beacon(inApp, "/api/data/v9.0/UpdateRecentItems");
-        beacon(inApp, "/api/data/v9.0/orders");
-        await vi.waitFor(() => expect(rows().at(-1)?.[0]).toBe("Noch keine Funktion gesehen"), { timeout: 4000 });
-        expect(panel()).not.toContain("Fehler");
-    });
-
-    it("takes it back when a function starts late after all", async () => {
-        const { click, scripts, rows, result } = await openTrial();
-        click();
-        await vi.waitFor(() => expect(result()).toContain("Noch keine Funktion gesehen"), { timeout: 4000 });
+        expect(result()).toBe("Läuft noch …");
+        await vi.waitFor(() => expect(result()).toMatch(/^Noch nicht alles gestartet.*: Contoso\.send\./), { timeout: 4000 });
         const script = scripts.document.createElement("script");
-        scripts.Contoso.approve = () => 1;
+        functions.send = () => 1;
         scripts.document.head.append(script);
         script.dispatchEvent(new scripts.Event("load"));
-        scripts.Contoso.approve();
+        scripts.Contoso.send!();
         expect(rows().at(-1)?.[0]).toBe("Funktion fertig");
         expect(result()).toBe("Ohne Fehler durchgelaufen");
     });
@@ -271,17 +273,25 @@ describe("the page of the trial run", () => {
         expect(scripts.Contoso.other).toBe(2);
     });
 
-    it("says when an error came after a made-up answer", async () => {
-        const trial = await openTrial({
-            functions: {
-                approve() {
-                    beacon(trial.scripts, "/api/data/v9.2/orders");
-                    return Promise.reject(new Error("No id."));
-                },
-            },
+    it("says when an error came after it had stepped in itself", async () => {
+        const trial = await openTrial({ functions: { approve: async () => Promise.resolve(trial.scripts.open("/order")).then((tab) => tab!.focus()) } });
+        await expect(trial.click()).rejects.toThrow("null");
+        expect(trial.result()).toContain("Mit einem Fehler beendetDavor hat der Probelauf etwas abgefangen");
+    });
+
+    it("does not count what the user does afterwards", async () => {
+        const { inApp, scripts, click, rows, result } = await openTrial({
+            app: BAR.replace("</div>", '<button data-id="order|NoRelationship|Form|Mscrm.Save">Speichern</button></div>'),
+            functions: { approve: () => 1 },
         });
-        await expect(trial.click()).rejects.toThrow("No id.");
-        expect(trial.result()).toContain("Mit einem Fehler beendetDavor hat ein Skript eine nachgestellte Antwort bekommen");
+        click();
+        inApp.document.querySelectorAll("button")[1]!.click();
+        beacon(scripts, "/api/data/v9.2/orders");
+        expect(rows().slice(-2)).toEqual([
+            ["Klick auf einen anderen Befehl", "Speichern"],
+            ["Datensatz anlegen", "orders: x", "abgefangen"],
+        ]);
+        expect(result()).toBe("Ohne Fehler durchgelaufen");
     });
 
     it("names what goes to other addresses, also when the script did the same before the click", async () => {

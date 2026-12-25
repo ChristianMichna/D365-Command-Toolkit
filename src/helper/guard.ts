@@ -4,6 +4,8 @@
  * others end here and get a made-up answer.
  * It covers the ways scripts usually write. It is no wall against somebody who wants to get past it.
  */
+import { createsRecord, pathOf } from "./requests";
+
 export type Realm = Window & typeof globalThis;
 
 export interface Request {
@@ -13,12 +15,16 @@ export interface Request {
     body: string;
     /** Whether the script wants the record back that it writes. */
     wantsRecord?: boolean;
+    /** Whether the script waits for an answer. It gets a made-up one. */
+    isAnswered?: boolean;
 }
 
 export interface Reports {
     blocked: (write: Request, by: Realm) => void;
     /** A read has gone out to the server. */
     passed: (read: Request, by: Realm) => void;
+    /** A worker or an open connection, which the script did not get. */
+    refused: (what: string) => void;
     /** A page was to open, in a new tab or inside the app, and did not. */
     opened: (url: string) => void;
     /** A window has its guard now, and its own scripts have not run yet. */
@@ -51,17 +57,17 @@ function readObject(json: string): object | null {
 const WANTS_RECORD = /\breturn=representation\b/;
 
 /** What the script gets instead of the answer of the server. */
-function answerTo({ method, url, body, wantsRecord }: Request): { status: number; text: string; headers: Record<string, string> } {
-    const path = url.replace(/\?.*/s, "");
-    // Dataverse writes the names of its tables in small letters. Whatever else is posted is an action, a batch or another server.
-    const isNew = method === "POST" && /\/api\/data\/v[\d.]+\/[a-z\d_]+$/.test(path);
-    const id = isNew ? `${path}(${MADE_UP_ID})` : path;
-    if (wantsRecord && (isNew || method === "PATCH")) {
-        const record = { ...(readObject(body) ?? {}), "@odata.id": id };
-        return { status: isNew ? 201 : 200, text: JSON.stringify(record), headers: { "Content-Type": "application/json", "OData-EntityId": id } };
+function answerTo(request: Request): { status: number; text: string; headers: Record<string, string> } {
+    const { method, url, body, wantsRecord } = request;
+    const path = pathOf(url);
+    const isNew = createsRecord(request);
+    if (isNew || method === "PATCH") {
+        // The app only takes a form for saved when it learns which record that was.
+        const id = isNew ? `${path}(${MADE_UP_ID})` : path;
+        if (!wantsRecord) return { status: 204, text: "", headers: { "OData-EntityId": id } };
+        const text = JSON.stringify({ ...(readObject(body) ?? {}), "@odata.id": id });
+        return { status: isNew ? 201 : 200, text, headers: { "Content-Type": "application/json", "OData-EntityId": id } };
     }
-    // The app only takes a form for saved when it learns which record that was.
-    if (isNew || method === "PATCH") return { status: 204, text: "", headers: { "OData-EntityId": id } };
     if (method === "POST" && !isBatch(url)) return { status: 200, text: "{}", headers: { "Content-Type": "application/json" } };
     return { status: 204, text: "", headers: {} };
 }
@@ -72,7 +78,7 @@ function guardFetch(realm: Realm, { blocked, passed }: Reports) {
         const request = new Request(input, init);
         const { method, url } = request;
         const body = /^(GET|HEAD)$/.test(method) ? "" : await request.clone().text();
-        const asked = { method, url, body, wantsRecord: WANTS_RECORD.test(request.headers.get("Prefer") ?? "") };
+        const asked = { method, url, body, isAnswered: true, wantsRecord: WANTS_RECORD.test(request.headers.get("Prefer") ?? "") };
         if (isReading(asked)) {
             passed(asked, realm);
             return fetch.call(realm, request);
@@ -109,7 +115,7 @@ function guardXhr(realm: Realm, { blocked, passed }: Reports) {
     xhr.open = function (method: string, url: string | URL, isAsync?: boolean, ...rest: unknown[]) {
         // A script may use the same one again, and the next answer may be real.
         for (const name of madeUp.get(this) ?? []) Reflect.deleteProperty(this, name);
-        asked.set(this, { method: method.toUpperCase(), url: new URL(url, realm.document.baseURI).href, body: "", isAsync: isAsync ?? true });
+        asked.set(this, { method: method.toUpperCase(), url: new URL(url, realm.document.baseURI).href, body: "", isAnswered: true, isAsync: isAsync ?? true });
         open.call(this, method, url, isAsync ?? true, ...rest);
     };
     xhr.setRequestHeader = function (name: string, value: string) {
@@ -131,8 +137,14 @@ function guardXhr(realm: Realm, { blocked, passed }: Reports) {
     };
 }
 
+function refuseForm({ method, action }: HTMLFormElement, realm: Realm, { blocked, opened }: Pick<Reports, "blocked" | "opened">) {
+    if (method === "get") opened(action);
+    else blocked({ method: "POST", url: action, body: "" }, realm);
+}
+const opensTab = ({ target, download }: HTMLAnchorElement) => target !== "" && target !== "_self" && !download;
+
 /** The ways out that nobody waits for an answer on, and those that would open a connection nobody can look into. */
-function guardOtherWays(realm: Realm, { blocked, opened }: Reports) {
+function guardOtherWays(realm: Realm, { blocked, refused, opened }: Reports) {
     const urlOf = (url: string | URL) => new URL(url, realm.document.baseURI).href;
     realm.navigator.sendBeacon = (url, body) => {
         blocked({ method: "POST", url: urlOf(url), body: typeof body === "string" ? body : "" }, realm);
@@ -143,15 +155,23 @@ function guardOtherWays(realm: Realm, { blocked, opened }: Reports) {
         return null;
     };
     const forms = realm.HTMLFormElement.prototype;
-    forms.submit = forms.requestSubmit = function () {
-        blocked({ method: this.method.toUpperCase(), url: this.action, body: "" }, realm);
+    const { submit } = forms;
+    forms.submit = function () {
+        if (this.method === "dialog") submit.call(this);
+        else refuseForm(this, realm, { blocked, opened });
+    };
+    const { click } = realm.HTMLElement.prototype;
+    realm.HTMLElement.prototype.click = function () {
+        // The page never learns of a click on a link that is not part of it.
+        if (!this.isConnected && this.localName === "a" && opensTab(this as HTMLAnchorElement)) opened((this as HTMLAnchorElement).href);
+        click.call(this);
     };
     // The app does without these where the browser has none.
     for (const name of ["SharedWorker", "fetchLater"]) Reflect.deleteProperty(realm, name);
     for (const name of ["Worker", "WebSocket", "WebTransport", "EventSource"]) {
         if (!(name in realm)) continue;
         const refuse = function (url: string | URL) {
-            blocked({ method: name, url: urlOf(url), body: "" }, realm);
+            refused(`${name} ${urlOf(url)}`);
             throw new realm.DOMException("The trial run does not allow this.", "SecurityError");
         };
         Object.defineProperty(realm, name, { value: refuse, configurable: true, writable: true });
@@ -173,13 +193,27 @@ function guardFrame(frame: HTMLIFrameElement, reports: Reports) {
 /** A frame whose page comes with it as text would run its scripts before anybody can look into it. It stays empty. */
 function guardFrames(realm: Realm, reports: Reports) {
     const { HTMLIFrameElement, Element, Document, DOMParser, Range, ShadowRoot } = realm;
-    const refuse = (body: string) => reports.blocked({ method: "iframe", url: "", body }, realm);
-    const isCode = (name: string, value: string) => /^srcdoc$/i.test(name) || (/^src$/i.test(name) && /^\s*javascript:/i.test(value));
+    const refuse = (code: string) => {
+        // An old way to say "empty".
+        if (!/^\s*javascript:\s*(false|void\(?\s*0\)?|''|"")?\s*;?\s*$/i.test(code)) reports.opened(code.slice(0, 200));
+    };
+    const isCode = (name: string, value: string) => {
+        if (/^srcdoc$/i.test(name)) return true;
+        return /^src$/i.test(name) && URL.canParse(value) && new URL(value).protocol === "javascript:";
+    };
+    const setMarkup = nativeOf<string>(Element.prototype, "innerHTML")?.set;
     const cleaned = (markup: unknown) =>
-        String(markup).replace(/<iframe\b(?:"[^"]*"|'[^']*'|[^"'>])*>/gi, (tag) => {
-            const harmless = tag.replace(/\s(srcdoc|src(?=\s*=\s*["']?\s*javascript:))/gi, " data-blocked-$1");
-            if (harmless !== tag) refuse(tag);
-            return harmless;
+        String(markup).replace(/<iframe(?=[\s/>])(?:"[^"]*"|'[^']*'|[^"'>])*>/gi, (tag) => {
+            const inert = realm.document.createElement("template");
+            setMarkup?.call(inert, tag);
+            const frame = inert.content.firstElementChild;
+            const codes = [...(frame?.attributes ?? [])].filter(({ name, value }) => isCode(name, value));
+            if (!frame || !codes.length) return tag;
+            for (const { name, value } of codes) {
+                refuse(value);
+                frame.removeAttribute(name);
+            }
+            return frame.outerHTML.replace(/<\/iframe>$/, "");
         });
 
     Object.defineProperty(HTMLIFrameElement.prototype, "contentWindow", {
@@ -208,10 +242,19 @@ function guardFrames(realm: Realm, reports: Reports) {
             },
         });
     }
-    const { setAttribute } = Element.prototype;
+    const { setAttribute, setAttributeNS, setAttributeNode } = Element.prototype;
     Element.prototype.setAttribute = function (name, value) {
         if (this.localName === "iframe" && isCode(name, value)) refuse(value);
         else setAttribute.call(this, name, value);
+    };
+    Element.prototype.setAttributeNS = function (space, name, value) {
+        if (this.localName === "iframe" && isCode(name, value)) refuse(value);
+        else setAttributeNS.call(this, space, name, value);
+    };
+    Element.prototype.setAttributeNode = function (attribute) {
+        if (this.localName !== "iframe" || !isCode(attribute.name, attribute.value)) return setAttributeNode.call(this, attribute);
+        refuse(attribute.value);
+        return null;
     };
     for (const [prototype, name] of [
         [Element.prototype, "innerHTML"],
@@ -227,6 +270,14 @@ function guardFrames(realm: Realm, reports: Reports) {
             },
         });
     }
+    for (const prototype of [Element.prototype, ShadowRoot.prototype]) {
+        const { setHTMLUnsafe } = prototype as { setHTMLUnsafe?: (markup: string) => void };
+        // Not every browser has it.
+        if (!setHTMLUnsafe) continue;
+        prototype.setHTMLUnsafe = function (markup) {
+            setHTMLUnsafe.call(this, cleaned(markup));
+        };
+    }
     const { insertAdjacentHTML } = Element.prototype;
     Element.prototype.insertAdjacentHTML = function (position, markup) {
         insertAdjacentHTML.call(this, position, cleaned(markup));
@@ -239,12 +290,85 @@ function guardFrames(realm: Realm, reports: Reports) {
     Range.prototype.createContextualFragment = function (markup) {
         return createContextualFragment.call(this, cleaned(markup));
     };
+    // Opening a page anew takes away all that listens to it.
+    const { open } = Document.prototype as { open: (this: Document, ...rest: string[]) => Document };
+    const reopen = (document: Document) => {
+        const opened = open.call(document);
+        listen(document, realm, reports);
+        return opened;
+    };
+    Object.assign(Document.prototype, {
+        open(this: Document, ...rest: string[]) {
+            // With three words it opens a new tab, as the window does.
+            return rest.length > 2 ? realm.open(...rest) : reopen(this);
+        },
+    });
     for (const name of ["write", "writeln"] as const) {
         const native = Document.prototype[name];
         Document.prototype[name] = function (...markup: string[]) {
+            // Writing into a page that has loaded opens it anew.
+            if (this.readyState === "complete") reopen(this);
             native.call(this, cleaned(markup.join("")));
+            listen(this, realm, reports);
         };
     }
+}
+
+/** What was told a moment ago. */
+const told = new Set<string>();
+/** The browser tells about a page once for each policy, and a page can have inherited one and have its own as well. */
+function isNews(url: string): boolean {
+    if (told.has(url)) return false;
+    told.add(url);
+    setTimeout(() => told.delete(url), 100);
+    return true;
+}
+
+const listeners = new WeakMap<Document, Array<[name: string, listener: (event: Event) => void, isFirst: boolean]>>();
+
+/** Looks on what happens in a page. Doing it twice changes nothing. */
+function listen(document: Document, realm: Realm, reports: Reports) {
+    const own = listeners.get(document) ?? [
+        [
+            "load",
+            ({ target }) => {
+                const { localName } = target as Element;
+                if (localName === "script") reports.ran(realm);
+                if (localName === "iframe") guardFrame(target as HTMLIFrameElement, reports);
+            },
+            true,
+        ],
+        [
+            "securitypolicyviolation",
+            (event) => {
+                const { effectiveDirective, blockedURI } = event as SecurityPolicyViolationEvent;
+                if (/^(frame|object)-src$/.test(effectiveDirective) && isNews(blockedURI)) reports.opened(blockedURI);
+            },
+            true,
+        ],
+        [
+            // The policy would stop a form too, but then the browser shows an empty page in place of the one with the form. So it stops here, once
+            // all others had their chance to take care of it.
+            "submit",
+            (event) => {
+                if (event.defaultPrevented) return;
+                event.preventDefault();
+                refuseForm(event.target as HTMLFormElement, realm, reports);
+            },
+            false,
+        ],
+        [
+            "click",
+            (event) => {
+                const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
+                // Whoever handles the click itself says so while the event is on its way.
+                if (link && opensTab(link)) setTimeout(() => event.defaultPrevented || reports.opened(link.href));
+            },
+            true,
+        ],
+    ];
+    listeners.set(document, own);
+    for (const [name, listener, isFirst] of own) document.addEventListener(name, listener, isFirst);
 }
 
 const restricted = new WeakSet();
@@ -271,20 +395,7 @@ export function guard(realm: Realm, reports: Reports): void {
     // A frame gets a new document when its page has loaded. Depending on the browser it keeps its window.
     if (!guarded.has(document)) {
         guarded.add(document);
-        const loaded = ({ target }: Event) => {
-            const element = target as Element;
-            if (element.localName === "script") reports.ran(realm);
-            if (element.localName === "iframe") guardFrame(element as HTMLIFrameElement, reports);
-        };
-        document.addEventListener("load", loaded, true);
-        // A page that has inherited the policy and has its own as well tells it twice.
-        let last = "";
-        document.addEventListener("securitypolicyviolation", ({ effectiveDirective, blockedURI }) => {
-            if (!/^(frame|object)-src$/.test(effectiveDirective) || blockedURI === last) return;
-            last = blockedURI;
-            setTimeout(() => (last = ""), 100);
-            reports.opened(blockedURI);
-        });
+        listen(document, realm, reports);
         reports.entered(realm);
     }
     if (guarded.has(realm.Object)) return;

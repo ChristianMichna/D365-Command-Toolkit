@@ -83,8 +83,9 @@ clicks it there. It tries what is published, not the draft. Nothing is saved. Ev
 (`src/helper/guard.ts`): requests that only read go through, everything else gets a made-up answer. That covers `fetch`, `XMLHttpRequest`, batches,
 beacons, forms, workers, sockets and frames. A content security policy in every window keeps the app from loading anew without the guard, and all other
 pages from loading inside the app. So an HTML web resource on a form or in a dialog stays empty, and the log names it. This holds against scripts that save the
-usual ways, not against one that is made to get past it. Two things the guard cannot see: a plug-in that writes when something is read, and an address
-outside of Dataverse that does something when it is only asked (`GET`). The log names such an address as "sent for real".
+usual ways, not against one that is made to get past it. Two things the guard cannot stop: a plug-in that writes when something is read, and an address
+outside of Dataverse that does something when it is only asked (`GET`). When a script asks one by `fetch` or `XMLHttpRequest`, the log names it as
+"sent for real". Pictures and scripts from other addresses load without a word.
 
 Before anything is sent, the current state and the draft go into the history of the table (`src/core/ribbon/history.ts`), which stays on the user's
 computer: the original from before the first change on this computer for good, and the newest hundred versions. The window names each by what it has

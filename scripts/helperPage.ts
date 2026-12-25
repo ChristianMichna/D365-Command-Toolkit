@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build, type Plugin } from "vite";
 
@@ -26,7 +26,7 @@ export function helperPage(): Plugin {
         resolveId: (id) => (id === "virtual:helper-page" ? `\0${id}` : undefined),
         async load(id) {
             if (id !== "\0virtual:helper-page") return;
-            for (const name of ["page.html", "page.ts", "trial.ts", "guard.ts", "functions.ts", "texts.ts"]) this.addWatchFile(file(name));
+            for (const name of await readdir(file(""))) this.addWatchFile(file(name));
             return `export default ${JSON.stringify(await buildPage())}`;
         },
         /** `npm run dev` has the page too, with a small stand-in for the app. */

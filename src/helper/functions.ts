@@ -1,7 +1,7 @@
 /** Watches the functions behind a button: when they start, how long they take and what comes out. */
 import type { Realm } from "./guard";
 
-type Outcome = { value: string } | { error: string };
+export type Outcome = { value: string } | { error: string };
 
 export interface Call {
     name: string;

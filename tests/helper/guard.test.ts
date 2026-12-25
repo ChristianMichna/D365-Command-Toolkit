@@ -24,15 +24,17 @@ function appWindow(url = "about:blank") {
     Object.assign(realm.HTMLFormElement.prototype, { submit: network.submit });
     const blocked: Write[] = [];
     const opened: string[] = [];
+    const refused: string[] = [];
     guard(realm, {
         blocked: ({ method, url, body }) => blocked.push({ method, url, body }),
         passed: () => {},
+        refused: (what) => refused.push(what),
         opened: (page) => opened.push(page),
         entered: () => {},
         ran: () => {},
     });
     const isUntouched = () => Object.values(network).every((way) => way.mock.calls.length === 0);
-    return { realm, network, blocked, opened, isUntouched };
+    return { realm, network, blocked, opened, refused, isUntouched };
 }
 afterEach(() => document.body.replaceChildren());
 
@@ -47,6 +49,19 @@ function xhr(realm: Realm, method: string, url: string, body: string | null, isA
     const loaded = new Promise<void>((resolve) => request.addEventListener("load", () => resolve()));
     request.send(body);
     return { request, loaded };
+}
+
+/** Sends a form the way a user does. */
+function sendForm({ document }: Realm, method: string, action: string) {
+    const form = Object.assign(document.createElement("form"), { method, action });
+    form.append(document.createElement("button"));
+    document.body.append(form);
+    form.querySelector("button")!.click();
+}
+
+/** What a click on a link does, which jsdom cannot follow. */
+function link({ document }: Realm, attributes: Partial<HTMLAnchorElement>) {
+    return Object.assign(document.createElement("a"), attributes);
 }
 
 describe("the guard of the trial run", () => {
@@ -89,13 +104,26 @@ describe("the guard of the trial run", () => {
         ["XMLHttpRequest that waits", (w: Realm) => xhr(w, "POST", `${API}/accounts`, "{}", false)],
         ["a beacon", (w: Realm) => w.navigator.sendBeacon(`${API}/accounts`, "{}")],
         ["a form", (w: Realm) => Object.assign(w.document.createElement("form"), { method: "post", action: `${API}/accounts` }).submit()],
-        ["a web socket", (w: Realm) => expect(() => new w.WebSocket("wss://contoso.example")).toThrow("does not allow")],
-        ["a worker", (w: Realm) => expect(() => new w.Worker("https://contoso.example/worker.js")).toThrow("does not allow")],
+        ["the button of a form", (w: Realm) => sendForm(w, "post", `${API}/accounts`)],
     ])("blocks writing by %s, and tells about it", async (_, write) => {
         const { realm, isUntouched, blocked } = appWindow();
         await Promise.resolve(write(realm));
+        await vi.waitFor(() => expect(blocked).toHaveLength(1));
         expect(isUntouched()).toBe(true);
-        expect(blocked).toHaveLength(1);
+    });
+
+    it("gives a script no worker and no open connection", () => {
+        const { realm, refused, isUntouched } = appWindow();
+        expect(() => new realm.WebSocket("wss://contoso.example")).toThrow("does not allow");
+        expect(() => new realm.Worker("https://contoso.example/worker.js")).toThrow("does not allow");
+        expect(refused).toEqual(["Worker https://contoso.example/worker.js", "WebSocket wss://contoso.example/"].reverse());
+        expect(isUntouched()).toBe(true);
+    });
+
+    it("answers an action with something to read, also when its name could be that of a table", async () => {
+        const { realm } = appWindow();
+        const answers = ["contoso_approveorder", "contoso_Approve"].map(async (name) => (await realm.fetch(`${API}/${name}`, { method: "POST" })).text());
+        expect(await Promise.all(answers)).toEqual(["{}", "{}"]);
     });
 
     it("answers as if it had worked, so that the script goes on", async () => {
@@ -158,6 +186,33 @@ describe("the guard of the trial run", () => {
         expect(isUntouched()).toBe(true);
     });
 
+    it("tells about links and forms that would lead to another page, but not about those the script handles itself", async () => {
+        const { realm, opened } = appWindow();
+        const page = (name: string) => `https://contoso.example/${name}`;
+        link(realm, { href: page("detached"), target: "_blank" }).click();
+        const attached = link(realm, { href: page("attached"), target: "_blank" });
+        const handled = link(realm, { href: page("handled"), target: "_blank", onclick: () => false });
+        const file = link(realm, { href: page("file"), target: "_blank", download: "orders.csv" });
+        realm.document.body.append(attached, handled, file);
+        for (const each of [attached, handled, file]) each.click();
+        sendForm(realm, "get", page("search"));
+        await vi.waitFor(() => expect(opened).toEqual([page("detached"), page("search"), page("attached")]));
+    });
+
+    it("keeps looking on in a page that a script opens anew", () => {
+        const { realm, opened } = appWindow();
+        const violate = (blockedURI: string) => {
+            const event = new realm.Event("securitypolicyviolation");
+            realm.document.dispatchEvent(Object.assign(event, { effectiveDirective: "frame-src", blockedURI }));
+        };
+        realm.document.open();
+        violate("https://contoso.example/a");
+        realm.document.close();
+        realm.document.write("<p>A</p>"); // eslint-disable-line @typescript-eslint/no-deprecated -- Scripts still use it.
+        violate("https://contoso.example/b");
+        expect(opened).toEqual(["https://contoso.example/a", "https://contoso.example/b"]);
+    });
+
     it("guards the frames a script makes itself, before the script gets to them", () => {
         const { realm, blocked } = appWindow();
         const holder = realm.document.createElement("div");
@@ -173,6 +228,10 @@ describe("the guard of the trial run", () => {
         ["a property", (_: Realm, frame: HTMLIFrameElement) => (frame.srcdoc = CODE)],
         ["an attribute", (_: Realm, frame: HTMLIFrameElement) => frame.setAttribute("srcDoc", CODE)],
         ["an address", (_: Realm, frame: HTMLIFrameElement) => (frame.src = " javascript:fetch('/api')")],
+        ["an attribute with a namespace", (_: Realm, frame: HTMLIFrameElement) => frame.setAttributeNS(null, "srcdoc", CODE)],
+        ["an address in disguise", (_: Realm, frame: HTMLIFrameElement) => (frame.src = "java\nscript:fetch('/api')")],
+        ["markup without spaces", (w: Realm) => (w.document.body.innerHTML = `<iframe title="A"srcdoc="${CODE}"></iframe>`)],
+        ["markup in disguise", (w: Realm) => (w.document.body.innerHTML = `<iframe/src="&#106;avascript:fetch(1)"></iframe>`)],
         ["markup", (w: Realm) => (w.document.body.innerHTML = `<iframe title="a>b" srcdoc="${CODE}"></iframe>`)],
         [
             "parsed markup",
@@ -182,14 +241,20 @@ describe("the guard of the trial run", () => {
         // eslint-disable-next-line @typescript-eslint/no-deprecated -- Scripts still use it.
         ["a written page", (w: Realm) => w.document.write(`<iframe`, ` srcdoc="${CODE}"></iframe>`)],
     ])("keeps a frame empty that brings its code along as %s", (_, fill) => {
-        const { realm, blocked } = appWindow();
+        const { realm, opened } = appWindow();
         const frame = realm.document.createElement("iframe");
         fill(realm, frame);
         realm.document.body.append(frame);
         for (const each of realm.document.querySelectorAll("iframe")) {
             expect(each.hasAttribute("srcdoc")).toBe(false);
-            expect(each.getAttribute("src") ?? "").not.toContain("javascript:");
+            expect(each.getAttribute("src") ?? "").toBe("");
         }
-        expect(blocked).toHaveLength(1);
+        expect(opened).toHaveLength(1);
+    });
+
+    it("takes an address that only says empty for what it is", () => {
+        const { realm, opened } = appWindow();
+        realm.document.body.innerHTML = '<iframe src="javascript:false"></iframe><iframe src="javascript:void(0);"></iframe>';
+        expect(opened).toEqual([]);
     });
 });

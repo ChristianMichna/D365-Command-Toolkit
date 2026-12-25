@@ -1,26 +1,30 @@
 /** What is known about one click on the button. A new click gets its own, so that what an earlier one still does cannot mix with it. */
 export interface Click {
     startedAt: number;
-    /** How many of its functions have started and not ended yet. */
+    /** The functions the click should run and that nobody has seen starting yet. */
+    missing: Set<string>;
+    /** How many functions have started and not ended yet. */
     running: number;
-    hasSeenFunction: boolean;
-    /** It has had the time a function usually needs to start. */
+    /** The functions have had the time they usually need to start. */
     isOverdue: boolean;
+    /** The user has clicked on another command since. What happens from there on is not about the button. */
+    isOver: boolean;
     hasFailed: boolean;
-    /** The error came after a made-up answer, so it may be about that. */
+    /** The trial run had stepped in before the error, so the error may be about that. */
     isDoubtful: boolean;
-    /** Whether a script has got an answer that did not come from the server. */
+    /** The log has said that answers are made up. */
     hasMadeUp: boolean;
     /** What was blocked, in the words of the user. */
     held: Set<string>;
     lines: string[];
 }
 
-export const newClick = (): Click => ({
+export const newClick = (functions: readonly string[]): Click => ({
     startedAt: performance.now(),
+    missing: new Set(functions),
     running: 0,
-    hasSeenFunction: false,
     isOverdue: false,
+    isOver: false,
     hasFailed: false,
     isDoubtful: false,
     hasMadeUp: false,
@@ -30,9 +34,9 @@ export const newClick = (): Click => ({
 
 export type Result = "running" | "failed" | "silent" | "clean";
 
-/** `hasActions` tells whether the click should run any function at all. */
-export function resultOf(click: Click, hasActions: boolean): Result {
-    if (click.running > 0 || (!click.hasSeenFunction && !click.isOverdue)) return "running";
-    if (click.hasFailed) return "failed";
-    return hasActions && !click.hasSeenFunction ? "silent" : "clean";
+export function resultOf({ running, isOverdue, hasFailed, missing }: Click, functions: readonly string[]): Result {
+    const mayStart = !isOverdue && (missing.size > 0 || !functions.length);
+    if (running > 0 || (mayStart && !hasFailed)) return "running";
+    if (hasFailed) return "failed";
+    return missing.size ? "silent" : "clean";
 }
