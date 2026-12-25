@@ -8,7 +8,7 @@ import { installPage, loadAppAccess } from "../../src/core/openApp";
 import { entriesIn, everyControl, loadAppBar, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { addButton, addCondition, removeCondition, setFunction } from "../../src/core/ribbon/commandEditing";
-import { FORM_STATE_DEMANDS, makeCondition, type Demand } from "../../src/core/ribbon/conditionEditing";
+import { FORM_STATE_DEMANDS, makeCondition, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setImage, setText } from "../../src/core/ribbon/editing";
 import { hide, showAgain } from "../../src/core/ribbon/hiding";
@@ -121,7 +121,7 @@ export function describePublishContract(
             draft = deleteButton(draft, buttonOf("F4"), surroundings);
             for (const [bar, parameters, rule, beside, demand] of [
                 [form, [filledIn("PrimaryControl")], "Mscrm.CanWritePrimary", buttonOf("R1").id, FORM_STATE_DEMANDS.saved],
-                [view, EVERY_KIND, "Mscrm.SelectionCountExactlyOne", buttonOf("V3").id, { kind: "selection", minimum: 1, maximum: null }],
+                [view, EVERY_KIND, "Mscrm.SelectionCountExactlyOne", buttonOf("V3").id, { kind: "selection", minimum: 1, maximum: null, inverted: false }],
             ] as const) {
                 const { location } = bar;
                 const { ribbon, button: added } = addButton(
@@ -134,10 +134,18 @@ export function describePublishContract(
                 draft = setFunction(draft, added, { library: "cmdkit_/lab.js", functionName: "cmdkit.hello", parameters: [...parameters] }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: rule }, surroundings);
+                const append = { kind: "privilege", privilege: "Append", table, inverted: false } as const;
+                const isBig = { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false, inverted: false } as const;
+                const script = { library: "cmdkit_/lab.js", functionName: "cmdkit.canRun", parameters: [...parameters], orUnknown: false };
+                const canRun = { kind: "javascript", ...script, inverted: false } as const;
+                const not = <T extends SingleDemand>(each: T): T => ({ ...each, inverted: true });
                 const more: Demand[] = [
-                    { kind: "privilege", privilege: "Append", table },
-                    { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false },
-                    { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.canRun", parameters: [...parameters], orUnknown: false },
+                    append,
+                    isBig,
+                    canRun,
+                    not(canRun),
+                    { kind: "anyOf", of: [FORM_STATE_DEMANDS.saved, not(append)] },
+                    { kind: "anyOf", of: [FORM_STATE_DEMANDS.new, not({ ...isBig, orUnknown: true }), canRun] },
                 ];
                 for (const each of [demand, ...more]) draft = makeCondition(draft, added, each, "cmdkit", surroundings)!.ribbon;
             }

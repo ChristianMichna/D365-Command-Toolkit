@@ -232,7 +232,7 @@ export function App({ host, locale }: Props) {
                 )}
                 <div className="page" hidden={isInSettings}>
                     <IconSourcesContext value={icons}>
-                        <FeaturesContext value={settings.features}>{content()}</FeaturesContext>
+                        <FeaturesContext value={settings}>{content()}</FeaturesContext>
                     </IconSourcesContext>
                 </div>
             </div>

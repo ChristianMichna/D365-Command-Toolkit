@@ -11,6 +11,8 @@ import type { Table } from "../core/solutions";
 export interface Selection {
     button: string;
     condition?: string;
+    /** What the condition was when the user came to it. A change may give it another id or type, and it is still the same to them. */
+    openedAs?: string;
     /** What the user is choosing for the button. */
     choosing?: "condition" | "function" | "icon";
     /** The user has just added the button. */

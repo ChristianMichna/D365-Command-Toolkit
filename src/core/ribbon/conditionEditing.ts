@@ -1,21 +1,32 @@
 /** Conditions the user makes with the tool. They say what must hold, the tool picks the rule for it. */
 import { elementsOf, type XmlElement } from "../xml/xml";
-import { addCondition, changeRules, commandOf, element, RULES, type ConditionName } from "./commandEditing";
-import { checksOfXml, countsUnknown, libraryReference, PRIVILEGES, type Check, type Condition, type Question } from "./conditions";
+import { addCondition, commandOf, element, RULES, swapCondition, swapRule, type ConditionName } from "./commandEditing";
+import { checksOfXml, isInverted, isMetUnknown, libraryReference, type Check, type Condition } from "./conditions";
 import { RULE_TYPES } from "./ownChains";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { parametersOf, withParameters, type Parameter } from "./parameters";
 import { referenceKey, referencesIn, type Reference } from "./references";
-import { mapParts, newId, type ButtonName } from "./ribbonEdits";
+import { mapParts, newId, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
 type FormStateDemand = Extract<Check, { kind: "formState" }>;
 
-/** What a condition can ask for that the tool writes itself. */
-export type Demand =
+/** One thing a condition can ask for that the tool writes itself. */
+export type SingleDemand =
     | FormStateDemand
-    | Extract<Question, { kind: "selection" | "value" | "privilege" }>
-    | (Extract<Question, { kind: "javascript" }> & { parameters: Parameter[] });
+    | Extract<Check, { kind: "selection" }>
+    | Extract<Check, { kind: "value" }>
+    | Extract<Check, { kind: "privilege" }>
+    | (Extract<Check, { kind: "javascript" }> & { parameters: Parameter[] });
+
+/** What a condition can ask for: one thing, or several of which one is enough. */
+export type Demand = SingleDemand | { kind: "anyOf"; of: SingleDemand[] };
+
+export const alternativesIn = (demand: Demand): SingleDemand[] => (demand.kind === "anyOf" ? demand.of : [demand]);
+export const demandFor = (alternatives: SingleDemand[]): Demand => {
+    const [first, ...others] = alternatives;
+    return first && !others.length ? first : { kind: "anyOf", of: alternatives };
+};
 
 const inState = (state: string, inverted = false): FormStateDemand => ({ kind: "formState", state, inverted });
 /** "Existing" leaves inactive records out. So "saved" is what is not new. */
@@ -27,46 +38,78 @@ export const FORM_STATE_DEMANDS = {
     inactive: inState("Disabled"),
 };
 
-/** Where each demand belongs. The app looks at both types of rules whenever it draws the bar, so this only keeps the ribbon tidy. */
-const KINDS = {
-    formState: { type: "display", name: "FormState" },
-    selection: { type: "enable", name: "Selection" },
-    value: { type: "enable", name: "Value" },
-    privilege: { type: "display", name: "Privilege" },
-    javascript: { type: "enable", name: "Script" },
-} as const;
+/**
+ * Where each demand can stand, its usual place first. The schema decides that; the app looks at both types of rules whenever it draws the
+ * bar, so the rest only keeps the ribbon tidy.
+ */
+const KINDS: Record<SingleDemand["kind"], { types: Array<Condition["type"]>; name: string }> = {
+    formState: { types: ["display", "enable"], name: "FormState" },
+    selection: { types: ["enable"], name: "Selection" },
+    value: { types: ["enable", "display"], name: "Value" },
+    privilege: { types: ["display"], name: "Privilege" },
+    javascript: { types: ["enable"], name: "Script" },
+};
+const nameOf = (demand: Demand) => (demand.kind === "anyOf" ? "AnyOf" : KINDS[demand.kind].name);
+
+/** The type of rule that can ask for all of it, if possible the one it has now. Null when there is none. */
+export function typeFor(kinds: Array<SingleDemand["kind"]>, now?: Condition["type"]): Condition["type"] | null {
+    const possible = (kinds[0] ? KINDS[kinds[0]].types : []).filter((type) => kinds.every((kind) => KINDS[kind].types.includes(type)));
+    return possible.find((type) => type === now) ?? possible[0] ?? null;
+}
 
 /** The rule for a demand: its element, what the demand says about it, and what a new one needs besides. */
-function ruleOf(demand: Demand): { element: string; says: Record<string, string | null>; needs: Record<string, string> } {
+function ruleOf(demand: SingleDemand): { element: string; says: Record<string, string | null>; needs: Record<string, string> } {
     switch (demand.kind) {
         case "formState":
-            return { element: "FormStateRule", says: { State: demand.state, InvertResult: demand.inverted ? "true" : null }, needs: {} };
+            return { element: "FormStateRule", says: { State: demand.state }, needs: {} };
         case "selection": {
             const says = { Minimum: String(demand.minimum), Maximum: demand.maximum === null ? null : String(demand.maximum) };
             return { element: "SelectionCountRule", says, needs: { AppliesTo: "SelectedEntity" } };
         }
         case "value":
             return { element: "ValueRule", says: { Field: demand.column, Value: demand.value }, needs: {} };
-        case "javascript": {
-            const says = { Library: libraryReference(demand.library), FunctionName: demand.functionName };
-            return { element: "CustomRule", says, needs: {} };
-        }
+        case "javascript":
+            return { element: "CustomRule", says: { Library: libraryReference(demand.library), FunctionName: demand.functionName }, needs: {} };
         case "privilege":
-            return { element: "EntityPrivilegeRule", says: { PrivilegeType: demand.privilege, EntityName: demand.table }, needs: { PrivilegeDepth: "Basic" } };
+            return {
+                element: "EntityPrivilegeRule",
+                says: { PrivilegeType: demand.privilege, EntityName: demand.table },
+                needs: { PrivilegeDepth: "Basic" },
+            };
     }
 }
 
-/** Changes what a rule asks for. Everything else it says stays. */
-function saying(rule: XmlElement, demand: Demand): XmlElement {
-    const { says } = ruleOf(demand);
+/** Changes what a rule asks for. Everything else it says stays, also the way it says what stays the same. */
+function saying(rule: XmlElement, demand: SingleDemand): XmlElement {
     const attributes = { ...rule.attributes };
-    for (const [name, value] of Object.entries(says)) {
+    const says = (name: string, value: string | null) => {
         if (value === null) Reflect.deleteProperty(attributes, name);
         else attributes[name] = value;
-    }
-    if ("orUnknown" in demand && demand.orUnknown !== countsUnknown(attributes)) attributes.Default = String(demand.orUnknown);
+    };
+    for (const [name, value] of Object.entries(ruleOf(demand).says)) says(name, value);
+    if (isInverted(attributes) !== demand.inverted) says("InvertResult", demand.inverted ? "true" : null);
+    // The app inverts this one too.
+    if ("orUnknown" in demand && isMetUnknown(attributes) !== demand.orUnknown) says("Default", String(demand.orUnknown !== demand.inverted));
     const changed = { ...rule, attributes };
     return demand.kind === "javascript" ? withParameters(changed, demand.parameters) : changed;
+}
+
+/** The single rules in a condition, whether one of them is enough or not. */
+const singleRules = (rules: XmlElement[]) => rules.flatMap((rule) => (rule.name === "OrRule" ? elementsOf(rule).flatMap(elementsOf) : [rule]));
+
+/** The rules for a demand. Each alternative goes on with the rule that stood in its place. */
+function rulesFor(demand: Demand, before: XmlElement[] = []): XmlElement[] {
+    const rules = alternativesIn(demand).map((each, index) => {
+        const { element: name, needs } = ruleOf(each);
+        const old = before[index];
+        if (old?.name !== name) return saying(element(name, needs), each);
+        const now = singleDemandIn(old);
+        // One that asks for it already stays as it is written.
+        return now && JSON.stringify(saying(old, now)) === JSON.stringify(saying(old, each)) ? old : saying(old, each);
+    });
+    if (demand.kind !== "anyOf") return rules;
+    const groups = rules.map((rule) => element("Or", {}, [rule]));
+    return [element("OrRule", {}, groups)];
 }
 
 const isRule =
@@ -74,18 +117,40 @@ const isRule =
     (part: RibbonPart) =>
         RULE_TYPES[part.xml.name] === type && part.id === id;
 
+function demandOfCheck(check: Check, rule: XmlElement): SingleDemand | null {
+    switch (check.kind) {
+        case "formState":
+        case "selection":
+        case "value":
+        case "privilege":
+            return check;
+        case "javascript":
+            return { ...check, parameters: parametersOf(rule) };
+        default:
+            return null;
+    }
+}
+
+/** Null for a rule the tool would write as another one, such as a privilege for the record instead of the table. */
+function singleDemandIn(rule: XmlElement): SingleDemand | null {
+    const [check] = checksOfXml(element("Or", {}, [rule]));
+    const demand = check && demandOfCheck(check, rule);
+    return demand && ruleOf(demand).element === rule.name ? demand : null;
+}
+
+function demandOf(condition: XmlElement): Demand | null {
+    const [rule, ...others] = elementsOf(condition);
+    if (!rule || others.length) return null;
+    const groups = rule.name === "OrRule" ? elementsOf(rule).map(elementsOf) : [[rule]];
+    const demands = groups.map(([first, ...more]) => (first && !more.length ? singleDemandIn(first) : null));
+    const known = demands.filter((demand) => demand !== null);
+    return known.length && known.length === demands.length ? demandFor(known) : null;
+}
+
 /** What the user can change about a condition. Null for one of Microsoft, and for one that says more than a demand does. */
-export function demandIn({ parts }: OwnRibbon, condition: Condition): Demand | null {
-    const [check, ...others] = condition.checks;
-    const [rule] = parts.filter(isRule(condition)).flatMap(({ xml }) => elementsOf(xml));
-    if (!check || others.length || !rule) return null;
-    if (check.kind === "formState")
-        return Object.values(FORM_STATE_DEMANDS).find(({ state, inverted }) => state === check.state && inverted === check.inverted) ?? null;
-    const { inverted, ...demand } = check;
-    if (inverted) return null;
-    if (demand.kind === "javascript") return { ...demand, parameters: parametersOf(rule) };
-    if (demand.kind === "selection" || demand.kind === "value") return demand;
-    return demand.kind === "privilege" && PRIVILEGES.includes(demand.privilege) ? demand : null;
+export function demandIn({ parts }: OwnRibbon, condition: ConditionName): Demand | null {
+    const part = parts.find(isRule(condition));
+    return part ? demandOf(part.xml) : null;
 }
 
 /** The parts that name a rule. */
@@ -111,19 +176,20 @@ interface Changed {
 }
 
 /** Adds a rule under an id of its own. */
-function withRule(ribbon: OwnRibbon, type: ConditionName["type"], demand: Demand, rule: XmlElement, prefix: string, surroundings: Surroundings): Changed {
-    const id = newId(ribbon, [prefix, ribbon.table, KINDS[demand.kind].name, RULES[type].rule].filter(Boolean).join("."), surroundings);
-    const xml = { ...rule, attributes: { ...rule.attributes, Id: id } };
+function withRule(ribbon: OwnRibbon, type: ConditionName["type"], demand: Demand, rules: XmlElement[], prefix: string, surroundings: Surroundings): Changed {
+    const { rule } = RULES[type];
+    const id = newId(ribbon, [prefix, ribbon.table, nameOf(demand), rule].filter(Boolean).join("."), surroundings);
+    const xml = element(rule, { Id: id }, rules);
     return { ribbon: { ...ribbon, parts: [...ribbon.parts, { id, xml }] }, name: { type, id } };
 }
 
-/** Gives a button a new condition. Null when its command is not part of this ribbon. */
+const kindsIn = (demand: Demand) => alternativesIn(demand).map(({ kind }) => kind);
+
+/** Gives a button a new condition. Null when its command is not part of this ribbon, or when no rule can ask for all of it. */
 export function makeCondition(ribbon: OwnRibbon, button: ButtonName, demand: Demand, prefix: string, surroundings: Surroundings): Changed | null {
-    if (!commandOf(ribbon, button, surroundings)) return null;
-    const { type } = KINDS[demand.kind];
-    const { element: name, needs } = ruleOf(demand);
-    const rule = element(RULES[type].rule, {}, [saying(element(name, needs), demand)]);
-    const added = withRule(ribbon, type, demand, rule, prefix, surroundings);
+    const type = typeFor(kindsIn(demand));
+    if (!type || !commandOf(ribbon, button, surroundings)) return null;
+    const added = withRule(ribbon, type, demand, rulesFor(demand), prefix, surroundings);
     return { ...added, ribbon: addCondition(added.ribbon, button, added.name, surroundings) };
 }
 
@@ -132,29 +198,38 @@ export interface ConditionChange {
     name: ConditionName;
     /** Every own button with this condition gets the change. Otherwise the others keep what they have. */
     forAll?: boolean;
+    /** The place of the alternative that goes. Those behind it move up. Every other change leaves each in its place. */
+    without?: number;
 }
 
 /**
  * Changes a condition of a button. The rule itself only changes when nobody else goes by it, or the user wants it for all. Otherwise the
- * button gets a copy. Buttons of others never change. Null when the command of the button or the rule is not part of this ribbon, or when the
- * rule is about something else than the demand.
+ * button gets a copy. Buttons of others never change. Null when the command of the button or the rule is not part of this ribbon, when the
+ * rule says more than a demand does, when an alternative is missing without a word, or when no rule can ask for all of it.
  */
 export function changeCondition(
     ribbon: OwnRibbon,
     button: ButtonName,
     demand: Demand,
-    { name, forAll = false }: ConditionChange,
+    { name, forAll = false, without }: ConditionChange,
     prefix: string,
     surroundings: Surroundings,
 ): Changed | null {
     const command = commandOf(ribbon, button, surroundings);
     const old = ribbon.parts.find(isRule(name))?.xml;
-    if (!command || !old || checksOfXml(old).some(({ kind }) => kind !== demand.kind)) return null;
-    const rule = { ...old, children: elementsOf(old).map((child) => saying(child, demand)) };
-    if (JSON.stringify(rule) === JSON.stringify(old)) return { ribbon, name };
+    const type = typeFor(kindsIn(demand), name.type);
+    if (!command || !old || !type || !demandOf(old)) return null;
+    const before = elementsOf(old);
+    const kept = singleRules(before).filter((_, index) => index !== without);
+    // Which one goes nobody may guess: they can differ in something a demand does not tell.
+    if (alternativesIn(demand).length < kept.length) return null;
+    const children = rulesFor(demand, kept);
+    if (JSON.stringify(children) === JSON.stringify(before)) return { ribbon, name };
     const isShared = command.isShared || usersOf(ribbon, { what: RULES[name.type].what, id: name.id }).length > 1;
-    if (!isOthersToo(ribbon, name, surroundings) && (forAll || !isShared)) return { ribbon: mapParts(ribbon, ({ xml }) => (xml === old ? rule : xml)), name };
-    const copy = withRule(ribbon, name.type, demand, rule, prefix, surroundings);
-    const inItsPlace = (each: XmlElement) => (each.attributes.Id === name.id ? { ...each, attributes: { ...each.attributes, Id: copy.name.id } } : each);
-    return { ...copy, ribbon: changeRules(copy.ribbon, button, name.type, surroundings, (rules) => rules.map(inItsPlace)) };
+    const goesForAll = !isOthersToo(ribbon, name, surroundings) && (forAll || !isShared);
+    if (goesForAll && type === name.type) return { ribbon: mapParts(ribbon, ({ xml }) => (xml === old ? { ...old, children } : xml)), name };
+    const copy = withRule(ribbon, type, demand, children, prefix, surroundings);
+    if (!goesForAll) return { ...copy, ribbon: swapCondition(copy.ribbon, button, name, copy.name, surroundings) };
+    const swapped = mapParts(copy.ribbon, ({ xml }) => (xml.name === "CommandDefinition" ? swapRule(xml, name, copy.name) : xml));
+    return { ...copy, ribbon: withoutUnused(swapped, [{ what: RULES[name.type].what, id: name.id }], surroundings) };
 }

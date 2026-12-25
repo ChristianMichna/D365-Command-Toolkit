@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import type { Loadable, RibbonState } from "../../app/ribbonStore";
 import type { Column } from "../../core/columns";
-import type { Demand } from "../../core/ribbon/conditionEditing";
+import type { SingleDemand } from "../../core/ribbon/conditionEditing";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 import { useFollowing } from "../useFollowing";
@@ -17,13 +17,13 @@ export interface Columns {
     load: RibbonState["loadColumns"];
 }
 
-type ValueDemand = Extract<Demand, { kind: "value" }>;
+type ValueDemand = Extract<SingleDemand, { kind: "value" }>;
 
 interface Props {
     /** Null for a new condition. */
     demand: ValueDemand | null;
     columns: Columns;
-    onChange: (demand: Demand) => void;
+    onChange: (demand: SingleDemand) => void;
 }
 
 /** The app knows the status of a record everywhere. */
@@ -63,8 +63,8 @@ export function ValueField({ demand, columns: { of: columns, load }, onChange }:
     const column = known.find((each) => each.name === name);
     const current = demand?.column === name ? demand.value : null;
     const isText = columns.status === "ready" && !column?.values;
-    const orUnknown = demand?.orUnknown ?? false;
-    const choose = (value: string) => value !== current && onChange({ kind: "value", column: name, value, orUnknown });
+    const { orUnknown = false, inverted = false } = demand ?? {};
+    const choose = (value: string) => value !== current && onChange({ kind: "value", column: name, value, orUnknown, inverted });
     return (
         <>
             <div className="picked-file">
@@ -105,7 +105,7 @@ export function ValueField({ demand, columns: { of: columns, load }, onChange }:
                 <NoAnswerField
                     of="value"
                     isMet={orUnknown}
-                    onChange={current === null ? null : (isMet) => onChange({ kind: "value", column: name, value: current, orUnknown: isMet })}
+                    onChange={current === null ? null : (isMet) => onChange({ kind: "value", column: name, value: current, orUnknown: isMet, inverted })}
                 />
             )}
             <p className="hint">{m.followsLater}</p>

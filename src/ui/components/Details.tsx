@@ -10,6 +10,7 @@ import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 import type { ChainState, ConditionState } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
+import { CombiningHint } from "./CombiningHint";
 import { Icon } from "./Icon";
 
 const Field = ({ name, children }: { name: string; children: ReactNode }) => (
@@ -74,12 +75,23 @@ interface ConditionProps {
     sharedWith: string[];
     /** What the user can change. It says itself which function it is about. */
     children: ReactNode;
+    /** Whether the user could change it with a feature that is off. */
+    isForExperts: boolean;
     onAnswer: (met: boolean) => void;
     /** Null while it cannot be taken away. */
     onRemove: (() => void) | null;
 }
 
-export function ConditionDetails({ button, state: { condition, answer, assumed }, findings, sharedWith, onAnswer, onRemove, children }: ConditionProps) {
+export function ConditionDetails({
+    button,
+    state: { condition, answer, assumed },
+    findings,
+    sharedWith,
+    onAnswer,
+    onRemove,
+    children,
+    isForExperts,
+}: ConditionProps) {
     const m = useMessages();
     const group = m.conditionGroups[condition.type];
     return (
@@ -93,6 +105,7 @@ export function ConditionDetails({ button, state: { condition, answer, assumed }
             <Findings of={findings} />
             {sharedWith.length > 0 && <p className="hint">{m.details.sharedWith(sharedWith.join(", "))}</p>}
             {children}
+            {isForExperts && <CombiningHint text={m.details.forExperts} />}
             {assumed && (
                 <div className="assume">
                     <span className="label">{m.details.assume}</span>

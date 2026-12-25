@@ -1,6 +1,6 @@
 import type { Feature } from "../../app/settingsStore";
 import type { FilledIn, Fixed } from "../../core/ribbon/parameters";
-import type { Demand } from "../../core/ribbon/conditionEditing";
+import type { SingleDemand } from "../../core/ribbon/conditionEditing";
 import type { Problem } from "../../core/errors";
 import type { PublishStep } from "../../core/ribbon/publish";
 import type { Check, Condition } from "../../core/ribbon/conditions";
@@ -111,7 +111,9 @@ export interface Messages {
         kicker: (button: string) => string;
         title: string;
         new: string;
-        kinds: Record<Demand["kind"], { title: string; hint: string }>;
+        kinds: Record<SingleDemand["kind"], { title: string; hint: string }>;
+        allMustHold: string;
+        allMustHoldSimple: string;
         hint: string;
         own: string;
         microsofts: string;
@@ -129,9 +131,19 @@ export interface Messages {
         value: string;
         add: string;
         /** What counts while the app does not know the value, or the function gives no answer. */
-        noAnswer: Record<"value" | "javascript", { title: string; met: string; notMet: string }>;
+        noAnswer: Record<"value" | "javascript" | "opposite", { title: string; met: string; notMet: string }>;
         met: string;
         notMet: string;
+        opposite: string;
+        mustHold: string;
+        mustNotHold: string;
+        /** For somebody who has not switched on the feature. */
+        combineHint: string;
+        combine: string;
+        orElse: string;
+        orElseHint: string;
+        orElseHintSome: string;
+        removeAlternative: (text: string) => string;
         followsLater: string;
         /** Which buttons a change is for. */
         goesFor: string;
@@ -222,6 +234,8 @@ export interface Messages {
         id: string;
         sequence: string;
         technicalNamesHint: string;
+        /** For a condition that a feature of the settings can change. */
+        forExperts: string;
         command: string;
         library: string;
         functionName: string;
@@ -459,6 +473,7 @@ export const en: Messages = {
         active: "active",
         groups: { daily: "Useful every day", rare: "Rarely needed" },
         features: {
+            combining: { name: "“Or” and “not” in conditions", hint: "At least one of them is met, or exactly not", term: "OrRule, InvertResult" },
             technicalNames: { name: "Show technical names", hint: "Ids and sequence numbers next to the button", term: "Id, Sequence" },
             noAnswer: { name: "Behaviour on errors", hint: "What counts when a condition gets no answer", term: "Default" },
         },
@@ -541,6 +556,9 @@ export const en: Messages = {
             privilege: { title: "Privilege", hint: "What the user may do" },
             javascript: { title: "Your own JavaScript", hint: "A function that returns true or false" },
         },
+        allMustHold:
+            "The button only shows when all of its conditions are met. If one of them should be enough, select the one that is there and then “Or another condition”.",
+        allMustHoldSimple: "The button only shows when all of its conditions are met. Or should one of them be enough?",
         hint: "Or take over one that other buttons in this bar have:",
         own: "From your buttons",
         microsofts: "From Microsoft",
@@ -560,17 +578,31 @@ export const en: Messages = {
         noAnswer: {
             value: {
                 title: "When the column is empty or missing",
-                notMet: "The column must be on the form or in the view. Otherwise the button never shows.",
+                notMet: "The column must be on the form or in the view. Otherwise the condition is never met.",
                 met: "The condition is also met while the column is empty, or not on the form or in the view.",
             },
             javascript: {
                 title: "When the function gives no answer",
-                notMet: "The button only shows when the function returns true. When it returns nothing or fails, the button stays away.",
+                notMet: "The condition is only met when the function returns true, not when it returns nothing or fails.",
+                met: "The condition is also met when the function returns nothing or fails.",
+            },
+            opposite: {
+                title: "When the function gives no answer",
+                notMet: "The condition is only met when the function returns false, not when it returns nothing or fails.",
                 met: "The condition is also met when the function returns nothing or fails.",
             },
         },
         met: "Condition is met",
         notMet: "Condition is not met",
+        opposite: "This condition",
+        mustHold: "must be met",
+        mustNotHold: "must not be met",
+        combineHint: "Should another condition be enough too? Or should the opposite count?",
+        combine: "Show “or” and “not”",
+        orElse: "Or another condition",
+        orElseHint: "Then it is enough that one of them is met.",
+        orElseHintSome: "Then it is enough that one of them is met. The ribbon cannot combine a privilege with JavaScript or a selection.",
+        removeAlternative: (text) => `Remove “${text}”`,
         followsLater: "When somebody changes the value, the bar only follows after saving.",
         goesFor: "Change applies to",
         onlyThis: "Only this button",
@@ -685,6 +717,7 @@ export const en: Messages = {
         sharedWith: (buttons) => `Also used by ${buttons}.`,
         id: "Id",
         sequence: "Sequence",
+        forExperts: "You can only change this condition with “or” and “not”.",
         technicalNamesHint: "You can show technical names in the settings.",
         command: "Command",
         library: "File",
