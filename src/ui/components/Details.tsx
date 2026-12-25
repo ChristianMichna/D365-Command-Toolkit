@@ -10,6 +10,7 @@ import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 import type { ChainState, ConditionState } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
+import { CombiningHint } from "./CombiningHint";
 import { Icon } from "./Icon";
 
 const Field = ({ name, children }: { name: string; children: ReactNode }) => (
@@ -104,7 +105,7 @@ export function ConditionDetails({
             <Findings of={findings} />
             {sharedWith.length > 0 && <p className="hint">{m.details.sharedWith(sharedWith.join(", "))}</p>}
             {children}
-            {isForExperts && <p className="hint">{m.details.forExperts(m.settings.features.combining.name)}</p>}
+            {isForExperts && <CombiningHint text={m.details.forExperts} />}
             {assumed && (
                 <div className="assume">
                     <span className="label">{m.details.assume}</span>

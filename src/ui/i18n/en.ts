@@ -112,6 +112,8 @@ export interface Messages {
         title: string;
         new: string;
         kinds: Record<SingleDemand["kind"], { title: string; hint: string }>;
+        allMustHold: string;
+        allMustHoldSimple: string;
         hint: string;
         own: string;
         microsofts: string;
@@ -135,6 +137,9 @@ export interface Messages {
         opposite: string;
         mustHold: string;
         mustNotHold: string;
+        /** For somebody who has not switched on the feature. */
+        combineHint: string;
+        combine: string;
         orElse: string;
         orElseHint: string;
         orElseHintSome: string;
@@ -230,7 +235,7 @@ export interface Messages {
         sequence: string;
         technicalNamesHint: string;
         /** For a condition that a feature of the settings can change. */
-        forExperts: (feature: string) => string;
+        forExperts: string;
         command: string;
         library: string;
         functionName: string;
@@ -551,6 +556,9 @@ export const en: Messages = {
             privilege: { title: "Privilege", hint: "What the user may do" },
             javascript: { title: "Your own JavaScript", hint: "A function that returns true or false" },
         },
+        allMustHold:
+            "The button only shows when all of its conditions are met. If one of them should be enough, select the one that is there and then “Or another condition”.",
+        allMustHoldSimple: "The button only shows when all of its conditions are met. Or should one of them be enough?",
         hint: "Or take over one that other buttons in this bar have:",
         own: "From your buttons",
         microsofts: "From Microsoft",
@@ -589,6 +597,8 @@ export const en: Messages = {
         opposite: "This condition",
         mustHold: "must be met",
         mustNotHold: "must not be met",
+        combineHint: "Should another condition be enough too? Or should the opposite count?",
+        combine: "Show “or” and “not”",
         orElse: "Or another condition",
         orElseHint: "Then it is enough that one of them is met.",
         orElseHintSome: "Then it is enough that one of them is met. The ribbon cannot combine a privilege with JavaScript or a selection.",
@@ -707,7 +717,7 @@ export const en: Messages = {
         sharedWith: (buttons) => `Also used by ${buttons}.`,
         id: "Id",
         sequence: "Sequence",
-        forExperts: (feature) => `To change this condition, switch on “${feature}” in the settings.`,
+        forExperts: "You can only change this condition with “or” and “not”.",
         technicalNamesHint: "You can show technical names in the settings.",
         command: "Command",
         library: "File",

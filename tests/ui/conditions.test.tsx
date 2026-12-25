@@ -316,11 +316,6 @@ describe("a condition other buttons have too", () => {
 });
 
 describe("for experts", () => {
-    const experts = async (user: User) => {
-        await user.click(screen.getByRole("button", { name: "Einstellungen" }));
-        await user.click(screen.getByRole("switch", { name: "Oder-Bedingungen und Umkehren" }));
-        await user.click(screen.getByRole("button", { name: "Fertig" }));
-    };
     const alternatives = () =>
         within(details().getByRole("region", { name: "Eine davon genügt" }))
             .getAllByRole("listitem")
@@ -334,7 +329,12 @@ describe("for experts", () => {
         await user.click(conditions("F1").getByRole("button", { name: /^Datensatz ist neu/ }));
         expect(details().queryByRole("button", { name: "Oder eine andere Bedingung" })).toBeNull();
         expect(reasons("F1")).toBeNull();
-        await experts(user);
+        // Whoever adds one more learns that all of them count, and what else there is.
+        await user.click(conditions("F1").getByRole("button", { name: "Bedingung hinzufügen" }));
+        expect(details().getByText(/^Der Button erscheint nur, wenn alle/)).toBeVisible();
+        await click(user, "„Oder“ und „Nicht“ einblenden");
+        expect(details().getByText(/Soll eine davon genügen, wähl die vorhandene aus/)).toBeVisible();
+        await user.click(conditions("F1").getByRole("button", { name: /^Datensatz ist neu/ }));
 
         await click(user, "Oder eine andere Bedingung");
         await click(user, /^Eigenes JavaScript/);
@@ -369,7 +369,7 @@ describe("for experts", () => {
         await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
         await pickRow(user, "Spalte", /^Kind/);
         await pickRow(user, "ist gleich", /^Big/);
-        await experts(user);
+        await click(user, "„Oder“ und „Nicht“ einblenden");
         await user.click(choice("Diese Bedingung", "darf nicht zutreffen"));
         expect(details().getByRole("heading", { name: "Nicht: Kind ist „Big“" })).toBeVisible();
         expect(details().getByText(/^Ist die Spalte leer/)).toBeVisible();
@@ -389,6 +389,8 @@ describe("for experts", () => {
         await user.click(screen.getByRole("button", { name: "Fertig" }));
         await user.click(conditions("Eins & <Zwei>").getByRole("button", { name: /^Nicht: Kind/ }));
         expect(details().queryByRole("group", { name: "ist gleich" })).toBeNull();
-        expect(details().getByText(/„Oder-Bedingungen und Umkehren“ einschaltest/)).toBeVisible();
+        expect(details().getByText(/kannst du nur mit „Oder“ und „Nicht“ ändern/)).toBeVisible();
+        await click(user, "„Oder“ und „Nicht“ einblenden");
+        expect(choice("Diese Bedingung", "darf nicht zutreffen")).toHaveAttribute("aria-pressed", "true");
     });
 });

@@ -14,6 +14,7 @@ import { useFeature } from "../features";
 import { useMessages } from "../i18n";
 import { checkText } from "../ribbonText";
 import { Choices } from "./Choices";
+import { CombiningHint } from "./CombiningHint";
 import { Icon } from "./Icon";
 import { KINDS, NewDemand, type Sources } from "./NewDemand";
 import { RowButton } from "./RowButton";
@@ -192,6 +193,7 @@ export function ConditionEditor({ demand, sources, others, onChange }: Props) {
                     {canCombine && <OppositeField demand={current} onChange={changeCurrent} />}
                 </Fragment>
             )}
+            {!canCombine && <CombiningHint text={m.combineHint} />}
             {canCombine && (
                 <section className="editor" aria-label={m.orElse}>
                     <button type="button" className="button" aria-expanded={isAdding} onClick={() => setIsAdding(!isAdding)}>

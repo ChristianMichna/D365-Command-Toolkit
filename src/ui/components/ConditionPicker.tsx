@@ -3,8 +3,10 @@ import { useState } from "react";
 import type { Condition } from "../../core/ribbon/conditions";
 import type { SingleDemand } from "../../core/ribbon/conditionEditing";
 import type { Offer, offersFor } from "../../core/ribbon/offers";
+import { useFeature } from "../features";
 import { useMessages } from "../i18n";
 import { conditionText } from "../ribbonText";
+import { CombiningHint } from "./CombiningHint";
 import { DoneButton, Panel } from "./Details";
 import { focusAround } from "../focusAround";
 import { Icon } from "./Icon";
@@ -36,6 +38,8 @@ export function OfferButton({ offer: { condition, usedBy }, onTake }: { offer: O
 
 interface Props {
     button: string;
+    /** Whether the button has conditions already. */
+    isOneMore: boolean;
     offers: ReturnType<typeof offersFor>;
     sources: Sources;
     onNew: (demand: SingleDemand) => void;
@@ -43,15 +47,17 @@ interface Props {
     onDone: () => void;
 }
 
-export function ConditionPicker({ button, offers, sources, onNew, onTake, onDone }: Props) {
+export function ConditionPicker({ button, isOneMore, offers, sources, onNew, onTake, onDone }: Props) {
     const [asking, setAsking] = useState<Asking | null>(null);
     const { conditionPicker: m } = useMessages();
+    const canCombine = useFeature("combining");
     const groups = [
         { title: m.own, entries: offers.own },
         { title: m.microsofts, entries: offers.microsofts },
     ].filter(({ entries }) => entries.length && !asking);
     return (
         <Panel kicker={m.kicker(button)} title={asking ? m.kinds[asking].title : m.title}>
+            {isOneMore && !asking && (canCombine ? <p className="hint">{m.allMustHold}</p> : <CombiningHint text={m.allMustHoldSimple} />)}
             <section className="offers" aria-label={m.new}>
                 {!asking && <span className="label">{m.new}</span>}
                 <NewDemand kinds={KINDS[sources.location]} sources={sources} onAsk={setAsking} onNew={onNew} />

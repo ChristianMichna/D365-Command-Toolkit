@@ -288,6 +288,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
             return (
                 <ConditionPicker
                     button={button.label}
+                    isOneMore={chain.conditions.length > 0}
                     offers={offers}
                     sources={sources}
                     onNew={(demand) => addNew(chain.chain, demand)}
