@@ -217,6 +217,20 @@ function barFrom(metadata: AppMetadata, table: Table, location: BarLocation): Ap
     return { table: table.name, location, groups };
 }
 
+/** Without the commands and rules somebody has changed. What Microsoft's ones ask for is not known then. */
+function withoutCustomized(data: AppMetadata, table: string): AppMetadata {
+    const left = <T extends object>(definitions: ByTable<T> | undefined): ByTable<T> => ({
+        [table]: Object.fromEntries(Object.entries(definitions?.[table] ?? {}).filter(([, definition]) => !isCustomized(definition))),
+    });
+    const clean = (ribbon: RawRibbon): RawRibbon => ({
+        ...ribbon,
+        Commands: left(ribbon.Commands),
+        DisplayRules: left(ribbon.DisplayRules),
+        EnableRules: left(ribbon.EnableRules),
+    });
+    return { ...data, Ribbons: data.Ribbons?.map(clean) };
+}
+
 /**
  * The same bar of another table, with the ids it would have here. The data of the app only names the buttons a table hides. How the ones
  * look that Microsoft gives to every table, a table that does not hide them knows. Every environment has these two. What somebody has added
@@ -225,16 +239,11 @@ function barFrom(metadata: AppMetadata, table: Table, location: BarLocation): Ap
 export async function loadOriginals(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
     const other = table.name === "contact" ? "account" : "contact";
     const ofEveryTable = collectionUrl("ribbontabtocommandmaps", { select: ["controlid"], filter: "entity eq null" });
-    const [metadata, rows] = await Promise.all([loadAppData(client, other, location), getRows<{ controlid: string }>(client, ofEveryTable)]);
+    const [data, rows] = await Promise.all([loadAppData(client, other, location), getRows<{ controlid: string }>(client, ofEveryTable)]);
     const originals = new Set(rows.map(({ controlid }) => controlid.replaceAll(TABLE_NAME, table.name)));
-    const customized = new Set(rawControls(metadata, location).flatMap(({ control }) => (isCustomized(control) ? [ribbonId(control.Id)] : [])));
-    // The conditions of a command somebody has changed there are not known.
-    const { Commands, DisplayRules, EnableRules } = metadata.Ribbons?.[0] ?? {};
-    const definitions: Array<ByTable<object> | undefined> = [Commands, DisplayRules, EnableRules];
-    for (const byId of definitions.map((byTable) => byTable?.[other] ?? {}))
-        for (const [id, definition] of Object.entries(byId)) if (isCustomized(definition)) Reflect.deleteProperty(byId, id);
+    const customized = new Set(rawControls(data, location).flatMap(({ control }) => (isCustomized(control) ? [ribbonId(control.Id)] : [])));
 
-    const { groups } = barFrom(metadata, { ...table, name: other }, location);
+    const { groups } = barFrom(withoutCustomized(data, other), { ...table, name: other }, location);
     const idHere = (id: string) => id.replaceAll(`.${other}.`, `.${table.name}.`);
     const listHere = ({ id, controls }: BarList): BarList => ({
         id: idHere(id),

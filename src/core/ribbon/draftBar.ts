@@ -6,7 +6,7 @@ import { textsOf } from "./editing";
 import { hiddenPlaces, placesOfHides } from "./hiding";
 import { sameBar } from "./location";
 import { ownButtons, type OwnButton } from "./ownButtons";
-import { ownCommands } from "./ownChains";
+import { conditionsWith, ownCommands } from "./ownChains";
 import type { OwnRibbon } from "./ownRibbon";
 import { changesBetween } from "./ribbonChanges";
 
@@ -16,9 +16,10 @@ const CONDITION_TYPES = ["display", "enable"] as const;
 /**
  * The buttons a draft hides stay in the bar with a mark, and so do those it shows again, without one.
  * @param base The published ribbon the draft was made from.
- * @param originals How the buttons look that the app does not have because the published ribbon hides them.
+ * @param ofMicrosoft How the buttons look that the app does not have because the published ribbon hides them.
  */
-export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, originals?: AppBar): AppBar {
+export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, ofMicrosoft?: AppBar): AppBar {
+    const originals = ofMicrosoft && withOwnCommands(ofMicrosoft, bar, draft);
     const hides = { before: new Set(placesOfHides(base)), now: new Set(placesOfHides(draft)) };
     if (!hides.before.size && !hides.now.size) return isSame(base, draft) ? bar : changedBar(bar, bar, base, draft);
     const complete = withOriginals(bar, hides, base, originals);
@@ -27,6 +28,18 @@ export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, origina
     // Hidden buttons count for the order of the others, so they must be there before the own ones move.
     const isDrawn = isSame(base, draft) && !ownButtons(base).some(({ list }) => list !== null && restored.has(list));
     return marked(isDrawn ? complete : withOriginals(changedBar(complete, bar, base, draft), hides, draft, originals), bar, base, draft);
+}
+
+/** The originals as the app would have them with the commands and rules of the draft. */
+function withOwnCommands(originals: AppBar, bar: AppBar, draft: OwnRibbon): AppBar {
+    const conditionsOf = conditionsWith(draft, [...everyControl(originals), ...everyControl(bar)]);
+    const inList = ({ id, controls }: BarList): BarList => ({
+        id,
+        controls: controls
+            .map((control) => ({ ...control, conditions: conditionsOf(control), menu: control.menu?.map(inList) ?? null }))
+            .filter(({ conditions }) => !conditions.some(isOldClientRule)),
+    });
+    return { ...originals, groups: originals.groups.map((group) => ({ ...group, list: inList(group.list) })) };
 }
 
 const isSame = (base: OwnRibbon, draft: OwnRibbon) => !changesBetween(base, draft).length;

@@ -287,6 +287,8 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             const before = draftOf(get());
             const draft = before && change(before);
             if (draft && changesBetween(before, draft).length) showDraft({ draft, past: [...(edits?.past ?? []), before] });
+            // Some changes bring buttons back, and a picture that did not load gets another try.
+            void showPictures();
         }
 
         /** The text the user is typing, with the edits from before and those of the last letter. */
@@ -390,8 +392,6 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             setText: (button, field, value, isTyping = false) => typeText(button, field, value, isTyping),
             setImage(button, image) {
                 edit((draft) => setImage(draft, button, image));
-                // The picture is there from the list to choose from, unless it did not load there.
-                void showPictures();
             },
             async takePicture(name, table, button, replaces) {
                 // The ribbon may have named it before, when it was missing, and in another case.
@@ -414,11 +414,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 const { own, solution, surroundings } = get();
                 if (own.status === "ready") edit((draft) => hide(draft, own.value, id, solution?.prefix ?? "", surroundings));
             },
-            showAgain(id) {
-                edit((draft) => showAgain(draft, id));
-                // A group brings its buttons back.
-                void showPictures();
-            },
+            showAgain: (id) => edit((draft) => showAgain(draft, id)),
             addButton(label, place, kind = "button") {
                 const { own, location, solution, surroundings } = get();
                 const draft = draftOf(get());
@@ -457,7 +453,6 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             loadPicturesOf: (ribbon) => showPictures(ribbon),
             replaceDraft(ribbon) {
                 edit(() => ribbon);
-                void showPictures();
             },
             settle: (table, published) => void takeStored(table, published, (kept) => rebased(kept, published)),
             startFrom: (table, { base, current }, changes) =>

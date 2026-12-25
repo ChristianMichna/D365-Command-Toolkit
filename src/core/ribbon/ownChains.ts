@@ -43,13 +43,29 @@ function actionOf(action: XmlElement): Action {
 /** The type of a condition by its element. */
 export const RULE_TYPES: Record<string, Condition["type"]> = { DisplayRule: "display", EnableRule: "enable" };
 
-/** The commands a ribbon defines, by id. Rules it only names, such as Microsoft's, come from `known`. */
-export function ownCommands(ribbon: OwnRibbon, known = new Map<string, Condition>()): Map<string, OwnCommand> {
+/** The rules a ribbon defines, by `conditionKey`. */
+function ownRules({ parts }: OwnRibbon): Map<string, Condition> {
     const rules = new Map<string, Condition>();
-    for (const { id, xml } of ribbon.parts) {
+    for (const { id, xml } of parts) {
         const type = RULE_TYPES[xml.name];
         if (type) rules.set(conditionKey({ type, id }), { type, id, checks: checksOfXml(xml) });
     }
+    return rules;
+}
+
+const byKey = (conditions: Condition[]) => new Map(conditions.map((condition) => [conditionKey(condition), condition]));
+
+/** What must hold for buttons of Microsoft with an own ribbon: its commands and rules take the place of theirs. */
+export function conditionsWith(ribbon: OwnRibbon, controls: BarControl[]): (control: BarControl) => Condition[] {
+    const rules = ownRules(ribbon);
+    const commands = ownCommands(ribbon, byKey(controls.flatMap((control) => control.conditions)));
+    return ({ command, conditions }) =>
+        commands.get(command ?? "")?.conditions ?? conditions.map((condition) => rules.get(conditionKey(condition)) ?? condition);
+}
+
+/** The commands a ribbon defines, by id. Rules it only names, such as Microsoft's, come from `known`. */
+export function ownCommands(ribbon: OwnRibbon, known = new Map<string, Condition>()): Map<string, OwnCommand> {
+    const rules = ownRules(ribbon);
     const conditionOf = (type: Condition["type"], id: string): Condition => {
         const key = conditionKey({ type, id });
         return rules.get(key) ?? known.get(key) ?? { type, id, checks: [unknownRule(id)] };
@@ -91,8 +107,7 @@ function inOrder(buttons: OwnButton[]): OwnButton[] {
 export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
     const places = bar ? everyPlace(bar) : [];
     const controls = places.map((place) => place.control);
-    const known = new Map(controls.flatMap((control) => control.conditions).map((condition) => [conditionKey(condition), condition]));
-    const commands = ownCommands(ribbon, known);
+    const commands = ownCommands(ribbon, byKey(controls.flatMap((control) => control.conditions)));
 
     // A button may sit in a group or menu of an installed solution, which only the bar knows.
     const placeOf = new Map(places.map((place) => [place.control.id, place]));

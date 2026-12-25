@@ -133,6 +133,34 @@ describe("a button of Microsoft", () => {
         expect((await inApp("Management")).slice(4, 7)).toEqual(["Deactivate", "V1", "ChangeDataSetControlButton"]);
     });
 
+    it.each([
+        [
+            "command",
+            "NewRecord",
+            '<CommandDefinition Id="Mscrm.NewRecordFromGrid"><EnableRules><EnableRule Id="own.One" /></EnableRules><DisplayRules /><Actions /></CommandDefinition>',
+            '<EnableRule Id="own.One"><SelectionCountRule Minimum="1" /></EnableRule>',
+        ],
+        ["rule", "NewRecord", '<EnableRule Id="Mscrm.IsValidForHierarchyView"><SelectionCountRule Minimum="1" /></EnableRule>'],
+    ])("comes back with the %s of the table in place of the one of Microsoft", async (_, key, ...parts) => {
+        const id = `Mscrm.HomepageGrid.cmdkit_lab.${key}`;
+        const { state, find, visibilityOf, publishDraft } = await open((ribbon) => withParts(ribbon, hiding(id), ...parts), "view");
+        expect(find(id)).toMatchObject({ isHidden: true });
+        state().showAgain(id);
+        expect(visibilityOf(id)).toMatchObject({ visible: false, reason: { kind: "condition" } });
+        await publishDraft();
+        expect(visibilityOf(id)).toMatchObject({ visible: false, reason: { kind: "condition" } });
+    });
+
+    it("does not come back when the table has a command for it that keeps it from the app", async () => {
+        const command =
+            '<CommandDefinition Id="Mscrm.SaveAndClosePrimary"><EnableRules /><DisplayRules><DisplayRule Id="Mscrm.HideOnModern" /></DisplayRules><Actions /></CommandDefinition>';
+        const { state, own, draft, run, find, inApp } = await open((ribbon) => withParts(ribbon, command));
+        state().showAgain(SAVE_AND_CLOSE);
+        expect(find(SAVE_AND_CLOSE)).toBeUndefined();
+        expect((await run(own(), draft())).kind).toBe("written");
+        expect(await inApp("Save")).not.toContain("SaveAndClose");
+    });
+
     it("comes back with its group, which the app does not have while it is empty", async () => {
         const { state, shown, placesIn, publishDraft, world, own, run, draft: draftNow } = await open();
         const groups = shown().groups.map(({ id }) => id);
