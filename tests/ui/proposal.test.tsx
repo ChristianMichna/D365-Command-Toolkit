@@ -111,6 +111,22 @@ it("keeps two new buttons apart when the user leaves one of them out", async () 
     expect(boxes("Bert").map((box) => (box as HTMLInputElement).checked)).toEqual([true, true]);
 });
 
+it("says when a button that comes back cannot be shown, because only the app knows how it looks", async () => {
+    const id = "Mscrm.Form.cmdkit_lab.OnlyHere";
+    const window = await openWindow(/^Formular/, ({ tables }) => {
+        tables.ribbontabtocommandmaps!.push({ ismanaged: true, entity: "cmdkit_lab", controlid: id });
+        const rdx = `<HideCustomAction HideActionId="own.Hide" Location="${id}" />`;
+        tables.ribbondiffs!.push({ ismanaged: false, entity: "cmdkit_lab", diffid: "own.Hide", rdx });
+    });
+    const { user } = window;
+    await propose(window, [CHANGES[2]!, { do: "showAgain", button: id }]);
+    await user.click(await tile());
+    const notice = /^In „Danach“ fehlt, was wieder erscheint/;
+    expect(await screen.findByText(notice)).toBeVisible();
+    await user.click(within(choices().getByRole("group", { name: /OnlyHere/ })).getByRole("checkbox"));
+    expect(screen.queryByText(notice)).toBeNull();
+});
+
 it("leaves everything as it is when the user decides later or against it", async () => {
     const window = await openWindow(/^Formular/);
     const { user } = window;

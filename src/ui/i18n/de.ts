@@ -367,6 +367,7 @@ export const de: Messages = {
         now: "Jetzt",
         then: "Danach",
         noBar: "Die App verrät ihre Leiste gerade nicht, deshalb gibt es keine Vorschau. Übernehmen kannst du die Änderungen trotzdem.",
+        gaps: "In „Danach“ fehlt, was wieder erscheint. Wie es aussieht, weiß nur die App.",
         marks: { new: "Neu", changed: "Geändert" },
         pick: "Auswählen",
         blocked: "Braucht eine Änderung, die du abgewählt hast.",

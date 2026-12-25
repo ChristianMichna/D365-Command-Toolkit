@@ -17,7 +17,7 @@ export interface TableState {
      * @returns Whether the solution has it now.
      */
     addTable: (solution: Solution, table: Table, environment: Environment | null | undefined) => Promise<boolean>;
-    /** The user has seen that it did not arrive. */
+    /** The user has seen that it did not arrive. One on its way stays. */
     dismiss: () => void;
 }
 
@@ -50,12 +50,18 @@ export function createTableStore(host: TableHost, ribbons: Pick<StoreApi<RibbonS
                 await checkConnection(host, timeLimitMs, environment);
                 ribbons.getState().takeTables(solution, await addTable(client, actions, solution, table));
                 set({ adding: null });
+                // The user may be looking at the list again already.
+                const { missing } = get();
+                if (missing?.solution === solution.id && missing.tables.status === "ready") {
+                    const value = missing.tables.value.filter(({ name }) => name !== table.name);
+                    set({ missing: { ...missing, tables: { status: "ready", value } } });
+                }
                 return true;
             } catch (error) {
                 set({ adding: { ...adding, state: failureOf(error) } });
                 return false;
             }
         },
-        dismiss: () => set({ adding: null }),
+        dismiss: () => set(({ adding }) => (adding?.state.status === "failed" ? { adding: null } : {})),
     }));
 }

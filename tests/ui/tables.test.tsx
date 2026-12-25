@@ -86,6 +86,28 @@ describe("a table the solution does not have", () => {
         expect(await column("Tabelle").findByRole("button", { name: /^Contact/ })).toBeVisible();
     });
 
+    it("is added although the environment did not answer when the window was opened", async () => {
+        const { user } = await openWindow(/^Formular/, undefined, () => Promise.reject(new Error("Offline.")));
+        await openAdding(user);
+        await pick(user, /^Contact/);
+        await user.click(button("In die Solution aufnehmen"));
+        expect(await screen.findByRole("region", { name: "Tabelle" })).toBeVisible();
+        expect(column("Tabelle").getByRole("button", { name: /^Contact/ })).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("leaves no old failure behind when the user goes on with a solution", async () => {
+        const { user, host } = await openWindow(/^Formular/);
+        await openAdding(user);
+        await pick(user, /^Contact/);
+        host.actions = { ...host.actions, execute: () => Promise.reject(new Error("No rights.")) };
+        await user.click(button("In die Solution aufnehmen"));
+        expect(await screen.findByRole("alert")).toBeVisible();
+        await user.click(button(/^cmdkit_lab/));
+        await user.click(await screen.findByRole("button", { name: "Weitere Tabelle aufnehmen" }));
+        expect(await column("Tabelle aufnehmen").findByRole("button", { name: /^Contact/ })).toBeVisible();
+        expect(screen.queryByRole("alert")).toBeNull();
+    });
+
     describe("because somebody has taken it out before the publish", () => {
         async function publishWithoutTable() {
             const opened = await openWindow(/^Formular/);
@@ -103,6 +125,18 @@ describe("a table the solution does not have", () => {
             await user.click(button("Aufnehmen und veröffentlichen"));
             expect(await screen.findByRole("heading", { name: /^Angekommen/ })).toBeVisible();
             expect(world.tables.solutioncomponents).toHaveLength(1);
+        });
+
+        it("leaves no old failure behind when the user goes back to the draft and publishes again", async () => {
+            const { user, host } = await publishWithoutTable();
+            const { actions } = host;
+            host.actions = { ...actions, execute: () => Promise.reject(new Error("No rights.")) };
+            await user.click(button("Aufnehmen und veröffentlichen"));
+            expect(await screen.findByText(/No rights/)).toBeVisible();
+            await user.click(button("Zurück zum Entwurf"));
+            await publish(user);
+            expect(await screen.findByRole("heading", { name: "Nichts gesendet: Die Tabelle ist nicht in der Solution" })).toBeVisible();
+            expect(screen.queryByText(/No rights/)).toBeNull();
         });
 
         it("publishes nothing any more once the user has gone back to the draft", async () => {

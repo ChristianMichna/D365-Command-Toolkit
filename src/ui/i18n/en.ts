@@ -331,6 +331,8 @@ export interface Messages {
         now: string;
         then: string;
         noBar: string;
+        /** Buttons that come back may be missing in the preview. */
+        gaps: string;
         marks: Record<"new" | "changed", string>;
         pick: string;
         /** A change that needs one the user does not want. */
@@ -892,6 +894,7 @@ export const en: Messages = {
         now: "Now",
         then: "Then",
         noBar: "The app does not tell its bar right now, so there is no preview. The changes can be accepted anyway.",
+        gaps: "“Then” lacks what comes back. How that looks only the app knows.",
         marks: { new: "New", changed: "Changed" },
         pick: "Choose",
         blocked: "Needs a change you have deselected.",

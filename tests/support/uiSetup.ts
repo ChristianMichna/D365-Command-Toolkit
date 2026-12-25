@@ -11,6 +11,9 @@ globalThis.ResizeObserver = class {
     disconnect() {}
 };
 
+/** New browsers answer with a promise, which an effect must not return. */
+Object.assign(Element.prototype, { scrollIntoView: () => Promise.resolve() });
+
 /** jsdom has no fonts. This one loads at once. */
 class LoadedFont {
     load() {

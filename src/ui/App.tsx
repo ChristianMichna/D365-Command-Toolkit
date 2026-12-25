@@ -113,6 +113,7 @@ export function App({ host, locale }: Props) {
     };
     const work = () => {
         publisher.dismiss();
+        tables.dismiss();
         setPage(table ? "ribbon" : "start");
     };
 

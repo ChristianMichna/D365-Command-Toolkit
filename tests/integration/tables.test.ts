@@ -69,6 +69,34 @@ describe("a table the solution does not have", () => {
         expect(await tables().addTable(lab, missing()[0]!, CONTOSO)).toBe(true);
     });
 
+    it("is not offered any more to a user who has come back to the list before it arrived", async () => {
+        const { tables, missing, lab, hold } = await setup();
+        await tables().loadMissing(lab);
+        const release = hold("LogicalName eq 'account'");
+        const added = tables().addTable(lab, missing()[0]!, CONTOSO);
+        await tables().loadMissing(lab);
+        release();
+        await added;
+        expect(namesOf(missing())).toEqual(["contact"]);
+    });
+
+    it("names both when adding fails and nobody can tell whether it is there", async () => {
+        const { tables, missing, lab, host, world } = await setup();
+        await tables().loadMissing(lab);
+        const [account] = missing();
+        const online = createFakeDataverseClient(world);
+        let isOffline = false;
+        host.client = { getJson: (url) => (isOffline ? Promise.reject(new Error("Offline.")) : online.getJson(url)) };
+        host.actions = {
+            execute: () => {
+                isOffline = true;
+                return Promise.reject(new Error("No rights."));
+            },
+        };
+        expect(await tables().addTable(lab, account!, CONTOSO)).toBe(false);
+        expect(tables().adding).toMatchObject({ state: { status: "failed", message: "No rights. Offline." } });
+    });
+
     it("does not show up in another solution that the user has picked meanwhile", async () => {
         const { ribbons, tables, missing, lab, everything, hold } = await setup();
         await tables().loadMissing(lab);

@@ -152,6 +152,14 @@ describe("the preview", () => {
         expect(details().getByRole("heading", { name: "F2" })).toBeVisible();
     });
 
+    it("brings the chain of a clicked button into sight", async () => {
+        const user = await open(/^Formular/);
+        const seen = vi.spyOn(Element.prototype, "scrollIntoView");
+        await user.click(await preview().findByRole("button", { name: /^F2/ }));
+        expect(seen.mock.contexts.at(-1)).toBe(screen.getByRole("article", { name: "F2" }));
+        seen.mockRestore();
+    });
+
     it("lets the user play through a script that says no", async () => {
         const user = await open(/^Formular/);
         await findBar();

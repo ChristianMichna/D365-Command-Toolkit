@@ -45,6 +45,7 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
                         pick: () => {
                             setPicked(null);
                             setMode("pick");
+                            tableStore.dismiss();
                             void state.selectSolution(each);
                         },
                     }))}

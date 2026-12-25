@@ -87,7 +87,10 @@ export function createProposalStore(host: Host, drafts: Pick<DraftState, "load">
             },
             review: null,
             async look(proposal) {
-                const review: Review = { proposal, plan: { status: "loading" }, unwanted: new Set(), isTaking: false };
+                // Trying again after a failure keeps what the user has picked.
+                const last = get().review;
+                const unwanted: Review["unwanted"] = last?.proposal === proposal ? last.unwanted : new Set();
+                const review: Review = { proposal, plan: { status: "loading" }, unwanted, isTaking: false };
                 set({ review });
                 try {
                     const { solution, plan } = await within(timeLimitMs, prepare(proposal));
