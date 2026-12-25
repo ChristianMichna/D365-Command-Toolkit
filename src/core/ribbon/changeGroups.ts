@@ -2,7 +2,7 @@
 import { conditionKey, type Condition } from "./conditions";
 import { textsOf, type TextAttribute } from "./editing";
 import { hiddenPlace } from "./hiding";
-import { ownChains, type Action, type Chain } from "./ownChains";
+import { ownChains, RULE_TYPES, type Action, type Chain } from "./ownChains";
 import type { OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { definitionsIn, referenceKey, referencesIn } from "./references";
@@ -55,7 +55,8 @@ function textFacts([old, before]: [OwnButton, OwnRibbon], [button, after]: [OwnB
     }));
 }
 
-function factsBetween(old: Chain, current: Chain): ButtonFact[] {
+/** @param rules The changed ones, by `conditionKey`. */
+function factsBetween(old: Chain, current: Chain, rules: Set<string>): ButtonFact[] {
     const { button } = current;
     const facts: ButtonFact[] = [];
     // The number of an entry that is written into its menu means nothing.
@@ -64,9 +65,10 @@ function factsBetween(old: Chain, current: Chain): ButtonFact[] {
     if (!isSame(old.button.icon, button.icon)) facts.push({ button, kind: "icon" });
     const before = new Map(old.conditions.map((condition) => [conditionKey(condition), condition]));
     for (const condition of current.conditions) {
-        const was = before.get(conditionKey(condition));
-        if (!was) facts.push({ button, kind: "conditionAdded", condition });
-        else if (!isSame(was.checks, condition.checks)) facts.push({ button, kind: "conditionChanged", condition });
+        const key = conditionKey(condition);
+        if (!before.has(key)) facts.push({ button, kind: "conditionAdded", condition });
+        // What a function gets is no part of the checks, so the rule itself has to tell.
+        else if (rules.has(key)) facts.push({ button, kind: "conditionChanged", condition });
     }
     const kept = new Set(current.conditions.map(conditionKey));
     for (const [key, condition] of before) if (!kept.has(key)) facts.push({ button, kind: "conditionRemoved", condition });
@@ -133,6 +135,12 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
         else byHome.set(home, [...(byHome.get(home) ?? []), change]);
     }
 
+    const changedRules = new Set(
+        changes.flatMap(({ part: { kind, id } }) => {
+            const type = RULE_TYPES[kind];
+            return type ? [conditionKey({ type, id })] : [];
+        }),
+    );
     const factsOf = (key: string): ButtonFact[] => {
         const [was, is] = [oldChains.get(key), currentChains.get(key)];
         if (!is) return was ? [{ button: was.button, kind: "deleted" }] : [];
@@ -143,7 +151,11 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
             old.map((chain) => chain.button),
             current.map((chain) => chain.button),
         );
-        return [...textFacts([was.button, before], [button, after]), ...factsBetween(was, is), ...(order ? [{ button, kind: "entryOrder" as const }] : [])];
+        return [
+            ...textFacts([was.button, before], [button, after]),
+            ...factsBetween(was, is, changedRules),
+            ...(order ? [{ button, kind: "entryOrder" as const }] : []),
+        ];
     };
     const buttonsAt = (home: string) => [...current, ...old].map(({ button }) => button).filter((button) => homeOf(button.action) === home);
     const named = new Set<string>();

@@ -123,6 +123,17 @@ describe("changing a condition", () => {
         expect(factsNow()).toEqual([[both[0]], expect.arrayContaining([[R3.id, "text"], both[1]])]);
     });
 
+    it("names every button whose function gets something else", async () => {
+        const name = { type: "enable", id: "cmdkit.lab.R1.Enable" } as const;
+        const lab = await openLab((ribbon) => edited(ribbon, "cmdkit.lab.R2.Command", "cmdkit.lab.R2.Enable", name.id));
+        lab.state().setCondition(R1, { ...CAN_RUN, parameters: [] }, { name, forAll: true });
+        const [group] = groupChanges(lab.own(), lab.draft());
+        expect(group!.facts.map(({ button, kind }) => [button.id, kind])).toEqual([
+            [R1.id, "conditionChanged"],
+            [R2.id, "conditionChanged"],
+        ]);
+    });
+
     it("names the buttons also when a group without any goes by the same rule", async () => {
         const lab = await openLab((ribbon) => {
             const [group] = ownGroup("own.Group").map((xml) => xml.replace("Mscrm.Enabled", "own.Group.Command").replace(/<Button[^>]*>/, ""));
