@@ -31,13 +31,14 @@ export async function openLab(prepare: (ribbon: OwnRibbon) => OwnRibbon = (ribbo
     const changes = () => changesBetween(own(), draft()).map(({ part }) => part);
     const xmlOf = (id: string) => draft().parts.flatMap((part) => (part.id === id ? [writeXml(part.xml)] : []))[0];
     const shown = () => {
-        const { bar } = state();
+        const { bar, originals, location: opened } = state();
         if (bar.status !== "ready") throw new Error("The bar did not load.");
-        return draftBar(bar.value, own(), draft());
+        return draftBar(bar.value, own(), draft(), originals[opened]);
     };
     const orderIn = (group: string) =>
         shown()
             .groups.find(({ id }) => id.endsWith(`.${group}`))!
-            .list.controls.map(({ id }) => id.replace(/^Mscrm\.\w+\.cmdkit_lab\.|^cmdkit\.lab\.|\.Button$/g, ""));
+            .list.controls.filter(({ isHidden }) => !isHidden)
+            .map(({ id }) => id.replace(/^Mscrm\.\w+\.cmdkit_lab\.|^cmdkit\.lab\.|\.Button$/g, ""));
     return { ...gated, world, run, state, own, draft, changes, xmlOf, shown, orderIn };
 }

@@ -4,10 +4,11 @@
  * R1 to R3 on the form, a hidden "Save & Close", and one button per kind of rule on the form (F…) and in the view (V…).
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { entriesIn, everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
+import { entriesIn, everyControl, loadAppBar, loadOriginals, type BarControl } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import type { Condition } from "../../src/core/ribbon/conditions";
+import { BAR_LOCATIONS } from "../../src/core/ribbon/location";
 import { loadOwnRibbon, loadSharedParts } from "../../src/core/ribbon/ownRibbon";
 import { referenceKey } from "../../src/core/ribbon/references";
 import { loadAppAccess } from "../../src/core/openApp";
@@ -69,6 +70,21 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             expect(new Set(own.map((button) => button.icon.kind))).toEqual(new Set(["image", "glyph", "webResource"]));
         });
 
+        it("knows from another table how the buttons look that this one hides", async () => {
+            const SAVE_AND_CLOSE = "Mscrm.Form.cmdkit_lab.SaveAndClose";
+            for (const location of BAR_LOCATIONS) {
+                const [bar, originals] = await Promise.all([loadAppBar(client, lab, location), loadOriginals(client, lab, location)]);
+                const lookOf = ({ label, icon, command }: BarControl) => ({ label, icon, command });
+                const known = new Map(everyControl(originals).map((control) => [control.id, lookOf(control)]));
+                const microsofts = everyControl(bar).filter(({ id }) => known.has(id));
+                expect(microsofts.length).toBeGreaterThan(20);
+                for (const control of microsofts) expect(known.get(control.id)).toEqual(lookOf(control));
+                if (location !== "form") continue;
+                expect(everyControl(bar).map(({ id }) => id)).not.toContain(SAVE_AND_CLOSE);
+                expect(known.get(SAVE_AND_CLOSE)).toMatchObject({ label: "Save & Close", icon: { kind: "image", file: "SaveAndClose" } });
+            }
+        });
+
         it("returns the pictures of web resources and says which ones do not exist", async () => {
             const pictures = await loadPictures(client, ["cmdkit_/star.svg", "CMDKIT_/Star.svg", "cmdkit_/gone.svg"]);
             // The app finds a file whatever its case.
@@ -123,6 +139,11 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
                 { what: "label", id: "Entity.btnAddtoconfiguration.LabelText" },
             ] as const;
             expect(microsofts.filter((reference) => !surroundings.has(referenceKey(reference)))).toEqual([]);
+            // Hiding any button of a bar passes the check.
+            for (const location of BAR_LOCATIONS) {
+                const places = everyControl(await loadAppBar(client, lab, location)).filter(({ id }) => !id.startsWith("cmdkit."));
+                expect(places.filter(({ id }) => !surroundings.has(referenceKey({ what: "place", id })))).toEqual([]);
+            }
             // Without them, the same ribbon points nowhere. So they are really there and not just not looked for.
             const missing = checkRibbon(own, new Set()).map(({ problem }) => (problem.kind === "missing" ? problem.what : problem.kind));
             expect(new Set(missing)).toEqual(new Set(["place", "enableRule", "webResource"]));

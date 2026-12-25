@@ -60,13 +60,7 @@ export async function publish(
     { earlier, meddle, store = createFakeLocalStore(), wrapActions = (each) => each, wrapClient = (each) => each }: Circumstances = {},
 ) {
     const world = demoWorld();
-    world.tables.ribbontabtocommandmaps!.push(
-        OLD_PLACE,
-        CLOSE,
-        EXPORT_MENU,
-        { ...EXPORT_MENU, controlid: EXPORT_MENU.controlid.replace(".Controls", "") },
-        DELETE_MENU,
-    );
+    world.tables.ribbontabtocommandmaps!.push(OLD_PLACE, EXPORT_MENU);
     const client = createFakeDataverseClient(world);
     const fake = createFakeDataverseActions(world);
     const history = createHistory(store, ADDRESS);

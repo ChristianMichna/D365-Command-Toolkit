@@ -99,7 +99,7 @@ describe("opening a table", () => {
             client: {
                 async getJson(url) {
                     const answer = await fake.getJson(url);
-                    if (url.startsWith("GetClientMetadata")) await new Promise<void>((resolve) => answers.push(resolve));
+                    if (url.startsWith("GetClientMetadata") && url.includes(LAB.name)) await new Promise<void>((resolve) => answers.push(resolve));
                     return answer;
                 },
             },
@@ -241,7 +241,7 @@ describe("the check of the own ribbon", () => {
         release();
         await first;
         expect(seen.filter((status, index) => status !== seen[index - 1])).toEqual(["idle", "loading", "ready"]);
-        expect(requests.filter((url) => url.startsWith("ribbontabtocommandmaps"))).toHaveLength(1);
+        expect(requests.filter((url) => url.startsWith("ribbontabtocommandmaps") && url.includes(LAB.name))).toHaveLength(1);
     });
 
     it("never shows what it found in a table the user has left", async () => {

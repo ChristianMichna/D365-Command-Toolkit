@@ -476,11 +476,10 @@ describe("everything else the own ribbon changes", () => {
         );
         const user = await open(/^Formular/, client);
         const changes = within(await screen.findByRole("region", { name: "Weitere Änderungen" }));
-        await user.click(changes.getByText("2 nicht als Kette gezeigt"));
-        expect(changes.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-            "Mscrm.Form.cmdkit_lab.SaveAndCloseBlendet aus",
-            "Mscrm.SavePrimaryCommand",
-        ]);
+        await user.click(await changes.findByText("1 nicht als Kette gezeigt"));
+        expect(changes.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Mscrm.SavePrimaryCommand"]);
+        // The hidden one stands among the other buttons of the bar.
+        expect(region("Andere Buttons").getByRole("button", { name: /^Save & Close\s*aus$/ })).toBeVisible();
     });
 });
 

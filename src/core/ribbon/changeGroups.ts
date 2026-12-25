@@ -1,6 +1,7 @@
 /** The changes of a draft the way a user thinks of them: by button, and in terms of what the button is and does. */
 import { conditionKey, type Condition } from "./conditions";
 import { textsOf, type TextAttribute } from "./editing";
+import { hiddenPlace } from "./hiding";
 import { ownChains, type Action, type Chain } from "./ownChains";
 import type { OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
@@ -111,6 +112,12 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
             }
         };
         for (const part of parts) if (part.xml.name === "CustomAction") take(part, homeOf(part.id));
+        // A button of Microsoft that has been moved is hidden and added again.
+        for (const part of parts) {
+            const place = hiddenPlace(part, after.table);
+            const moved = [...current, ...old].find(({ button }) => button.id === place);
+            if (moved) take(part, homeOf(moved.button.action));
+        }
     }
 
     const byHome = new Map<string, RibbonChange[]>();

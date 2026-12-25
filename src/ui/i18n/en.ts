@@ -44,6 +44,8 @@ export interface Messages {
         kinds: Named;
         others: string;
         hiddenToo: (count: number) => string;
+        /** Marks a button that is hidden for everybody. */
+        off: string;
     };
     chain: {
         button: string;
@@ -66,6 +68,9 @@ export interface Messages {
         filledByApp: string;
         /** Marks a menu that comes from Microsoft or an installed solution. */
         otherMenu: string;
+        otherMenuHint: string;
+        otherEntries: string;
+        hiddenForAll: string;
         addEntry: string;
         newEntry: string;
         emptyMenu: string;
@@ -146,6 +151,11 @@ export interface Messages {
     details: {
         title: string;
         otherButton: string;
+        hiddenForAll: string;
+        hide: string;
+        showAgain: string;
+        hideThis: (label: string) => string;
+        showThisAgain: (label: string) => string;
         conditionOf: (button: string) => string;
         assume: string;
         yes: string;
@@ -184,7 +194,7 @@ export interface Messages {
         done: string;
         replacesHint: string;
     };
-    reasons: { unmet: (condition: string) => string; ignoresSelection: string; menu: (label: string) => string; emptyMenu: string };
+    reasons: { unmet: (condition: string) => string; ignoresSelection: string; menu: (label: string) => string; emptyMenu: string; hiddenForAll: string };
     findings: {
         count: (count: number) => string;
         checking: string;
@@ -209,6 +219,8 @@ export interface Messages {
         moved: string;
         icon: string;
         entryOrder: string;
+        hidden: string;
+        shownAgain: string;
         text: (field: string, before: string, after: string) => string;
         conditionAdded: (condition: string) => string;
         conditionRemoved: (condition: string) => string;
@@ -396,6 +408,7 @@ export const en: Messages = {
         kinds: { HideCustomAction: "Hides", CommandDefinition: "Command", DisplayRule: "Display Rule", EnableRule: "Enable Rule" },
         others: "Other buttons",
         hiddenToo: (count) => `${count} not visible`,
+        off: "off",
     },
     chain: {
         button: "Button",
@@ -416,6 +429,9 @@ export const en: Messages = {
         entries: (count) => (count === 0 ? "no entries yet" : count === 1 ? "1 entry" : `${count} entries`),
         filledByApp: "The app looks up the entries",
         otherMenu: "Menu of the app",
+        otherMenuHint: "The menu itself stays as it is. You can hide entries and add your own.",
+        otherEntries: "Entries of the app",
+        hiddenForAll: "hidden",
         addEntry: "Entry",
         newEntry: "New entry",
         emptyMenu: "Still empty: no entry",
@@ -500,7 +516,12 @@ export const en: Messages = {
     },
     details: {
         title: "Details",
-        otherButton: "Not in the own ribbon of this table",
+        otherButton: "From Microsoft or another solution",
+        hiddenForAll: "Hidden for everybody in the ribbon of this table.",
+        hide: "Hide for everybody",
+        showAgain: "Show again",
+        hideThis: (label) => `Hide “${label}” for everybody`,
+        showThisAgain: (label) => `Show “${label}” again`,
         conditionOf: (button) => `Condition of ${button}`,
         assume: "Assume in the preview",
         yes: "Met",
@@ -546,6 +567,7 @@ export const en: Messages = {
         ignoresSelection: "no rule about the selection",
         menu: (label) => `the menu “${label}” is not visible`,
         emptyMenu: "the app has no entry in it",
+        hiddenForAll: "hidden for everybody",
     },
     findings: {
         count: (count) => (count === 1 ? "1 problem" : `${count} problems`),
@@ -582,6 +604,8 @@ export const en: Messages = {
         moved: "Another place",
         icon: "Another icon",
         entryOrder: "Entries in another order",
+        hidden: "Hidden for everybody",
+        shownAgain: "Shown again",
         text: (field, before, after) => (after ? `${field}: ${before ? `“${before}” is now ` : ""}“${after}”` : `${field} “${before}” removed`),
         conditionAdded: (condition) => `New condition: ${condition}`,
         conditionRemoved: (condition) => `Condition removed: ${condition}`,

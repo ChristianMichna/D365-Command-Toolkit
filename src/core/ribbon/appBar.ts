@@ -9,9 +9,11 @@
 import { ProblemError } from "../errors";
 import type { DataverseClient } from "../ports";
 import type { Table } from "../solutions";
+import { collectionUrl, getRows } from "../webApi";
 import { checksOfApp, unknownRule, type Condition, type RawRule } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
 import { APP_CONTEXT, type BarLocation } from "./location";
+import { TABLE_NAME } from "./references";
 
 export interface AppBar {
     table: string;
@@ -43,6 +45,8 @@ export interface BarControl {
     conditions: Condition[];
     /** The lists of a menu, or null for a plain button. The app fills a menu without any by itself. */
     menu: BarList[] | null;
+    /** The own ribbon hides it for everybody. The app does not have it; the user may show it again. */
+    isHidden?: true;
 }
 
 /** The buttons of a bar and the entries of their menus, each with the menus around it, the outermost first. */
@@ -57,6 +61,9 @@ export function everyPlace(bar: AppBar): Array<{ control: BarControl; menus: Bar
 }
 
 export const entriesIn = ({ menu }: Pick<BarControl, "menu">): BarControl[] => menu?.flatMap(({ controls }) => controls) ?? [];
+
+/** The entries of a menu the app has. */
+export const shownIn = (control: Pick<BarControl, "menu">): BarControl[] => entriesIn(control).filter(({ isHidden }) => !isHidden);
 
 /** The groups of a bar and the lists of its menus. */
 export const everyList = (bar: AppBar): BarList[] => [...bar.groups.map(({ list }) => list), ...everyControl(bar).flatMap(({ menu }) => menu ?? [])];
@@ -111,6 +118,9 @@ export interface AppMetadata {
     Labels?: Array<{ LabelColumnName: string; Value: string }>;
     ResourceStrings?: Array<Array<{ Key: string; Value: string }>>;
 }
+
+/** Whether somebody has added or changed it in this environment. */
+const isCustomized = ({ SolutionUniqueName }: { SolutionUniqueName?: string }) => SolutionUniqueName === "Active";
 
 /** Ids come as "contact|NoRelationship|Form|Mscrm.SavePrimary"; only the last piece is the ribbon id. */
 export const ribbonId = (id: string) => id.slice(id.lastIndexOf("|") + 1);
@@ -174,8 +184,10 @@ export function placesOf(metadata: AppMetadata, location: BarLocation): { groups
     return { groups: groups.map((group) => ribbonId(group.Id)), all: new Map(paths.map((path) => [path.at(-1) ?? "", path])) };
 }
 
-export async function loadAppBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
-    const metadata = await loadAppData(client, table.name, location);
+export const loadAppBar = async (client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> =>
+    barFrom(await loadAppData(client, table.name, location), table, location);
+
+function barFrom(metadata: AppMetadata, table: Table, location: BarLocation): AppBar {
     const ribbon = metadata.Ribbons?.[0] ?? {};
     const tabs = tabsOf(metadata, location);
     if (!tabs) throw new ProblemError("noBar", `The app data holds no ${location} command bar for ${table.name}.`);
@@ -203,4 +215,41 @@ export async function loadAppBar(client: DataverseClient, table: Table, location
             list: list(group.Controls),
         }));
     return { table: table.name, location, groups };
+}
+
+/** Without the commands and rules somebody has changed. What Microsoft's ones ask for is not known then. */
+function withoutCustomized(data: AppMetadata, table: string): AppMetadata {
+    const left = <T extends object>(definitions: ByTable<T> | undefined): ByTable<T> => ({
+        [table]: Object.fromEntries(Object.entries(definitions?.[table] ?? {}).filter(([, definition]) => !isCustomized(definition))),
+    });
+    const clean = (ribbon: RawRibbon): RawRibbon => ({
+        ...ribbon,
+        Commands: left(ribbon.Commands),
+        DisplayRules: left(ribbon.DisplayRules),
+        EnableRules: left(ribbon.EnableRules),
+    });
+    return { ...data, Ribbons: data.Ribbons?.map(clean) };
+}
+
+/**
+ * The same bar of another table, with the ids it would have here. The data of the app only names the buttons a table hides. How the ones
+ * look that Microsoft gives to every table, a table that does not hide them knows. Every environment has these two. What somebody has added
+ * to that table or changed in it stays out.
+ */
+export async function loadOriginals(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
+    const other = table.name === "contact" ? "account" : "contact";
+    const ofEveryTable = collectionUrl("ribbontabtocommandmaps", { select: ["controlid"], filter: "entity eq null" });
+    const [data, rows] = await Promise.all([loadAppData(client, other, location), getRows<{ controlid: string }>(client, ofEveryTable)]);
+    const originals = new Set(rows.map(({ controlid }) => controlid.replaceAll(TABLE_NAME, table.name)));
+    const customized = new Set(rawControls(data, location).flatMap(({ control }) => (isCustomized(control) ? [ribbonId(control.Id)] : [])));
+
+    const { groups } = barFrom(withoutCustomized(data, other), { ...table, name: other }, location);
+    const idHere = (id: string) => id.replaceAll(`.${other}.`, `.${table.name}.`);
+    const listHere = ({ id, controls }: BarList): BarList => ({
+        id: idHere(id),
+        controls: controls
+            .filter((control) => !customized.has(control.id) && originals.has(idHere(control.id)))
+            .map((control) => ({ ...control, id: idHere(control.id), menu: control.menu?.map(listHere) ?? null })),
+    });
+    return { table: table.name, location, groups: groups.map((group) => ({ ...group, id: idHere(group.id), list: listHere(group.list) })) };
 }

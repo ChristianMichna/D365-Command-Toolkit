@@ -113,6 +113,16 @@ export function ConditionDetails({ button, state: { condition, answer, assumed }
     );
 }
 
+function HideButton({ isHidden, onToggle }: { isHidden: boolean; onToggle: () => void }) {
+    const { details: m } = useMessages();
+    return (
+        <button type="button" className="button" onClick={onToggle}>
+            <Icon name={isHidden ? "visible" : "hidden"} />
+            {isHidden ? m.showAgain : m.hide}
+        </button>
+    );
+}
+
 function HiddenNotice({ visibility }: { visibility: Visibility }) {
     const m = useMessages();
     if (visibility.visible) return null;
@@ -173,18 +183,31 @@ export function OtherButtonDetails({
     kicker,
     button: { control, visibility },
     conditions,
+    isHidden,
+    onToggle,
     onAddEntry,
 }: {
     kicker: string;
     button: PreviewButton;
     conditions: ConditionState[];
+    /** Whether the own ribbon hides it for everybody. */
+    isHidden: boolean;
+    /** Hides it, or shows it again. Null until the own ribbon is there. */
+    onToggle: (() => void) | null;
     /** Null for a button without a menu, and while nothing can be added. */
     onAddEntry: (() => void) | null;
 }) {
     const m = useMessages();
     return (
         <Panel kicker={kicker} title={control.label} icon={control.icon}>
-            {visibility.visible ? <p className="hint">{m.details.visibleNow}</p> : <HiddenNotice visibility={visibility} />}
+            {isHidden ? (
+                <p className="notice">{m.details.hiddenForAll}</p>
+            ) : visibility.visible ? (
+                <p className="hint">{m.details.visibleNow}</p>
+            ) : (
+                <HiddenNotice visibility={visibility} />
+            )}
+            {onToggle && <HideButton isHidden={isHidden} onToggle={onToggle} />}
             {onAddEntry && (
                 <button type="button" className="button dashed" onClick={onAddEntry}>
                     <Icon name="plus" />

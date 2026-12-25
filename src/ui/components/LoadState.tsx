@@ -1,4 +1,5 @@
 import type { Loadable } from "../../app/ribbonStore";
+import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 
 interface Props {
@@ -25,7 +26,14 @@ export function LoadState({ of, what, onRetry, action }: Props) {
             {what && <span>{what}</span>}
             {of.reason !== "error" && <span>{m.problems[of.reason]}</span>}
             {of.reason !== "timeLimit" && <span className={of.reason === "error" ? undefined : "secondary"}>{of.message}</span>}
-            <button type="button" className="button" onClick={onRetry}>
+            <button
+                type="button"
+                className="button"
+                onClick={(event) => {
+                    focusAround(event);
+                    onRetry();
+                }}
+            >
                 {action ?? m.retry}
             </button>
         </div>

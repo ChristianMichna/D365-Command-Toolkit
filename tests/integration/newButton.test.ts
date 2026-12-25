@@ -4,7 +4,7 @@ import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
 import { offersFor } from "../../src/core/ribbon/offers";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownChains } from "../../src/core/ribbon/ownChains";
-import { withoutAddedRule } from "../support/bars";
+import { asInApp, withoutHidden } from "../support/bars";
 import { button, edited, overrides, withParts } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
 import { action, inExportMenu, LAB, PROVEN } from "../support/publishing";
@@ -88,7 +88,7 @@ describe("a new button", () => {
         expect(state().findings).toEqual(CLEAN);
         const preview = shown();
         expect(await run(own(), draft())).toEqual(PROVEN);
-        expect(withoutAddedRule(await loadAppBar(createFakeDataverseClient(world), LAB, location))).toEqual(withoutAddedRule(preview));
+        expect(asInApp(await loadAppBar(createFakeDataverseClient(world), LAB, location))).toEqual(asInApp(preview));
     });
 });
 
@@ -208,7 +208,7 @@ describe("the conditions of a button", () => {
         const ids = everyControl(preview).map(({ id }) => id);
         expect([ids.includes(R1.id), ids.includes(R2.id)]).toEqual([false, true]);
         expect(await run(own(), draft())).toMatchObject({ kind: "written", proof: { environment: [], app: { missing: [] } } });
-        expect(withoutAddedRule(await loadAppBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(withoutAddedRule(preview));
+        expect(asInApp(await loadAppBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
     });
 
     it("are offered from the same bar only", async () => {
@@ -230,7 +230,7 @@ describe("the conditions of a button", () => {
         state().addCondition(buttonOf("F1"), { type: "display", id: "Mscrm.PrimaryIsActive" });
         const preview = shown();
         expect(await run(own(), draft())).toEqual(PROVEN);
-        expect(await loadAppBar(createFakeDataverseClient(world), LAB, "form")).toEqual(preview);
+        expect(await loadAppBar(createFakeDataverseClient(world), LAB, "form")).toEqual(withoutHidden(preview));
     });
 
     it("arrive for an entry in a menu of Microsoft as well", async () => {
@@ -238,7 +238,7 @@ describe("the conditions of a button", () => {
         state().addCondition({ id: "own.Export.Button", action: "own.Export.CustomAction" }, ENABLE);
         const preview = shown();
         expect(await run(own(), draft())).toEqual(PROVEN);
-        expect(withoutAddedRule(await loadAppBar(createFakeDataverseClient(world), LAB, "view"))).toEqual(withoutAddedRule(preview));
+        expect(asInApp(await loadAppBar(createFakeDataverseClient(world), LAB, "view"))).toEqual(asInApp(preview));
     });
 
     it("stay for another button with the same command", async () => {

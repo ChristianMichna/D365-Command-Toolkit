@@ -7,12 +7,14 @@ import type { NewButton } from "../../core/ribbon/commandEditing";
 import { conditionKey, type Condition } from "../../core/ribbon/conditions";
 import { draftBar } from "../../core/ribbon/draftBar";
 import { replacesAnother, imageOf, textsOf } from "../../core/ribbon/editing";
+import { hiddenPlace, hiddenPlaces } from "../../core/ribbon/hiding";
+import { locationOf, sameBar } from "../../core/ribbon/location";
 import { offersFor } from "../../core/ribbon/offers";
 import { entriesIn, everyControl } from "../../core/ribbon/appBar";
 import { otherChanges, ownChains, type Chain } from "../../core/ribbon/ownChains";
 import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
-import { previewBar, previewOf, type Situation } from "../../core/ribbon/preview";
+import { previewBar, previewOf, type PreviewButton, type Situation } from "../../core/ribbon/preview";
 import type { Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
 import { chainStates, conditionStates, findingsOf, hasOwnCommand, openMenus, ownMenusOf, placeIn, withAnswer, type Selection } from "../workspace";
@@ -46,13 +48,23 @@ export function Workspace({ state, table, uploads, environment }: Props) {
     const ribbon = draftOf(state);
     // From here on the bar is the one the user will get.
     const bar = useMemo(
-        () => (published.status === "ready" && base && ribbon ? { ...published, value: draftBar(published.value, base, ribbon) } : published),
-        [published, base, ribbon],
+        () =>
+            published.status === "ready" && base && ribbon
+                ? { ...published, value: draftBar(published.value, base, ribbon, state.originals[location]) }
+                : published,
+        [published, base, ribbon, state.originals, location],
     );
     const appBar = bar.status === "ready" ? bar.value : null;
     const everyChain = useMemo(() => (ribbon ? ownChains(ribbon, appBar) : []), [ribbon, appBar]);
     const buttons = useMemo(() => ribbon && everyChain.map((chain) => chain.button), [ribbon, everyChain]);
-    const changes = useMemo(() => (ribbon ? otherChanges(ribbon, everyChain) : []), [ribbon, everyChain]);
+    const changes = useMemo(() => {
+        // The buttons the ribbon hides stand among the others of their bar, as far as the tool knows them.
+        const listed = new Set(appBar && everyControl(appBar).flatMap(({ id, isHidden }) => (isHidden ? [id] : [])));
+        const isElsewhere = (place: string | null) => place !== null && (listed.has(place) || !sameBar(locationOf(place), location));
+        const all = ribbon ? otherChanges(ribbon, everyChain).map((part) => ({ ...part, hides: hiddenPlace(part, ribbon.table) })) : [];
+        return all.filter(({ hides }) => !isElsewhere(hides));
+    }, [ribbon, everyChain, appBar, location]);
+    const hidden = useMemo(() => (ribbon ? hiddenPlaces(ribbon) : NONE), [ribbon]);
     const findings = state.findings.status === "ready" ? state.findings.value : [];
     const assumptions = { table, situation, answeredNo };
     const chains = chainStates(
@@ -80,9 +92,15 @@ export function Workspace({ state, table, uploads, environment }: Props) {
     // The menus around the selected one. The app opens none it does not show.
     const around = appBar ? openMenus(appBar, selection?.button) : [];
     const [outermost] = around;
-    const looks = around.map((menu) => ({ menu, entries: previewOf(entriesIn(menu), table, situation, answeredNo) }));
-    const isShown = previewOf(around, table, situation, answeredNo).map(({ visibility }) => visibility.visible);
-    const open = looks.filter((_, index) => isShown.slice(0, index + 1).every(Boolean));
+    const menus = previewOf(around, table, situation, answeredNo);
+    const looks = around.map((menu, index) => {
+        const closed = menus.slice(0, index + 1).find(({ visibility }) => !visibility.visible)?.control;
+        const entries = previewOf(entriesIn(menu), table, situation, answeredNo).map((entry): PreviewButton =>
+            closed && entry.visibility.visible ? { ...entry, visibility: { visible: false, reason: { kind: "menu", label: closed.label } } } : entry,
+        );
+        return { menu, entries, isOpen: !closed };
+    });
+    const open = looks.filter(({ isOpen }) => isOpen);
 
     const pickNew = (id: string | null) => id !== null && setPicked({ button: id, isNew: true });
     const add = (kind: NewButton["kind"]) => {
@@ -155,6 +173,8 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                         kicker={ownIds ? m.details.otherButton : m.chain.button}
                         button={button}
                         conditions={conditionStates(button.control.conditions, assumptions)}
+                        isHidden={hidden.has(button.control.id)}
+                        onToggle={ribbon && (() => (hidden.has(button.control.id) ? state.showAgain : state.hide)(button.control.id))}
                         onAddEntry={state.surroundings && list !== undefined ? () => addEntry(list) : null}
                     />
                 )
@@ -214,15 +234,17 @@ export function Workspace({ state, table, uploads, environment }: Props) {
             <SideList
                 location={location}
                 own={buttons && { buttons, chains, changes, others: preview.filter((button) => !ownIds?.has(button.control.id)) }}
+                entries={new Map(looks.map(({ menu, entries }) => [menu.id, entries]))}
                 checking={state.findings.status === "loading"}
                 findings={findings}
                 selection={selection}
                 onLocation={(next) => void state.selectLocation(next)}
                 onSelect={setPicked}
                 onAdd={state.surroundings && add}
+                onShowAgain={ribbon && state.showAgain}
                 added={added}
             />
-            <div className="center">
+            <div className="center" tabIndex={-1}>
                 <LoadState of={own} onRetry={() => void state.openTable(table, location)} />
                 {state.findings.status === "failed" && (
                     <LoadState of={state.findings} what={m.findings.failed} onRetry={() => void state.openTable(table, location)} />
@@ -238,6 +260,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                 {ribbon && (
                     <ChainBoard
                         chains={chains}
+                        openMenu={around.filter(({ id }) => !ownIds?.has(id)).at(-1) ?? null}
                         barLoading={barLoading}
                         selection={selection}
                         onSelect={setPicked}
@@ -247,6 +270,9 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                         onTake={take}
                         onAddEntry={addEntry}
                         onTakeIn={(button, into) => state.moveButton(button, { into })}
+                        hidden={hidden}
+                        onHide={state.hide}
+                        onShowAgain={state.showAgain}
                     />
                 )}
                 <PreviewDock

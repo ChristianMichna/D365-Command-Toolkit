@@ -38,8 +38,11 @@ describe("the icon of a button", () => {
         const own = await details().findByRole("button", { name: "approve" });
         expect(offered().at(-1)).toBe("other");
         expect(offered()).not.toContain("internal");
+        const order = offered();
         await user.click(own);
         expect(own).toHaveAttribute("aria-pressed", "true");
+        // The tiles stay where they are.
+        expect(offered()).toEqual(order);
         await vi.waitFor(() => shownAt("Eins & <Zwei>").forEach((pictures) => expect(pictures).toContain(pictureOf("cmdkit_/approve.svg"))));
 
         await user.click(details().getByRole("button", { name: "Fertig" }));
@@ -190,5 +193,7 @@ describe("an own picture", () => {
         );
         await user.click(screen.getByRole("button", { name: "Verstanden" }));
         expect(screen.queryByRole("alert")).toBeNull();
+        // The keyboard goes on from the board.
+        expect(document.body).not.toHaveFocus();
     });
 });

@@ -52,12 +52,12 @@ const NONE: ReadonlySet<string> = new Set();
 /** The bar as the app would draw it with a state, in the place and the first situation of the window. */
 function OldBar({ state, table, current, ribbon, isAppBehind }: Pick<EntryProps, "state" | "table" | "current" | "ribbon" | "isAppBehind">) {
     const m = useMessages();
-    const { bar, location, loadPicturesOf, selectLocation } = state;
+    const { bar, location, originals, loadPicturesOf, selectLocation } = state;
     useEffect(() => void loadPicturesOf(ribbon), [loadPicturesOf, ribbon, bar.status]);
     const own = useMemo(() => new Set(ownButtons(ribbon).map(({ id }) => id)), [ribbon]);
     const buttons = useMemo(
-        () => (bar.status === "ready" ? previewBar(draftBar(bar.value, current, ribbon), table, situationsAt(location)[0], NONE) : []),
-        [bar, current, ribbon, table, location],
+        () => (bar.status === "ready" ? previewBar(draftBar(bar.value, current, ribbon, originals[location]), table, situationsAt(location)[0], NONE) : []),
+        [bar, current, ribbon, table, location, originals],
     );
     return (
         <section>

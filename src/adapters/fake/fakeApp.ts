@@ -5,6 +5,7 @@ import { labelIdOf, type RawRule } from "../../core/ribbon/conditions";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
 import { elementsOf, withDescendants, type XmlElement } from "../../core/xml/xml";
+import recorded from "./fixtures/commandLab.json";
 
 /** Marks what somebody customized in the environment. */
 const OWN = { SolutionUniqueName: "Active" };
@@ -123,8 +124,31 @@ function withoutOwn(recorded: AppMetadata, own: OwnRibbon): AppMetadata {
 /** Rules that keep a button from the app. Measured on a real environment. */
 const NOT_FOR_THE_APP = ["Mscrm.HideOnModern", "Mscrm.HideOnCommandBar"];
 
+/** Adds the button of Microsoft that the recorded ribbon hides. It was recorded at the bar of another table. */
+function withHidden(bar: AppMetadata, context: string, table: string) {
+    if (context !== "Form") return;
+    const { list, control, ResourceStrings, ...definitions } = structuredClone(recorded.hidden.Form);
+    const items = listsOf(bar).find(({ id }) => id === list)?.items;
+    if (items) insert<RawControl>(items, control, true, list);
+    const sections = sectionsOf(bar, table);
+    Object.assign(sections.CommandDefinition, definitions.Commands);
+    Object.assign(sections.EnableRule, definitions.EnableRules);
+    Object.assign(sections.DisplayRule, definitions.DisplayRules);
+    bar.ResourceStrings = [...(bar.ResourceStrings ?? []), ResourceStrings];
+}
+
+/** The data of a bar of a table that nobody has changed. Microsoft gives the same buttons to every table. */
+export function untouchedBar(context: string, table: string): AppMetadata {
+    const bar = structuredClone(recorded.bars[context as keyof typeof recorded.bars]) as AppMetadata;
+    for (const { items } of listsOf(bar)) items.splice(0, items.length, ...items.filter((control) => !isOwn(control)));
+    withHidden(bar, context, "cmdkit_lab");
+    return JSON.parse(JSON.stringify(bar).replaceAll("cmdkit_lab", table)) as AppMetadata;
+}
+
 /** The data of a bar as it was recorded, and the ribbon it was recorded with. */
 export interface Recording {
+    /** What the app calls the bar. */
+    name: string;
     bar: AppMetadata;
     ribbon: OwnRibbon;
 }
@@ -133,6 +157,7 @@ export interface Recording {
 export function redrawBar(recording: Recording, published: OwnRibbon): AppMetadata {
     const { table, parts } = published;
     const bar = withoutOwn(recording.bar, recording.ribbon);
+    withHidden(bar, recording.name, table);
     const sections = sectionsOf(bar, table);
     const recorded = sectionsOf(structuredClone(recording.bar), table);
     const changed = new Set(changesBetween(recording.ribbon, published).map(({ part }) => `${part.kind}|${part.id}`));

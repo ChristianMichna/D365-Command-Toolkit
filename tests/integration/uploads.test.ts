@@ -32,6 +32,24 @@ describe("a picture from the user's computer", () => {
         expect(changes()).toEqual([]);
     });
 
+    it("goes nowhere while nobody knows which environment the window was opened for", async () => {
+        const { state, uploads, stored } = await openUploads();
+        for (const environment of [null, undefined]) {
+            await uploads().uploadIcon({ ...buttonOf("R1"), label: "R1" }, file(), environment);
+            expect(uploads().upload?.result).toMatchObject({ status: "failed", reason: "otherEnvironment" });
+        }
+        expect(stored()).toEqual([]);
+        expect(state().edits).toBeNull();
+    });
+
+    it("must be written in UTF-8, or the app would show other letters", async () => {
+        const { uploads, upload, stored } = await openUploads();
+        const latin = Uint8Array.from('<svg xmlns="http://www.w3.org/2000/svg"><!-- ü --></svg>', (letter) => letter.charCodeAt(0));
+        await upload("R1", new File([latin], "a.svg"));
+        expect(uploads().upload?.result).toMatchObject({ status: "failed", reason: "noSvg" });
+        expect(stored()).toEqual([]);
+    });
+
     it("tells when the file cannot be read", async () => {
         const { uploads, upload, stored } = await openUploads();
         await upload("R1", { name: "a.svg", arrayBuffer: () => Promise.reject(new Error("The file is gone.")) });
@@ -74,6 +92,23 @@ describe("a picture from the user's computer", () => {
         await expect.poll(blocking).toBe(before);
         expect(iconOfButton(key)).toEqual({ kind: "webResource", name: NAME });
         expect(state().pictures[NAME]).toMatch(/^data:/);
+    });
+
+    it("ends that error also when the check is on its way while the picture comes in", async () => {
+        const { state, upload, hold } = await openUploads();
+        const checking = hold("ribbontabtocommandmaps");
+        const picture = hold("$select=name,webresourcetype,content");
+        state().setImage(buttonOf("R1"), `$webresource:${NAME}`);
+        expect(state().findings.status).toBe("loading");
+        // The check has asked for the picture before it is there.
+        await expect.poll(() => state().findings.status).toBe("loading");
+        const uploading = upload("R2");
+        picture();
+        await uploading;
+        checking();
+        await expect.poll(() => state().findings.status).toBe("ready");
+        const { findings } = state();
+        expect(findings.status === "ready" && findings.value.filter(({ blocks }) => blocks)).toEqual([]);
     });
 
     it("leaves the buttons of another table alone when the user is there by now", async () => {

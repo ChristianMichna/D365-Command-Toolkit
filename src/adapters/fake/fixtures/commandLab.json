@@ -2223,6 +2223,526 @@
     "ismanaged": true,
     "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.MainTab.FolderTracking",
     "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Save",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.SaveAsComplete",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.NewRecord",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.NewRecordForBPFEntity",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Activate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Deactivate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Delete",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.OpenActiveStage",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.RefreshModernButton",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.PDFButtonId",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "AccessChecker.OpenDialog.{!EntityLogicalName}.Button",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Close",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MBPF.ConvertTo",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.SwitchProcess",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Abandon",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Re-activate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.FinishStage",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.AddToQueue",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.QueueItemDetail",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Assign",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.ViewHierarchy",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Permissions.Sharing",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Permissions.GrantUCI",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.SendSelected",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Flows.RefreshCommandBar",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Flows.RefreshCommandBar.Flows",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Flows.RefreshCommandBar.ManageFlows",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Flows.RefreshCommandBar.RunFlow",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Flows.RefreshCommandBar.RunWorkflow",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.WordTemplate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Reports",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.NewRecord",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.NewRecordForBPFEntity",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Edit",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Activate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Deactivate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.OpenActiveStage",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.DeleteMenu",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Delete",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ChangeDataSetControlButton",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.OpenRecordInSidePane",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.RefreshModernButton",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.NavigateToHomepageGrid",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.QuickPowerBI.Button",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.modern.SendDirectEmail",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Assign",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Sharing",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ViewHierarchy",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Entity.{!EntityLogicalName}.btnAddtoconfiguration",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Send",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Send.Selected",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Send.View",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.AddToQueue",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Flows.RefreshCommandBar",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Flows.RefreshCommandBar.Flows",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Flows.RefreshCommandBar.ManageFlows",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Flows.RefreshCommandBar.RunFlow",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Flows.RefreshCommandBar.RunWorkflow",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "AIBuilder.{!EntityLogicalName}.Flyout.Dummy",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "AIBuilder.{!EntityLogicalName}.Flyout.Menu.MenuSection.Controls.CreateModel.Dummy",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "AIBuilder.{!EntityLogicalName}.Flyout.Menu.MenuSection.Controls.SeeModels.Dummy",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "AIBuilder.{!EntityLogicalName}.Flyout",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.RunReport",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.DocumentTemplate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.WordTemplate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ExportToExcel",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ExportToExcelOnline",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.StaticWorksheetAll",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.StaticWorksheet",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.DynamicWorkesheet",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.DynamicPivotTable",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ExportSelectedToExcel",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ImportDataFromExcel",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ImportDataFromCSV",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ImportDataFromXML",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.RefreshButton",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Charts",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Chart.Edit",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Chart.Delete",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.SaveFiltersToCurrentSystemView",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.NewRecord",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.AddNewStandard",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.AddExistingStandard",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.AddExistingAssoc",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.Edit",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.Activate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.Deactivate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.Delete",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.Remove",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.RefreshButton",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.modern.AddEmail",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.AddToQueue",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.Assign",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.Sharing",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.SendSelected",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.Charts",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.ChangeLayout.LeftRight",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.Flows.RefreshCommandBar",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.RunReport",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.DocumentTemplate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.WordTemplate",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.ExportToExcel",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.ExportToExcelOnline",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.ExportSelectedToExcel",
+    "entity": null
    }
   ],
   "appmodules": [
@@ -14835,6 +15355,136 @@
        }
       }
      }
+    }
+   ]
+  }
+ },
+ "hidden": {
+  "Form": {
+   "list": "Mscrm.Form.cmdkit_lab.MainTab.Save.Controls",
+   "control": {
+    "ControlType": "Button",
+    "Command": "cmdkit_lab|NoRelationship|Form|Mscrm.SaveAndClosePrimary",
+    "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.SaveAndClose",
+    "LabelText": "$Resources:Ribbon.Form.MainTab.Save.SaveAndClose",
+    "Sequence": "30",
+    "ToolTipTitle": "$Resources:Mscrm_Form_Other_MainTab_Save_SaveAndClose_ToolTipTitle",
+    "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.SaveAndClose",
+    "ModernImage": "SaveAndClose",
+    "SolutionUniqueName": "System"
+   },
+   "Commands": {
+    "Mscrm.SaveAndClosePrimary": {
+     "EnableRules": [
+      "Mscrm.IsAutoSaveDisable",
+      "Mscrm.AvailableOnForm",
+      "Mscrm.CanSavePrimary",
+      "Mscrm.IsEntityAvailableForUserInMocaOffline",
+      "Mscrm.HideOnFormComponent"
+     ],
+     "DisplayRules": [
+      "Mscrm.CanSaveAndClosePrimaryEntityType",
+      "Mscrm.OutlookRenderTypeWeb"
+     ],
+     "Actions": [
+      {
+       "ActionType": 3,
+       "Attributes": {
+        "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "FunctionName": "XrmCore.Commands.Save.saveAndCloseForm",
+        "Library": "$webresource:Main_system_library.js"
+       },
+       "Parameters": [
+        {
+         "Name": "CrmParameter",
+         "ParameterName": null,
+         "ParameterType": 5,
+         "Value": null
+        }
+       ]
+      }
+     ],
+     "SolutionUniqueName": "msdyn_RibbonExtensions"
+    }
+   },
+   "EnableRules": {
+    "Mscrm.HideOnFormComponent": {
+     "Rules": [
+      {
+       "__type": "JavaScriptRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+       "DefaultValue": false,
+       "InvertResult": true,
+       "RuleType": 4,
+       "FunctionName": "XrmCore.Rules.Form.isFormComponent",
+       "Library": "$webresource:Main_system_library.js",
+       "Parameters": [
+        {
+         "Name": "CrmParameter",
+         "ParameterName": null,
+         "ParameterType": 5,
+         "Value": null
+        }
+       ]
+      }
+     ],
+     "SolutionUniqueName": "msdyn_RibbonExtensions"
+    }
+   },
+   "DisplayRules": {
+    "Mscrm.CanSaveAndClosePrimaryEntityType": {
+     "Rules": [
+      {
+       "__type": "OrBlockRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+       "DefaultValue": true,
+       "InvertResult": false,
+       "RuleType": 2,
+       "OrGroups": [
+        {
+         "Rules": [
+          {
+           "__type": "PrivilegeRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "DefaultValue": true,
+           "InvertResult": false,
+           "RuleType": 6,
+           "EntityLogicalName": "",
+           "AppliesTo": 1,
+           "PrivilegeDepth": 0,
+           "PrivilegeType": 1
+          }
+         ]
+        },
+        {
+         "Rules": [
+          {
+           "__type": "PrivilegeRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+           "DefaultValue": true,
+           "InvertResult": false,
+           "RuleType": 6,
+           "EntityLogicalName": "",
+           "AppliesTo": 1,
+           "PrivilegeDepth": 0,
+           "PrivilegeType": 4
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "SolutionUniqueName": "System"
+    }
+   },
+   "ResourceStrings": [
+    {
+     "Key": "Mscrm_Form_Other_MainTab_Save_SaveAndClose_ToolTipTitle",
+     "Value": "Save & Close"
+    },
+    {
+     "Key": "Ribbon.Form.MainTab.Save.SaveAndClose",
+     "Value": "Save & Close"
+    },
+    {
+     "Key": "Ribbon.Tooltip.SaveAndClose",
+     "Value": "Save and close this {0}."
     }
    ]
   }

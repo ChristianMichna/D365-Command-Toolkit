@@ -9,8 +9,8 @@ export function createGatedClient(inner: DataverseClient) {
     const gates: Array<{ text: string; opened: Promise<void> }> = [];
     return {
         requests,
-        /** Requests that ask for the bar of the app, the slow part. */
-        barRequests: () => requests.filter((url) => url.startsWith("GetClientMetadata")),
+        /** Requests that ask for the bar of the lab table, the slow part. */
+        barRequests: () => requests.filter((url) => url.startsWith("GetClientMetadata") && url.includes("cmdkit_lab")),
         hold: (text: string): (() => void) => {
             let open = () => {};
             gates.push({ text, opened: new Promise((resolve) => (open = resolve)) });

@@ -1,11 +1,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { everyControl, everyList, loadAppBar, type AppBar } from "../../src/core/ribbon/appBar";
+import { everyControl, everyList, loadAppBar, loadOriginals, type AppBar } from "../../src/core/ribbon/appBar";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import { addButton } from "../../src/core/ribbon/commandEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setText, textsOf } from "../../src/core/ribbon/editing";
+import { hide, showAgain } from "../../src/core/ribbon/hiding";
 import { sameBar } from "../../src/core/ribbon/location";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
@@ -15,7 +16,7 @@ import { changesBetween, type RibbonChange } from "../../src/core/ribbon/ribbonC
 import { ribbonDiff } from "../../src/core/ribbon/ribbonDiff";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { parseXml, writeXml } from "../../src/core/xml/xml";
-import { withoutAddedRule } from "../support/bars";
+import { asInApp } from "../support/bars";
 import { menu, mixedMenu, ownGroup, withParts } from "../support/drafts";
 import { inExportMenu, LAB, publish } from "../support/publishing";
 
@@ -28,6 +29,7 @@ const step = fc.oneof(
     { weight: 3, arbitrary: fc.record({ kind: fc.constant("into" as const), button: pick, list: pick }) },
     { weight: 2, arbitrary: fc.record({ kind: fc.constant("rename" as const), button: pick, text: fc.stringMatching(/^[A-Za-z<&"' ]{0,6}x$/) }) },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant("delete" as const), button: pick }) },
+    { weight: 3, arbitrary: fc.record({ kind: fc.constant("toggle" as const), button: pick }) },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant("add" as const), button: pick, what: fc.constantFrom("button" as const, "menu" as const) }) },
 );
 
@@ -69,7 +71,8 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
             const published = await loadAppBar(client, LAB, location);
             world.tables.ribbontabtocommandmaps!.push(...everyList(published).map(({ id }) => ({ ismanaged: true, entity: null, controlid: id })));
             const surroundings = await loadSurroundings(client, base);
-            const shown = (draft: OwnRibbon) => draftBar(published, base, draft);
+            const originals = await loadOriginals(client, LAB, location);
+            const shown = (draft: OwnRibbon) => draftBar(published, base, draft, originals);
 
             function moved(draft: OwnRibbon, button: ReturnType<typeof ownButtons>[number], place: Place): OwnRibbon {
                 const before = shown(draft);
@@ -102,7 +105,12 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                         if (each.kind === "add")
                             draft = addButton(draft, base, { kind: each.what, location, prefix: "cmdkit", label: "New" }, surroundings).ribbon;
                         else if (each.kind === "delete") draft = deleteButton(draft, button, surroundings);
-                        else if (each.kind === "rename") {
+                        else if (each.kind === "toggle") {
+                            const own = new Set([...ownButtons(base), ...ownButtons(draft)].map(({ id }) => id));
+                            const others = everyControl(shown(draft)).filter(({ id }) => !own.has(id));
+                            const { id, isHidden } = others[each.button % others.length]!;
+                            draft = isHidden ? showAgain(draft, id) : hide(draft, base, id, "cmdkit", surroundings);
+                        } else if (each.kind === "rename") {
                             const { language } = textsOf(draft, button, "LabelText")[0]!;
                             draft = setText(draft, button, { attribute: "LabelText", language }, each.text, surroundings);
                         } else if (each.kind === "into") {
@@ -117,7 +125,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                     showsEveryChange(base, draft);
                     const current = await stored();
                     if (changesBetween(current, draft).length) expect((await run(current, draft)).kind).toBe("written");
-                    expect(withoutAddedRule(await loadAppBar(client, LAB, location))).toEqual(withoutAddedRule(shown(draft)));
+                    expect(asInApp(await loadAppBar(client, LAB, location))).toEqual(asInApp(shown(draft)));
                 }),
                 { numRuns: 60 },
             );
