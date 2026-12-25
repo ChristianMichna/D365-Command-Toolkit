@@ -15,10 +15,12 @@ interface Props {
     trial: Trial | null;
     /** Whether the draft of the table has changes that are not published. */
     isChanged: boolean;
+    /** Whose rights the preview goes by, when they are not those of who is signed in. */
+    seenBy: string | null;
     openApp: OpenAppState;
 }
 
-export function TrialRun({ table, environment, trial, isChanged, openApp }: Props) {
+export function TrialRun({ table, environment, trial, isChanged, seenBy, openApp }: Props) {
     const { trial: m } = useMessages();
     const { question, close } = openApp;
     // Whatever is still open is about this button.
@@ -38,6 +40,7 @@ export function TrialRun({ table, environment, trial, isChanged, openApp }: Prop
                     </button>
                     <p className="hint">{m.hint}</p>
                     {isChanged && <p className="notice">{m.withoutDraft}</p>}
+                    {seenBy !== null && <p className="notice">{m.ownRights(seenBy)}</p>}
                     <OpenApp {...openApp} />
                 </>
             )}

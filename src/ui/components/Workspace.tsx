@@ -414,6 +414,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         environment={environment}
                         trial={trialOf(button.id)}
                         isChanged={ribbon !== null && changesBetween(base, ribbon).length > 0}
+                        seenBy={user && user.name}
                         openApp={openApp}
                     />
                     <DoneButton onDone={() => setPicked({ button: button.id })} />

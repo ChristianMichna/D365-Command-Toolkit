@@ -103,6 +103,17 @@ describe("the trial run", () => {
         expect(handedOver(opened[0])).toMatchObject({ label: "Eins & <Zwei>" });
     });
 
+    it("says that the app opens with your own rights when the preview goes by those of somebody else", async () => {
+        const { user, press } = await openWithTrial({ change: withPage("99.0.0.0") });
+        await press("Echter Datensatz");
+        await user.click(await screen.findByRole("button", { name: "Vorschau 1" }));
+        await press("Ausprobieren");
+        expect(trial().queryByText(/mit deinen eigenen Rechten/)).toBeNull();
+        await press("Gesehen von: mir");
+        await press("Dan Jump");
+        expect(trial().getByText("Du probierst mit deinen eigenen Rechten aus, nicht mit denen von Dan Jump.")).toBeVisible();
+    });
+
     it("asks to publish a button first that the app does not have", async () => {
         const { press } = await openWithTrial();
         await press(/^Neuer Button/);

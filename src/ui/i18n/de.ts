@@ -588,6 +588,7 @@ export const de: Messages = {
         starting: "Wird geöffnet …",
         hint: "Die App öffnet sich in deinem Browser. Dort klickst du auf den Button und siehst, was er tut. Gespeichert wird nichts.",
         withoutDraft: "Du probierst den veröffentlichten Stand aus, ohne die Änderungen in deinem Entwurf.",
+        ownRights: (user) => `Du probierst mit deinen eigenen Rechten aus, nicht mit denen von ${user}.`,
         publishFirst: "Die App kennt diesen Button noch nicht. Veröffentliche ihn zuerst, dann kannst du ihn hier ausprobieren.",
         onlyDev: "Das geht nur in einer Entwicklungsumgebung, denn es braucht dort eine Hilfsseite.",
         page: "In dieser Seite läuft die App. Sie fängt alles ab, was etwas speichern würde, und zeigt dir Schritt für Schritt, was der Button tut.",

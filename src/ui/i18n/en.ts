@@ -504,6 +504,8 @@ export interface Messages {
         starting: string;
         hint: string;
         withoutDraft: string;
+        /** The preview goes by the rights of `user`, the real app cannot. */
+        ownRights: (user: string) => string;
         publishFirst: string;
         onlyDev: string;
         page: string;
@@ -1151,6 +1153,7 @@ export const en: Messages = {
         starting: "Opening …",
         hint: "The app opens in your browser. You click the button there and see what it does. Nothing is saved.",
         withoutDraft: "You try what is published, without the changes in your draft.",
+        ownRights: (user) => `You try it with your own rights, not with those of ${user}.`,
         publishFirst: "The app does not have this button yet. Publish it first, then you can try it here.",
         onlyDev: "You can only do this in a development environment, because it needs a helper page there.",
         page: "The app runs inside this page. It blocks everything that would save something, and shows you step by step what the button does.",
