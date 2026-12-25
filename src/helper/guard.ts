@@ -140,11 +140,13 @@ function guardXhr(realm: Realm, { blocked, passed }: Reports) {
     };
 }
 
-/** A field called "action" or "method" hides what the form says itself. Its attributes stay readable. */
-const methodOf = (form: HTMLFormElement) => (form.getAttribute("method") ?? "get").toLowerCase();
-function refuseForm(form: HTMLFormElement, realm: Realm, { blocked, opened }: Pick<Reports, "blocked" | "opened">) {
-    const url = new URL(form.getAttribute("action") ?? "", realm.document.baseURI).href;
-    if (methodOf(form) === "post") blocked({ method: "POST", url, body: "" }, realm);
+/** A field called "action" or "method" hides what the form says itself. Its attributes stay readable. The button that sends it may say otherwise. */
+const saidBy = (form: HTMLFormElement, button: HTMLElement | null, name: "action" | "method") =>
+    button?.getAttribute(`form${name}`) ?? form.getAttribute(name) ?? "";
+const isDialog = (form: HTMLFormElement, button: HTMLElement | null) => /^dialog$/i.test(saidBy(form, button, "method"));
+function refuseForm(form: HTMLFormElement, button: HTMLElement | null, realm: Realm, { blocked, opened }: Pick<Reports, "blocked" | "opened">) {
+    const url = new URL(saidBy(form, button, "action"), realm.document.baseURI).href;
+    if (/^post$/i.test(saidBy(form, button, "method"))) blocked({ method: "POST", url, body: "" }, realm);
     else opened(url);
 }
 const opensTab = ({ target, download }: HTMLAnchorElement) => target !== "" && target !== "_self" && !download;
@@ -163,8 +165,8 @@ function guardOtherWays(realm: Realm, { blocked, refused, opened }: Reports) {
     const forms = realm.HTMLFormElement.prototype;
     const { submit } = forms;
     forms.submit = function () {
-        if (methodOf(this) === "dialog") submit.call(this);
-        else refuseForm(this, realm, { blocked, opened });
+        if (isDialog(this, null)) submit.call(this);
+        else refuseForm(this, null, realm, { blocked, opened });
     };
     const { click } = realm.HTMLElement.prototype;
     realm.HTMLElement.prototype.click = function () {
@@ -277,16 +279,17 @@ function listen(document: Document, realm: Realm, reports: Reports) {
             "submit",
             (event) => {
                 const form = event.target as HTMLFormElement;
-                if (event.defaultPrevented || methodOf(form) === "dialog") return;
+                const { submitter } = event as SubmitEvent;
+                if (event.defaultPrevented || isDialog(form, submitter)) return;
                 event.preventDefault();
-                refuseForm(form, realm, reports);
+                refuseForm(form, submitter, realm, reports);
             },
             false,
         ],
         [
             "click",
             (event) => {
-                const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
+                const link = (event.target as Partial<Element>).closest?.<HTMLAnchorElement>("a[href]");
                 // It would tell another address about the click.
                 link?.removeAttribute("ping");
                 // Whoever handles the click itself says so while the event is on its way.

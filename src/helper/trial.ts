@@ -18,6 +18,7 @@ export interface Trial {
     actions: string[];
 }
 
+const LOAD_MS = 30_000;
 const GIVE_UP_MS = 90_000;
 /** The app shows its bar before the last conditions have answered. */
 const MISSING_AFTER_MS = 3000;
@@ -36,7 +37,7 @@ function reportsTo(log: ClickLog, app: Realm, { button, rules, actions }: Trial,
 
     const clicked = ({ target }: Event) => {
         // What does not fit into the bar is in a menu, which is no part of the bar.
-        const command = (target as Element).closest(":is([role=menubar], [role=menu]) [data-id*='|']");
+        const command = (target as Partial<Element>).closest?.(":is([role=menubar], [role=menu]) [data-id*='|']");
         if (!command) return;
         if (lastPart(command) === button) log.clicked();
         else log.clickedOther(command.textContent.trim());
@@ -92,10 +93,11 @@ function reportsTo(log: ClickLog, app: Realm, { button, rules, actions }: Trial,
 async function startApp(app: Realm, url: string, reports: Reports): Promise<boolean> {
     // Without this the app tries another server first, and loads itself anew when it cannot reach it.
     const appUrl = `${url}&useSecondaryCdnEndpoint=true`;
-    const html = await fetch(appUrl).then(
+    const loaded = fetch(appUrl).then(
         (answer) => (answer.ok ? answer.text() : ""),
         () => "",
     );
+    const html = await Promise.race([loaded, new Promise<string>((resolve) => setTimeout(resolve, LOAD_MS, ""))]);
     // Opening the document takes away what listens to it, so the guard has to come after.
     app.document.open();
     // The app reads from its address what it shall show.

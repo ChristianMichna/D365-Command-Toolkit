@@ -20,6 +20,8 @@ function pageKept(error: unknown): string | null {
 /** `functions` are those the click should run. */
 export function clickLog(label: string, functions: readonly string[], panel: Panel, texts: Texts) {
     let click: Click | null = null;
+    /** Something was blocked since the page is open. A script may stumble over that much later. */
+    let hasSteppedIn = false;
 
     const settle = () => {
         if (!click) return;
@@ -37,6 +39,7 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
         panel.addRow(time, kind, text, tag);
     };
     const hold = (kind: Kind, text: string, isAnswered = false) => {
+        hasSteppedIn = true;
         if (!click) return;
         row(kind, text, texts.blockedTag);
         if (isAnswered && !click.hasMadeUp) row("madeUp", texts.madeUp);
@@ -48,7 +51,7 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
         const page = pageKept(error);
         // In the app the user would be on that page by now, and the script behind them.
         if (page !== null) return hold("opened", page);
-        if (click && !click.hasFailed) Object.assign(click, { hasFailed: true, isDoubtful: click.held.size > 0 });
+        if (click && !click.hasFailed) Object.assign(click, { hasFailed: true, isDoubtful: hasSteppedIn });
         row(kind, `${name}${describe(error)}`);
         settle();
     };

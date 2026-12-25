@@ -57,12 +57,14 @@ const en = {
     },
     powerApps: "The app does this by itself after it has started. If the button opens a custom page, it is that page, and it stays empty here.",
     madeUp: "The script gets an answer as if it had worked. From here on it may go differently in production.",
-    silent: (names: string) => `Nobody has seen this start: ${names}. It may still be waiting for something, or the script does not let anybody watch it.`,
+    silent: (names: string) =>
+        `Nobody has seen this start: ${names}. Perhaps there is no function with this name or its script did not load, or it is still waiting for something.`,
     gets: (args: string) => `gets ${args}`,
     returns: (value: string, time: string) => `returns ${value} after ${time}`,
     again: "Once more",
     copy: "Copy the log",
     copied: "Copied",
+    notCopied: "The browser does not allow it",
     checker: "Command Checker by Microsoft (clicks are saved there)",
 };
 
@@ -123,12 +125,14 @@ const de: typeof en = {
     },
     powerApps: "Das macht die App nach dem Start von selbst. Öffnet der Button eine benutzerdefinierte Seite, ist es diese, und sie bleibt hier leer.",
     madeUp: "Das Skript bekommt eine Antwort, als hätte es geklappt. Ab hier kann es in Produktion anders laufen.",
-    silent: (names) => `Der Start davon war nicht zu sehen: ${names}. Vielleicht wartet es noch auf etwas, oder das Skript lässt sich nicht beobachten.`,
+    silent: (names) =>
+        `Der Start davon war nicht zu sehen: ${names}. Vielleicht gibt es keine Funktion mit diesem Namen, ihr Skript wurde nicht geladen, oder sie wartet noch auf etwas.`,
     gets: (args) => `bekommt ${args}`,
     returns: (value, time) => `gibt nach ${time} ${value} zurück`,
     again: "Noch einmal",
     copy: "Protokoll kopieren",
     copied: "Kopiert",
+    notCopied: "Der Browser erlaubt es nicht",
     checker: "Command Checker von Microsoft (dort wird gespeichert)",
 };
 

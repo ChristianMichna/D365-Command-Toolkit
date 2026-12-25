@@ -247,6 +247,8 @@ describe("the page of the trial run", () => {
                     send("DELETE", "/api/data/v9.2/orders(1)");
                     send("DELETE", "/api/data/v9.2/orders(1)/note");
                     send("POST", "/api/data/v9.2/contoso_approveorder");
+                    send("POST", "/api/data/v9.2/orders(1)/order_Tasks");
+                    send("POST", "/api/data/v9.2/orders(1)/Microsoft.Dynamics.CRM.contoso_Close");
                     send("POST", "/api/data/v9.2/contoso_Approve");
                     send("POST", "/api/data/v9.2/$batch", `Content-Type: application/http\r\n\r\nPOST ${ORIGIN}/api/data/v9.2/tasks HTTP/1.1\r\n`);
                     send("POST", "https://flow.example/run", "{}");
@@ -258,7 +260,9 @@ describe("the page of the trial run", () => {
         const written = trial.rows().filter(([, , tag]) => tag === "abgefangen");
         expect(written.map(([kind, text]) => `${kind}: ${text}`).sort()).toEqual([
             "Aktion ausführen: contoso_Approve",
+            "Aktion ausführen: orders(1)/Microsoft.Dynamics.CRM.contoso_Close",
             "Datensatz anlegen oder Aktion ausführen: contoso_approveorder",
+            "Datensatz anlegen: orders(1)/order_Tasks",
             "Datensatz löschen: orders(1)",
             "Datensatz ändern: orders(1)/note",
             'Datensatz ändern: orders(1): { "state": 1 }',
@@ -320,6 +324,14 @@ describe("the page of the trial run", () => {
         const trial = await openTrial({ functions: { approve: async () => Promise.resolve(trial.scripts.open("/order")).then((tab) => tab!.focus()) } });
         await expect(trial.click()).rejects.toThrow("null");
         expect(trial.result()).toContain("Mit einem Fehler beendetDavor hat der Probelauf etwas abgefangen");
+    });
+
+    it("does not forget with the next click that it had stepped in", async () => {
+        const steps = [() => beacon(trial.scripts, "/api/data/v9.2/orders"), () => Promise.reject(new Error("Not found."))];
+        const trial = await openTrial({ functions: { approve: () => steps.shift()!() } });
+        trial.click();
+        await expect(trial.click()).rejects.toThrow("Not found.");
+        expect(trial.result()).toBe("Mit einem Fehler beendetDavor hat der Probelauf etwas abgefangen, der Fehler muss in Produktion also nicht auftreten.");
     });
 
     it("takes it for a page that did not open when the browser keeps a script from leading the app there", async () => {
@@ -399,10 +411,17 @@ describe("the page of the trial run", () => {
         expect(copied).toEqual([expect.stringMatching(/^Freigeben\n.*Klick {2}Freigeben\n.*Funktion gestartet {2}Contoso\.approve\n.*Funktion fertig/)]);
     });
 
-    it("takes nothing from its address that is not a name", async () => {
-        const { window, panel } = await openTrial({ asked: { ...ASKED, label: "<b>A</b>", record: "1&etn=x", rules: "alert(1)" } });
+    it("shows what its address says as text, and takes no id that is none", async () => {
+        const { window, panel, fetched } = await openTrial({ asked: { ...ASKED, label: "<b>A</b>", record: "1&etn=x", rules: "<b>alert(1)</b>" } });
         expect(panel()).toContain("Probelauf: <b>A</b>");
-        expect(panel()).not.toContain("alert");
+        expect(panel()).toContain("<b>alert(1)</b>");
         expect(window.document.querySelector("aside b")).toBeNull();
+        expect(fetched[0]).toContain("pagetype=entitylist");
+    });
+
+    it("keeps a function whose name has a mistake in it, beside one that works", async () => {
+        const { click, result } = await openTrial({ asked: { ...ASKED, actions: "Contoso.approve,Contoso.send()" }, functions: { approve: () => 1 } });
+        click();
+        await vi.waitFor(() => expect(result()).toMatch(/^Noch nicht alles gestartet.*: Contoso\.send\(\)\. Vielleicht gibt es keine/), { timeout: 4000 });
     });
 });

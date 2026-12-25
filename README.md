@@ -75,7 +75,7 @@ it has always shown. The exception is an entry of a menu that has been replaced:
 on CDX it was still there after two reloads. Only without both the service worker and the local storage of the app is the new one there at once. So
 the tool offers to bring a small page into the environment (`src/helper`), which empties the store of the app in this browser and then opens the app.
 It comes as a managed solution of its own (`cmdkit_open`), only into environments of the stage "Dev" and only after the user has agreed. Deleting the solution
-removes it. The page takes nothing from its address but ids, the name of a table, and for a trial run the names of functions and a label it shows as text,
+removes it. The page takes nothing from its address but ids, the name of a table, and for a trial run a label and the names of functions, which it only looks up and shows as text,
 so nobody can use it to lead a user elsewhere or to run code.
 
 The trial run (a feature the user switches on) uses the same page: it runs the real app inside itself and shows beside it what a button does when the user

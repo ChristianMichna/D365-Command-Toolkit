@@ -199,13 +199,19 @@ describe("the guard of the trial run", () => {
         await vi.waitFor(() => expect(opened).toEqual([page("detached"), page("search"), page("attached")]));
     });
 
-    it("reads where a form leads although its fields have the same names", async () => {
+    it("reads where a form leads although its fields have the same names", () => {
         const { realm, opened, blocked } = appWindow();
         const fields = '<input name="action"><input name="method"><button></button>';
         realm.document.body.innerHTML = `<form action="${API}/accounts" method="post">${fields}</form><form action="https://contoso.example/a">${fields}</form>`;
-        for (const button of realm.document.querySelectorAll("button")) button.click();
-        await vi.waitFor(() => expect(opened).toEqual(["https://contoso.example/a"]));
-        expect(blocked).toEqual([{ method: "POST", url: `${API}/accounts`, body: "" }]);
+        const [first, second] = realm.document.querySelectorAll("button");
+        first!.click();
+        second!.click();
+        expect(opened).toEqual(["https://contoso.example/a"]);
+        // A button may send the form elsewhere.
+        second!.setAttribute("formmethod", "post");
+        second!.setAttribute("formaction", `${API}/contacts`);
+        second!.click();
+        expect(blocked.map(({ url }) => url)).toEqual([`${API}/accounts`, `${API}/contacts`]);
     });
 
     it("waits for the answer when a script passes on that it has not decided", () => {

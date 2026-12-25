@@ -33,7 +33,6 @@ const get = (name: string, shape: RegExp) => {
     return shape.test(value) ? value : "";
 };
 const ID = /^[0-9a-f-]{36}$/i;
-const NAMES = /^[\p{L}\p{N}_$.]+(,[\p{L}\p{N}_$.]+)*$/u;
 const PLACES = ["form", "view", "subgrid"] as const;
 const app = get("app", ID);
 const table = get("table", /^\w+$/);
@@ -50,7 +49,8 @@ else {
     void forgetApp().then(() => {
         if (button === null) location.replace(url);
         else {
-            const list = (name: string) => get(name, NAMES).split(",").filter(Boolean);
+            // These are only looked up and shown. One with a mistake in it has to stay, so that the page can say that it never started.
+            const list = (name: string) => (asked.get(name) ?? "").split(",").filter(Boolean);
             void startTrial({ url, button, label: asked.get("label") ?? button, place, rules: list("rules"), actions: list("actions") }, texts);
         }
     });

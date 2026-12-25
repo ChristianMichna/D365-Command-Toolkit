@@ -169,7 +169,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const { button, conditions, actions } = chain;
         // A call of `isNaN` only loads a script, and says nothing about the button.
         const names = (functions: Array<{ functionName: string }>) =>
-            [...new Set(functions.map(({ functionName }) => functionName))].filter((name) => !BUILT_IN.includes(name));
+            [...new Set(functions.map(({ functionName }) => functionName || "?"))].filter((name) => !BUILT_IN.includes(name));
         return {
             button: button.id,
             label: button.label,

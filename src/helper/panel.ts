@@ -48,7 +48,8 @@ export function openPanel({ label, url, rules, getLog }: Shown, texts: Texts) {
     again.addEventListener("click", () => location.reload());
     const copy = el("button", "", texts.copy);
     copy.addEventListener("click", () => {
-        void navigator.clipboard.writeText(getLog()).then(() => (copy.textContent = texts.copied));
+        const say = (text: string) => () => (copy.textContent = text);
+        void navigator.clipboard.writeText(getLog()).then(say(texts.copied), say(texts.notCopied));
     });
     const checker = el("a", "", texts.checker);
     Object.assign(checker, { href: `${url}&ribbondebug=true`, target: "_blank", rel: "noopener" });

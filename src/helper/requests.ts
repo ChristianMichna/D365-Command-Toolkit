@@ -5,8 +5,10 @@ import type { Kind } from "./texts";
 export const pathOf = (url: string) => url.replace(/\?.*/s, "");
 /** Dataverse writes the names of its tables in small letters, a script sends a new record to one of them. */
 const isPlainPost = ({ method, url }: Request) => method === "POST" && /\/api\/data\/v[\d.]+\/[a-z\d_]+$/.test(pathOf(url));
+/** A new record that belongs to another one, such as `accounts(1)/Account_Tasks`. The name of an action has a dot at this place. */
+const isRelatedPost = ({ method, url }: Request) => method === "POST" && /\/api\/data\/v[\d.]+\/.+\)\/\w+$/.test(pathOf(url));
 /** The names of tables are plurals here. One that is none may just as well belong to an action. */
-export const createsRecord = (request: Request) => isPlainPost(request) && /(s|set)$/.test(pathOf(request.url));
+export const createsRecord = (request: Request) => (isPlainPost(request) && /(s|set)$/.test(pathOf(request.url))) || isRelatedPost(request);
 
 export function kindOf(request: Request): Kind {
     const { method, url } = request;
