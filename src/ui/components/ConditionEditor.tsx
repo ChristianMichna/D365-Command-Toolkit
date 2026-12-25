@@ -14,7 +14,7 @@ import { useFeature } from "../features";
 import { useMessages } from "../i18n";
 import { checkText } from "../ribbonText";
 import { Choices } from "./Choices";
-import { CombiningHint } from "./CombiningHint";
+import { FeatureHint } from "./FeatureHint";
 import { Icon } from "./Icon";
 import { KINDS, NewDemand, type Sources } from "./NewDemand";
 import { RowButton } from "./RowButton";
@@ -255,7 +255,7 @@ export function ConditionEditor({ demand, sources, others, onChange }: Props) {
                     }}
                 />
             ) : (
-                <CombiningHint text={m.combineHint} />
+                <FeatureHint feature="combining" text={m.combineHint} />
             )}
         </>
     );

@@ -8,7 +8,7 @@ import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { groupText, partText } from "../changeText";
 import { useMessages } from "../i18n";
 import { problemText } from "../ribbonText";
-import { canCall } from "../workspace";
+import { canAct } from "../workspace";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
 import { RibbonDiff } from "./RibbonDiff";
@@ -43,7 +43,7 @@ export function ChangesView({ state, before, draft, environment, isInDoubt, onCo
         const { id, label, menu } = chain.button;
         if (!changed.has(id)) return [];
         if (menu?.length && !buttons.some(({ list }) => list !== null && menu.includes(list))) return [m.publish.unfinished(label, m.chain.emptyMenu)];
-        return canCall(chain) && !chain.actions.length ? [m.publish.unfinished(label, m.chain.incomplete)] : [];
+        return canAct(chain) && !chain.actions.length ? [m.publish.unfinished(label, m.chain.incomplete)] : [];
     });
 
     return (

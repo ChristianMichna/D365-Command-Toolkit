@@ -21,12 +21,12 @@ import type { Table } from "../../core/solutions";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
 import { chainStates, conditionStates, findingsOf, findingsOn, hasOwnCommand, openMenus, ownMenusOf, placeIn, withAnswer, type Selection } from "../workspace";
+import { ActionPicker } from "./ActionPicker";
 import { ButtonEditor, IconField, TEXT_ATTRIBUTES } from "./ButtonEditor";
 import { ChainBoard } from "./ChainBoard";
 import { ConditionEditor, isCombined } from "./ConditionEditor";
 import { ConditionPicker } from "./ConditionPicker";
 import { ConditionDetails, Findings, OtherButtonDetails, OwnButtonDetails } from "./Details";
-import { FunctionPicker } from "./FunctionPicker";
 import { IconPicker } from "./IconPicker";
 import { LoadState } from "./LoadState";
 import { PreviewDock, situationsAt } from "./PreviewDock";
@@ -201,22 +201,21 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         isLikely: (script: string) => usedScripts.has(script) || script.startsWith(`${state.solution?.prefix}_`),
     };
     const sources = { table: table.name, location, columns: { of: state.columns, load: loadColumns }, scripts };
-    const functionPicker = ({ button, actions }: Chain, problems: ReactNode) => {
-        const current = actions.find((action) => action.kind === "javascript") ?? null;
-        return (
-            <FunctionPicker
-                key={button.id}
-                button={button.label}
-                location={location}
-                current={current}
-                scripts={scripts}
-                onPick={(call) => state.setFunction(button, call)}
-                onDone={() => setPicked({ button: button.id })}
-            >
-                {problems}
-            </FunctionPicker>
-        );
-    };
+    const actionPicker = ({ button, actions }: Chain, problems: ReactNode) => (
+        <ActionPicker
+            key={button.id}
+            button={button.label}
+            location={location}
+            actions={actions}
+            scripts={scripts}
+            onSet={(place, action) => state.setAction(button, place, action)}
+            onRemove={(place) => state.removeAction(button, place)}
+            onMoveUp={(place) => state.moveActionUp(button, place)}
+            onDone={() => setPicked({ button: button.id })}
+        >
+            {problems}
+        </ActionPicker>
+    );
 
     const iconPicker = (draft: OwnRibbon, button: IconOwner & { label: string }, original?: BarControl) => {
         const given = givenImage(draft, button);
@@ -285,7 +284,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
             );
         }
         const { button } = chain.chain;
-        if (selection?.choosing === "function") return functionPicker(chain.chain, <Findings of={findingsOf(chain.chain, findings)} />);
+        if (selection?.choosing === "action") return actionPicker(chain.chain, <Findings of={findingsOf(chain.chain, findings)} />);
         if (selection?.choosing === "icon" && ribbon) return iconPicker(ribbon, button);
         if (selection?.choosing === "condition")
             return (

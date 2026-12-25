@@ -6,7 +6,7 @@ import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import { asInApp, withoutHidden } from "../support/bars";
 import { writeXml } from "../../src/core/xml/xml";
-import { setFunction } from "../../src/core/ribbon/commandEditing";
+import { setAction } from "../../src/core/ribbon/commandEditing";
 import { filledIn } from "../../src/core/ribbon/parameters";
 import { button, edited, EVERY_KIND, overrides, withParts } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
@@ -15,7 +15,7 @@ import { action, inExportMenu, LAB, PROVEN } from "../support/publishing";
 const [R1, R2] = [buttonOf("R1"), buttonOf("R2")];
 const NEW = "cmdkit.cmdkit_lab.Button1";
 const newButton = { id: `${NEW}.Button`, action: `${NEW}.CustomAction` };
-const HELLO = { library: "cmdkit_/lab.js", functionName: "cmdkit.hello" };
+const HELLO = { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.hello" } as const;
 const CLEAN = { status: "ready", value: [] };
 
 const keptBy = (rule: string) => `<DisplayRules><DisplayRule Id="${rule}" /></DisplayRules>`;
@@ -85,7 +85,7 @@ describe("a new button", () => {
         const { state, world, own, draft, shown, run } = await openLab(undefined, location);
         state().addButton("Freigeben & <mehr>", { beside, side: "after" });
         state().setText(newButton, { attribute: "ToolTipTitle", language: null }, "Gibt frei");
-        state().setFunction(newButton, { ...HELLO, parameters: [...parameters] });
+        state().setAction(newButton, 0, { ...HELLO, parameters: [...parameters] });
         state().addCondition(newButton, { type: "enable", id: "cmdkit.lab.R2.Enable" });
         state().addCondition(newButton, { type: "enable", id: microsofts });
         expect(state().findings).toEqual(CLEAN);
@@ -100,7 +100,7 @@ describe("the function of a button", () => {
 
     it("can be another one, and still gets the same unless the user says something else", async () => {
         const lab = await openLab((ribbon) => edited(ribbon, "cmdkit.lab.R1.Command", "</JavaScriptFunction>", '<StringParameter Value="x" />$&'));
-        lab.state().setFunction(R1, { ...HELLO, functionName: "cmdkit.canRun" });
+        lab.state().setAction(R1, 0, { ...HELLO, functionName: "cmdkit.canRun" });
         expect(lab.changes()).toEqual([{ kind: "CommandDefinition", id: "cmdkit.lab.R1.Command" }]);
         expect(chainOf(lab, R1.id).actions).toEqual([
             {
@@ -110,7 +110,7 @@ describe("the function of a button", () => {
                 parameters: [filledIn("PrimaryControl"), { element: "StringParameter", value: "x" }],
             },
         ]);
-        lab.state().setFunction(R1, { ...HELLO, parameters: [] });
+        lab.state().setAction(R1, 0, { ...HELLO, parameters: [] });
         expect(chainOf(lab, R1.id).actions).toMatchObject([{ functionName: "cmdkit.hello", parameters: [] }]);
     });
 
@@ -118,7 +118,7 @@ describe("the function of a button", () => {
         const { own, state } = await openLab();
         const wrong = edited(own(), "cmdkit.lab.R1.Command", "</JavaScriptFunction>", '<StringParameter Value="x" Name="n" />$&');
         const parameters = [{ element: "IntParameter", value: "1" }, { element: "StringParameter", value: "x" }, filledIn("PrimaryControl")];
-        const { parts } = setFunction(wrong, R1, { ...HELLO, parameters }, state().surroundings!);
+        const { parts } = setAction(wrong, R1, 0, { ...HELLO, parameters }, state().surroundings!);
         expect(writeXml(parts.find(({ id }) => id === "cmdkit.lab.R1.Command")!.xml)).toContain(
             '<IntParameter Value="1" /><StringParameter Value="x" Name="n" /><CrmParameter Value="PrimaryControl" />',
         );
@@ -126,7 +126,7 @@ describe("the function of a button", () => {
 
     it("does not change for another button with the same command", async () => {
         const lab = await openLab((ribbon) => edited(ribbon, R2.action, 'Command="[^"]*"', 'Command="CMDKIT.LAB.R1.COMMAND"'));
-        lab.state().setFunction(R1, { ...HELLO, functionName: "cmdkit.canRun" });
+        lab.state().setAction(R1, 0, { ...HELLO, functionName: "cmdkit.canRun" });
         expect(chainOf(lab, R1.id).actions).toMatchObject([{ functionName: "cmdkit.canRun" }]);
         expect(chainOf(lab, R2.id).actions).toMatchObject([{ functionName: "cmdkit.hello" }]);
         expect(lab.state().findings).toEqual(CLEAN);
@@ -135,14 +135,14 @@ describe("the function of a button", () => {
     it("does not change for the buttons of Microsoft whose command an own one runs", async () => {
         const lab = await openLab((ribbon) => withParts(edited(ribbon, R2.action, 'Command="[^"]*"', 'Command="Mscrm.SavePrimary"'), ...overrides));
         const before = lab.xmlOf("Mscrm.SavePrimary");
-        lab.state().setFunction(R2, { ...HELLO, functionName: "cmdkit.canRun" });
+        lab.state().setAction(R2, 0, { ...HELLO, functionName: "cmdkit.canRun" });
         expect(lab.xmlOf("Mscrm.SavePrimary")).toBe(before);
         expect(chainOf(lab, R2.id)).toMatchObject({ button: { command: "cmdkit.lab.R2.Command.2" }, actions: [{ functionName: "cmdkit.canRun" }] });
     });
 
     it("cannot change in a command that is defined elsewhere", async () => {
         const { state, changes } = await openLab((ribbon) => edited(ribbon, R2.action, 'Command="[^"]*"', 'Command="Mscrm.SavePrimary"'));
-        state().setFunction(R2, HELLO);
+        state().setAction(R2, 0, HELLO);
         expect(changes()).toEqual([]);
     });
 
@@ -150,8 +150,8 @@ describe("the function of a button", () => {
         const { state, world, hold } = await openLab();
         for (const name of ["a", "b"]) addScript(world, `cmdkit_/${name}.js`, `var ${name} = { approve: function () {} };`);
         const release = hold("webresourceset");
-        state().setFunction(R1, { library: "cmdkit_/a.js", functionName: "a.approve" });
-        state().setFunction(R2, { library: "cmdkit_/b.js", functionName: "b.approve" });
+        state().setAction(R1, 0, { kind: "javascript", library: "cmdkit_/a.js", functionName: "a.approve" });
+        state().setAction(R2, 0, { kind: "javascript", library: "cmdkit_/b.js", functionName: "b.approve" });
         release();
         await expect.poll(() => state().findings.status).toBe("ready");
         expect(state().findings).toEqual(CLEAN);
@@ -161,11 +161,16 @@ describe("the function of a button", () => {
         const { state, world, requests } = await openLab();
         addScript(world, "cmdkit_/more.js", "var more = { approve: function () {} };");
         state().addButton("Freigeben", null);
-        state().setFunction(newButton, { library: "cmdkit_/more.js", functionName: "more.approve", parameters: [filledIn("PrimaryControl")] });
+        state().setAction(newButton, 0, {
+            kind: "javascript",
+            library: "cmdkit_/more.js",
+            functionName: "more.approve",
+            parameters: [filledIn("PrimaryControl")],
+        });
         // Until the answer is there, nobody can say that it is missing.
         expect(state().findings.status).toBe("loading");
         await expect.poll(() => state().findings).toEqual(CLEAN);
-        state().setFunction(newButton, { library: "cmdkit_/more.js", functionName: "more.reject" });
+        state().setAction(newButton, 0, { kind: "javascript", library: "cmdkit_/more.js", functionName: "more.reject" });
         await expect
             .poll(() => state().findings)
             .toMatchObject({ status: "ready", value: [{ problem: { kind: "missing", what: "function", id: "more.reject" } }] });

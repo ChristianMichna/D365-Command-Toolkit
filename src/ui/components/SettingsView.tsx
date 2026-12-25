@@ -2,7 +2,7 @@
 import { FEATURES, isShown, type Feature, type SettingsState } from "../../app/settingsStore";
 import { useMessages } from "../i18n";
 
-const GROUP_OF: Record<Feature, "daily" | "rare"> = { combining: "daily", technicalNames: "daily", noAnswer: "rare" };
+const GROUP_OF: Record<Feature, "daily" | "rare"> = { combining: "daily", actions: "daily", technicalNames: "daily", noAnswer: "rare" };
 const featuresIn = (group: "daily" | "rare") => FEATURES.filter((feature) => GROUP_OF[feature] === group);
 
 export function SettingsView({ settings, onDone }: { settings: SettingsState; onDone: () => void }) {

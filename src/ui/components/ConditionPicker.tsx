@@ -6,7 +6,7 @@ import type { Offer, offersFor } from "../../core/ribbon/offers";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
 import { conditionText } from "../ribbonText";
-import { CombiningHint } from "./CombiningHint";
+import { FeatureHint } from "./FeatureHint";
 import { DoneButton, Panel } from "./Details";
 import { focusAround } from "../focusAround";
 import { Icon } from "./Icon";
@@ -57,7 +57,7 @@ export function ConditionPicker({ button, canJoin, offers, sources, onNew, onTak
     ].filter(({ entries }) => entries.length && !asking);
     return (
         <Panel kicker={m.kicker(button)} title={asking ? m.kinds[asking].title : m.title}>
-            {canJoin && !asking && (canCombine ? <p className="hint">{m.allMustHold}</p> : <CombiningHint text={m.allMustHoldSimple} />)}
+            {canJoin && !asking && (canCombine ? <p className="hint">{m.allMustHold}</p> : <FeatureHint feature="combining" text={m.allMustHoldSimple} />)}
             <section className="offers" aria-label={m.new}>
                 {!asking && <span className="label">{m.new}</span>}
                 <NewDemand kinds={KINDS[sources.location]} sources={sources} onAsk={setAsking} onNew={onNew} />

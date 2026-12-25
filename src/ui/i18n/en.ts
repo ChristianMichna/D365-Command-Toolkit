@@ -139,7 +139,6 @@ export interface Messages {
         mustNotHold: string;
         /** For somebody who has not switched on the feature. */
         combineHint: string;
-        combine: string;
         orElse: string;
         orElseHint: string;
         orElseHintSome: string;
@@ -150,9 +149,27 @@ export interface Messages {
         onlyThis: string;
         all: (count: number) => string;
     };
-    functionPicker: {
+    /** Buttons that switch a feature for experts on. */
+    switchOn: Record<"combining" | "actions", string>;
+    /** What a click does. */
+    actionPicker: {
         kicker: (button: string) => string;
         title: string;
+        kinds: Record<"javascript" | "url", { title: string; hint: string }>;
+        inTurn: string;
+        inTurnHint: string;
+        sameWindow: string;
+        earlier: (position: number, name: string) => string;
+        remove: (position: number, name: string) => string;
+        add: string;
+        address: string;
+        addressHint: string;
+        noAddress: string;
+        other: (name: string) => string;
+        moreHint: string;
+        forExperts: string;
+    };
+    functionPicker: {
         file: string;
         findFile: string;
         otherFile: string;
@@ -474,6 +491,7 @@ export const en: Messages = {
         groups: { daily: "Useful every day", rare: "Rarely needed" },
         features: {
             combining: { name: "“Or” and “not” in conditions", hint: "At least one of them is met, or exactly not", term: "OrRule, InvertResult" },
+            actions: { name: "Several actions per button", hint: "A click can also open addresses", term: "Actions, Url" },
             technicalNames: { name: "Show technical names", hint: "Ids and sequence numbers next to the button", term: "Id, Sequence" },
             noAnswer: { name: "Behaviour on errors", hint: "What counts when a condition gets no answer", term: "Default" },
         },
@@ -598,7 +616,6 @@ export const en: Messages = {
         mustHold: "must be met",
         mustNotHold: "must not be met",
         combineHint: "Should another condition be enough too? Or should the opposite count?",
-        combine: "Show “or” and “not”",
         orElse: "Or another condition",
         orElseHint: "Then it is enough that one of them is met.",
         orElseHintSome: "Then it is enough that one of them is met. The ribbon cannot combine a privilege with JavaScript or a selection.",
@@ -608,9 +625,28 @@ export const en: Messages = {
         onlyThis: "Only this button",
         all: (count) => `All ${count} buttons`,
     },
-    functionPicker: {
+    switchOn: { combining: "Show “or” and “not”", actions: "Show more actions" },
+    actionPicker: {
         kicker: (button) => `On a click on ${button}`,
-        title: "Call a function",
+        title: "What a click does",
+        kinds: {
+            javascript: { title: "Call a function", hint: "JavaScript from a file" },
+            url: { title: "Open an address", hint: "A web page or a page of this environment" },
+        },
+        inTurn: "Happens one by one",
+        inTurnHint: "The app starts one after the other and does not wait until the one before is done. An error does not stop the next one either.",
+        sameWindow: "All addresses open in the same window. Only the last one stays in sight.",
+        earlier: (position, name) => `Move action ${position} up: ${name}`,
+        remove: (position, name) => `Remove action ${position}: ${name}`,
+        add: "Another action",
+        address: "Address",
+        addressHint: "Begins with https:// or, for a page of this environment, with /. It opens in a new window.",
+        noAddress: "The app cannot open this address. It has to begin with https:// or / and must not contain spaces.",
+        other: (name) => `${name} belongs to the old Outlook client. You can only move or remove it.`,
+        moreHint: "Should the click do something else too, or open an address?",
+        forExperts: "You can only change what this button does with more actions.",
+    },
+    functionPicker: {
         file: "File",
         findFile: "Find a file",
         otherFile: "Another file",

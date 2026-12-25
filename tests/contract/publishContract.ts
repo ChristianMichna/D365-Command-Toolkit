@@ -7,7 +7,7 @@ import type { DataverseClient, DataverseWriter } from "../../src/core/ports";
 import { installPage, loadAppAccess } from "../../src/core/openApp";
 import { entriesIn, everyControl, loadAppBar, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
-import { addButton, addCondition, removeCondition, setFunction } from "../../src/core/ribbon/commandEditing";
+import { addButton, addCondition, removeCondition, setAction } from "../../src/core/ribbon/commandEditing";
 import { FORM_STATE_DEMANDS, makeCondition, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setImage, setText } from "../../src/core/ribbon/editing";
@@ -131,7 +131,21 @@ export function describePublishContract(
                     surroundings,
                 );
                 draft = moveButton(ribbon, draftBar(bar, base, ribbon), added, { beside, side: "after" }, surroundings);
-                draft = setFunction(draft, added, { library: "cmdkit_/lab.js", functionName: "cmdkit.hello", parameters: [...parameters] }, surroundings);
+                draft = setAction(
+                    draft,
+                    added,
+                    0,
+                    { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.hello", parameters: [...parameters] },
+                    surroundings,
+                );
+                draft = setAction(draft, added, 1, { kind: "url", address: "https://example.com/?a=1&b=<ü>" }, surroundings);
+                draft = setAction(
+                    draft,
+                    added,
+                    2,
+                    { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.canRun", parameters: [] },
+                    surroundings,
+                );
                 draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: rule }, surroundings);
                 const append = { kind: "privilege", privilege: "Append", table, inverted: false } as const;
