@@ -2,7 +2,7 @@
 import { withDescendants, type XmlElement } from "../xml/xml";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { placeOf, TABLE_NAME } from "./references";
-import { withoutRestyling } from "./restyling";
+import { restyledBy, withoutRestyling } from "./restyling";
 import { newId } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
@@ -22,6 +22,15 @@ export function hiddenPlaces(ribbon: OwnRibbon): Set<string> {
     const added = ribbon.parts.flatMap(({ xml }) => (xml.name === "CustomAction" ? withDescendants(xml) : []));
     for (const { attributes } of added) places.delete(attributes.Id ?? "");
     return places;
+}
+
+/** The places of Microsoft that do not show what they are for: hidden, also by a move, or taken by a button of this ribbon. */
+export function coveredPlaces(ribbon: OwnRibbon): Set<string> {
+    const taken = ribbon.parts.flatMap(({ xml }) => {
+        const isTaking = xml.name === "CustomAction" && !xml.attributes.Location?.endsWith("._children") && restyledBy(xml) === null;
+        return isTaking ? [placeOf(xml).replaceAll(TABLE_NAME, ribbon.table)] : [];
+    });
+    return new Set([...placesOfHides(ribbon), ...taken]);
 }
 
 /**

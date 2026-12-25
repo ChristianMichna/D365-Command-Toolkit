@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { PlanReport } from "../../src/core/agent/checkPlan";
 import { call, connect, disconnect, read, resultOf, store, withoutBar } from "../support/agent";
-import { menu, placedIn } from "../support/drafts";
+import { menu, moved, placedIn } from "../support/drafts";
 
 const TARGET = { solution: "cmdkit_lab", table: "cmdkit_lab" };
 const R1 = "cmdkit.lab.R1.Button";
@@ -123,6 +123,12 @@ describe("a plan of an AI", () => {
         expect(all.find(R3)!.texts).toMatchObject({ label: ["1033", "1031"].map((language) => ({ language, text: "3" })), tooltip: [{ text: "" }] });
     });
 
+    it("changes a tooltip that says the same as the label with it, in every language", async () => {
+        connect((world) => (world.languages = [1033, 1031]));
+        const { find } = await after([{ do: "setText", button: R3, text: "label", value: "Neu" }]);
+        expect(find(R3)!.texts).toMatchObject({ label: [{ language: "1033", text: "Neu" }], tooltipTitle: [{ language: null, text: "Neu" }] });
+    });
+
     it("does not change a text for everybody when the plan names a language", async () => {
         connect((world) => {
             world.languages = [1033, 1031];
@@ -178,6 +184,53 @@ describe("a plan of an AI", () => {
         ]);
         // The one the tool knows is no gap.
         expect((await after([{ do: "showAgain", button: SAVE_AND_CLOSE }])).after.barProblem).toBeUndefined();
+    });
+
+    it.each([
+        [
+            "was moved",
+            (id: string) => moved(id),
+            (id: string) => [
+                { do: "deleteButton", button: id },
+                { do: "showAgain", button: id },
+            ],
+        ],
+        [
+            "had an own one in its place",
+            (id: string) => [placedIn("", "own.Instead", 10).replace("._children", id)],
+            () => [{ do: "deleteButton", button: "own.Instead" }],
+        ],
+    ])("names a button the tool does not know that %s and comes back", async (_how, stored, bringBack) => {
+        const id = "Mscrm.Form.cmdkit_lab.OnlyHere";
+        connect((world) => {
+            world.tables.ribbontabtocommandmaps!.push({ ismanaged: true, entity: "cmdkit_lab", controlid: id });
+            store(world, ...stored(id));
+        });
+        const missing = `Missing in it, because only the app knows how they look: ${id}`;
+        expect((await read({ table: "cmdkit_lab" })).barProblem).toBeUndefined();
+        expect((await after(bringBack(id))).after.barProblem).toBe(missing);
+        expect(await problemsOf([...bringBack(id), { do: "moveButton", button: R1, place: { after: id } }])).toMatchObject([
+            { problem: `There is no button "${id}" in this bar, as far as is known (${missing}).` },
+        ]);
+    });
+
+    it("tells when the icon of a button can change that was moved and comes back", async () => {
+        connect((world) => store(world, ...moved(ACTIVATE)));
+        const changes = [
+            { do: "deleteButton", button: ACTIVATE },
+            { do: "showAgain", button: ACTIVATE },
+        ];
+        expect((await after(changes)).order).toContain("Activate");
+        expect(await problemsOf([...changes, { do: "setIcon", button: ACTIVATE, icon: "Edit" }])).toEqual([
+            { change: 2, problem: `The icon of "${ACTIVATE}" can only change once this plan has been published and the button is back.` },
+        ]);
+    });
+
+    it("takes the name of a button that is gone for a new one", async () => {
+        connect();
+        const add = (label: string) => ({ do: "addButton", name: "new", label });
+        const { find, newButtons } = await after([add("First"), { do: "deleteButton", button: "new" }, add("Second")]);
+        expect(find(newButtons.new)).toMatchObject({ label: "Second" });
     });
 
     it.each([
@@ -448,11 +501,32 @@ describe("a plan that does not work", () => {
             }),
             "One condition cannot ask for all of this. Use several, all of them must hold.",
         ],
+        [
+            "selected rows on a form",
+            demand({ kind: "selection", minimum: 1 }),
+            "A form has no selected rows, so this never holds there and the button would never show.",
+        ],
         ["numbers the wrong way round", demand({ kind: "selection", minimum: 2, maximum: 1 }), "condition.maximum must not be smaller than minimum."],
     ])("says what to change: %s", async (_name, change, problem) => {
         connect();
         const expected = typeof problem === "string" ? problem : (expect.stringMatching(problem) as string);
         expect(await problemsOf([change])).toEqual([{ change: 0, problem: expected }]);
+    });
+
+    it("refuses a condition about the form in a view, but not beside another one that is enough", async () => {
+        connect();
+        const add = (condition: Input) => ({ do: "addCondition", button: "cmdkit.lab.V5.Button", condition });
+        const [state, selection] = [
+            { kind: "formState", state: "Existing" },
+            { kind: "selection", minimum: 1 },
+        ];
+        const problem = "A view has no form, so this never holds there and the button would never show.";
+        const ofForm = { type: "enable", id: "cmdkit.lab.F1.Enable" };
+        expect(await problemsOf([add(state), add(ofForm)], { bar: "view" })).toEqual([
+            { change: 0, problem },
+            { change: 1, problem },
+        ]);
+        await after([add({ kind: "anyOf", of: [state, selection] }), add({ ...state, inverted: true })], { bar: "view" });
     });
 
     it("cannot change conditions and clicks nobody here knows", async () => {

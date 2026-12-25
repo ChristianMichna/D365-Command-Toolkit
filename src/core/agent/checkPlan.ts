@@ -156,7 +156,8 @@ export async function checkPlan(client: DataverseClient, { solution, table, loca
             }),
         ),
     ]);
-    const languages = planned.some((change) => "do" in change && change.do === "setText") ? await lookUp.languages() : [];
+    const namesLanguage = planned.some((change) => "do" in change && change.do === "setText" && change.language !== null);
+    const languages = namesLanguage ? await lookUp.languages() : [];
     const base = { published, location, bar, originals, barProblem, prefix: solution.prefix, surroundings, languages };
     const { steps, newButtons, ...after } = applyPlan(base, planned);
     const draft = steps.at(-1)?.ribbon ?? published;

@@ -13,10 +13,10 @@ import {
     type ConditionName,
     type NewButton,
 } from "../ribbon/commandEditing";
-import { alternativesIn, changeCondition, demandIn, isOthersToo, makeCondition, typeFor, type Demand } from "../ribbon/conditionEditing";
+import { alternativesIn, changeCondition, demandIn, isOthersToo, makeCondition, typeFor, type Demand, type SingleDemand } from "../ribbon/conditionEditing";
 import { draftBar } from "../ribbon/draftBar";
 import { setText, textsOf, type TextAttribute } from "../ribbon/editing";
-import { hiddenPlaces, hide, showAgain } from "../ribbon/hiding";
+import { coveredPlaces, hiddenPlaces, hide, showAgain } from "../ribbon/hiding";
 import { locationOf, sameBar, type BarLocation } from "../ribbon/location";
 import { entriesOf, ownButtons, type OwnButton } from "../ribbon/ownButtons";
 import { RULE_TYPES } from "../ribbon/ownChains";
@@ -41,7 +41,7 @@ export interface PlanBase {
     /** The one of the publisher of the solution. */
     prefix: string;
     surroundings: Surroundings;
-    /** The languages of the environment. Only a plan that sets a text needs them. */
+    /** The languages of the environment. Only a plan that names a language needs them. */
     languages: string[];
 }
 
@@ -89,11 +89,11 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         return ownButtons(draft).filter((button) => sameBar(button.location, location) && !isRestyled(button));
     }
 
-    /** What is not known about the bar. Only the app can tell how a button looks that this ribbon has hidden and that not every table has. */
+    /** What is not known about the bar. Only the app can tell how a button looks that comes back and that not every table has. */
     function gapsIn(draft: OwnRibbon): string | null {
         const shown = barWith(draft);
         if (barProblem !== null || !shown) return barProblem;
-        const [before, now] = [hiddenPlaces(published), hiddenPlaces(draft)];
+        const [before, now] = [coveredPlaces(published), coveredPlaces(draft)];
         const known = new Set([...everyControl(shown), ...shown.groups, ...ownIn(draft)].map(({ id }) => id));
         const missing = [...before].filter((id) => !now.has(id) && !known.has(id) && sameBar(locationOf(id), location));
         return missing.length ? `Missing in it, because only the app knows how they look: ${missing.join(", ")}` : null;
@@ -161,8 +161,8 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
 
     function add(draft: OwnRibbon, { name, label, menu, place }: Extract<PlannedChange, { do: "addButton" }>): OwnRibbon {
         const shown = barWith(draft);
-        const isTaken = [...ownIn(draft), ...(shown ? everyControl(shown) : [])].some(({ id }) => id === name);
-        if (isTaken || newButtons.has(name)) throw new PlanError(`There is a button "${name}" already. Choose another name.`);
+        const isTaken = [...ownIn(draft), ...(shown ? everyControl(shown) : [])].some(({ id }) => id === name || id === newButtons.get(name));
+        if (isTaken) throw new PlanError(`There is a button "${name}" already. Choose another name.`);
         const wanted: NewButton = { kind: menu ? "menu" : "button", location, prefix, label };
         const { ribbon, button } = addButton(draft, published, wanted, surroundings);
         const placed = place ? move(ribbon, button, place) : ribbon;
@@ -201,7 +201,17 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
     const isThere = (draft: OwnRibbon, { type, id }: ConditionName) =>
         surroundings.has(referenceKey({ what: RULES[type].what, id })) || draft.parts.some((part) => RULE_TYPES[part.xml.name] === type && part.id === id);
 
+    /** Whether this can never hold in this bar. It is no mistake as one of several alternatives, because the bars may share a condition. */
+    function neverHolds(demand: SingleDemand): boolean {
+        if (demand.kind === "selection" && location === "form") return demand.minimum > 0 !== demand.inverted;
+        return demand.kind === "formState" && location === "view" && !demand.inverted;
+    }
+
     function checkDemand(demand: Demand) {
+        if (alternativesIn(demand).every(neverHolds)) {
+            const reason = location === "form" ? "A form has no selected rows" : "A view has no form";
+            throw new PlanError(`${reason}, so this never holds there and the button would never show.`);
+        }
         if (!typeFor(alternativesIn(demand).map(({ kind }) => kind)))
             throw new PlanError("One condition cannot ask for all of this. Use several, all of them must hold.");
     }
@@ -211,6 +221,8 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         const wanted = change.condition;
         if ("id" in wanted) {
             if (!isThere(draft, wanted)) throw new PlanError(`There is no ${wanted.type} condition "${wanted.id}".`);
+            const demand = demandIn(draft, wanted);
+            if (demand) checkDemand(demand);
             return addCondition(draft, button, wanted, surroundings);
         }
         checkDemand(wanted);
@@ -237,7 +249,9 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         const button = own(draft, name);
         const attribute = TEXTS[text];
         const wanted = language === null ? textsOf(draft, button, attribute).map((each) => each.language) : [language];
-        const next = wanted.reduce((texts, each) => setText(texts, button, { attribute, language: each }, value, surroundings, languages), draft);
+        // A text for everybody only begins to differ between the languages when the plan names one.
+        const all = language === null ? [] : languages;
+        const next = wanted.reduce((texts, each) => setText(texts, button, { attribute, language: each }, value, surroundings, all), draft);
         const forAll = textsOf(next, button, attribute).find((each) => each.language === null);
         if (language !== null && value && languages.length > 1 && forAll && next !== draft)
             throw new PlanError(
@@ -256,7 +270,7 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         if (written) return { ...owner, written };
         if ([draft, published].some((each) => givenImage(each, owner) !== null)) return owner;
         throw new PlanError(
-            hiddenPlaces(published).has(id)
+            coveredPlaces(published).has(id)
                 ? `The icon of "${id}" can only change once this plan has been published and the button is back.`
                 : `The icon of "${id}" cannot change, because only the app knows how this button is written.`,
         );
