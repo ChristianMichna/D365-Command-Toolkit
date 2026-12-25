@@ -4,6 +4,7 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import type { DataverseActions, DataverseClient } from "../../src/core/ports";
+import { installPage, loadAppAccess } from "../../src/core/openApp";
 import { entriesIn, everyControl, loadAppBar, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { addButton, addCondition, removeCondition, setFunction } from "../../src/core/ribbon/commandEditing";
@@ -169,6 +170,12 @@ export function describePublishContract(name: string, client: DataverseClient, a
                     .poll(async () => withoutAddedRule(await loadAppBar(client, lab, bar.location)), { timeout: 10_000, interval: 1000 })
                     .toEqual(withoutAddedRule(draftBar(bar, base, draft)));
         }, 180_000);
+
+        it("takes the page that opens the app, also when it has it already", async () => {
+            await installPage(actions);
+            await installPage(actions);
+            expect((await loadAppAccess(client, { name: table })).hasPage).toBe(true);
+        }, 60_000);
 
         it("brings the original of the history back to the letter", async () => {
             const [first] = await history.load(table);

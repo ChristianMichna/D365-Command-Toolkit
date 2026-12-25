@@ -1,5 +1,6 @@
 /** A running publish step by step, and afterwards what was found where. Nothing here says "done" unless it was looked up. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { OpenAppState } from "../../app/openAppStore";
 import type { Publishing } from "../../app/publishStore";
 import { groupChanges } from "../../core/ribbon/changeGroups";
 import { ownButtons } from "../../core/ribbon/ownButtons";
@@ -9,10 +10,14 @@ import { groupText, partText } from "../changeText";
 import { useMessages } from "../i18n";
 import { problemText } from "../ribbonText";
 import { Icon } from "./Icon";
+import { OpenApp } from "./OpenApp";
 import { RibbonDiff } from "./RibbonDiff";
 
 interface Props {
     publishing: Publishing;
+    openApp: OpenAppState;
+    /** Null when the environment is not known. */
+    onLook: (() => void) | null;
     environment: string;
     onRetry: () => void;
     /** Leaves this view. The publish goes on. */
@@ -111,7 +116,7 @@ function Proof({ proof, publishing: { table, solution, base, draft } }: { proof:
     );
 }
 
-export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack, onStartFrom }: Props) {
+export function PublishView({ publishing, openApp, onLook, environment, onRetry, onGoOn, onGoBack, onStartFrom }: Props) {
     const messages = useMessages();
     const m = messages.publish;
     const { steps, result, table, solution, base, draft, isStored, wasSent } = publishing;
@@ -122,6 +127,9 @@ export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack
     const time = m.seconds(Math.max(0, (result ? (steps.at(-1)?.until ?? now) : now) - began));
     const heading = useRef<HTMLHeadingElement>(null);
     useEffect(() => heading.current?.focus(), [result]);
+    // The question belongs to this result only.
+    const { close } = openApp;
+    useEffect(() => close, [result, close]);
 
     const outcome = result?.kind === "written" ? outcomeOf(result.proof) : null;
     const arrived = useMemo(
@@ -149,7 +157,9 @@ export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack
                 return [m.conflict.title, m.conflict.hint];
         }
     })();
-    const canRetry = result !== null && result.kind !== "conflict" && result.kind !== "blocked" && outcome !== "proven" && outcome !== "notVisible";
+    const canLook = isStored && result?.kind === "written";
+    const isArrived = outcome === "proven" || outcome === "notVisible";
+    const canRetry = result !== null && result.kind !== "conflict" && result.kind !== "blocked" && !isArrived;
 
     return (
         <main className="publish">
@@ -162,7 +172,7 @@ export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack
                     {result?.kind === "conflict" && !isMerged && <p className="notice">{m.conflict.overlap}</p>}
                     {arrived.length > 0 && <p className="hint">{m.conflict.arrived(arrived)}</p>}
                 </div>
-                {result?.kind !== "conflict" && steps.length > 0 && (
+                {result?.kind !== "conflict" && steps.length > 0 && !openApp.question?.isAsked && (
                     <ol className="plain steps">
                         {steps.map(({ step, since, until }, index) => {
                             const isLast = index === steps.length - 1;
@@ -201,7 +211,12 @@ export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack
                 {result?.kind === "conflict" && (
                     <RibbonDiff before={result.base} after={result.current} names={{ before: m.conflict.before, after: m.conflict.after }} />
                 )}
-                {isStored && result?.kind === "written" && <p className="hint">{m.othersHint}</p>}
+                {canLook && (
+                    <p className="hint">
+                        {messages.openApp.where(table.displayName)} {m.othersHint}
+                    </p>
+                )}
+                <OpenApp {...openApp} />
                 <footer>
                     {isStored && onGoBack && (
                         <button type="button" className="button" onClick={onGoBack}>
@@ -220,9 +235,15 @@ export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack
                             {m.retry}
                         </button>
                     )}
-                    <button type="button" className={`button${isMerged ? "" : " primary"}`} onClick={onGoOn}>
+                    <button type="button" className={`button${isMerged || (isArrived && onLook) ? "" : " primary"}`} onClick={onGoOn}>
                         {!result ? m.background : isStored ? m.goOn : m.back}
                     </button>
+                    {canLook && onLook && (
+                        <button type="button" className={`button${isArrived ? " primary" : ""}`} disabled={openApp.question !== null} onClick={onLook}>
+                            <Icon name="open" />
+                            {openApp.question && !openApp.question.isAsked ? messages.openApp.opening : messages.openApp.open}
+                        </button>
+                    )}
                     {isMerged && (
                         <button type="button" className="button primary" onClick={() => setIsRefused(!onStartFrom("keep"))}>
                             {m.conflict.keep}

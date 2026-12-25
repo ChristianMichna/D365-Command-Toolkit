@@ -294,6 +294,22 @@ export interface Messages {
         goBack: string;
         goOn: string;
     };
+    openApp: {
+        open: string;
+        opening: string;
+        where: (table: string) => string;
+        failed: string;
+        noApp: string;
+        pageTitle: (environment: string) => string;
+        page: string;
+        pageHint: string;
+        install: (environment: string) => string;
+        installing: string;
+        skip: string;
+        which: string;
+        notInApp: (table: string) => string;
+        oldBar: string;
+    };
     iconMissing: string;
     load: { loading: string; refreshing: string; problems: Record<Problem, string>; retry: string };
     checks: {
@@ -668,6 +684,23 @@ export const en: Messages = {
         goBack: "Back to the state before",
         goOn: "Keep working",
     },
+    openApp: {
+        open: "See it in the app",
+        opening: "Opening …",
+        where: (table) => `The app opens with the list of ${table}. To see the bar of the form, open a record there.`,
+        failed: "That did not work.",
+        noApp: "There is no app in this environment.",
+        pageTitle: (environment) => `Add a helper page to ${environment}?`,
+        page: "Without it your browser may show the old bar for a while, even after a reload. The page clears what your browser remembers of the app and then opens it.",
+        pageHint:
+            "This takes about 10 seconds and is needed only once. The page comes with a solution of its own (cmdkit_open), which you can delete at any time.",
+        install: (environment) => `Add it to ${environment} and open the app`,
+        installing: "Adding it …",
+        skip: "Just open the app",
+        which: "Which app?",
+        notInApp: (table) => `No app holds ${table}. You can still look at its bar in any of them.`,
+        oldBar: "Your browser may show the old bar for a while, even after a reload.",
+    },
     iconMissing: "The icon could not be loaded",
     load: {
         loading: "Loading …",
@@ -676,6 +709,7 @@ export const en: Messages = {
             timeLimit: "No answer within 30 seconds.",
             unreadable: "A part of this ribbon cannot be read. The tool shows none of it, so that nothing goes missing unnoticed.",
             incomplete: "The answer of Dataverse is incomplete.",
+            otherEnvironment: "The tool is no longer connected with the environment this window was opened for. Connect it again, or open the tool anew.",
             noBar: "The app has no bar for this place.",
         },
         retry: "Try again",

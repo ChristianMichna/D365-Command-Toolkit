@@ -6,7 +6,8 @@ import type { DataverseActions } from "../../core/ports";
 import type { AppMetadata } from "../../core/ribbon/appBar";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { readFile } from "../../core/ribbon/solutionFile";
-import { elementsOf, parseXml, writeXml, type XmlElement } from "../../core/xml/xml";
+import { readPackage } from "../../core/solutionPackage";
+import { elementsOf, parseXml, withDescendants, writeXml, type XmlElement } from "../../core/xml/xml";
 import { redrawBar } from "./fakeApp";
 import type { FakeWorld } from "./fakeDataverseClient";
 
@@ -14,6 +15,8 @@ import type { FakeWorld } from "./fakeDataverseClient";
 const TABLES = { ribbondiffs: ["diffid", "rdx"], ribboncommands: ["command", "commanddefinition"], ribbonrules: ["ruleid", "ruledefinition"] } as const;
 const RULE_TYPES: Record<string, number> = { EnableRule: 1, DisplayRule: 2, TabDisplayRule: 3 };
 const tableOf = ({ name }: XmlElement) => (name === "CommandDefinition" ? "ribboncommands" : name in RULE_TYPES ? "ribbonrules" : "ribbondiffs");
+
+const textOf = (element: XmlElement | undefined) => element?.children.map((child) => (child.kind === "text" ? child.text : "")).join("");
 
 /** The titles of a text stay when an import does not mention them. A deleted text cannot come back before the next publish. */
 function withOldTitles(ribbon: OwnRibbon, published: OwnRibbon, waiting: OwnRibbon): OwnRibbon {
@@ -60,6 +63,12 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseActions {
     const actions: Record<string, (parameters: Record<string, unknown>) => void> = {
         ImportSolution({ CustomizationFile, ImportJobId }) {
             if (!ImportJobId) throw new Error("The missing parameters are: ImportJobId.");
+            const texts = withDescendants(readPackage(String(CustomizationFile)).manifest);
+            const [name, version, isManaged] = ["UniqueName", "Version", "Managed"].map((tag) => textOf(texts.find((element) => element.name === tag)));
+            if (isManaged === "1") {
+                world.tables.solutions?.push({ uniquename: name, version, ismanaged: true, isvisible: true });
+                return;
+            }
             const { table, ribbon } = readFile(String(CustomizationFile));
             const published = publishedRibbon(table);
             if (world.appRefreshes) for (const { name, ...recording } of recordings) world.bars[name] = redrawBar(recording, published);

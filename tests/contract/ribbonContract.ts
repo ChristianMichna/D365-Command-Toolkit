@@ -10,6 +10,7 @@ import { checkRibbon } from "../../src/core/ribbon/check";
 import type { Condition } from "../../src/core/ribbon/conditions";
 import { loadOwnRibbon, loadSharedParts } from "../../src/core/ribbon/ownRibbon";
 import { referenceKey } from "../../src/core/ribbon/references";
+import { loadAppAccess } from "../../src/core/openApp";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownCommands } from "../../src/core/ribbon/ownChains";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
@@ -171,6 +172,16 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             expect(controls.length).toBeGreaterThan(5);
             expect(controls.filter((control) => /\$|\{0\}/.test(control.label))).toEqual([]);
             expect(controls.filter((control) => control.id.includes("|"))).toEqual([]);
+        });
+
+        it("names the apps that hold a table", async () => {
+            const { apps, isTableInApp } = await loadAppAccess(client, { name: "contact" });
+            expect(isTableInApp).toBe(true);
+            expect(apps.length).toBeGreaterThan(1);
+            for (const app of apps) expect(app).toEqual({ id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string, name: expect.stringMatching(/./) as string });
+            const others = await loadAppAccess(client, { name: "cmdkit_no_such_table" });
+            expect(others.isTableInApp).toBe(false);
+            expect(others.apps).toEqual(expect.arrayContaining(apps));
         });
 
         it("returns the menu of a flyout with its entries", async () => {

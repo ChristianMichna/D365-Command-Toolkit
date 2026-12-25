@@ -30,7 +30,7 @@ export type Loadable<T> =
     | { status: "ready"; value: T; outdated?: true }
     | { status: "failed"; reason: Problem | "error"; message: string };
 
-export const failureOf = (error: unknown): Loadable<never> => ({
+export const failureOf = (error: unknown): Extract<Loadable<never>, { status: "failed" }> => ({
     status: "failed",
     reason: error instanceof ProblemError ? error.problem : "error",
     message: messageOf(error),

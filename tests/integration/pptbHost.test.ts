@@ -3,6 +3,7 @@ import {
     createPptbDataverseActions,
     createPptbDataverseClient,
     createPptbLocalStore,
+    createPptbOpenPage,
     createPptbSaveFile,
     pptbEnvironment,
 } from "../../src/adapters/pptb/pptbHost";
@@ -31,6 +32,12 @@ it("lets PPTB ask where a file shall go", async () => {
     const saved: unknown[] = [];
     await createPptbSaveFile({ saveFile: (path, content) => Promise.resolve(saved.push([path, content]) ? null : null) })("lab-1.xml", "<x />");
     expect(saved).toEqual([["lab-1.xml", "<x />"]]);
+});
+
+it("opens an address in the browser of the connection", async () => {
+    const opened: string[] = [];
+    await createPptbOpenPage({ openInConnectionBrowser: (url) => Promise.resolve(void opened.push(url)) })("https://contoso.example/main.aspx");
+    expect(opened).toEqual(["https://contoso.example/main.aspx"]);
 });
 
 it("keeps the history in the settings PPTB has for the tool", async () => {

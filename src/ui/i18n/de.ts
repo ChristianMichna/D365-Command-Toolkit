@@ -339,6 +339,23 @@ export const de: Messages = {
         goBack: "Zurück zum Stand davor",
         goOn: "Weiterarbeiten",
     },
+    openApp: {
+        open: "In der App ansehen",
+        opening: "Wird geöffnet …",
+        where: (table) => `Die App öffnet sich mit der Liste von ${table}. Die Leiste des Formulars siehst du, wenn du dort einen Datensatz öffnest.`,
+        failed: "Das hat nicht geklappt.",
+        noApp: "In dieser Umgebung gibt es keine App.",
+        pageTitle: (environment) => `Eine Hilfsseite in ${environment} anlegen?`,
+        page: "Ohne sie zeigt dein Browser vielleicht noch eine Weile die alte Leiste, auch nach dem Neuladen. Die Seite leert, was sich dein Browser von der App gemerkt hat, und öffnet sie dann.",
+        pageHint:
+            "Das dauert etwa 10 Sekunden und ist nur einmal nötig. Die Seite kommt mit einer eigenen Solution (cmdkit_open), die du jederzeit löschen kannst.",
+        install: (environment) => `In ${environment} anlegen und App öffnen`,
+        installing: "Wird angelegt …",
+        skip: "Nur die App öffnen",
+        which: "Welche App?",
+        notInApp: (table) => `Keine App enthält ${table}. Ansehen kannst du die Leiste trotzdem in jeder.`,
+        oldBar: "Dein Browser zeigt vielleicht noch eine Weile die alte Leiste, auch nach dem Neuladen.",
+    },
     iconMissing: "Das Icon ließ sich nicht laden",
     load: {
         loading: "Lädt …",
@@ -347,6 +364,8 @@ export const de: Messages = {
             timeLimit: "Keine Antwort innerhalb von 30 Sekunden.",
             unreadable: "Ein Teil dieses Ribbons ist nicht lesbar. Das Tool zeigt deshalb nichts davon, damit nichts unbemerkt fehlt.",
             incomplete: "Die Antwort von Dataverse ist unvollständig.",
+            otherEnvironment:
+                "Das Tool ist nicht mehr mit der Umgebung verbunden, für die dieses Fenster geöffnet wurde. Verbinde es wieder, oder öffne das Tool neu.",
             noBar: "Die App hat für diesen Ort keine Leiste.",
         },
         retry: "Nochmal versuchen",

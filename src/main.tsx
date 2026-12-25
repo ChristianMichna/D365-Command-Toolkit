@@ -11,6 +11,7 @@ import {
     createPptbDataverseActions,
     createPptbDataverseClient,
     createPptbLocalStore,
+    createPptbOpenPage,
     createPptbSaveFile,
     hasPptbHost,
     pptbEnvironment,
@@ -30,6 +31,7 @@ const createPptbHost = (): WindowHost => ({
     actions: createPptbDataverseActions(window.dataverseAPI),
     localStore: createPptbLocalStore(window.toolboxAPI.settings),
     saveFile: createPptbSaveFile(window.toolboxAPI.fileSystem),
+    openPage: createPptbOpenPage(window.toolboxAPI.utils),
     loadEnvironment: () => pptbEnvironment(window.toolboxAPI.connections),
 });
 

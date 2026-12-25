@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
+import { createOpenAppStore, type OpenAppHost } from "../app/openAppStore";
 import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
 import type { SaveFile } from "../core/ports";
@@ -15,7 +16,7 @@ import { StartScreen } from "./components/StartScreen";
 import { Workspace } from "./components/Workspace";
 import { messagesFor, MessagesContext, type Locale } from "./i18n";
 
-export interface WindowHost extends PublishHost {
+export interface WindowHost extends PublishHost, OpenAppHost {
     saveFile: SaveFile;
 }
 
@@ -27,7 +28,9 @@ interface Props {
 export function App({ host, locale }: Props) {
     const [store] = useState(() => createRibbonStore({ client: host.client }));
     const [publishStore] = useState(() => createPublishStore(host, store));
+    const [openAppStore] = useState(() => createOpenAppStore(host));
     const state = useStore(store);
+    const openApp = useStore(openAppStore);
     const { environment, publishing, inDoubt, history, ...publisher } = useStore(publishStore);
     const [page, setPage] = useState<"start" | "ribbon" | "publish" | "history">("start");
     const m = messagesFor(locale);
@@ -68,6 +71,8 @@ export function App({ host, locale }: Props) {
             return (
                 <PublishView
                     publishing={publishing}
+                    openApp={openApp}
+                    onLook={environment ? () => void openApp.look(publishing.table, environment) : null}
                     environment={environment?.name ?? ""}
                     onRetry={() => void publisher.retry()}
                     onGoOn={work}

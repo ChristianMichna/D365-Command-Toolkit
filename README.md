@@ -56,6 +56,12 @@ Every proof looks at all own parts, not only the changed ones: an old form of an
 missing too. An own button the app did not show before either is named as "not visible", and so is a hidden one
 it has always shown. The exception is an entry of a menu that has been replaced: it is named with the first two publishes only.
 
+"See it in the app" after a publish opens the list of the table in the browser of the connection (`src/core/openApp.ts`). A used browser keeps showing the old bar:
+on CDX it was still there after two reloads. Only without both the service worker and the local storage of the app is the new one there at once. So
+the tool offers to bring a small page into the environment (`openApp.html`), which empties the store of the app in this browser and then opens the app.
+It comes as a managed solution of its own (`cmdkit_open`), only into environments of the stage "Dev" and only after the user has agreed. Deleting the solution
+removes it. The page takes nothing but the id of an app and the name of a table, so nobody can use it to lead a user elsewhere.
+
 Before anything is sent, the current state and the draft go into the history of the table (`src/core/ribbon/history.ts`), which stays on the user's
 computer: the original from before the first change on this computer for good, and the newest hundred versions. The window names each by what it has
 changed, shows how the bar looks with it and what going back would change, and hands it over as a file. Any of them can be published again, through the same
@@ -90,6 +96,6 @@ Needs Node 22.13 or newer.
 
 The demo data is a recording of the lab table on the CDX test environment. It is not part of the build.
 
-The live contract only reads, unless `DATAVERSE_PUBLISH=1` is set: then it also publishes changed buttons of the lab table and puts everything back. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
+The live contract only reads, unless `DATAVERSE_PUBLISH=1` is set: then it also publishes changed buttons of the lab table and puts it back. It prints a device code to confirm in a browser and keeps the refresh token in the temp folder of the machine (owner-only).
 The environment must hold the lab table `cmdkit_lab` in a solution of the same name, which is the case on the CDX test environment. Behind a proxy set
 `NODE_USE_ENV_PROXY=1`.

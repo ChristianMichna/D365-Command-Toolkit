@@ -31,6 +31,9 @@ export interface LocalStore {
 /** Offers the user a text as a file. Resolves also when they do not want it after all. */
 export type SaveFile = (name: string, content: string) => Promise<unknown>;
 
+/** Opens an address in the browser the user is signed in with. */
+export type OpenPage = (url: string) => Promise<unknown>;
+
 /** What the window says about where the user works. */
 export interface Environment {
     name: string;
