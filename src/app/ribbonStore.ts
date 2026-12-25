@@ -30,6 +30,12 @@ export type Loadable<T> =
     | { status: "ready"; value: T; outdated?: true }
     | { status: "failed"; reason: Problem | "error"; message: string };
 
+export const failureOf = (error: unknown): Loadable<never> => ({
+    status: "failed",
+    reason: error instanceof ProblemError ? error.problem : "error",
+    message: messageOf(error),
+});
+
 /** Everything the store loads. */
 interface Loaded {
     solutions: Solution[];
@@ -59,7 +65,7 @@ export interface RibbonState extends Slots {
     selectSolution(solution: Solution): Promise<unknown>;
     /** Opening the open table again reads it afresh. */
     openTable(table: Table, location: BarLocation): Promise<void>;
-    selectLocation(location: BarLocation): Promise<void>;
+    selectLocation: (location: BarLocation) => Promise<void>;
     setText(button: ButtonName, text: { attribute: TextAttribute; language: string | null }, value: string): void;
     /** To another place of the open bar or of a menu in it. */
     moveButton(button: ButtonName, place: Place): void;
@@ -75,6 +81,8 @@ export interface RibbonState extends Slots {
     loadScripts: () => Promise<unknown>;
     loadFunctions: (script: string) => Promise<unknown>;
     undo(): void;
+    /** Loads the icons another state of the ribbon needs. */
+    loadPicturesOf: (ribbon: OwnRibbon) => Promise<void>;
     /** Puts another state in the place of the draft, such as the one before the last publish. Undo brings the draft back. */
     replaceDraft: (ribbon: OwnRibbon) => void;
     /** After a publish: from now on the published state is the one of the environment. What the user has changed since stays a draft. */
@@ -132,7 +140,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             try {
                 result = { status: "ready", value: await within(timeLimitMs, load()) };
             } catch (error) {
-                result = { status: "failed", reason: error instanceof ProblemError ? error.problem : "error", message: messageOf(error) };
+                result = failureOf(error);
             }
             if (latest.get(slot) !== ticket) return false;
             set({ [slot]: result } as Pick<Slots, Slot>);
@@ -146,9 +154,9 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
          * Reads the pictures of the buttons and menu entries the user looks at. Own buttons without a known place are included, because the bar
          * may show them here.
          */
-        async function showPictures(): Promise<void> {
-            const { own, bar, location } = get();
-            const ownHere = own.status === "ready" ? ownButtons(own.value).filter((button) => (button.location ?? location) === location) : [];
+        async function showPictures(ribbon = draftOf(get())): Promise<void> {
+            const { bar, location } = get();
+            const ownHere = ribbon ? ownButtons(ribbon).filter((button) => (button.location ?? location) === location) : [];
             const inBar = bar.status === "ready" ? everyControl(bar.value) : [];
             const icons = [...ownHere, ...inBar].map((button) => button.icon);
             const names = [...new Set(icons.flatMap((icon) => (icon.kind === "webResource" ? [icon.name] : [])))].filter((name) => !asked.has(name));
@@ -336,7 +344,11 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 const draft = past.at(-1);
                 if (draft) showDraft(past.length > 1 ? { draft, past: past.slice(0, -1) } : null);
             },
-            replaceDraft: (ribbon) => edit(() => ribbon),
+            loadPicturesOf: (ribbon) => showPictures(ribbon),
+            replaceDraft(ribbon) {
+                edit(() => ribbon);
+                void showPictures();
+            },
             settle: (table, published) => void takeStored(table, published, (kept) => rebased(kept, published)),
             startFrom: (table, { base, current }, changes) =>
                 takeStored(table, current, ({ own, edits }) => {

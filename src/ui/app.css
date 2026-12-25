@@ -1317,6 +1317,172 @@ summary {
     background: var(--bad-mark);
 }
 
+/* The history */
+.tile[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-surface);
+    color: var(--accent-text);
+}
+
+.side.history {
+    flex-basis: 380px;
+    gap: 4px;
+    padding: 18px;
+}
+
+.history h1 {
+    margin-bottom: 8px;
+    font-size: 16px;
+}
+
+.history .hint {
+    padding: 0;
+}
+
+.version {
+    display: flex;
+    flex: none;
+    gap: 14px;
+    padding: 9px 10px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    text-align: left;
+}
+
+.version .number {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--surface-raised);
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+
+.version .row-text > span:first-child {
+    font-weight: 600;
+}
+
+.version .pill {
+    margin-top: 4px;
+    font-weight: 400;
+}
+
+.version.current .number {
+    background: var(--good-surface);
+    color: var(--good);
+}
+
+.version.unsaved .number {
+    border: 1px dashed var(--warn);
+    background: none;
+    color: var(--warn);
+}
+
+button.version:hover {
+    background: var(--surface-raised);
+}
+
+.version[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-surface);
+}
+
+.state-head {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.state-head h1 {
+    margin-bottom: 6px;
+    font-size: 22px;
+}
+
+.state-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 24px;
+    min-height: 0;
+    padding: 20px 24px;
+    overflow: auto;
+}
+
+.state-body h2 {
+    font-size: 14px;
+}
+
+.state-body .bar {
+    margin-top: 10px;
+}
+
+.bar li {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+.bar ul {
+    list-style: none;
+}
+
+.state-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.effects {
+    gap: 0;
+    margin: 10px 0;
+}
+
+.effects li {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border-soft);
+}
+
+.effects .secondary {
+    overflow-wrap: anywhere;
+}
+
+.effect {
+    flex: 0 0 96px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.effect.returns {
+    color: var(--good);
+}
+
+.effect.goes {
+    color: var(--bad);
+}
+
+.effect.changes,
+.effect.dropped {
+    color: var(--warn);
+}
+
+.with-diff .diff {
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
 .publish {
     display: flex;
     flex: 1;

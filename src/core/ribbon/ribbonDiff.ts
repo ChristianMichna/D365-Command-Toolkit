@@ -28,6 +28,9 @@ function linesOf(node: XmlNode, indent = ""): string[] {
     return inside.length ? [indent + empty.replace(/ \/>$/, ">"), ...inside, `${indent}</${node.name}>`] : [indent + empty];
 }
 
+/** The whole ribbon as text, written the same way as in a diff. */
+export const ribbonText = (ribbon: OwnRibbon) => `${linesOf(ribbonXml(ribbon)).join("\n")}\n`;
+
 const keyOf = (kind: string, id: string) => `${kind}|${id}`;
 
 /** Where each part begins in the whole ribbon. */

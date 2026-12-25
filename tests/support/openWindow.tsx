@@ -42,7 +42,7 @@ export async function openWindow(place: RegExp, change: (world: FakeWorld) => vo
     };
     await openTable();
     await screen.findByRole("group", { name: "Leiste" });
-    return { ...gated, user, openTable, world, fake };
+    return { ...gated, user, openTable, world, fake, host };
 }
 export const type = async (user: ReturnType<typeof userEvent.setup>, name: string, text: string) => {
     await user.clear(field(name));

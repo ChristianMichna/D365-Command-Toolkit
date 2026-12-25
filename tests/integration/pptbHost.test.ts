@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { createPptbDataverseActions, createPptbDataverseClient, createPptbLocalStore, pptbEnvironment } from "../../src/adapters/pptb/pptbHost";
+import {
+    createPptbDataverseActions,
+    createPptbDataverseClient,
+    createPptbLocalStore,
+    createPptbSaveFile,
+    pptbEnvironment,
+} from "../../src/adapters/pptb/pptbHost";
 
 it("hands the URL of the core to PPTB and its answer back as they are", async () => {
     const url = "ribbondiffs?$select=diffid,rdx&$filter=entity%20eq%20'cmdkit_lab'";
@@ -19,6 +25,12 @@ it("runs an action of Dataverse through PPTB", async () => {
     const actions = createPptbDataverseActions({ execute: (request) => Promise.resolve({ asked: asked.push(request) }) });
     await actions.execute("PublishXml", { ParameterXml: "<x />" });
     expect(asked).toEqual([{ operationName: "PublishXml", operationType: "action", parameters: { ParameterXml: "<x />" } }]);
+});
+
+it("lets PPTB ask where a file shall go", async () => {
+    const saved: unknown[] = [];
+    await createPptbSaveFile({ saveFile: (path, content) => Promise.resolve(saved.push([path, content]) ? null : null) })("lab-1.xml", "<x />");
+    expect(saved).toEqual([["lab-1.xml", "<x />"]]);
 });
 
 it("keeps the history in the settings PPTB has for the tool", async () => {

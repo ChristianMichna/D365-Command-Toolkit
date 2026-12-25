@@ -7,9 +7,15 @@ import "./ui/app.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createFakeHost } from "./adapters/fake/fakeHost";
-import { createPptbDataverseActions, createPptbDataverseClient, createPptbLocalStore, hasPptbHost, pptbEnvironment } from "./adapters/pptb/pptbHost";
-import type { PublishHost } from "./app/publishStore";
-import { App } from "./ui/App";
+import {
+    createPptbDataverseActions,
+    createPptbDataverseClient,
+    createPptbLocalStore,
+    createPptbSaveFile,
+    hasPptbHost,
+    pptbEnvironment,
+} from "./adapters/pptb/pptbHost";
+import { App, type WindowHost } from "./ui/App";
 import { localeOf } from "./ui/i18n";
 
 const inPptb = hasPptbHost();
@@ -19,10 +25,11 @@ document.documentElement.lang = locale;
 const root = document.getElementById("root");
 if (!root) throw new Error("#root is missing in index.html");
 
-const createPptbHost = (): PublishHost => ({
+const createPptbHost = (): WindowHost => ({
     client: createPptbDataverseClient(window.dataverseAPI),
     actions: createPptbDataverseActions(window.dataverseAPI),
     localStore: createPptbLocalStore(window.toolboxAPI.settings),
+    saveFile: createPptbSaveFile(window.toolboxAPI.fileSystem),
     loadEnvironment: () => pptbEnvironment(window.toolboxAPI.connections),
 });
 

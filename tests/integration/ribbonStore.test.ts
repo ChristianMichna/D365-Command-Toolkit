@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { createRibbonStore } from "../../src/app/ribbonStore";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
+import { loadOwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { createGatedClient } from "../support/gatedClient";
 
 const LAB = { name: "cmdkit_lab", displayName: "Command Lab", traits: [] };
@@ -415,6 +416,17 @@ describe("the pictures of the buttons", () => {
         });
         await state().openTable(LAB, "view");
         expect(asksFor(requests, "cmdkit_/entry.svg")).toHaveLength(1);
+    });
+
+    it("are read for another state of the ribbon when the user looks at it", async () => {
+        const { state } = setup((world) => {
+            world.tables.ribbondiffs = world.tables.ribbondiffs!.filter(({ diffid }) => diffid !== "cmdkit.lab.R3.CustomAction");
+            world.bars.Form = { Ribbons: [{ Layout: { Tabs: { Tab: [] } } }] };
+        });
+        await state().openTable(LAB, "form");
+        expect(state().pictures[STAR]).toBeUndefined();
+        await state().loadPicturesOf(await loadOwnRibbon(createFakeDataverseClient(demoWorld()), LAB.name));
+        expect(state().pictures[STAR]).toMatch(/^data:/);
     });
 
     it("include own buttons whose place only the bar would tell", async () => {

@@ -28,6 +28,9 @@ export interface LocalStore {
     set(key: string, value: unknown): Promise<void>;
 }
 
+/** Offers the user a text as a file. Resolves also when they do not want it after all. */
+export type SaveFile = (name: string, content: string) => Promise<unknown>;
+
 /** What the window says about where the user works. */
 export interface Environment {
     name: string;

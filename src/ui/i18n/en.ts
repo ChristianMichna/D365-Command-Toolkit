@@ -203,6 +203,50 @@ export interface Messages {
         inEnvironment: string;
         draft: string;
     };
+    history: {
+        open: string;
+        of: (table: string) => string;
+        none: string;
+        failed: string;
+        original: string;
+        neverDeleted: string;
+        found: string;
+        /** For a state of the environment that is not in the history yet. */
+        now: string;
+        notKept: string;
+        same: string;
+        changed: (first: string, others: number) => string;
+        /** For a state nobody knows the changes of any more. */
+        unknown: string;
+        unpublished: (changes: string) => string;
+        unconfirmed: string;
+        onlySent: string;
+        unreadable: string;
+        inEnvironment: string;
+        state: (number: number) => string;
+        /** @param time ISO 8601. */
+        when: (time: string) => string;
+        export: string;
+        notExported: string;
+        bar: (place: string) => string;
+        appBehind: string;
+        effects: string;
+        returns: string;
+        goes: string;
+        changes: string;
+        dropped: string;
+        openChanges: (count: number) => string;
+        undoHint: string;
+        rest: string;
+        asXml: string;
+        sameWay: string;
+        currentHint: string;
+        unconfirmedHint: string;
+        busy: string;
+        repeat: string;
+        openAsDraft: string;
+        goBack: string;
+    };
     publish: {
         open: string;
         running: string;
@@ -499,6 +543,47 @@ export const en: Messages = {
         inEnvironment: "In the environment",
         draft: "Your draft",
     },
+    history: {
+        open: "History",
+        of: (table) => `History of ${table}`,
+        none: "There are no earlier states yet. The tool keeps the first one before it publishes something for the first time.",
+        failed: "The history cannot be read.",
+        original: "Original before the first change",
+        neverDeleted: "is never deleted",
+        found: "Changed elsewhere",
+        now: "What the environment holds now",
+        notKept: "Not in the history",
+        changed: (first, others) => (others ? `${first} and ${others} more ${others === 1 ? "change" : "changes"}` : first),
+        unknown: "Changes unknown",
+        same: "No changes",
+        unpublished: (changes) => `${changes}, not published yet`,
+        unconfirmed: "not confirmed in the app",
+        onlySent: "sent, but not confirmed",
+        unreadable: "cannot be read",
+        inEnvironment: "in the environment",
+        state: (number) => `State ${number}`,
+        when: (time) => new Date(time).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" }),
+        export: "Export XML",
+        notExported: "The file could not be saved.",
+        bar: (place) => `The bar with this state: ${place}`,
+        appBehind: "The app has not confirmed the current state yet, so old buttons may still show in this bar, and new ones may be missing.",
+        effects: "What changes when you go back",
+        returns: "Comes back",
+        goes: "Goes",
+        changes: "Changes",
+        dropped: "Dropped",
+        openChanges: (count) => (count === 1 ? "Your open change" : `Your ${count} open changes`),
+        undoHint: "“Undo” brings them back until you or somebody else publishes.",
+        rest: "Everything else stays as it is.",
+        asXml: "Compare as XML",
+        sameWay: "Going back is a publish like any other, with the same checks. If the old state has errors, you see what to fix first.",
+        currentHint: "The environment holds this state right now.",
+        unconfirmedHint: "The environment holds this state, but nobody has seen it in the app yet. Publishing it again renews the bar.",
+        busy: "Look at the result of the last publish first.",
+        repeat: "Publish again",
+        openAsDraft: "Load as draft",
+        goBack: "Compare and go back",
+    },
     publish: {
         open: "Publish",
         running: "Publishing …",
@@ -509,13 +594,13 @@ export const en: Messages = {
         unfinished: (button, what) => `“${button}”: ${what}`,
         safety: "The current state is kept first",
         safetyHint:
-            "Takes about 30 seconds. If somebody else has changed the buttons since you loaded them, nothing is sent. Other open changes to the table, for example to forms, get published as well.",
+            "Takes 30 to 60 seconds. If somebody else has changed the buttons since you loaded them, nothing is sent. Other open changes to the table, for example to forms, get published as well.",
         back: "Back to the draft",
         noEnvironment: "The tool does not know which environment it is connected with, so it cannot publish.",
         send: (environment) => `Publish to ${environment}`,
         title: (environment) => `Publishing to ${environment}`,
         seconds: (milliseconds) => `${(milliseconds / 1000).toLocaleString("en", { maximumFractionDigits: milliseconds < 10_000 ? 1 : 0 })} s`,
-        since: (time) => `${time} so far, about 30 s in total.`,
+        since: (time) => `${time} so far, 30 to 60 s in total.`,
         steps: {
             check: { running: "Checking", done: "Checked and read back", hint: "The import file holds exactly your draft" },
             backup: { running: "Keeping the current state", done: "Current state kept", hint: "Nobody has published anything since you loaded it" },

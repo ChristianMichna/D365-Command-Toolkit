@@ -2,18 +2,25 @@ import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
+import type { SaveFile } from "../core/ports";
 import { groupChanges } from "../core/ribbon/changeGroups";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
+import { ribbonText } from "../core/ribbon/ribbonDiff";
 import { IconSourcesContext, useAppFont } from "./components/ButtonIcon";
 import { ChangesView } from "./components/ChangesView";
+import { HistoryView } from "./components/HistoryView";
 import { Icon } from "./components/Icon";
 import { PublishView } from "./components/PublishView";
 import { StartScreen } from "./components/StartScreen";
 import { Workspace } from "./components/Workspace";
 import { messagesFor, MessagesContext, type Locale } from "./i18n";
 
+export interface WindowHost extends PublishHost {
+    saveFile: SaveFile;
+}
+
 interface Props {
-    host: PublishHost;
+    host: WindowHost;
     locale: Locale;
 }
 
@@ -21,8 +28,8 @@ export function App({ host, locale }: Props) {
     const [store] = useState(() => createRibbonStore({ client: host.client }));
     const [publishStore] = useState(() => createPublishStore(host, store));
     const state = useStore(store);
-    const { environment, publishing, inDoubt, ...publisher } = useStore(publishStore);
-    const [page, setPage] = useState<"start" | "ribbon" | "publish">("start");
+    const { environment, publishing, inDoubt, history, ...publisher } = useStore(publishStore);
+    const [page, setPage] = useState<"start" | "ribbon" | "publish" | "history">("start");
     const m = messagesFor(locale);
     const { table, solution, location, own } = state;
 
@@ -40,6 +47,16 @@ export function App({ host, locale }: Props) {
     useEffect(() => void store.getState().loadSolutions(), [store]);
     // Only for the header, the icons and publishing, so the window neither waits for it nor fails with it.
     useEffect(() => void publishStore.getState().loadEnvironment(), [publishStore]);
+
+    // Every publish adds to the history.
+    const isSent = publishing !== null && publishing.table.name === table?.name && publishing.steps.some(({ step }) => step === "import");
+    const result = publishing?.result;
+    useEffect(() => {
+        if (page === "history" && table) void publishStore.getState().loadHistory(table);
+    }, [page, table, isSent, result, publishStore]);
+    useEffect(() => {
+        if (page === "history") return () => publishStore.getState().closeHistory();
+    }, [page, publishStore]);
 
     const work = () => {
         publisher.dismiss();
@@ -83,6 +100,40 @@ export function App({ host, locale }: Props) {
                     onBack={work}
                 />
             );
+        if (page === "history" && table && base)
+            return (
+                <HistoryView
+                    key={table.name}
+                    state={state}
+                    table={table}
+                    current={base}
+                    draft={draft ?? base}
+                    history={history?.table === table.name ? history.states : { status: "loading" }}
+                    isPublishing={isRunning && isSent}
+                    onLoad={() => void publisher.loadHistory(table)}
+                    onExport={(number, ribbon) => host.saveFile(`${table.name}-${number}.xml`, ribbonText(ribbon))}
+                    onOpenAsDraft={(ribbon) => {
+                        state.replaceDraft(ribbon);
+                        setPage("ribbon");
+                    }}
+                    onGoBack={
+                        publishing
+                            ? null
+                            : (ribbon) => {
+                                  state.replaceDraft(ribbon);
+                                  setPage("publish");
+                              }
+                    }
+                    onRepeat={
+                        publishing
+                            ? null
+                            : () => {
+                                  setPage("publish");
+                                  void publisher.repeat();
+                              }
+                    }
+                />
+            );
         if (table && page !== "start") return <Workspace key={`${table.name}|${location}`} state={state} table={table} />;
         return (
             <StartScreen
@@ -116,6 +167,16 @@ export function App({ host, locale }: Props) {
                         </button>
                     )}
                     <span className="space" />
+                    {environment && base && (page === "ribbon" || page === "history") && (
+                        <button
+                            type="button"
+                            className="tile"
+                            aria-pressed={page === "history"}
+                            onClick={() => setPage(page === "history" ? "ribbon" : "history")}
+                        >
+                            {m.history.open}
+                        </button>
+                    )}
                     {environment && (
                         <div className="tile">
                             <span className="pill stage">{environment.stage}</span>
@@ -127,7 +188,7 @@ export function App({ host, locale }: Props) {
                             {isRunning ? m.publish.running : m.publish.seeResult}
                         </button>
                     )}
-                    {table && page === "ribbon" && !publishing && (
+                    {table && (page === "ribbon" || page === "history") && !publishing && (
                         <button type="button" className="tile primary" disabled={!changes && !isInDoubt} onClick={() => setPage("publish")}>
                             {m.publish.open} {changes > 0 && <span className="counter">{changes}</span>}
                         </button>
