@@ -45,6 +45,9 @@ const PREPARED = {
     view: (ribbon: OwnRibbon) => withParts(ribbon, ...menus.map(inView), inExportMenu),
 };
 
+/** Has another icon from the start, so that its own one comes back. */
+const RESTYLED = { form: "Mscrm.Form.cmdkit_lab.Delete", view: "Mscrm.HomepageGrid.cmdkit_lab.StaticWorksheetAll" };
+
 /** The buttons that are own ones for the user. */
 const chainButtons = (ribbon: OwnRibbon) => ownChains(ribbon, null).map(({ button }) => button);
 
@@ -72,7 +75,10 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
     it.each(["form", "view"] as const)(
         "a move does what it says, and the app shows the %s as the preview did",
         async (location) => {
-            const { stored, run, world } = await publish(PREPARED[location]);
+            const untouched = everyControl(await loadAppBar(createFakeDataverseClient(), LAB, location));
+            const written = new Map(untouched.flatMap((control) => (control.written ? [[control.id, control.written]] : [])));
+            const restyled = { id: RESTYLED[location], written: written.get(RESTYLED[location]) };
+            const { stored, run, world } = await publish((ribbon) => restyle(PREPARED[location](ribbon), ribbon, restyled, "Appointment", "cmdkit", null));
             const base = await stored();
             const client = createFakeDataverseClient(world);
             const published = await loadAppBar(client, LAB, location);
@@ -119,13 +125,15 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                             draft = isHidden ? showAgain(draft, id) : hide(draft, base, id, "cmdkit", surroundings);
                         } else if (each.kind === "icon") {
                             const others = everyControl(shown(draft)).filter(
-                                ({ id, written, isHidden }) => written && !isHidden && sameBar(locationOf(id), location),
+                                ({ id, isHidden }) => written.has(id) && !isHidden && sameBar(locationOf(id), location),
                             );
                             const control = others[each.button % others.length]!;
                             draft =
-                                each.image === null ? withoutRestyling(draft, control.id) : restyle(draft, base, control, each.image, "cmdkit", surroundings);
+                                each.image === null
+                                    ? withoutRestyling(draft, control.id)
+                                    : restyle(draft, base, { id: control.id, written: written.get(control.id) }, each.image, "cmdkit", surroundings);
                             expect(everyControl(shown(draft)).find(({ id }) => id === control.id)!.icon).toEqual(
-                                iconOf(each.image ?? control.written!.ModernImage),
+                                iconOf(each.image ?? written.get(control.id)!.ModernImage),
                             );
                         } else if (each.kind === "rename") {
                             const { language } = textsOf(draft, button, "LabelText")[0]!;

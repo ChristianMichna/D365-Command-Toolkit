@@ -8,7 +8,7 @@ import { sameBar } from "./location";
 import { ownButtons, type OwnButton } from "./ownButtons";
 import { conditionsWith, ownCommands } from "./ownChains";
 import type { OwnRibbon } from "./ownRibbon";
-import { restyledIn } from "./restyling";
+import { isRestyledIn } from "./restyling";
 import { changesBetween } from "./ribbonChanges";
 
 /** The order the app has them in. */
@@ -70,10 +70,10 @@ function marked(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): 
  */
 function withOriginals(bar: AppBar, hides: { before: Set<string>; now: Set<string> }, ribbon: OwnRibbon, originals: AppBar | undefined): AppBar {
     if (!originals) return bar;
-    const restyled = restyledIn(ribbon);
+    const isRestyled = isRestyledIn(ribbon);
     const inBar = ownButtons(ribbon).filter(({ location }) => sameBar(location, bar.location));
-    const own = inBar.filter(({ id }) => !restyled.has(id));
-    const icons = new Map(inBar.flatMap(({ id, icon }) => (restyled.has(id) ? [[id, icon]] : [])));
+    const own = inBar.filter((button) => !isRestyled(button));
+    const icons = new Map(inBar.filter(isRestyled).map(({ id, icon }) => [id, icon]));
     const ownLists = new Set(own.flatMap(({ menu }) => menu ?? []));
     const known = new Set([...everyControl(bar), ...own].map(({ id }) => id));
     const isLeftOut = ({ id }: BarControl) => (hides.before.has(id) || hides.now.has(id)) && !known.has(id);
@@ -132,7 +132,7 @@ function placeLike(original: BarControl[], others: BarControl[], control: BarCon
  * @param originals Knows how a button of Microsoft looks that comes back.
  */
 function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon, originals?: AppBar): AppBar {
-    const restyled = { before: restyledIn(base), now: restyledIn(draft) };
+    const [wasRestyled, isRestyled] = [isRestyledIn(base), isRestyledIn(draft)];
     const originalOf = (id: string) => originals && everyControl(originals).find((control) => control.id === id);
     // Another bar may have a button with the same id.
     const buttonsOf = (ribbon: OwnRibbon) => ownButtons(ribbon).filter(({ location }) => sameBar(location, bar.location));
@@ -200,13 +200,13 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     function changed({ id, controls }: BarList): BarList {
         const others = controls.flatMap((control) => {
             const button = current.get(control.id);
-            const wasReplaced = old.has(control.id) && !restyled.before.has(control.id);
+            const was = old.get(control.id);
             // Everything but the icon is what Microsoft has.
-            if (button && restyled.now.has(control.id)) return { ...((wasReplaced && originalOf(control.id)) || control), icon: button.icon };
-            if (!button && old.has(control.id) && !wasReplaced) return { ...control, icon: originalOf(control.id)?.icon ?? { kind: "unknown" as const } };
+            if (button && isRestyled(button)) return { ...((was && !wasRestyled(was) && originalOf(control.id)) || control), icon: button.icon };
+            if (!button && was && wasRestyled(was)) return { ...control, icon: originalOf(control.id)?.icon ?? { kind: "unknown" as const } };
             // It takes the place of another one, and keeps it.
             if (button) return button.list === null ? (controlOf(button, false) ?? []) : [];
-            return old.has(control.id) ? [] : { ...control, menu: control.menu?.map(changed) ?? null };
+            return was ? [] : { ...control, menu: control.menu?.map(changed) ?? null };
         });
         // The app has nothing of what stands in a hidden menu.
         return filled(id, others, !listsInApp.has(id));

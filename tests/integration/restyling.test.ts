@@ -7,7 +7,7 @@ import type { BarLocation } from "../../src/core/ribbon/location";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import { asInApp } from "../support/bars";
-import { button as anotherButton, moved, overrides, withParts, without } from "../support/drafts";
+import { button as anotherButton, menu, moved, overrides, withParts, without } from "../support/drafts";
 import { openLab } from "../support/openLab";
 import { LAB, PROVEN } from "../support/publishing";
 
@@ -263,6 +263,26 @@ describe("an entry in a menu of Microsoft", () => {
         state().hide("Mscrm.SubGrid.cmdkit_lab.ExportToExcel");
         state().replaceDraft(without(lab.draft(), `cmdkit.${ENTRY}`));
         expect(iconOf(ENTRY)).toEqual(original);
+    });
+
+    it("leaves alone the own entry with the same id that somebody has put into the subgrid", async () => {
+        const OWN_MENU = "Mscrm.SubGrid.cmdkit_lab.ExportToExcel";
+        // The way the Ribbon Workbench writes a customized menu: all of it once more, with the same ids.
+        const copy = menu("own.Copy", ENTRY)
+            .replace(/Location="[^"]*"/, `Location="${OWN_MENU}"`)
+            .replaceAll("cmdkit.lab.R1", "cmdkit.lab.V1")
+            .replace("own.Copy.Menu", () => OWN_MENU)
+            .replace(`own.Copy.${ENTRY}`, () => ENTRY);
+        const { state, setIcon, own, draft, find } = await open((ribbon) => withParts(ribbon, copy), "view");
+        const entry = { id: ENTRY, action: "own.Copy.CustomAction" };
+        state().setText(entry, { attribute: "LabelText", language: null }, "Mine");
+        setIcon(ENTRY, "Add");
+        expect(find(ENTRY)).toMatchObject({ label: "Static Worksheet", icon: image("Add") });
+        expect(ownChains(draft(), null).map(({ button }) => button)).toContainEqual(expect.objectContaining({ ...entry, label: "Mine", location: "subgrid" }));
+        const facts = groupChanges(own(), draft()).map((group) => group.facts.map(({ kind, button }) => [kind, button.id]));
+        expect(facts).toEqual(expect.arrayContaining([[["text", ENTRY]], []]));
+        await state().selectLocation("subgrid");
+        expect(find(ENTRY)).toMatchObject({ label: "Mine" });
     });
 
     it.each(["before", "together"])("goes with its menu and comes back with it, when the icon was published %s", async (order) => {

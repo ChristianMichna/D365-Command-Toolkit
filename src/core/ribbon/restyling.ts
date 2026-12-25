@@ -28,8 +28,11 @@ export function restyledBy(xml: XmlElement): string | null {
 
 const partFor = (ribbon: OwnRibbon, id: string) => ribbon.parts.find((part) => restyledBy(part.xml) === id);
 
-/** The buttons that only have another icon. */
-export const restyledIn = (ribbon: OwnRibbon): Set<string> => new Set(ribbon.parts.flatMap((part) => restyledBy(part.xml) ?? []));
+/** Tells of a button in the ribbon whether it is one of Microsoft that only has another icon. */
+export function isRestyledIn(ribbon: OwnRibbon): (button: ButtonName) => boolean {
+    const actions = new Set(ribbon.parts.flatMap(({ id, xml }) => (restyledBy(xml) === null ? [] : [id])));
+    return ({ action }) => actions.has(action);
+}
 
 /** The icon the ribbon gives a button, or null without one. */
 export function givenImage(ribbon: OwnRibbon, { id, action }: IconOwner): string | null {

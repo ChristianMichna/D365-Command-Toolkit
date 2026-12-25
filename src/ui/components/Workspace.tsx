@@ -15,7 +15,7 @@ import { otherChanges, ownChains, type Chain } from "../../core/ribbon/ownChains
 import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { previewBar, previewOf, type PreviewButton, type Situation } from "../../core/ribbon/preview";
-import { givenImage, restyledBy, restyledIn, type IconOwner } from "../../core/ribbon/restyling";
+import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyling";
 import type { Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
 import { chainStates, conditionStates, findingsOf, hasOwnCommand, openMenus, ownMenusOf, placeIn, withAnswer, type Selection } from "../workspace";
@@ -195,7 +195,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         const home = locationOf(control.id);
         if (!sameBar(home, location)) return home && <p className="hint">{m.details.iconElsewhere(m.places[home].name)}</p>;
         // How Microsoft writes a button that has just come back only the app will tell.
-        const isKnown = control.written !== undefined || given !== null || (base !== null && restyledIn(base).has(control.id));
+        const isKnown = control.written !== undefined || given !== null || (base !== null && givenImage(base, { id: control.id, action: null }) !== null);
         if (!isKnown) return base && hiddenPlaces(base).has(control.id) && <p className="hint">{m.details.iconLater}</p>;
         return (
             <IconField

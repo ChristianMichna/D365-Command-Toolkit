@@ -5,7 +5,7 @@ import { checksOfXml, conditionKey, webResourceName, unknownRule, type Condition
 import { entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import { sameBar } from "./location";
 import type { OwnRibbon } from "./ownRibbon";
-import { restyledIn } from "./restyling";
+import { isRestyledIn } from "./restyling";
 
 export type Action =
     /** `parameters` holds what the function gets, e.g. "PrimaryControl" for the form. */
@@ -115,8 +115,8 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
 
     // A button may sit in a group or menu of an installed solution, which only the bar knows.
     const placeOf = new Map(places.map((place) => [place.control.id, place]));
-    const restyled = restyledIn(ribbon);
-    const chains = inOrder(ownButtons(ribbon).filter(({ id }) => !restyled.has(id))).map((stored) => {
+    const isRestyled = isRestyledIn(ribbon);
+    const chains = inOrder(ownButtons(ribbon).filter((button) => !isRestyled(button))).map((stored) => {
         const place = placeOf.get(stored.id);
         const button = bar && place && !stored.location ? { ...stored, location: bar.location } : stored;
         const own = commands.get(button.command ?? "");
