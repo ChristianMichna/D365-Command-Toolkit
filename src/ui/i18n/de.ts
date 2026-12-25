@@ -210,7 +210,6 @@ export const de: Messages = {
         inline: "Untereinander",
         inEnvironment: "In der Umgebung",
         draft: "Dein Entwurf",
-        line: "Zeile",
     },
     publish: {
         open: "Veröffentlichen",
@@ -224,6 +223,7 @@ export const de: Messages = {
         safetyHint:
             "Dauert etwa 30 Sekunden. Hat jemand die Buttons geändert, seit du sie geladen hast, wird nichts gesendet. Auch andere offene Änderungen an der Tabelle gehen mit, zum Beispiel an Formularen.",
         back: "Zurück zum Entwurf",
+        noEnvironment: "Das Tool weiß nicht, mit welcher Umgebung es verbunden ist. Deshalb kann es nichts veröffentlichen.",
         send: (environment) => `In ${environment} veröffentlichen`,
         title: (environment) => `Wird in ${environment} veröffentlicht`,
         seconds: (milliseconds) => `${(milliseconds / 1000).toLocaleString("de", { maximumFractionDigits: milliseconds < 10_000 ? 1 : 0 })} s`,

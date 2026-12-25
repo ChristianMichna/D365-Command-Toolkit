@@ -18,8 +18,8 @@ interface Props {
     onGoOn: () => void;
     /** Shows the state from before as the next draft. Null when its table is no longer open. */
     onGoBack: (() => void) | null;
-    /** For a conflict: goes on from the state of the others. */
-    onStartFrom: (changes: "keep" | "drop") => void;
+    /** For a conflict: goes on from the state of the others. False when the own changes do not fit on top of it. */
+    onStartFrom: (changes: "keep" | "drop") => boolean;
 }
 
 /** The time, again and again while something is running. */
@@ -113,7 +113,9 @@ function Proof({ proof, publishing: { table, solution, base, draft } }: { proof:
 export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack, onStartFrom }: Props) {
     const messages = useMessages();
     const m = messages.publish;
-    const { steps, result, table, solution, base, draft, isStored } = publishing;
+    const { steps, result, table, solution, base, draft, isStored, wasSent } = publishing;
+    // What the user has changed since may not fit although the published draft would have.
+    const [isRefused, setIsRefused] = useState(false);
     const now = useNow(!result);
     const began = steps[0]?.since ?? now;
     const time = m.seconds(Math.max(0, (result ? (steps.at(-1)?.until ?? now) : now) - began));
@@ -121,7 +123,7 @@ export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack
     useEffect(() => heading.current?.focus(), [result]);
 
     const outcome = result?.kind === "written" ? outcomeOf(result.proof) : null;
-    const isMerged = result?.kind === "conflict" && carryOver(base, draft, result.current) !== null;
+    const isMerged = result?.kind === "conflict" && !isRefused && carryOver(base, draft, result.current) !== null;
 
     const [title, hint] = ((): [string, string] => {
         if (!result) return [m.title(environment), m.since(time)];
@@ -130,10 +132,8 @@ export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack
                 const verdict = m.verdicts[outcomeOf(result.proof)];
                 return [verdict.title(time), verdict.hint];
             }
-            case "failed": {
-                const wasSent = result.step !== "check" && result.step !== "backup";
+            case "failed":
                 return [m.failed.title, isStored ? m.failed.stored : wasSent ? m.failed.after : m.failed.before];
-            }
             case "blocked":
                 return [m.blocked.title, m.blocked.hint];
             case "notInSolution":
@@ -218,7 +218,7 @@ export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack
                         {!result ? m.background : isStored ? m.goOn : m.back}
                     </button>
                     {isMerged && (
-                        <button type="button" className="button primary" onClick={() => onStartFrom("keep")}>
+                        <button type="button" className="button primary" onClick={() => setIsRefused(!onStartFrom("keep"))}>
                             {m.conflict.keep}
                         </button>
                     )}

@@ -44,6 +44,14 @@ describe("the changes of a draft by button", () => {
         ]);
     });
 
+    it("tell the languages of a text apart", async () => {
+        const { state, own, draft } = await openLab((ribbon) =>
+            edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", '<Title description="Eins" languagecode="1031" /></Titles>'),
+        );
+        state().setText(buttonOf("R1"), { attribute: "LabelText", language: "1031" }, "Uno");
+        expect(groupChanges(own(), draft())[0]!.facts).toMatchObject([{ kind: "text", language: "1031", before: "Eins", after: "Uno" }]);
+    });
+
     it("tell a menu and its entries apart", async () => {
         const { state, own, draft } = await openLab((ribbon) => withParts(ribbon, menu("own.First", "A", "B", "C")));
         state().moveButton({ id: "own.First.A", action: "own.First.CustomAction" }, { beside: "own.First.B", side: "after" });

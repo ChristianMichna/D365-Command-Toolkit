@@ -7,6 +7,7 @@ import { publishRibbon, type PublishResult, type PublishStep } from "../core/rib
 import { changesBetween } from "../core/ribbon/ribbonChanges";
 import type { Solution, Table } from "../core/solutions";
 import type { RibbonState } from "./ribbonStore";
+import { TIME_LIMIT_MS, within } from "./within";
 
 export interface Publishing {
     table: Table;
@@ -17,7 +18,9 @@ export interface Publishing {
     steps: Array<{ step: PublishStep; since: number; until: number | null }>;
     /** Null while it is running. "otherEnvironment": the window now works on another one than it was opened for. */
     result: PublishResult | { kind: "otherEnvironment" } | null;
-    /** Whether the environment holds the draft now, wherever else it is missing. */
+    /** Whether anything has been sent, now or earlier, that may still change the environment. */
+    wasSent: boolean;
+    /** Whether the environment holds the draft, as far as anybody knows, wherever else it is missing. */
     isStored: boolean;
 }
 
@@ -41,43 +44,59 @@ export interface PublishHost {
     localStore: LocalStore;
     loadEnvironment: () => Promise<Environment | null>;
     wait?: (milliseconds: number) => Promise<unknown>;
+    timeLimitMs?: number;
 }
 
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export function createPublishStore(
-    { client, actions, localStore, loadEnvironment, wait = pause }: PublishHost,
+    { client: host, actions, localStore, loadEnvironment, wait = pause, timeLimitMs = TIME_LIMIT_MS }: PublishHost,
     ribbons: Pick<StoreApi<RibbonState>, "getState">,
 ): StoreApi<PublishState> {
+    const client: DataverseClient = { getJson: (url) => within(timeLimitMs, host.getJson(url)) };
+    /** The drafts of each table that were sent since its ribbon was loaded, while nobody knows whether they have arrived. */
+    const sent = new Map<string, OwnRibbon[]>();
+
     return createStore<PublishState>((set, get) => {
         const update = (change: (publishing: Publishing) => Partial<Publishing>) =>
             set(({ publishing }) => ({ publishing: publishing && { ...publishing, ...change(publishing) } }));
         const ended = (steps: Publishing["steps"]) => steps.map((each) => ({ ...each, until: each.until ?? Date.now() }));
 
         async function send({ solution, base, draft }: Publishing): Promise<Publishing["result"]> {
-            const environment = await loadEnvironment().catch(() => null);
+            const environment = await within(timeLimitMs, loadEnvironment()).catch(() => null);
             // The ribbon must not end up in another environment than the one it was read from.
             if (!environment || environment.url !== get().environment?.url) return { kind: "otherEnvironment" };
-            const onStep = (step: PublishStep) => update(({ steps }) => ({ steps: [...ended(steps), { step, since: Date.now(), until: null }] }));
+            const { table } = draft;
+            const earlier = sent.get(table) ?? [];
+            const onStep = (step: PublishStep) => {
+                if (step === "import") sent.set(table, [...earlier, draft]);
+                update(({ steps, wasSent }) => ({
+                    steps: [...ended(steps), { step, since: Date.now(), until: null }],
+                    wasSent: wasSent || step === "import",
+                }));
+            };
             const history = createHistory(localStore, environment.url);
-            return publishRibbon({ client, actions, history, wait, onStep }, { solutionId: solution.id, base, draft });
+            return publishRibbon({ client, actions, history, wait, onStep }, { solutionId: solution.id, base, draft, sent: earlier });
         }
 
-        /** Also a publish that broke off may have brought the draft into the environment. */
-        async function isStoredAfter({ draft }: Publishing, result: Publishing["result"]): Promise<boolean> {
+        /** Also a publish that broke off may have brought the draft into the environment. Null when nobody knows. */
+        async function isStoredAfter({ draft }: Publishing, result: Publishing["result"]): Promise<boolean | null> {
+            if (result?.kind === "conflict") return false;
             if (result?.kind === "written" && result.proof.environment) return !result.proof.environment.length;
-            if (result?.kind !== "written" && result?.kind !== "failed") return false;
-            const stored = await loadOwnRibbon(client, draft.table).catch(() => null);
-            return stored !== null && !changesBetween(stored, draft).length;
+            const stored = result?.kind === "otherEnvironment" ? null : await loadOwnRibbon(client, draft.table).catch(() => null);
+            return stored && !changesBetween(stored, draft).length;
         }
 
         async function run(request: Publishing) {
             const { publishing } = get();
             if (publishing && !publishing.result) return;
-            set({ publishing: { ...request, steps: [], result: null, isStored: false } });
+            set({ publishing: { ...request, steps: [], result: null } });
             const result = await send(request);
-            const isStored = await isStoredAfter(request, result);
-            if (isStored) ribbons.getState().settle(request.table, request.draft);
+            const isStored = (await isStoredAfter(request, result)) ?? request.isStored;
+            if (isStored) {
+                sent.delete(request.draft.table);
+                ribbons.getState().settle(request.table, request.draft);
+            }
             update(({ steps }) => ({ result, isStored, steps: ended(steps) }));
         }
 
@@ -85,14 +104,14 @@ export function createPublishStore(
             environment: undefined,
             publishing: null,
             loadEnvironment: () =>
-                loadEnvironment().then(
+                within(timeLimitMs, loadEnvironment()).then(
                     (environment) => set({ environment }),
                     () => set({ environment: null }),
                 ),
             async publish() {
                 const { solution, table, own, edits } = ribbons.getState();
                 if (!solution || !table || own.status !== "ready" || !edits) return;
-                await run({ solution, table, base: own.value, draft: edits.draft, steps: [], result: null, isStored: false });
+                await run({ solution, table, base: own.value, draft: edits.draft, steps: [], result: null, wasSent: sent.has(table.name), isStored: false });
             },
             async retry() {
                 const { publishing } = get();

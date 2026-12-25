@@ -14,7 +14,11 @@ function factText(fact: ButtonFact, m: Messages): string {
         case "entryOrder":
             return m.changes[fact.kind];
         case "text":
-            return m.changes.text(m.details.texts[fact.attribute], fact.before, fact.after);
+            return m.changes.text(
+                fact.language === null ? m.details.texts[fact.attribute] : m.details.inLanguage(m.details.texts[fact.attribute], fact.language),
+                fact.before,
+                fact.after,
+            );
         case "conditionAdded":
         case "conditionRemoved":
         case "conditionChanged":

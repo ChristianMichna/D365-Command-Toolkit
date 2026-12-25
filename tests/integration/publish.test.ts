@@ -424,21 +424,22 @@ describe("what the app does not know is never taken for published", () => {
 
     it("does not trust the first server that has the new state while another one still answers with the old one", async () => {
         const old = createFakeDataverseClient(demoWorld());
-        // Each look asks for the three bars. The first ones look before the publish and right after it.
-        const oldLooks = [2, 3];
-        const servers = (alwaysOld: boolean) => {
+        /** The first look, number 0, is the one before the publish. Each asks for the three bars. */
+        const publishWith = (isOld: (look: number) => boolean) => {
             let asked = 0;
-            return (client: DataverseClient): DataverseClient => ({
-                getJson: (url) => {
-                    const look = url.startsWith("GetClientMetadata") ? Math.floor(asked++ / 3) : 0;
-                    return (oldLooks.includes(look) || (alwaysOld && look > 3) ? old : client).getJson(url);
-                },
+            const wrapClient = (client: DataverseClient): DataverseClient => ({
+                getJson: (url) => (url.startsWith("GetClientMetadata") && isOld(Math.floor(asked++ / 3)) ? old : client).getJson(url),
             });
+            return publish(uno, { wrapClient });
         };
-        const slow = await publish(uno, { wrapClient: servers(false) });
+        const slow = await publishWith((look) => look === 2 || look === 3);
         expect(slow.result).toEqual(PROVEN);
         expect(slow.waited()).toBeGreaterThan(10_000);
-        expect(proofOf(await publish(uno, { wrapClient: servers(true) })).verdict).toBe("missing");
+        expect(proofOf(await publishWith((look) => look > 1)).verdict).toBe("missing");
+        // The last look counts no more than the others when it is the first that finds everything.
+        const LAST = 5;
+        expect((await publishWith((look) => look > 0 && look < LAST)).result).toEqual(PROVEN);
+        expect(proofOf(await publishWith((look) => look > 0 && look !== LAST)).verdict).toBe("missing");
     });
 
     it.each<[string, Change, { kind: string; id: string }]>([

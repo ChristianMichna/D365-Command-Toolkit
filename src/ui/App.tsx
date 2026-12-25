@@ -60,8 +60,10 @@ export function App({ host, locale }: Props) {
                             : null
                     }
                     onStartFrom={(own) => {
-                        if (publishing.result?.kind === "conflict") state.startFrom(publishing.table, publishing.result.current, own);
-                        work();
+                        if (publishing.result?.kind !== "conflict") return false;
+                        const isDone = state.startFrom(publishing.table, publishing.result.current, own);
+                        if (isDone) work();
+                        return isDone;
                     }}
                 />
             );
@@ -71,7 +73,8 @@ export function App({ host, locale }: Props) {
                     state={state}
                     before={base}
                     draft={draft}
-                    environment={environment?.name ?? ""}
+                    environment={environment}
+                    onConnect={() => void publisher.loadEnvironment()}
                     onPublish={environment ? () => void publisher.publish() : null}
                     onBack={work}
                 />

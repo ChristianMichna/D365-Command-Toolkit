@@ -75,6 +75,17 @@ describe("before the publish", () => {
         expect(bar()).toContain("Freigeben");
     });
 
+    it("says why nothing can be sent while the connection is not known, and asks again", async () => {
+        const window = await openWindow(/^Formular/, undefined, () => Promise.reject(new Error("no connection")));
+        await type(window.user, "Beschriftung", "Uno{Enter}");
+        await click(window, "Veröffentlichen 1");
+        expect(screen.getByRole("alert")).toHaveTextContent("Das Tool weiß nicht, mit welcher Umgebung es verbunden ist.");
+        expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
+        await click(window, "Nochmal versuchen");
+        expect(await screen.findByRole("button", { name: "In Contoso veröffentlichen" })).toBeEnabled();
+        expect(screen.queryByRole("alert")).toBeNull();
+    });
+
     it("does not let a broken ribbon out, whoever broke it", async () => {
         const window = await renamed((world) => {
             const row = world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R3.CustomAction")!;
@@ -164,6 +175,22 @@ describe("when somebody else has published", () => {
         await vi.waitFor(() => expect(screen.getByRole("article", { name: "Tre" })).toBeVisible());
         expect(screen.getByRole("article", { name: "Uno & <Zwei>" })).toBeVisible();
         expect(screen.getByRole("button", { name: "Veröffentlichen 1" })).toBeEnabled();
+    });
+
+    it("says so when what was changed meanwhile does not fit on top", async () => {
+        const window = await renamed();
+        meddle(window, "cmdkit.lab.R3.Label", "Drei", "Tre");
+        const release = window.hold("solutioncomponents");
+        await send(window);
+        await click(window, "Weiterarbeiten");
+        await window.user.click(within(await screen.findByRole("article", { name: "Drei" })).getByRole("button", { name: /^Drei/ }));
+        await type(window.user, "Beschriftung", "Three{Enter}");
+        release();
+        await click(window, "Ergebnis ansehen");
+        await click(window, "Meine Änderungen daraufsetzen");
+        expect(await screen.findByText(/^Ihr habt denselben Teil geändert/)).toBeVisible();
+        await click(window, "Zurück zum Entwurf");
+        expect(await screen.findByRole("article", { name: "Three" })).toBeVisible();
     });
 
     it("only offers to discard the own changes when both have changed the same", async () => {

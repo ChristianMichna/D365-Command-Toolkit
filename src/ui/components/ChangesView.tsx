@@ -3,6 +3,7 @@ import { useId, useMemo } from "react";
 import type { RibbonState } from "../../app/ribbonStore";
 import { groupChanges } from "../../core/ribbon/changeGroups";
 import { ownChains } from "../../core/ribbon/ownChains";
+import type { Environment } from "../../core/ports";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { groupText, partText } from "../changeText";
 import { useMessages } from "../i18n";
@@ -16,13 +17,15 @@ interface Props {
     state: RibbonState;
     before: OwnRibbon;
     draft: OwnRibbon;
-    environment: string;
+    /** Null when it is not known where the window is connected. */
+    environment: Environment | null | undefined;
+    onConnect: () => void;
     /** Null while nothing can be sent. */
     onPublish: (() => void) | null;
     onBack: () => void;
 }
 
-export function ChangesView({ state, before, draft, environment, onPublish, onBack }: Props) {
+export function ChangesView({ state, before, draft, environment, onConnect, onPublish, onBack }: Props) {
     const m = useMessages();
     const prefix = useId();
     const { findings, table, location } = state;
@@ -110,6 +113,14 @@ export function ChangesView({ state, before, draft, environment, onPublish, onBa
                 ) : (
                     <p className="hint nothing-changed">{m.changes.none}</p>
                 )}
+                {environment === null && (
+                    <div className="failure" role="alert">
+                        {m.publish.noEnvironment}
+                        <button type="button" className="button" onClick={onConnect}>
+                            {m.load.retry}
+                        </button>
+                    </div>
+                )}
                 <footer>
                     <Icon name="save" size={18} />
                     <div className="row-text wrap">
@@ -120,7 +131,7 @@ export function ChangesView({ state, before, draft, environment, onPublish, onBa
                         {m.publish.back}
                     </button>
                     <button type="button" className="button primary" disabled={!onPublish || !isSound || !groups.length} onClick={() => onPublish?.()}>
-                        {m.publish.send(environment)}
+                        {environment ? m.publish.send(environment.name) : m.publish.open}
                     </button>
                 </footer>
             </div>

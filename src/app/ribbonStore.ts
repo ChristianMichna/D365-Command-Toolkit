@@ -21,6 +21,7 @@ import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon
 import { loadFunctions, loadScripts } from "../core/scripts";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
 import { loadPictures, type Pictures } from "../core/webResources";
+import { TIME_LIMIT_MS, within } from "./within";
 
 export type Loadable<T> =
     | { status: "idle" }
@@ -79,10 +80,10 @@ export interface RibbonState extends Slots {
     /** After a publish: from now on the published state is the one of the environment. What the user has changed since stays a draft. */
     settle: (table: Table, published: OwnRibbon) => void;
     /**
-     * Somebody else has published: goes on from their state, with the own changes on top or without them. Changes that do not fit
-     * on top stay where they are.
+     * Somebody else has published: goes on from their state, with the own changes on top or without them.
+     * @returns False when the changes do not fit on top. Then everything stays as it is.
      */
-    startFrom: (table: Table, current: OwnRibbon, changes: "keep" | "drop") => void;
+    startFrom: (table: Table, current: OwnRibbon, changes: "keep" | "drop") => boolean;
 }
 
 /** A ribbon as it was loaded, and what the user has changed at it. */
@@ -102,22 +103,6 @@ function rebased({ own, edits }: OpenRibbon, published: OwnRibbon): RibbonState[
 
 /** The own ribbon with what the user has changed. Null while there is none. */
 export const draftOf = ({ own, edits }: Pick<RibbonState, "own" | "edits">) => edits?.draft ?? (own.status === "ready" ? own.value : null);
-
-/** The owner's rule: nobody waits longer than this for a query. */
-const TIME_LIMIT_MS = 30_000;
-
-/** The host cannot cancel a request, so a late answer is ignored. */
-async function within<T>(limitMs: number, work: Promise<T>): Promise<T> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const limit = new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new ProblemError("timeLimit", `Dataverse did not answer within ${limitMs / 1000} seconds.`)), limitMs);
-    });
-    try {
-        return await Promise.race([work, limit]);
-    } finally {
-        clearTimeout(timer);
-    }
-}
 
 const IDLE = { status: "idle" } as const;
 const LOADING = { status: "loading" } as const;
@@ -242,21 +227,22 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         }
 
         /** Another state is in the environment now, and `next` tells what becomes of the changes to the old one. */
-        function takeStored(table: Table, stored: OwnRibbon, next: (kept: OpenRibbon) => RibbonState["edits"] | "stop") {
+        function takeStored(table: Table, stored: OwnRibbon, next: (kept: OpenRibbon) => RibbonState["edits"] | "stop"): boolean {
             const { table: opened, own, edits, location } = get();
             const isOpen = opened?.name === table.name;
             const kept = isOpen && own.status === "ready" ? { own: own.value, edits } : open.get(table.name);
             const left = kept ? next(kept) : null;
-            if (left === "stop") return;
+            if (left === "stop") return false;
             if (left) open.set(table.name, { own: stored, edits: left });
             else open.delete(table.name);
             // The bars of the app belong to the old state.
             for (const place of BAR_LOCATIONS) seenBars.delete(`${table.name}|${place}`);
-            if (!isOpen) return;
+            if (!isOpen) return true;
             asked = new Set();
             set({ own: { status: "ready", value: stored }, edits: left, bar: LOADING });
             latest.delete("own");
             void Promise.all([checkOwn(), fillBar(opened, location)]);
+            return true;
         }
 
         const fillBar = async (table: Table, location: BarLocation) => {
@@ -350,7 +336,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 if (draft) showDraft(past.length > 1 ? { draft, past: past.slice(0, -1) } : null);
             },
             replaceDraft: (ribbon) => edit(() => ribbon),
-            settle: (table, published) => takeStored(table, published, (kept) => rebased(kept, published)),
+            settle: (table, published) => void takeStored(table, published, (kept) => rebased(kept, published)),
             startFrom: (table, current, changes) =>
                 takeStored(table, current, ({ own, edits }) => {
                     if (changes === "drop" || !edits) return null;

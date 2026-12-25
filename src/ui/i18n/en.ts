@@ -201,7 +201,6 @@ export interface Messages {
         inline: string;
         inEnvironment: string;
         draft: string;
-        line: string;
     };
     publish: {
         open: string;
@@ -214,6 +213,7 @@ export interface Messages {
         safety: string;
         safetyHint: string;
         back: string;
+        noEnvironment: string;
         send: (environment: string) => string;
         title: (environment: string) => string;
         seconds: (milliseconds: number) => string;
@@ -494,7 +494,6 @@ export const en: Messages = {
         inline: "Inline",
         inEnvironment: "In the environment",
         draft: "Your draft",
-        line: "Line",
     },
     publish: {
         open: "Publish",
@@ -508,6 +507,7 @@ export const en: Messages = {
         safetyHint:
             "Takes about 30 seconds. If somebody else has changed the buttons since you loaded them, nothing is sent. Other open changes to the table, for example to forms, get published as well.",
         back: "Back to the draft",
+        noEnvironment: "The tool does not know which environment it is connected with, so it cannot publish.",
         send: (environment) => `Publish to ${environment}`,
         title: (environment) => `Publishing to ${environment}`,
         seconds: (milliseconds) => `${(milliseconds / 1000).toLocaleString("en", { maximumFractionDigits: milliseconds < 10_000 ? 1 : 0 })} s`,

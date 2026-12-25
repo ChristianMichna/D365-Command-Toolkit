@@ -9,7 +9,8 @@ import { changesBetween, type RibbonChange } from "./ribbonChanges";
 
 export type ButtonFact = { button: OwnButton } & (
     | { kind: "added" | "deleted" | "moved" | "icon" | "entryOrder" }
-    | { kind: "text"; attribute: TextAttribute; before: string; after: string }
+    /** `language` is null when the text has only one, or none. */
+    | { kind: "text"; attribute: TextAttribute; language: string | null; before: string; after: string }
     | { kind: "conditionAdded" | "conditionRemoved" | "conditionChanged"; condition: Condition }
     | { kind: "function"; actions: Action[] }
 );
@@ -36,7 +37,11 @@ function textFacts([old, before]: [OwnButton, OwnRibbon], [button, after]: [OwnB
         const [was, is] = [textsOf(before, old, attribute), textsOf(after, button, attribute)];
         const languages = [...new Set([...was, ...is].map(({ language }) => language))];
         const textIn = (texts: typeof was, language: string | null) => texts.find((each) => each.language === language)?.text ?? "";
-        const pairs = languages.map((language) => ({ before: textIn(was, language), after: textIn(is, language) }));
+        const pairs = languages.map((language) => ({
+            language: languages.length > 1 ? language : null,
+            before: textIn(was, language),
+            after: textIn(is, language),
+        }));
         return pairs.filter((pair) => pair.before !== pair.after).map((pair) => ({ button, kind: "text" as const, attribute, ...pair }));
     });
 }

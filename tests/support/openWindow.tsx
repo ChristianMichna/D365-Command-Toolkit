@@ -15,17 +15,23 @@ export const bar = () =>
 export const undo = () => screen.getByRole("button", { name: "Rückgängig" });
 export const field = (name: string) => details().getByRole("textbox", { name });
 
-export async function openWindow(place: RegExp, change: (world: FakeWorld) => void = () => {}) {
+export async function openWindow(place: RegExp, change: (world: FakeWorld) => void = () => {}, firstEnvironment?: () => Promise<never>) {
     const world = demoWorld();
     change(world);
     const fake = createFakeHost(world);
     const gated = createGatedClient(fake.client);
     const user = userEvent.setup();
+    let asked = false;
     /** What stands behind the window. A test may put something else in the place of a part. */
     const host = {
         ...fake,
         client: gated.client,
-        loadEnvironment: () => Promise.resolve({ name: "Contoso", url: "https://contoso.example", stage: "Dev" }),
+        loadEnvironment: () => {
+            const isFirst = !asked;
+            asked = true;
+            if (firstEnvironment && isFirst) return firstEnvironment();
+            return Promise.resolve({ name: "Contoso", url: "https://contoso.example", stage: "Dev" });
+        },
         wait: () => Promise.resolve(),
     };
     render(<App host={host} locale="de" />);

@@ -23,6 +23,8 @@ export interface PublishRequest {
     /** The state the draft was made from. */
     base: OwnRibbon;
     draft: OwnRibbon;
+    /** Drafts from the same base that were sent before without anybody knowing what became of them. */
+    sent?: OwnRibbon[];
 }
 
 /** What was found after everything was sent. Null stands for a place that could not be read. */
@@ -65,6 +67,8 @@ interface Tools {
 
 /** The pauses before each new look at a proof. */
 const PAUSES = [2_000, 4_000, 8_000, 16_000];
+/** Before one more look when the last one was the first that missed nothing. */
+const LAST_PAUSE = 4_000;
 
 const isSame = (a: OwnRibbon, b: OwnRibbon) => !changesBetween(a, b).length;
 
@@ -79,7 +83,7 @@ async function prove(client: DataverseClient, draft: OwnRibbon, before: Before):
 }
 
 export async function publishRibbon({ client, actions, history, wait, onStep }: Tools, request: PublishRequest): Promise<PublishResult> {
-    const { solutionId, base, draft } = request;
+    const { solutionId, base, draft, sent = [] } = request;
     const { table } = draft;
     let step: PublishStep = "check";
     const begin = (next: PublishStep) => {
@@ -109,19 +113,22 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         if (findings.length) return { kind: "blocked", findings };
         if (!tables.some(({ name }) => name === table)) return { kind: "notInSolution" };
         const file = ribbonFile(draft);
-        const between = stepBetween(base, draft);
-        const fileBetween = between && ribbonFile(between);
         const current = await loadOwnRibbon(client, table);
-        // A publish that broke off may have left the draft there already, or the step before it.
-        if (![base, draft, ...(between ? [between] : [])].some((known) => isSame(current, known))) return { kind: "conflict", current };
+        const isThere = (state: OwnRibbon | null) => state !== null && isSame(current, state);
+        // A publish that broke off may have left the draft there already, or the step before it. An earlier draft may have arrived late.
+        const known = [base, draft, stepBetween(base, draft)].some(isThere);
+        const start = known ? base : sent.flatMap((earlier) => [earlier, stepBetween(base, earlier)]).find(isThere);
+        if (!start) return { kind: "conflict", current };
+        const between = stepBetween(start, draft);
+        const fileBetween = between && ribbonFile(between);
 
         begin("backup");
-        const { number, mayShow, isAfterFailure } = await history.begin(table, { base, current: isSame(current, draft) ? draft : base, between, draft });
+        const { number, mayShow, isAfterFailure } = await history.begin(table, { base, current: isSame(current, draft) ? draft : start, between, draft });
         // The bars from the start only tell what was there before when the draft was never sent and nothing before it got lost.
         const oldBars = isSame(current, base) && !isSame(base, draft) && !isAfterFailure ? bars : null;
 
         begin("import");
-        if (fileBetween && isSame(current, base)) {
+        if (fileBetween && isSame(current, start)) {
             await importFile(fileBetween);
             await publishTable();
         }
@@ -137,12 +144,16 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         // The servers of Dataverse take a new state up one after the other. So one look may see the new one and the user still the
         // old one, or the other way around. Only two looks in a row that miss nothing count.
         let proof = await look();
-        for (const pause of PAUSES) {
-            const wasThere = verdictOf(proof) !== "missing";
+        const missesNothing = () => verdictOf(proof) !== "missing";
+        const isConfirmedAfter = async (pause: number) => {
+            const didBefore = missesNothing();
             await wait(pause);
             proof = await look();
-            if (wasThere && verdictOf(proof) !== "missing") break;
-        }
+            return didBefore && missesNothing();
+        };
+        let isConfirmed = false;
+        for (const pause of PAUSES) isConfirmed ||= await isConfirmedAfter(pause);
+        if (!isConfirmed && missesNothing()) await isConfirmedAfter(LAST_PAUSE);
         const verdict = verdictOf(proof);
         // Without a note the version stays open, which is the careful side. The publish itself is done.
         if (verdict !== "notVisible" || !proof.app?.isRepeat) await history.finish(table, number, verdict).catch(() => undefined);

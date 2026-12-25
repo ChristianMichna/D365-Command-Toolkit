@@ -3,7 +3,7 @@ import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDatavers
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeLocalStore } from "../../src/adapters/fake/fakeLocalStore";
 import { createPublishStore } from "../../src/app/publishStore";
-import type { DataverseActions } from "../../src/core/ports";
+import type { DataverseActions, DataverseClient } from "../../src/core/ports";
 import { textsOf } from "../../src/core/ribbon/editing";
 import { loadOwnRibbon, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { publishRibbon, verdictOf } from "../../src/core/ribbon/publish";
@@ -14,6 +14,7 @@ import { buttonOf, openLab } from "../support/openLab";
 import { LAB } from "../support/publishing";
 
 const [R1, R3] = [buttonOf("R1"), buttonOf("R3")];
+const R1_LABEL = "cmdkit.lab.R1.Label";
 const LABEL = { attribute: "LabelText", language: "1033" } as const;
 
 /** The open lab table with everything a publish needs. */
@@ -22,19 +23,25 @@ async function setup() {
     const { world, state } = lab;
     const fake = createFakeDataverseActions(world);
     let isRefused: (name: string) => boolean = () => false;
+    let lost = "";
+    let finishLate = (): Promise<unknown> => Promise.resolve();
     let release = () => {};
     let held = Promise.resolve();
     const actions: DataverseActions = {
         execute: async (name, parameters) => {
             await held;
             if (isRefused(name)) throw new Error(`${name} was refused.`);
-            return fake.execute(name, parameters);
+            if (name !== lost) return fake.execute(name, parameters);
+            finishLate = () => fake.execute(name, parameters);
+            throw new Error("504");
         },
     };
     const environment = { name: "Contoso", url: "https://contoso.example", stage: "Dev" };
     const loadEnvironment = vi.fn(() => Promise.resolve(environment));
     const wait = () => Promise.resolve();
-    const client = createFakeDataverseClient(world);
+    const online = createFakeDataverseClient(world);
+    let isOffline = false;
+    const client: DataverseClient = { getJson: (url) => (isOffline ? Promise.reject(new Error("No connection.")) : online.getJson(url)) };
     const store = createPublishStore({ client, actions, localStore: createFakeLocalStore(), loadEnvironment, wait }, { getState: state });
     await store.getState().loadEnvironment();
     const labelOf = (ribbon: OwnRibbon, button = R1) => textsOf(ribbon, button, "LabelText")[0]!.text;
@@ -53,6 +60,10 @@ async function setup() {
             const { result } = publishing();
             return result?.kind === "written" ? verdictOf(result.proof) : result?.kind;
         },
+        setOffline: (is: boolean) => void (isOffline = is),
+        /** The answer to this action gets lost, and Dataverse finishes it when the test says so. */
+        loseAnswerTo: (name: string) => void (lost = name),
+        finishLate: () => finishLate(),
         stored: () => loadOwnRibbon(client, LAB.name),
         holdActions: () => void (held = new Promise((resolve) => (release = resolve))),
         releaseActions: () => release(),
@@ -179,6 +190,61 @@ describe("publishing from the window", () => {
         expect(lab.verdict()).toBe("proven");
     });
 
+    it("does not forget what was sent and stored when the next try fails", async () => {
+        const lab = await setup();
+        const before = lab.own();
+        lab.world.appRefreshes = false;
+        lab.rename("Uno");
+        await lab.publishState().publish();
+        expect(lab.verdict()).toBe("missing");
+        lab.setOffline(true);
+        await lab.publishState().retry();
+        expect(lab.publishing()).toMatchObject({ result: { kind: "failed", step: "check", message: "No connection." }, isStored: true, wasSent: true });
+        lab.setOffline(false);
+        lab.world.appRefreshes = true;
+        lab.state().replaceDraft(before);
+        await lab.publishState().publish();
+        expect(lab.verdict()).toBe("proven");
+        expect(changesBetween(before, await lab.stored())).toEqual([]);
+    });
+
+    it.each(["ImportSolution", "PublishXml"])("does not take its own draft for the one of somebody else when it arrives late: %s", async (name) => {
+        const lab = await setup();
+        lab.rename("Uno");
+        lab.loseAnswerTo(name);
+        await lab.publishState().publish();
+        expect(lab.publishing()).toMatchObject({ result: { kind: "failed", message: "504" }, isStored: false, wasSent: true });
+        lab.publishState().dismiss();
+        lab.loseAnswerTo("");
+        await lab.finishLate();
+        lab.rename("Tre", R3);
+        lab.rename("Due");
+        await lab.publishState().publish();
+        expect(lab.verdict()).toBe("proven");
+        const stored = await lab.stored();
+        expect([lab.labelOf(stored), lab.labelOf(stored, R3)]).toEqual(["Due", "Tre"]);
+        expect(lab.state().edits).toBeNull();
+    });
+
+    it("knows the first half of its own publish in two steps", async () => {
+        const lab = await setup();
+        const title = '<Title description="Eins" languagecode="1031" />';
+        lab.state().replaceDraft(edited(lab.own(), R1_LABEL, "</Titles>", `${title}</Titles>`));
+        await lab.publishState().publish();
+        // Taking a language out needs two publishes. The answer to the first one gets lost.
+        lab.state().replaceDraft(edited(lab.own(), R1_LABEL, title, ""));
+        lab.loseAnswerTo("PublishXml");
+        await lab.publishState().publish();
+        expect(lab.publishing()).toMatchObject({ result: { kind: "failed" }, isStored: false });
+        lab.loseAnswerTo("");
+        await lab.finishLate();
+        lab.rename("Uno");
+        await lab.publishState().publish();
+        expect(lab.verdict()).toBe("proven");
+        expect(changesBetween(lab.own(), await lab.stored())).toEqual([]);
+        expect(textsOf(await lab.stored(), R1, "LabelText")).toEqual([{ language: "1033", text: "Uno" }]);
+    });
+
     it("sends nothing when the window works on another environment by now", async () => {
         const lab = await setup();
         lab.rename("Uno");
@@ -215,7 +281,7 @@ describe("somebody else has published", () => {
         lab.rename("Uno");
         await lab.publishElsewhere((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "Eins", "One"));
         const current = await conflict(lab);
-        lab.state().startFrom(LAB, current, "keep");
+        expect(lab.state().startFrom(LAB, current, "keep")).toBe(false);
         expect(lab.labelOf(lab.draft())).toBe("Uno");
         lab.state().startFrom(LAB, current, "drop");
         expect(lab.state().edits).toBeNull();
