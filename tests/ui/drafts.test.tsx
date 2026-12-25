@@ -28,7 +28,7 @@ it("warns when the changes would be lost with the window, until they are kept", 
     const working = { ...host.localStore };
     Object.assign(host.localStore, { set: () => Promise.reject(new Error("The disk is full.")) });
     await type(user, "Beschriftung", "Uno{Enter}");
-    expect(await screen.findByRole("alert")).toHaveTextContent(/^Das Tool kann sich deinen Entwurf gerade nicht merken.*The disk is full\./);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/^Das Tool kann sich deine letzten Änderungen gerade nicht merken.*The disk is full\./);
     Object.assign(host.localStore, working);
     await user.click(screen.getByRole("button", { name: "Nochmal versuchen" }));
     await expect.poll(() => screen.queryByRole("alert")).toBeNull();

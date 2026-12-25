@@ -353,7 +353,7 @@ export const de: Messages = {
         restored: (when) => `Hier geht es mit deinem Entwurf vom ${when} weiter. Er ist noch nicht veröffentlicht.`,
         isBehind: "Inzwischen hat jemand etwas veröffentlicht, das nicht dazu passt. Beim Veröffentlichen entscheidest du, was gilt.",
         goOnWithout: "Ohne den Entwurf weiter",
-        notKept: "Das Tool kann sich deinen Entwurf gerade nicht merken. Was du änderst, geht mit dem Fenster verloren.",
+        notKept: "Das Tool kann sich deine letzten Änderungen gerade nicht merken. Schließt du das Fenster jetzt, sind sie weg.",
         noEnvironment: "Es weiß nicht, mit welcher Umgebung es verbunden ist. Öffne es neu, damit es wieder geht.",
     },
     findings: {

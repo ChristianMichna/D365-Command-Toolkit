@@ -298,10 +298,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             const { base, savedAt } = kept;
             const draft = carryOver(base, kept.draft, published);
             if (!draft) return { own: base, draft: kept.draft, from: { savedAt, isBehind: true } };
-            if (changesBetween(published, draft).length) return { own: published, draft, from: { savedAt, isBehind: false } };
-            // All of it has been published since.
-            drafts?.keep(published.table, null);
-            return null;
+            return { own: published, draft, from: { savedAt, isBehind: false } };
         }
 
         const fillOwn = async (table: Table) => {
@@ -316,8 +313,13 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             if (left) {
                 const { own, draft, from } = left;
                 const edits = { draft, past: [own] };
-                open.set(table.name, { own, edits });
-                set({ edits, restored: from });
+                if (changesBetween(own, draft).length) {
+                    open.set(table.name, { own, edits });
+                    set({ edits, restored: from });
+                } else {
+                    // All of it has been published since.
+                    setOpen(table.name, null);
+                }
             }
             await Promise.all([showPictures(), showOriginals(), checkOwn()]);
         };
@@ -415,7 +417,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             for (const place of BAR_LOCATIONS) seenBars.delete(`${table.name}|${place}`);
             if (!isOpen) return true;
             asked = new Set();
-            set({ own: { status: "ready", value: stored }, edits: left, bar: LOADING });
+            set({ own: { status: "ready", value: stored }, edits: left, restored: null, bar: LOADING });
             latest.delete("own");
             void Promise.all([checkOwn(), fillBar(opened, location)]);
             return true;

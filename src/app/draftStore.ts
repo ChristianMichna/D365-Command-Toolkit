@@ -4,10 +4,13 @@ import { messageOf, ProblemError } from "../core/errors";
 import type { Environment, LocalStore } from "../core/ports";
 import { createDrafts, type Draft, type KeptDraft } from "../core/ribbon/drafts";
 import { checkConnection } from "./connection";
-import { TIME_LIMIT_MS, within } from "./within";
+import { within } from "./within";
 
 /** Nobody types that slowly, and nobody closes the window that fast. */
 const PAUSE_MS = 300;
+
+/** It only asks PPTB on the same computer. Shorter than the limit for the ribbon the draft belongs to, so that the window can tell what is missing. */
+const LIMIT_MS = 10_000;
 
 export interface DraftState {
     /** By table: why the computer does not hold what the window has. It is written again with the next change. */
@@ -32,14 +35,13 @@ interface Host {
 
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
-export function createDraftStore({ localStore, loadEnvironment, wait = pause, timeLimitMs = TIME_LIMIT_MS }: Host): StoreApi<DraftState> {
-    let opened: Promise<Environment | null> | null = null;
+export function createDraftStore({ localStore, loadEnvironment, wait = pause, timeLimitMs = LIMIT_MS }: Host): StoreApi<DraftState> {
     /** The one the window was opened for. */
-    const environment = () => (opened ??= within(timeLimitMs, loadEnvironment()).catch(() => null));
+    const opened = within(timeLimitMs, loadEnvironment()).catch(() => null);
 
     /** The drafts of that environment, unless PPTB is connected with another one by now: a draft of one must not get onto the ribbon of the other. */
     async function drafts() {
-        const first = await environment();
+        const first = await opened;
         return first && createDrafts(localStore, (await checkConnection({ loadEnvironment }, timeLimitMs, first)).url);
     }
 
@@ -90,10 +92,11 @@ export function createDraftStore({ localStore, loadEnvironment, wait = pause, ti
             failures: new Map(),
             canRetry: true,
             async load(table) {
-                const known = latest.get(table);
-                if (known !== undefined) return known;
                 try {
-                    const kept = (await within(timeLimitMs, (await drafts())?.load(table) ?? Promise.resolve(null))) ?? null;
+                    const store = await drafts();
+                    const known = latest.get(table);
+                    if (known !== undefined) return known;
+                    const kept = store && (await within(timeLimitMs, store.load(table)));
                     if (!latest.has(table)) latest.set(table, kept);
                     return latest.get(table) ?? null;
                 } catch (error) {

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeLocalStore } from "../../src/adapters/fake/fakeLocalStore";
 import { createDraftStore } from "../../src/app/draftStore";
-import { createRibbonStore, draftOf } from "../../src/app/ribbonStore";
+import { createRibbonStore, draftOf, type RibbonState } from "../../src/app/ribbonStore";
 import type { Environment, LocalStore } from "../../src/core/ports";
 import { textsOf } from "../../src/core/ribbon/editing";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
@@ -17,25 +17,31 @@ const LABEL = { attribute: "LabelText", language: "1033" } as const;
 const OTHER: Environment = { ...CONTOSO, url: "https://other.example" };
 const ACCOUNT = { name: "account", displayName: "Account", traits: [] };
 
+const published = ({ own }: RibbonState) => {
+    if (own.status !== "ready") throw new Error("The ribbon is not there.");
+    return own.value;
+};
+
 /** The user's computer with one environment. Every window is a new one of the tool. */
 function computer({ world = demoWorld() }: { world?: FakeWorld } = {}) {
     const settings = createFakeLocalStore();
     /** What goes wrong at the moment. */
     const broken: Partial<LocalStore> = {};
     const localStore: LocalStore = { get: (...of) => (broken.get ?? settings.get)(...of), set: (...of) => (broken.set ?? settings.set)(...of) };
-    async function openWindow(environment: Environment | null = CONTOSO) {
+    async function openWindow(environment: Environment | null = CONTOSO, look = (open: (table?: Table) => Promise<void>) => open()) {
         /** The pauses the window makes before it writes. */
         const pauses: Array<() => void> = [];
         const connection = { world, environment };
         const drafts = createDraftStore({
             localStore,
             loadEnvironment: () => Promise.resolve(connection.environment),
+            timeLimitMs: 50,
             wait: () => new Promise<void>((resolve) => pauses.push(resolve)),
         }).getState;
         const client = { getJson: (url: string) => createFakeDataverseClient(connection.world).getJson(url) };
         const { getState: state } = createRibbonStore({ client, drafts: drafts() });
         const open = (table: Table = LAB) => state().openTable(table, "form");
-        await open();
+        await look(open);
         const label = (key: string) => textsOf(draftOf(state())!, buttonOf(key), "LabelText").map(({ text }) => text);
         const rename = (key: string, text: string) => state().setText(buttonOf(key), LABEL, text);
         /** Everything is written that can be. The window may close now. */
@@ -82,6 +88,7 @@ describe("a draft", () => {
         await first.written();
         const second = await openWindow();
         second.state().settle(LAB, draftOf(second.state())!);
+        expect(second.state().restored).toBeNull();
         await second.written();
         const third = await openWindow();
         expect(third.state().edits).toBeNull();
@@ -123,8 +130,13 @@ describe("a draft", () => {
         const { state, label } = await openWindow();
         expect(label("R3")).toEqual(["Three"]);
         expect(state().restored).toMatchObject({ isBehind: true });
+        const base = published(state());
         state().undo();
         expect(label("R3")).toEqual(["Drei"]);
+
+        const last = await openWindow();
+        last.state().startFrom(LAB, { base, current: base }, "drop");
+        expect(last.state()).toMatchObject({ edits: null, restored: null });
     });
 
     it("belongs to one environment", async () => {
@@ -222,6 +234,41 @@ describe("a draft", () => {
         expect(state().own.status).toBe("ready");
         expect((await openWindow()).label("R1")).toEqual(["One"]);
         expect((await openWindow(OTHER)).label("R3")).toEqual(["Drei"]);
+    });
+
+    it("stays with its environment also where the window knows the table already", async () => {
+        const { openWindow } = computer();
+        const first = await openWindow();
+        first.connection.environment = OTHER;
+        await first.open();
+        expect(first.state().own).toMatchObject({ status: "failed", reason: "otherEnvironment" });
+        first.rename("R3", "Edited there");
+        first.connection.environment = CONTOSO;
+        await first.written();
+        await first.open();
+        expect(first.label("R3")).toEqual(["Drei"]);
+        first.rename("R3", "Three");
+        await first.written();
+
+        // The first look is overtaken by one at another table.
+        const second = await openWindow(CONTOSO, async (open) => {
+            await Promise.all([open(LAB), open(ACCOUNT)]);
+        });
+        second.connection.environment = OTHER;
+        await second.open();
+        expect(second.state()).toMatchObject({ own: { status: "failed", reason: "otherEnvironment" }, edits: null, restored: null });
+        second.connection.environment = CONTOSO;
+        await second.open();
+        expect(second.label("R3")).toEqual(["Three"]);
+    });
+
+    it("can be given up when the computer does not answer", async () => {
+        const { openWindow, broken } = computer();
+        broken.get = () => new Promise(() => {});
+        const { state } = await openWindow();
+        expect(state().own).toMatchObject({ status: "failed", reason: "draftUnread" });
+        await state().openWithoutDraft();
+        expect(state().own.status).toBe("ready");
     });
 
     it("cannot be kept without a known environment", async () => {

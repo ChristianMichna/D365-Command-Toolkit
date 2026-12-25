@@ -30,7 +30,7 @@ export function createDrafts(store: LocalStore, environment: string) {
             return { base: ribbonOf(base), draft: ribbonOf(draft), savedAt };
         },
         /** @param kept Null when there is nothing left to publish. */
-        save: (table: string, kept: Draft | null) =>
-            store.set(keyOf(table), kept && { base: textsOf(kept.base), draft: textsOf(kept.draft), savedAt: new Date().toISOString() }),
+        save: (table: string, kept: KeptDraft | null) =>
+            store.set(keyOf(table), kept && { base: textsOf(kept.base), draft: textsOf(kept.draft), savedAt: kept.savedAt }),
     };
 }

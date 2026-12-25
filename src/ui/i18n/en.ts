@@ -854,7 +854,7 @@ export const en: Messages = {
         isBehind: "Somebody has published something since that does not fit. When you publish, you decide what counts.",
         goOnWithout: "Go on without the draft",
         noEnvironment: "It does not know which environment it is connected with. Open it anew to change that.",
-        notKept: "The tool cannot keep your draft right now. What you change is lost with the window.",
+        notKept: "The tool cannot keep your latest changes right now. If you close the window now, they are gone.",
     },
     findings: {
         count: (count) => (count === 1 ? "1 problem" : `${count} problems`),

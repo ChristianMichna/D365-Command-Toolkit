@@ -42,7 +42,7 @@ export function disconnect() {
 /** The user has changed the lab table in the window, and has not published it. */
 export async function leaveDraft(world: FakeWorld, change: Change) {
     const base = await loadOwnRibbon(createFakeDataverseClient(world), LAB.name);
-    await createDrafts(settings, "https://lab.example").save(LAB.name, { base, draft: change(base) });
+    await createDrafts(settings, "https://lab.example").save(LAB.name, { base, draft: change(base), savedAt: new Date().toISOString() });
 }
 export const breakDraft = () => settings.set("draft|https://lab.example|cmdkit_lab", { base: "?" });
 
