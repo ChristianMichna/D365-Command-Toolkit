@@ -234,13 +234,13 @@ describe("the page of the trial run", () => {
         beacon(inApp, "/api/data/v9.0/UpdateRecentItems");
         expect(rows()).toEqual([]);
         await click({ getAttribute() {} }, "Rahmenvertrag");
-        expect(result()).toBe("Abgefangen, würde in Produktion aber passieren: Datensatz anlegenOhne Fehler durchgelaufen");
+        expect(result()).toBe("Abgefangen. Ohne Probelauf würde das passieren: Datensatz anlegenOhne Fehler durchgelaufen.");
         expect(rows()).toEqual([
             ["Klick", "Freigeben"],
             ["Funktion gestartet", 'Contoso.approve, bekommt formContext, "Rahmenvertrag"'],
             ["Konsole", "Freigabe für Rahmenvertrag"],
             ["Datensatz anlegen", 'orders: {"name":"A"}', "abgefangen"],
-            ["Antwort nachgestellt", expect.stringContaining("Ab hier kann es in Produktion anders laufen")],
+            ["Antwort nachgestellt", expect.stringContaining("Ab hier kann es ohne Probelauf anders laufen")],
             ["Funktion fertig", expect.stringMatching(/^Contoso\.approve, gibt nach .* s formContext zurück$/)],
         ]);
     });
@@ -349,7 +349,7 @@ describe("the page of the trial run", () => {
         trial.inApp.document.querySelectorAll("button")[1]!.click();
         goOn();
         await done;
-        expect(trial.result()).toContain("würde in Produktion aber passieren: Datensatz anlegen");
+        expect(trial.result()).toContain("Ohne Probelauf würde das passieren: Datensatz anlegen");
     });
 
     it("does not take what the user opens for something the button did", async () => {
@@ -395,7 +395,7 @@ describe("the page of the trial run", () => {
         const trial = await openTrial({ functions: { approve: () => steps.shift()!() } });
         trial.click();
         await expect(trial.click()).rejects.toThrow("Not found.");
-        expect(trial.result()).toBe("Mit einem Fehler beendetDavor hat der Probelauf etwas abgefangen, der Fehler muss in Produktion also nicht auftreten.");
+        expect(trial.result()).toBe("Mit einem Fehler beendetDavor hat der Probelauf etwas abgefangen, ohne ihn muss der Fehler also nicht auftreten.");
     });
 
     it("takes it for a page that did not open when the browser keeps a script from leading the app there", async () => {
@@ -405,7 +405,7 @@ describe("the page of the trial run", () => {
         });
         await expect(click()).rejects.toThrow("permission");
         expect(rows()).toContainEqual(["Seite öffnen", `${ORIGIN}/main.aspx?etn=order`, "abgefangen"]);
-        expect(result()).toBe("Abgefangen, würde in Produktion aber passieren: Seite öffnenOhne Fehler durchgelaufen");
+        expect(result()).toBe("Abgefangen. Ohne Probelauf würde das passieren: Seite öffnenOhne Fehler durchgelaufen.");
     });
 
     it("does not count what the user does afterwards", async () => {
@@ -438,11 +438,12 @@ describe("the page of the trial run", () => {
         inApp.document.querySelector("[role=dialog]")!.remove();
         used("keydown", { key: "Alt" });
         save();
-        expect(result()).toContain("würde in Produktion aber passieren: Datensatz anlegen");
+        expect(result()).toContain("Ohne Probelauf würde das passieren: Datensatz anlegen");
         used("keydown", { key: "a" });
         save(true);
         expect(rows().at(-1)).toEqual(["Mehrere Anfragen auf einmal", "x", "abgefangen"]);
-        expect(result()).not.toContain("Mehrere Anfragen");
+        expect(result()).toMatch(/Ohne Probelauf würde das passieren: Datensatz anlegen/);
+        expect(result()).toMatch(/also wohl nicht vom Button: Mehrere Anfragen auf einmal$/);
     });
 
     it("names what goes to other addresses, also when the script did the same before the click", async () => {

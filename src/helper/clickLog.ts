@@ -27,13 +27,14 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
         if (!click) return;
         const result = resultOf(click, functions);
         const held = click.held.size > 0 && texts.held([...click.held].join(", "));
-        // What it would have done says more than that nothing went wrong.
-        if (result === "clean" && held) return panel.showResult("warn", held, texts.results.clean);
         const later = click.heldLater.size > 0 && texts.heldLater([...click.heldLater].join(", "));
+        // What it would have done says more than that nothing went wrong.
+        if (result === "clean" && held) return panel.showResult("warn", held, [`${texts.results.clean}.`, later].filter(Boolean).join(" "));
         const hints = [
             result === "failed" && click.isDoubtful && texts.doubtful,
             result === "silent" && texts.silent([...click.missing].join(", ")),
-            held || later,
+            held,
+            later,
         ];
         panel.showResult(LOOKS[result], texts.results[result], hints.filter(Boolean).join(" "));
     };
