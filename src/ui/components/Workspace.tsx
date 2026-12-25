@@ -185,7 +185,13 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         ...conditions.flatMap(({ checks }) => scriptsIn(checks)),
     ]);
     const usedScripts = new Set(calls.map(({ library }) => library));
-    const scripts = { ...state, isLikely: (script: string) => usedScripts.has(script) || script.startsWith(`${state.solution?.prefix}_`) };
+    const scripts = {
+        scripts: state.scripts,
+        functions: state.functions,
+        loadScripts: state.loadScripts,
+        loadFunctions: state.loadFunctions,
+        isLikely: (script: string) => usedScripts.has(script) || script.startsWith(`${state.solution?.prefix}_`),
+    };
     const sources = { location, columns: { of: state.columns, load: loadColumns }, scripts };
     const functionPicker = ({ button, actions }: Chain, problems: ReactNode) => {
         const current = actions.find((action) => action.kind === "javascript") ?? null;

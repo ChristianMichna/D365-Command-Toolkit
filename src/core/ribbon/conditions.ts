@@ -53,8 +53,8 @@ export type Question = Check extends infer Each ? (Each extends Check ? Omit<Eac
 /** The name behind "$webresource:". */
 export const webResourceName = (reference: string) => reference.replace(/^\$webresource:/i, "");
 
-/** What a rule or click calls. The file it has already stays as it is written: Microsoft's own files are no web resources. */
-export const libraryReference = (library: string, before = "") => (webResourceName(before) === library ? before : `$webresource:${library}`);
+/** How a rule or click names its file. One that starts with a slash is a file of the old client; no web resource has such a name. */
+export const libraryReference = (library: string) => (library.startsWith("/") ? library : `$webresource:${library}`);
 
 /** The functions behind some checks, also those inside an either-or. */
 export const scriptsIn = (checks: Check[]): Array<Extract<Check, { kind: "javascript" }>> =>

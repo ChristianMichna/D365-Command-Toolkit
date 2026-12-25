@@ -220,6 +220,10 @@ describe("a new condition", () => {
         await click(user, "Andere Datei");
         await user.click(undo());
         expect(choice("Funktion", "cmdkit.canRun")).toHaveAttribute("aria-pressed", "true");
+        // What the function gets has nothing to do with the file.
+        await click(user, "Andere Datei");
+        await user.click(choice("Übergibt", "Das Formular"));
+        expect(details().getByRole("region", { name: "Datei" })).toBeVisible();
 
         // One the tool does not find is there once the name is complete.
         await addCondition(user, "Zwei", /^Eigenes JavaScript/);

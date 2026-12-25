@@ -106,7 +106,7 @@ export function setFunction(ribbon: OwnRibbon, button: ButtonName, { library, fu
         changeList(command, "Actions", (actions) => {
             const before = actions.find(({ name }) => name === "JavaScriptFunction");
             const parameters = passes === undefined ? (before?.children ?? []) : passes ? [element("CrmParameter", { Value: passes })] : [];
-            const says = { Library: libraryReference(library, before?.attributes.Library), FunctionName: functionName };
+            const says = { Library: libraryReference(library), FunctionName: functionName };
             const call = { ...element("JavaScriptFunction", says), children: parameters };
             return before ? actions.map((action) => (action === before ? call : action)) : [...actions, call];
         }),
