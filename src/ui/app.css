@@ -844,8 +844,12 @@ summary {
 
 .bar .bar-more {
     flex: none;
+    max-width: 45%;
     margin-top: 2px;
+    overflow: hidden;
     color: var(--app-own);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* An own button on its way to another place */

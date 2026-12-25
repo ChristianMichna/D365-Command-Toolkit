@@ -1,6 +1,8 @@
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { bar, board, details, field, openWindow, type, undo } from "../support/openWindow";
+
+afterEach(() => void vi.restoreAllMocks());
 
 describe("editing a button", () => {
     it("renames it everywhere, and undoes it", async () => {
@@ -28,6 +30,20 @@ describe("editing a button", () => {
         await user.click(undo());
         expect(field("Beschriftung")).toHaveValue("Eins & <Zwei>");
         expect(undo()).toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("says where a button has gone that does not fit into the preview any more", async () => {
+        // The long button and all behind it stand in the second line.
+        vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+            const line = [...(this.parentElement?.children ?? [])];
+            return line.slice(0, line.indexOf(this) + 1).some(({ textContent }) => textContent.includes("schicken")) ? 40 : 0;
+        });
+        const { user } = await openWindow(/^Formular/);
+        await type(user, "Beschriftung", "Zur Genehmigung schicken");
+        expect(screen.getByRole("button", { name: /^\d+ weitere, auch „Zur Genehmigung schicken“$/ })).toBeVisible();
+        // One of Microsoft's that still fits.
+        await user.click(within(screen.getByRole("group", { name: "Leiste" })).getAllByRole("button")[0]!);
+        expect(screen.getByRole("button", { name: /^\d+ weitere$/ })).toBeVisible();
     });
 
     it("takes over a text when the user goes on elsewhere, but not after Escape", async () => {

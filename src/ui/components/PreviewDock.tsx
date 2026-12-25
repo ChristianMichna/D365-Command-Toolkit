@@ -57,6 +57,7 @@ export function PreviewDock({ loading, buttons, menus, chains, situation, select
     const [expanded, setExpanded] = useState(false);
     const { ref, hidden: overflow } = useMeasuredOverflow<HTMLDivElement>(buttons);
     const visible = buttons.filter((button) => button.visibility.visible);
+    const cutOff = visible.slice(visible.length - overflow).find(({ control }) => control.id === selection?.button)?.control.label ?? null;
     const ownIds = new Set(chains?.map(({ chain }) => chain.button.id));
     /** One that takes the place of another button keeps it. */
     const movable = new Map(chains?.flatMap(({ chain: { button } }) => (button.list === null ? [] : [[button.id, button]])));
@@ -138,7 +139,7 @@ export function PreviewDock({ loading, buttons, menus, chains, situation, select
                         </div>
                         {overflow > 0 && (
                             <button type="button" className="bar-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-                                {expanded ? m.preview.less : m.preview.more(overflow)}
+                                {expanded ? m.preview.less : m.preview.more(overflow, cutOff)}
                             </button>
                         )}
                     </div>
