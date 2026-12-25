@@ -37,3 +37,20 @@ export function changesBetween(before: OwnRibbon, after: OwnRibbon): RibbonChang
     });
     return [...gone, ...newOrChanged];
 }
+
+/**
+ * Puts the changes of a draft onto a state somebody else has published in the meantime. Null when both have changed the same part:
+ * then only the user can tell what is right.
+ */
+export function carryOver(base: OwnRibbon, draft: OwnRibbon, current: OwnRibbon): OwnRibbon | null {
+    const nameOf = ({ kind, id }: PartName) => `${kind}|${id}`;
+    const mine = new Map(changesBetween(base, draft).map((change) => [nameOf(change.part), change]));
+    if (changesBetween(base, current).some(({ part }) => mine.has(nameOf(part)))) return null;
+    const kept = current.parts.flatMap((part) => {
+        const change = mine.get(nameOf({ kind: part.xml.name, id: part.id }));
+        if (!change) return [part];
+        return change.after ? [{ id: part.id, xml: change.after }] : [];
+    });
+    const added = [...mine.values()].flatMap(({ part, before, after }) => (!before && after ? [{ id: part.id, xml: after }] : []));
+    return { ...current, parts: [...kept, ...added] };
+}

@@ -24,6 +24,12 @@
     --warn-surface: #403527;
     --bad: #ffa39c;
     --bad-surface: #402b2d;
+    --accent-fill: #6c5cff;
+    --bad-mark: #8a3d41;
+    --good-mark: #2f6b4a;
+    --code-tag: #8ab4ff;
+    --code-attribute: #7fd6d0;
+    --code-value: #ffc977;
     --line-off: #7c7c88;
     --shadow: 0 1px 0 rgb(255 255 255 / 7%) inset, 0 10px 30px rgb(0 0 0 / 50%);
     --app-surface: #fff;

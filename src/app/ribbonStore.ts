@@ -11,11 +11,11 @@ import { addButton, addCondition, removeCondition, setFunction, type FunctionCal
 import type { Condition } from "../core/ribbon/conditions";
 import { draftBar } from "../core/ribbon/draftBar";
 import { setText, type TextAttribute } from "../core/ribbon/editing";
-import type { BarLocation } from "../core/ribbon/location";
+import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../core/ribbon/placing";
-import { changesBetween } from "../core/ribbon/ribbonChanges";
+import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import type { ButtonName } from "../core/ribbon/ribbonEdits";
 import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../core/scripts";
@@ -74,6 +74,30 @@ export interface RibbonState extends Slots {
     loadScripts: () => Promise<unknown>;
     loadFunctions: (script: string) => Promise<unknown>;
     undo(): void;
+    /** Puts another state in the place of the draft, such as the one before the last publish. Undo brings the draft back. */
+    replaceDraft: (ribbon: OwnRibbon) => void;
+    /** After a publish: from now on the published state is the one of the environment. What the user has changed since stays a draft. */
+    settle: (table: Table, published: OwnRibbon) => void;
+    /**
+     * Somebody else has published: goes on from their state, with the own changes on top or without them. Changes that do not fit
+     * on top stay where they are.
+     */
+    startFrom: (table: Table, current: OwnRibbon, changes: "keep" | "drop") => void;
+}
+
+/** A ribbon as it was loaded, and what the user has changed at it. */
+interface OpenRibbon {
+    own: OwnRibbon;
+    edits: RibbonState["edits"];
+}
+
+/** What is left to publish after a part of the way has been. */
+function rebased({ own, edits }: OpenRibbon, published: OwnRibbon): RibbonState["edits"] {
+    const draft = edits?.draft ?? own;
+    if (!changesBetween(published, draft).length) return null;
+    const past = edits?.past ?? [];
+    // Undo ends at the published state.
+    return { draft, past: [published, ...past.slice(past.lastIndexOf(published) + 1 || past.length)] };
 }
 
 /** The own ribbon with what the user has changed. Null while there is none. */
@@ -158,7 +182,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         }
 
         /** The tables with changes nobody has published yet. They stay on the state they were made from; publishing compares it with the current one. */
-        const open = new Map<string, { own: OwnRibbon; edits: RibbonState["edits"] }>();
+        const open = new Map<string, OpenRibbon>();
 
         const fillOwn = async (table: Table) => {
             const kept = open.get(table.name);
@@ -217,6 +241,24 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             if (surroundings) edit((draft) => change(draft, surroundings));
         }
 
+        /** Another state is in the environment now, and `next` tells what becomes of the changes to the old one. */
+        function takeStored(table: Table, stored: OwnRibbon, next: (kept: OpenRibbon) => RibbonState["edits"] | "stop") {
+            const { table: opened, own, edits, location } = get();
+            const isOpen = opened?.name === table.name;
+            const kept = isOpen && own.status === "ready" ? { own: own.value, edits } : open.get(table.name);
+            const left = kept ? next(kept) : null;
+            if (left === "stop") return;
+            if (left) open.set(table.name, { own: stored, edits: left });
+            else open.delete(table.name);
+            // The bars of the app belong to the old state.
+            for (const place of BAR_LOCATIONS) seenBars.delete(`${table.name}|${place}`);
+            if (!isOpen) return;
+            asked = new Set();
+            set({ own: { status: "ready", value: stored }, edits: left, bar: LOADING });
+            latest.delete("own");
+            void Promise.all([checkOwn(), fillBar(opened, location)]);
+        }
+
         const fillBar = async (table: Table, location: BarLocation) => {
             await fill("bar", async () => {
                 const key = `${table.name}|${location}`;
@@ -258,6 +300,9 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             async openTable(table, location) {
                 asked = new Set();
                 latest.delete("findings");
+                const kept = open.get(table.name);
+                // Somebody who has taken every change back starts afresh.
+                if (kept?.edits && !changesBetween(kept.own, kept.edits.draft).length) open.delete(table.name);
                 const edits = open.get(table.name)?.edits ?? null;
                 set({ table, location, own: LOADING, findings: IDLE, bar: seenBar(table, location), edits, surroundings: null });
                 await Promise.all([fillOwn(table), fillBar(table, location)]);
@@ -304,6 +349,14 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 const draft = past.at(-1);
                 if (draft) showDraft(past.length > 1 ? { draft, past: past.slice(0, -1) } : null);
             },
+            replaceDraft: (ribbon) => edit(() => ribbon),
+            settle: (table, published) => takeStored(table, published, (kept) => rebased(kept, published)),
+            startFrom: (table, current, changes) =>
+                takeStored(table, current, ({ own, edits }) => {
+                    if (changes === "drop" || !edits) return null;
+                    const draft = carryOver(own, edits.draft, current);
+                    return draft ? { draft, past: [current] } : "stop";
+                }),
         };
     });
 }

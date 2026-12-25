@@ -11,7 +11,7 @@ const MANIFEST = "solution.xml";
 const CONTENT = "customizations.xml";
 
 /** The elements of a RibbonDiffXml that only hold parts. */
-const CONTAINERS = new Set([
+export const CONTAINERS = new Set([
     "RibbonDiffXml",
     "CustomActions",
     "Templates",
@@ -42,6 +42,9 @@ function ribbonDiffXml({ parts }: OwnRibbon): string {
 <LocLabels>${all("LocLabel")}</LocLabels>
 </RibbonDiffXml>`;
 }
+
+/** The whole ribbon as one element. */
+export const ribbonXml = (ribbon: OwnRibbon) => parseXml(ribbonDiffXml(ribbon));
 
 /** Behavior 2 means: only the table itself, without its columns, forms and settings. */
 const manifest = (table: string) => `<ImportExportXml version="9.2" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive">

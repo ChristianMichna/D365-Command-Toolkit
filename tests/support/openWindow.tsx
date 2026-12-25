@@ -1,7 +1,8 @@
 /** The window on the demo environment, and the ways a test looks at it. */
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { createFakeHost } from "../../src/adapters/fake/fakeHost";
+import { demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { App } from "../../src/ui/App";
 import { createGatedClient } from "./gatedClient";
 
@@ -17,11 +18,17 @@ export const field = (name: string) => details().getByRole("textbox", { name });
 export async function openWindow(place: RegExp, change: (world: FakeWorld) => void = () => {}) {
     const world = demoWorld();
     change(world);
-    const gated = createGatedClient(createFakeDataverseClient(world));
+    const fake = createFakeHost(world);
+    const gated = createGatedClient(fake.client);
     const user = userEvent.setup();
-    render(
-        <App client={gated.client} loadEnvironment={() => Promise.resolve({ name: "Contoso", url: "https://contoso.example", stage: "Dev" })} locale="de" />,
-    );
+    /** What stands behind the window. A test may put something else in the place of a part. */
+    const host = {
+        ...fake,
+        client: gated.client,
+        loadEnvironment: () => Promise.resolve({ name: "Contoso", url: "https://contoso.example", stage: "Dev" }),
+        wait: () => Promise.resolve(),
+    };
+    render(<App host={host} locale="de" />);
     const openTable = async () => {
         await user.click(await screen.findByRole("button", { name: /^cmdkit_lab/ }));
         await user.click(await screen.findByRole("button", { name: /^Command Lab/ }));
@@ -29,7 +36,7 @@ export async function openWindow(place: RegExp, change: (world: FakeWorld) => vo
     };
     await openTable();
     await screen.findByRole("group", { name: "Leiste" });
-    return { ...gated, user, openTable };
+    return { ...gated, user, openTable, world, fake };
 }
 export const type = async (user: ReturnType<typeof userEvent.setup>, name: string, text: string) => {
     await user.clear(field(name));

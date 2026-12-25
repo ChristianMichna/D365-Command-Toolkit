@@ -16,6 +16,7 @@ h2,
 p,
 dl,
 dd,
+ol,
 ul {
     margin: 0;
     padding: 0;
@@ -1082,4 +1083,362 @@ summary {
     display: block;
     flex: none;
     color: var(--text);
+}
+
+/* Publishing */
+.primary {
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+    color: var(--text-strong);
+}
+
+.primary:disabled {
+    border-color: var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+    opacity: 1;
+}
+
+.counter {
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--text-strong);
+    color: var(--accent-fill);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.pill.bad {
+    background: var(--bad-surface);
+    color: var(--bad);
+}
+
+.changes h1 {
+    font-size: 16px;
+}
+
+.changes .button {
+    justify-content: center;
+}
+
+.changes .hint {
+    padding: 0;
+}
+
+.changes h2 {
+    margin-bottom: 8px;
+}
+
+.side.changes {
+    flex-basis: 272px;
+    padding: 18px;
+}
+
+.side.changes section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 6px 0 0;
+}
+
+.row.change {
+    flex: none;
+    background: var(--surface-raised);
+}
+
+.row.change:hover {
+    background: var(--surface-active);
+}
+
+.changes .checks {
+    padding: 0;
+}
+
+.checks li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.checks .icon,
+.proof.good .icon {
+    color: var(--good);
+}
+
+.diff-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.diff-panel > footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border-top: 1px solid var(--border-soft);
+}
+
+.diff-panel > footer > .icon {
+    color: var(--good);
+}
+
+.nothing-changed {
+    flex: 1;
+    padding: 24px;
+}
+
+.diff {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.diff-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+}
+
+.diff-head .pill {
+    align-self: center;
+    font-weight: 600;
+}
+
+.diff-names {
+    display: flex;
+    flex: none;
+    border-top: 1px solid var(--border-soft);
+}
+
+.diff-names > span {
+    flex: 1;
+    padding: 8px 14px;
+}
+
+.diff-names.inline > span {
+    flex: none;
+}
+
+.diff-body {
+    flex: 1;
+    overflow: auto;
+}
+
+.diff-body h2 {
+    position: sticky;
+    top: 0;
+    padding: 8px 14px;
+    background: var(--surface-raised);
+    font-size: 13px;
+}
+
+.diff-body section:focus-visible {
+    outline-offset: -2px;
+}
+
+.diff table {
+    width: 100%;
+    border-collapse: collapse;
+    font: 12px/1.7 var(--font-mono);
+    table-layout: fixed;
+}
+
+.diff table + table {
+    border-top: 1px dashed var(--border-soft);
+}
+
+.diff td {
+    padding: 0 10px 0 0;
+    vertical-align: top;
+}
+
+.diff .number {
+    width: 64px;
+    padding-left: 14px;
+    color: var(--text-secondary);
+    user-select: none;
+}
+
+.diff .sign {
+    float: right;
+}
+
+.diff code {
+    font: inherit;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.diff .added {
+    background: var(--good-surface);
+}
+
+.diff .removed {
+    background: var(--bad-surface);
+}
+
+.diff .nothing {
+    background: repeating-linear-gradient(135deg, transparent 0 6px, var(--border-soft) 6px 7px);
+}
+
+.diff .tag {
+    color: var(--code-tag);
+}
+
+.diff .attribute {
+    color: var(--code-attribute);
+}
+
+.diff .value {
+    color: var(--code-value);
+}
+
+.diff .comment {
+    color: var(--text-secondary);
+}
+
+.diff .marked {
+    border-radius: 3px;
+}
+
+.diff .added .marked {
+    background: var(--good-mark);
+}
+
+.diff .removed .marked {
+    background: var(--bad-mark);
+}
+
+.publish {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+}
+
+.publish-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    width: min(760px, 100%);
+    max-height: 100%;
+    padding: 32px 34px;
+    overflow: auto;
+}
+
+.publish-panel.wide {
+    width: min(1240px, 100%);
+}
+
+.publish-panel h1:focus {
+    outline: none;
+}
+
+.publish-panel h1 + .hint,
+.publish-panel h1 ~ .notice {
+    margin-top: 6px;
+    font-size: 14px;
+}
+
+.publish-panel > footer {
+    display: flex;
+    flex: none;
+    gap: 10px;
+}
+
+.publish-panel .diff {
+    flex: 1 1 auto;
+    min-height: 160px;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.steps {
+    gap: 14px;
+}
+
+.steps li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-weight: 600;
+}
+
+.steps .mark {
+    display: grid;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    place-items: center;
+}
+
+.steps .done .mark {
+    background: var(--good-surface);
+    color: var(--good);
+}
+
+.steps .doubtful .mark {
+    background: var(--warn-surface);
+    color: var(--warn);
+}
+
+.steps .running .mark {
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    animation: turn 1s linear infinite;
+}
+
+@keyframes turn {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .steps .running .mark {
+        animation: none;
+    }
+}
+
+.proofs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.proof {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--good-surface);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.proof.doubtful {
+    background: var(--warn-surface);
+}
+
+.proof.doubtful .icon {
+    color: var(--warn);
+}
+
+.proof h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
 }

@@ -422,6 +422,25 @@ describe("what the app does not know is never taken for published", () => {
         expect(proofOf(await publish(uno, { wrapClient: failing(Infinity) }))).toEqual({ environment: [], app: null, errors: ["503"], verdict: "missing" });
     });
 
+    it("does not trust the first server that has the new state while another one still answers with the old one", async () => {
+        const old = createFakeDataverseClient(demoWorld());
+        // Each look asks for the three bars. The first ones look before the publish and right after it.
+        const oldLooks = [2, 3];
+        const servers = (alwaysOld: boolean) => {
+            let asked = 0;
+            return (client: DataverseClient): DataverseClient => ({
+                getJson: (url) => {
+                    const look = url.startsWith("GetClientMetadata") ? Math.floor(asked++ / 3) : 0;
+                    return (oldLooks.includes(look) || (alwaysOld && look > 3) ? old : client).getJson(url);
+                },
+            });
+        };
+        const slow = await publish(uno, { wrapClient: servers(false) });
+        expect(slow.result).toEqual(PROVEN);
+        expect(slow.waited()).toBeGreaterThan(10_000);
+        expect(proofOf(await publish(uno, { wrapClient: servers(true) })).verdict).toBe("missing");
+    });
+
     it.each<[string, Change, { kind: string; id: string }]>([
         [
             "a layout for the old client",

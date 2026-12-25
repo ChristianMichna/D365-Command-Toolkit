@@ -10,8 +10,11 @@ import { sameBar } from "../../src/core/ribbon/location";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/placing";
-import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
+import { groupChanges } from "../../src/core/ribbon/changeGroups";
+import { changesBetween, type RibbonChange } from "../../src/core/ribbon/ribbonChanges";
+import { ribbonDiff } from "../../src/core/ribbon/ribbonDiff";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
+import { parseXml, writeXml } from "../../src/core/xml/xml";
 import { withoutAddedRule } from "../support/bars";
 import { menu, mixedMenu, ownGroup, withParts } from "../support/drafts";
 import { inExportMenu, LAB, publish } from "../support/publishing";
@@ -38,6 +41,23 @@ const PREPARED = {
 
 const idsIn = (bar: AppBar, without?: string) =>
     Object.fromEntries(everyList(bar).map(({ id, controls }) => [id, controls.map((control) => control.id).filter((each) => each !== without)]));
+
+/** What the user sees before the publish must be all there is: every changed part once, and in its lines both states to the letter. */
+function showsEveryChange(before: OwnRibbon, after: OwnRibbon) {
+    const changes = groupChanges(before, after).flatMap((group) => group.changes);
+    const nameOf = ({ part }: RibbonChange) => `${part.kind}|${part.id}`;
+    expect(changes.map(nameOf).sort()).toEqual(changesBetween(before, after).map(nameOf).sort());
+    const rowsOf = ribbonDiff(before, after);
+    for (const change of changes) {
+        const rows = rowsOf(change);
+        for (const side of ["before", "after"] as const) {
+            const lines = rows.flatMap((row) => row[side] ?? []);
+            expect(lines.length ? writeXml(parseXml(lines.map(({ text }) => text.trim()).join(""))) : null).toBe(change[side] && writeXml(change[side]));
+            expect(lines.map(({ number }) => number - lines[0]!.number)).toEqual(lines.map((_, index) => index));
+        }
+        expect(rows.every(({ before: old, after: current, isChanged }) => isChanged === (old?.text !== current?.text))).toBe(true);
+    }
+}
 
 describe("whatever a user does with the buttons of a bar and its menus", () => {
     it.each(["form", "view"] as const)(
@@ -94,6 +114,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                         }
                         expect(checkRibbon(draft, surroundings)).toEqual([]);
                     }
+                    showsEveryChange(base, draft);
                     const current = await stored();
                     if (changesBetween(current, draft).length) expect((await run(current, draft)).kind).toBe("written");
                     expect(withoutAddedRule(await loadAppBar(client, LAB, location))).toEqual(withoutAddedRule(shown(draft)));

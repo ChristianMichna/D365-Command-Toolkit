@@ -63,7 +63,7 @@ interface Tools {
     onStep: (step: PublishStep) => void;
 }
 
-/** The pauses before each new look at a proof that is still missing. */
+/** The pauses before each new look at a proof. */
 const PAUSES = [2_000, 4_000, 8_000, 16_000];
 
 const isSame = (a: OwnRibbon, b: OwnRibbon) => !changesBetween(a, b).length;
@@ -134,11 +134,14 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
 
         begin("prove");
         const look = () => prove(client, draft, { mayShow, oldBars, sharedParts });
+        // The servers of Dataverse take a new state up one after the other. So one look may see the new one and the user still the
+        // old one, or the other way around. Only two looks in a row that miss nothing count.
         let proof = await look();
         for (const pause of PAUSES) {
-            if (verdictOf(proof) !== "missing") break;
+            const wasThere = verdictOf(proof) !== "missing";
             await wait(pause);
             proof = await look();
+            if (wasThere && verdictOf(proof) !== "missing") break;
         }
         const verdict = verdictOf(proof);
         // Without a note the version stays open, which is the careful side. The publish itself is done.

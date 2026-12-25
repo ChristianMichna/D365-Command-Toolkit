@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createFakeHost } from "../../src/adapters/fake/fakeHost";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import type { DataverseClient, Environment } from "../../src/core/ports";
 import { App } from "../../src/ui/App";
@@ -21,7 +22,7 @@ const contoso = () => Promise.resolve<Environment | null>({ name: "Contoso", url
 
 async function open(place: RegExp, client: DataverseClient = createFakeDataverseClient(), loadEnvironment = contoso) {
     const user = userEvent.setup();
-    render(<App client={client} loadEnvironment={loadEnvironment} locale="de" />);
+    render(<App host={{ ...createFakeHost(), client, loadEnvironment }} locale="de" />);
     await user.click(await screen.findByRole("button", { name: /^cmdkit_lab/ }));
     await user.click(await screen.findByRole("button", { name: /^Command Lab/ }));
     await user.click(screen.getByRole("button", { name: place }));
@@ -44,7 +45,7 @@ const world = (change: (world: FakeWorld) => void) => {
 describe("finding a table", () => {
     it("asks for solution, table and place, one after the other", async () => {
         const user = userEvent.setup();
-        render(<App client={createFakeDataverseClient()} loadEnvironment={() => Promise.resolve(null)} locale="de" />);
+        render(<App host={{ ...createFakeHost(), loadEnvironment: () => Promise.resolve(null) }} locale="de" />);
         expect(screen.getByRole("button", { name: /^Formular/ })).toBeDisabled();
         await user.type(await screen.findByRole("searchbox", { name: "Solution suchen" }), "CMDKIT");
         expect(screen.queryByRole("button", { name: /Default Solution/ })).toBeNull();
@@ -59,7 +60,12 @@ describe("finding a table", () => {
 
     it("says so when a solution has no tables", async () => {
         const user = userEvent.setup();
-        render(<App client={world(({ tables }) => (tables.solutioncomponents = []))} loadEnvironment={() => Promise.resolve(null)} locale="de" />);
+        render(
+            <App
+                host={{ ...createFakeHost(), client: world(({ tables }) => (tables.solutioncomponents = [])), loadEnvironment: () => Promise.resolve(null) }}
+                locale="de"
+            />,
+        );
         await user.click(await screen.findByRole("button", { name: /^cmdkit_lab/ }));
         expect(await screen.findByText("Diese Solution enthält keine Tabellen.")).toBeVisible();
     });
@@ -533,7 +539,7 @@ describe("while loading and when something fails", () => {
     });
 
     it("works without the name of the environment", async () => {
-        render(<App client={createFakeDataverseClient()} loadEnvironment={() => Promise.reject(new Error("no connection"))} locale="de" />);
+        render(<App host={{ ...createFakeHost(), loadEnvironment: () => Promise.reject(new Error("no connection")) }} locale="de" />);
         expect(await screen.findByRole("button", { name: /^cmdkit_lab/ })).toBeVisible();
     });
 

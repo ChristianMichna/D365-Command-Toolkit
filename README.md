@@ -8,8 +8,8 @@ The [architecture concept](https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr) (G
 
 ## State
 
-Step 1 of 6 is done: a window that reads and explains, without changing anything. Of step 2, safe publishing, the
-check is in the window; the way to publish is built and tested, but not in the window yet.
+Step 1 of 6 is done: a window that reads and explains, without changing anything. Of step 2, safe publishing, everything
+but the history is in the window.
 
 - solutions and their tables,
 - the own buttons, commands, rules and labels of a table, in a fraction of a second,
@@ -36,16 +36,21 @@ check is in the window; the way to publish is built and tested, but not in the w
 - menus (flyouts): a new one takes in buttons of the bar and gets new entries, which change places, go back into the bar and are deleted like any button.
   Menus of Microsoft take own entries too. A menu opens in the preview. Own buttons can be dragged there, inside the bar and in and out of an open menu. The app shows no menu without entries, sorts the entries written inside a menu by
   their order and those added from outside by their number, and hides a menu for selected rows when nothing in it is made for them. The contract suite
-  compares all of this with the real app.
+  compares all of this with the real app,
+- the changes before a publish (`changeGroups.ts`, `ribbonDiff.ts`): by button and in words, and line by line in the XML, side by side or inline. Every
+  changed part is in there exactly once,
+- the publish itself (`src/app/publishStore.ts`): every step with its time, then what was found in the environment, the solution and the app, and the way
+  back to the state before as a new draft. The user can go on working meanwhile. When somebody else has published since, the window shows what they have
+  changed. The own changes can go on top unless both have changed the same part. Nothing is sent either when PPTB is connected with another environment by now.
 
-Publishing is not in the window yet (`src/core/ribbon/publish.ts`). It sends nothing when the check finds an error, when the table is not
+Publishing (`src/core/ribbon/publish.ts`) sends nothing when the check finds an error, when the table is not
 part of the solution, or when somebody else has published since. Otherwise it imports a tiny helper solution (`cmdkit_transport`) with nothing but the ribbon of the table, publishes the table, and
 imports the bare table once more, because the app keeps its old copy of the ribbon until then. On the CDX test environment this takes 20 to 30 seconds.
 When a text loses a language it takes about 40: an import never removes a language, so the text has to go first and come back. The buttons carry it as
 plain words meanwhile.
 
 "Published" is only said when the ribbon tables hold exactly the draft and the data the app draws from holds every change. When something is not found,
-the parts are named, and it is no success. Some changes cannot show in the data of the app, such as a rule nobody uses, another language, or a button
+the parts are named, and it is no success. The servers of Dataverse take a new state up one after the other, so only two looks in a row count. Some changes cannot show in the data of the app, such as a rule nobody uses, another language, or a button
 with one of Microsoft's rules `Mscrm.HideOnModern` and `Mscrm.HideOnCommandBar` or without a command. They are named too, as "not visible". Something deleted counts as arrived when the app does not have it, and as "not visible" when the ribbon for all tables has the same. Publishing a
 ribbon again without any change proves nothing new, so it ends as "not visible" at best.
 Every proof looks at all own parts, not only the changed ones: an old form of any of them, or an own button that was there before and is gone, counts as
@@ -65,7 +70,7 @@ The window opens in German on a German system and in English everywhere else, un
 
 Changes without an own button, such as hidden or replaced buttons of Microsoft, are listed by name only.
 
-Not included yet: hiding buttons of Microsoft, modern commands, other icons, entirely new conditions, publishing in the window, the "related" variant of a subgrid,
+Not included yet: hiding buttons of Microsoft, modern commands, other icons, entirely new conditions, the history in the window, the "related" variant of a subgrid,
 and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. A label with texts in several
 languages shows its first one.
 

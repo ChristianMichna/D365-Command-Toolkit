@@ -1,5 +1,5 @@
 /** The tool inside the Power Platform ToolBox. The host signs in and attaches the token; the tool never sees it. */
-import type { DataverseActions, DataverseClient, Environment } from "../../core/ports";
+import type { DataverseActions, DataverseClient, Environment, LocalStore } from "../../core/ports";
 
 /** True when the tool runs inside PPTB. */
 export const hasPptbHost = () => "dataverseAPI" in window && "toolboxAPI" in window;
@@ -11,6 +11,12 @@ export const createPptbDataverseClient = (dataverse: Pick<DataverseAPI.API, "que
 
 export const createPptbDataverseActions = (dataverse: Pick<DataverseAPI.API, "execute">): DataverseActions => ({
     execute: (operationName, parameters) => dataverse.execute({ operationName, operationType: "action", parameters }),
+});
+
+/** PPTB keeps the settings of each tool on the user's computer. */
+export const createPptbLocalStore = (settings: Pick<ToolBoxAPI.SettingsAPI, "get" | "set">): LocalStore => ({
+    get: (key) => settings.get(key) as Promise<unknown>,
+    set: (key, value) => settings.set(key, value),
 });
 
 export async function pptbEnvironment(connections: Pick<ToolBoxAPI.ConnectionsAPI, "getActiveConnection">): Promise<Environment | null> {

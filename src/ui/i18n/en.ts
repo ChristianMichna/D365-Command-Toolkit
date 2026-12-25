@@ -1,5 +1,6 @@
 import type { Passes } from "../../core/ribbon/commandEditing";
 import type { Problem } from "../../core/errors";
+import type { PublishStep } from "../../core/ribbon/publish";
 import type { Check, Condition } from "../../core/ribbon/conditions";
 import type { TextAttribute } from "../../core/ribbon/editing";
 import type { BarLocation } from "../../core/ribbon/location";
@@ -178,6 +179,74 @@ export interface Messages {
         missingAttribute: (element: string, attribute: string) => string;
         badValue: (element: string, attribute: string, value: string) => string;
         strayText: (element: string) => string;
+    };
+    changes: {
+        count: (count: number) => string;
+        none: string;
+        added: string;
+        deleted: string;
+        changed: string;
+        moved: string;
+        icon: string;
+        entryOrder: string;
+        text: (field: string, before: string, after: string) => string;
+        conditionAdded: (condition: string) => string;
+        conditionRemoved: (condition: string) => string;
+        conditionChanged: (condition: string) => string;
+        calls: (functionName: string) => string;
+        onlyInXml: string;
+        discard: string;
+        view: string;
+        sideBySide: string;
+        inline: string;
+        inEnvironment: string;
+        draft: string;
+        line: string;
+    };
+    publish: {
+        open: string;
+        running: string;
+        seeResult: string;
+        checked: string;
+        checks: string[];
+        problems: string;
+        unfinished: (button: string, what: string) => string;
+        safety: string;
+        safetyHint: string;
+        back: string;
+        send: (environment: string) => string;
+        title: (environment: string) => string;
+        seconds: (milliseconds: number) => string;
+        since: (time: string) => string;
+        steps: Record<PublishStep, { running: string; done: string; hint: string }>;
+        background: string;
+        places: { environment: string; solution: string; app: string };
+        verdicts: Record<"proven" | "notVisible" | "missing" | "notInEnvironment" | "notRead", { title: (time: string) => string; hint: string }>;
+        inEnvironment: string;
+        notInEnvironment: string;
+        inSolution: (table: string, solution: string) => string;
+        inApp: string;
+        notInApp: string;
+        notVisible: string;
+        isRepeat: string;
+        notRead: string;
+        failed: { title: string; before: string; after: string; stored: string };
+        blocked: { title: string; hint: string };
+        notInSolution: { title: string; hint: (table: string, solution: string) => string };
+        otherEnvironment: { title: string; hint: string };
+        conflict: {
+            title: string;
+            hint: string;
+            overlap: string;
+            before: string;
+            after: string;
+            keep: string;
+            drop: string;
+        };
+        othersHint: string;
+        retry: string;
+        goBack: string;
+        goOn: string;
     };
     iconMissing: string;
     load: { loading: string; refreshing: string; problems: Record<Problem, string>; retry: string };
@@ -403,6 +472,111 @@ export const en: Messages = {
         missingAttribute: (element, attribute) => `<${element}> needs the attribute “${attribute}”.`,
         badValue: (element, attribute, value) => `“${value}” is not allowed for “${attribute}” of <${element}>.`,
         strayText: (element) => `There is text inside <${element}> where none belongs.`,
+    },
+    changes: {
+        count: (count) => (count === 1 ? "1 change" : `${count} changes`),
+        none: "There is nothing to publish. The draft is the same as the ribbon in the environment.",
+        added: "New",
+        deleted: "Deleted",
+        changed: "Changed",
+        moved: "Another place",
+        icon: "Another icon",
+        entryOrder: "Entries in another order",
+        text: (field, before, after) => (after ? `${field}: ${before ? `“${before}” is now ` : ""}“${after}”` : `${field} “${before}” removed`),
+        conditionAdded: (condition) => `New condition: ${condition}`,
+        conditionRemoved: (condition) => `Condition removed: ${condition}`,
+        conditionChanged: (condition) => `Condition changed: ${condition}`,
+        calls: (functionName) => `A click calls ${functionName}`,
+        onlyInXml: "Only to be seen in the XML",
+        discard: "Discard everything",
+        view: "View",
+        sideBySide: "Side by side",
+        inline: "Inline",
+        inEnvironment: "In the environment",
+        draft: "Your draft",
+        line: "Line",
+    },
+    publish: {
+        open: "Publish",
+        running: "Publishing …",
+        seeResult: "See the result",
+        checked: "Checked",
+        checks: ["The XML follows the schema", "Everything it points to exists", "No id is used twice"],
+        problems: "This cannot be published",
+        unfinished: (button, what) => `“${button}”: ${what}`,
+        safety: "The current state is kept first",
+        safetyHint:
+            "Takes about 30 seconds. If somebody else has changed the buttons since you loaded them, nothing is sent. Other open changes to the table, for example to forms, get published as well.",
+        back: "Back to the draft",
+        send: (environment) => `Publish to ${environment}`,
+        title: (environment) => `Publishing to ${environment}`,
+        seconds: (milliseconds) => `${(milliseconds / 1000).toLocaleString("en", { maximumFractionDigits: milliseconds < 10_000 ? 1 : 0 })} s`,
+        since: (time) => `${time} so far, about 30 s in total.`,
+        steps: {
+            check: { running: "Checking", done: "Checked and read back", hint: "The import file holds exactly your draft" },
+            backup: { running: "Keeping the current state", done: "Current state kept", hint: "Nobody has published anything since you loaded it" },
+            import: { running: "Importing", done: "Imported", hint: "Only the ribbon of this table" },
+            publish: { running: "Publishing the table", done: "Table published", hint: "With all of its open changes" },
+            refresh: { running: "Renewing the bar of the app", done: "Bar of the app renewed", hint: "The app would go on showing the old bar otherwise" },
+            prove: { running: "Looking everything up", done: "Looked up", hint: "In the environment and in the app" },
+        },
+        background: "Keep working",
+        places: { environment: "Environment", solution: "Solution", app: "App" },
+        verdicts: {
+            proven: { title: (time) => `It has arrived, after ${time}`, hint: "Every change was found in the environment and in the app." },
+            notVisible: {
+                title: () => "Published, but the app does not show everything",
+                hint: "Nothing is missing. For a part of your changes, the data of the app does not tell whether they have arrived.",
+            },
+            missing: {
+                title: () => "Published, but not confirmed in the app",
+                hint: "The environment has your state. The bar of the app does not show it yet. Try again: that renews the bar once more.",
+            },
+            notInEnvironment: {
+                title: () => "Not everything has arrived",
+                hint: "The environment holds something else than your draft. Somebody else may have published at the same time.",
+            },
+            notRead: {
+                title: () => "Sent, but not confirmed",
+                hint: "Not everything could be looked up. Try again to be sure.",
+            },
+        },
+        inEnvironment: "The published state is the same as your draft.",
+        notInEnvironment: "These parts are not as in your draft:",
+        inSolution: (table, solution) => `${table} is part of ${solution}.`,
+        inApp: "The bar holds all of your changes.",
+        notInApp: "The bar does not have these parts, or still has the old ones:",
+        notVisible: "Its data does not tell anything about:",
+        isRepeat: "The app shows this state. Nobody knows whether it has shown another one before.",
+        notRead: "Could not be looked up:",
+        failed: {
+            title: "Publishing did not work",
+            before: "Nothing has changed in the environment. Your draft is still here.",
+            after: "The publish broke off on its way. Your draft is still here. Try again to bring it to an end.",
+            stored: "The environment already holds your draft, but the app may still show the old bar. Try again to bring it to an end.",
+        },
+        blocked: { title: "Nothing was sent: the draft has errors", hint: "This ribbon would be broken." },
+        notInSolution: {
+            title: "Nothing was sent: the table is not in the solution",
+            hint: (table, solution) => `${table} is no longer part of ${solution}. Add the table to the solution, then publish again.`,
+        },
+        otherEnvironment: {
+            title: "Nothing was sent: the connection has changed",
+            hint: "This window was opened for another environment than the one it is connected with now. Close the tool and open it again.",
+        },
+        conflict: {
+            title: "Nothing was sent: somebody else has published",
+            hint: "Somebody has changed the buttons of this table since you loaded them. This is what is different:",
+            overlap: "You both have changed the same part, so your changes do not fit on top of the new state.",
+            before: "When you loaded it",
+            after: "In the environment now",
+            keep: "Put my changes on top",
+            drop: "Discard my changes",
+        },
+        othersHint: "Other users may still see the old bar until their app gets the new one.",
+        retry: "Try again",
+        goBack: "Back to the state before",
+        goOn: "Keep working",
     },
     iconMissing: "The icon could not be loaded",
     load: {

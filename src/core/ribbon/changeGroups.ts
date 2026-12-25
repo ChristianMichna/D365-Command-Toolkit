@@ -1,0 +1,132 @@
+/** The changes of a draft the way a user thinks of them: by button, and in terms of what the button is and does. */
+import { conditionKey, type Condition } from "./conditions";
+import { textsOf, type TextAttribute } from "./editing";
+import { ownChains, type Action, type Chain } from "./ownChains";
+import type { OwnButton } from "./ownButtons";
+import type { OwnRibbon, RibbonPart } from "./ownRibbon";
+import { definitionsIn, referenceKey, referencesIn } from "./references";
+import { changesBetween, type RibbonChange } from "./ribbonChanges";
+
+export type ButtonFact = { button: OwnButton } & (
+    | { kind: "added" | "deleted" | "moved" | "icon" | "entryOrder" }
+    | { kind: "text"; attribute: TextAttribute; before: string; after: string }
+    | { kind: "conditionAdded" | "conditionRemoved" | "conditionChanged"; condition: Condition }
+    | { kind: "function"; actions: Action[] }
+);
+
+export interface ChangeGroup {
+    /** The button it is about; for a menu with entries, the menu. Null when no own button needs the changed part. */
+    button: OwnButton | null;
+    /** What has changed at the button and at the entries written into it. Empty when only the XML can tell. */
+    facts: ButtonFact[];
+    /** Every changed part of a ribbon is in exactly one group. */
+    changes: RibbonChange[];
+}
+
+const TEXTS: TextAttribute[] = ["LabelText", "ToolTipTitle", "ToolTipDescription"];
+/** What belongs to a button. A place it names belongs to somebody else. */
+const BELONGINGS = new Set(["command", "enableRule", "displayRule", "label"]);
+
+const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** The same id may be in the view and in the subgrid. */
+const keyOf = ({ id, location }: OwnButton) => `${id}|${location}`;
+
+function textFacts([old, before]: [OwnButton, OwnRibbon], [button, after]: [OwnButton, OwnRibbon]): ButtonFact[] {
+    return TEXTS.flatMap((attribute) => {
+        const [was, is] = [textsOf(before, old, attribute), textsOf(after, button, attribute)];
+        const languages = [...new Set([...was, ...is].map(({ language }) => language))];
+        const textIn = (texts: typeof was, language: string | null) => texts.find((each) => each.language === language)?.text ?? "";
+        const pairs = languages.map((language) => ({ before: textIn(was, language), after: textIn(is, language) }));
+        return pairs.filter((pair) => pair.before !== pair.after).map((pair) => ({ button, kind: "text" as const, attribute, ...pair }));
+    });
+}
+
+function factsBetween(old: Chain, current: Chain): ButtonFact[] {
+    const { button } = current;
+    const facts: ButtonFact[] = [];
+    // The number of an entry that is written into its menu means nothing.
+    const hasNewNumber = old.button.sequence !== button.sequence && !(old.button.isInline && button.isInline);
+    if (old.button.list !== button.list || hasNewNumber) facts.push({ button, kind: "moved" });
+    if (!isSame(old.button.icon, button.icon)) facts.push({ button, kind: "icon" });
+    const before = new Map(old.conditions.map((condition) => [conditionKey(condition), condition]));
+    for (const condition of current.conditions) {
+        const was = before.get(conditionKey(condition));
+        if (!was) facts.push({ button, kind: "conditionAdded", condition });
+        else if (!isSame(was.checks, condition.checks)) facts.push({ button, kind: "conditionChanged", condition });
+    }
+    const kept = new Set(current.conditions.map(conditionKey));
+    for (const [key, condition] of before) if (!kept.has(key)) facts.push({ button, kind: "conditionRemoved", condition });
+    if (!isSame(old.actions, current.actions)) facts.push({ button, kind: "function", actions: current.actions });
+    return facts;
+}
+
+/** Whether the entries that are written into a menu and stay there have changed places. */
+function hasNewOrder(menu: OwnButton, before: OwnButton[], after: OwnButton[]): boolean {
+    const entries = (buttons: OwnButton[], list: string) => buttons.filter((each) => each.isInline && each.list === list).map(keyOf);
+    return (menu.menu ?? []).some((list) => {
+        const [old, current] = [entries(before, list), entries(after, list)];
+        return !isSame(
+            old.filter((key) => current.includes(key)),
+            current.filter((key) => old.includes(key)),
+        );
+    });
+}
+
+export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[] {
+    const changes = changesBetween(before, after);
+    if (!changes.length) return [];
+    const [old, current] = [ownChains(before, null), ownChains(after, null)];
+    const buttonsOf = (chains: Chain[]) => new Map(chains.map((chain) => [keyOf(chain.button), chain]));
+    const [oldChains, currentChains] = [buttonsOf(old), buttonsOf(current)];
+
+    /** An action whose button now stands in another one, such as an entry taken into a menu, belongs to that one. */
+    const homeOf = (action: string): string => {
+        if (after.parts.some(({ id, xml }) => xml.name === "CustomAction" && id === action)) return action;
+        const moved = old.flatMap(({ button }) => (button.action === action ? (currentChains.get(keyOf(button)) ?? []) : []));
+        return moved[0]?.button.action ?? action;
+    };
+
+    /** Whose each part is: the first button that needs it. */
+    const owners = new Map<RibbonPart["xml"], string>();
+    for (const { parts } of [after, before]) {
+        const definers = new Map(parts.flatMap((part) => definitionsIn(part.id, part.xml).map((each) => [referenceKey(each), part])));
+        const take = (part: RibbonPart, home: string) => {
+            if (owners.has(part.xml)) return;
+            owners.set(part.xml, home);
+            for (const reference of referencesIn(part.xml)) {
+                const needed = BELONGINGS.has(reference.what) && definers.get(referenceKey(reference));
+                if (needed) take(needed, home);
+            }
+        };
+        for (const part of parts) if (part.xml.name === "CustomAction") take(part, homeOf(part.id));
+    }
+
+    const byHome = new Map<string, RibbonChange[]>();
+    const others: ChangeGroup[] = [];
+    for (const change of changes) {
+        const home = [change.after, change.before].flatMap((xml) => (xml && owners.get(xml)) ?? [])[0];
+        if (home === undefined) others.push({ button: null, facts: [], changes: [change] });
+        else byHome.set(home, [...(byHome.get(home) ?? []), change]);
+    }
+
+    const factsOf = (key: string): ButtonFact[] => {
+        const [was, is] = [oldChains.get(key), currentChains.get(key)];
+        if (!is) return was ? [{ button: was.button, kind: "deleted" }] : [];
+        if (!was) return [{ button: is.button, kind: "added" }];
+        const { button } = is;
+        const order = hasNewOrder(
+            button,
+            old.map((chain) => chain.button),
+            current.map((chain) => chain.button),
+        );
+        return [...textFacts([was.button, before], [button, after]), ...factsBetween(was, is), ...(order ? [{ button, kind: "entryOrder" as const }] : [])];
+    };
+    const homes = [...new Set([...current, ...old].map(({ button }) => homeOf(button.action)))];
+    const withButton = [...new Set([...homes, ...byHome.keys()])].flatMap((home) => {
+        const own = byHome.get(home);
+        if (!own) return [];
+        const buttons = [...current, ...old].map(({ button }) => button).filter((button) => homeOf(button.action) === home);
+        return [{ button: buttons[0] ?? null, facts: [...new Set(buttons.map(keyOf))].flatMap(factsOf), changes: own }];
+    });
+    return [...withButton, ...others];
+}
