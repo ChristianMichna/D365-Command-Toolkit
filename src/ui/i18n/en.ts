@@ -122,7 +122,8 @@ export interface Messages {
         noneHint: string;
         upload: string;
         uploading: string;
-        uploadFailed: (file: string) => string;
+        uploadFailed: (file: string, button: string) => string;
+        understood: string;
         uploadHint: (solution: string) => string;
     };
     conditionGroups: Record<Condition["type"], { title: string; term: string; hint: string }>;
@@ -470,7 +471,8 @@ export const en: Messages = {
         noneHint: "The app then shows a puzzle piece.",
         upload: "Upload an SVG",
         uploading: "Creating …",
-        uploadFailed: (file) => `${file} did not become your icon.`,
+        uploadFailed: (file, button) => `${file} did not become the icon of “${button}”.`,
+        understood: "Got it",
         uploadHint: (solution) => `Is created at once as a web resource in ${solution}.`,
     },
     conditionGroups: {

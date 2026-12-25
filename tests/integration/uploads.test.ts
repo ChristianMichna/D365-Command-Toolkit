@@ -3,17 +3,19 @@ import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDatavers
 import { createUploadStore, type UploadHost } from "../../src/app/uploadStore";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { buttonOf, openLab } from "../support/openLab";
+import { LAB } from "../support/publishing";
 
 const NAME = "cmdkit_/icons/a.svg";
 const CONTOSO = { name: "Contoso", url: "https://contoso.example", stage: "Dev" };
 const file = (content = '<svg xmlns="http://www.w3.org/2000/svg" />') => new File([content], "a.svg");
 
 /** The window on the lab table, with a way to bring in pictures. */
-async function openUploads(change: Partial<UploadHost> = {}, prepare?: Parameters<typeof openLab>[0]) {
-    const lab = await openLab(prepare);
+async function openUploads(change: Partial<UploadHost> = {}) {
+    const lab = await openLab();
     const host = { client: lab.client, actions: createFakeDataverseActions(lab.world), loadEnvironment: () => Promise.resolve(CONTOSO), ...change };
     const uploads = createUploadStore(host, { getState: lab.state });
-    const upload = (key: string, picture: Pick<File, "name" | "arrayBuffer"> = file()) => uploads.getState().uploadIcon(buttonOf(key), picture, CONTOSO);
+    const upload = (key: string, picture: Pick<File, "name" | "arrayBuffer"> = file()) =>
+        uploads.getState().uploadIcon({ ...buttonOf(key), label: key }, picture, CONTOSO);
     const stored = () => lab.world.tables.webresourceset!.filter(({ name }) => name === NAME);
     const iconOfButton = (key: string) => ownButtons(lab.draft()).find(({ id }) => id === buttonOf(key).id)!.icon;
     return { ...lab, actions: host.actions, uploads: uploads.getState, upload, stored, iconOfButton };
@@ -49,11 +51,11 @@ describe("a picture from the user's computer", () => {
             },
             { getState: lab.state },
         ).getState;
-        await uploads().uploadIcon(buttonOf("R1"), file(), CONTOSO);
+        await uploads().uploadIcon({ ...buttonOf("R1"), label: "R1" }, file(), CONTOSO);
         expect(uploads().upload?.result).toMatchObject({ reason: "notInSolution", message: `${NAME}: 503` });
         expect(lab.changes()).toEqual([]);
         broken = false;
-        await uploads().uploadIcon(buttonOf("R1"), file(), CONTOSO);
+        await uploads().uploadIcon({ ...buttonOf("R1"), label: "R1" }, file(), CONTOSO);
         expect(uploads().upload?.result).toEqual({ status: "ready", value: NAME });
         expect(stored()).toHaveLength(1);
         expect(world.tables.solutioncomponents).toContainEqual(expect.objectContaining({ objectid: stored()[0]!.webresourceid }));
@@ -75,7 +77,10 @@ describe("a picture from the user's computer", () => {
     });
 
     it("leaves the buttons of another table alone when the user is there by now", async () => {
-        const { state, hold, uploads, upload } = await openUploads();
+        const { state, world, hold, uploads, upload } = await openUploads();
+        // It has a button with the same id.
+        const same = world.tables.ribbondiffs!.filter(({ diffid }) => String(diffid).startsWith("cmdkit.lab.R1."));
+        world.tables.ribbondiffs!.push(...same.map((row) => ({ ...row, entity: "account" })));
         const release = hold(NAME);
         const uploading = upload("R1");
         await state().openTable({ name: "account", displayName: "Account", traits: [] }, "form");
@@ -83,5 +88,41 @@ describe("a picture from the user's computer", () => {
         await uploading;
         expect(uploads().upload?.result).toEqual({ status: "ready", value: NAME });
         expect(state().edits).toBeNull();
+    });
+
+    it("does not take the place of an icon the user has chosen meanwhile", async () => {
+        const { state, hold, uploads, upload, iconOfButton } = await openUploads();
+        const release = hold(NAME);
+        const uploading = upload("R1");
+        // One at a time.
+        await upload("R2");
+        state().setImage(buttonOf("R1"), "Delete");
+        release();
+        await uploading;
+        expect(uploads().upload?.result).toEqual({ status: "ready", value: NAME });
+        expect(iconOfButton("R1")).toEqual({ kind: "image", file: "Delete" });
+        expect(iconOfButton("R2")).toEqual({ kind: "image", file: "Save" });
+        expect(state().edits?.past).toHaveLength(1);
+    });
+
+    it("shows on every button that named it while it was missing", async () => {
+        const MISSING = "cmdkit_/icons/A.svg";
+        const { state, world, upload } = await openUploads();
+        const button = world.tables.ribbondiffs!.find(({ diffid }) => diffid === buttonOf("R2").action)!;
+        button.rdx = String(button.rdx).replace('ModernImage="Save"', () => `ModernImage="$webresource:${MISSING}"`);
+        await state().openTable(LAB, "form");
+        expect(state().pictures[MISSING]).toBeNull();
+        await upload("R1");
+        expect(state().pictures[MISSING]).toMatch(/^data:/);
+        expect(state().pictures[NAME]).toBe(state().pictures[MISSING]);
+    });
+
+    it("does not keep the user waiting when Dataverse does not answer", async () => {
+        const { uploads, upload } = await openUploads({
+            timeLimitMs: 20,
+            actions: { create: () => new Promise(() => {}), execute: () => Promise.resolve({}) },
+        });
+        await upload("R1");
+        expect(uploads().upload?.result).toMatchObject({ status: "failed", reason: "timeLimit" });
     });
 });

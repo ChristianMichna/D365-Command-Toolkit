@@ -113,7 +113,8 @@ export const de: Messages = {
         noneHint: "Die App zeigt dann ein Puzzleteil.",
         upload: "SVG hochladen",
         uploading: "Wird angelegt …",
-        uploadFailed: (file) => `${file} ist nicht dein Symbol geworden.`,
+        uploadFailed: (file, button) => `${file} ist nicht das Symbol von „${button}“ geworden.`,
+        understood: "Verstanden",
         uploadHint: (solution) => `Wird sofort als Webressource in ${solution} angelegt.`,
     },
     conditionGroups: {

@@ -50,10 +50,14 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, up
     // The current icon may be far down.
     const grid = useRef<HTMLDivElement>(null);
     const isReady = source === "microsoft" || icons.status === "ready";
-    useEffect(() => {
+    const scrollToCurrent = () => {
         const tile = grid.current?.querySelector<HTMLElement>("[aria-pressed=true]");
         if (grid.current && tile) grid.current.scrollTop = tile.offsetTop - grid.current.offsetTop;
-    }, [source, isReady, uploaded]);
+    };
+    useEffect(scrollToCurrent, [source, isReady]);
+    useEffect(() => {
+        if (uploaded) scrollToCurrent();
+    }, [uploaded]);
 
     // What the button had when the user came stays in sight, even if the list would not have it.
     const [first] = useState(() => (current === null ? null : iconOf(current)));
@@ -157,7 +161,6 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, up
                     <span className="secondary">{m.uploadHint(solution)}</span>
                 </span>
             </button>
-            {upload?.result.status === "failed" && <LoadState of={upload.result} what={m.uploadFailed(upload.file)} onRetry={() => chooser.current?.click()} />}
             <button type="button" className="button two-lines" aria-pressed={current === null} onClick={() => onPick(null)}>
                 <span className="row-text wrap">
                     <span>{m.none}</span>

@@ -1,17 +1,20 @@
 /** Bringing a picture from the user's computer into the environment, as the icon of a button. It is there at once and does not wait for a publish. */
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { DataverseClient, DataverseWriter, Environment } from "../core/ports";
+import { imageOf } from "../core/ribbon/editing";
 import type { ButtonName } from "../core/ribbon/ribbonEdits";
 import { uploadIcon } from "../core/webResources";
 import { checkConnection } from "./connection";
-import { failureOf, type Loadable, type RibbonState } from "./ribbonStore";
+import { draftOf, failureOf, type Loadable, type RibbonState } from "./ribbonStore";
 import { TIME_LIMIT_MS, within } from "./within";
 
+type LabelledButton = ButtonName & { label: string };
+
 export interface UploadState {
-    /** The last file, with the name of its web resource. */
-    upload: { file: string; result: Loadable<string> } | null;
+    /** The last file and its button, with the name of its web resource. */
+    upload: { file: string; button: LabelledButton; result: Loadable<string> } | null;
     /** @param environment The one the window was opened for. */
-    uploadIcon: (button: ButtonName, file: Pick<File, "name" | "arrayBuffer">, environment: Environment | null | undefined) => Promise<void>;
+    uploadIcon: (button: LabelledButton, file: Pick<File, "name" | "arrayBuffer">, environment: Environment | null | undefined) => Promise<void>;
     /** The user has seen why it did not work. */
     dismiss: () => void;
 }
@@ -34,15 +37,17 @@ export function createUploadStore(host: UploadHost, ribbons: Pick<StoreApi<Ribbo
     return createStore<UploadState>((set, get) => ({
         upload: null,
         async uploadIcon(button, file, environment) {
-            const { solution, table } = ribbons.getState();
-            if (!solution || !table || get().upload?.result.status === "loading") return;
-            const finish = (result: Loadable<string>) => set({ upload: { file: file.name, result } });
+            const state = ribbons.getState();
+            const { solution, table } = state;
+            const draft = draftOf(state);
+            if (!solution || !table || !draft || get().upload?.result.status === "loading") return;
+            const finish = (result: Loadable<string>) => set({ upload: { file: file.name, button, result } });
             finish({ status: "loading" });
             try {
                 const content = new Uint8Array(await file.arrayBuffer());
                 await checkConnection(host, timeLimitMs, environment);
                 const name = await uploadIcon(client, actions, solution, { name: file.name, content });
-                await ribbons.getState().takePicture(name, table, button);
+                await ribbons.getState().takePicture(name, table, button, imageOf(draft, button));
                 finish({ status: "ready", value: name });
             } catch (error) {
                 finish(failureOf(error));

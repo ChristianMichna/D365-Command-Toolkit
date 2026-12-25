@@ -191,7 +191,7 @@ export function describePublishContract(
             const svg = (color: string) => new TextEncoder().encode(`<svg xmlns="http://www.w3.org/2000/svg"><!-- „ü“ --><path fill="${color}" /></svg>`);
             const name = "cmdkit_/icons/Prufung_strasse_1-a.svg";
             await deletePicture(name);
-            const upload = (color: string) => uploadIcon(client, actions, solution, { name: "Prüfung (straße) 1-a.SVG", content: svg(color) });
+            const upload = (color: string, file = "Prüfung (straße) 1-a.SVG") => uploadIcon(client, actions, solution, { name: file, content: svg(color) });
             expect(await upload("red")).toBe(name);
             expect(await loadIconNames(client)).toContain(name);
             const { [name]: picture } = await loadPictures(client, [name]);
@@ -206,6 +206,8 @@ export function describePublishContract(
             // The same file once more, as after a try that broke off.
             expect(await upload("red")).toBe(name);
             expect(await inSolution()).toHaveLength(1);
+            // Dataverse does not tell names apart by their case.
+            expect(await upload("red", "PRÜFUNG (straße) 1-a.svg")).toBe(name);
             await expect(upload("blue")).rejects.toMatchObject({ problem: "nameTaken", message: name });
             await deletePicture(name);
         }, 60_000);

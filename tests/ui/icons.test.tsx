@@ -165,22 +165,30 @@ describe("an own picture", () => {
         const before = world.tables.webresourceset!.length;
         for (const content of ["<svg><path /></svg>", '<svg xmlns="http://www.w3.org/2000/svg"><path></svg>', "<html />", "hello", ""]) {
             await upload("a.svg", content);
-            expect(await details().findByRole("alert")).toHaveTextContent("a.svg ist nicht dein Symbol geworden.Das ist kein SVG, das die App zeichnen kann.");
+            expect(await screen.findByRole("alert")).toHaveTextContent(
+                "a.svg ist nicht das Symbol von „Eins & <Zwei>“ geworden.Das ist kein SVG, das die App zeichnen kann.",
+            );
         }
         expect(world.tables.webresourceset).toHaveLength(before);
         await upload("a.svg", drawing("red"));
         expect(await details().findByRole("button", { name: "a" })).toBeVisible();
-        expect(details().queryByRole("alert")).toBeNull();
+        expect(screen.queryByRole("alert")).toBeNull();
     });
 
     it("never takes the place of another one", async () => {
-        const { user, upload } = await openUpload();
+        const { user, upload, hold } = await openUpload();
         await upload("a.svg", drawing("red"));
         await details().findByRole("button", { name: "a" });
+        const uploading = hold("cmdkit_/icons/a.svg");
         await upload("a.svg", drawing("blue"));
-        expect(await details().findByRole("alert")).toHaveTextContent(/Eine andere Webressource heißt schon so.*Vergeben ist:cmdkit_\/icons\/a\.svg/);
-        // Another icon is an answer to that.
-        await user.click(details().getByRole("button", { name: "star" }));
-        expect(details().queryByRole("alert")).toBeNull();
+        // The user may have moved on before the answer, and still learns which button it is about.
+        await user.click(details().getByRole("button", { name: "Fertig" }));
+        await user.click(within(screen.getByRole("navigation")).getByRole("button", { name: "Zwei" }));
+        uploading();
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+            /a\.svg ist nicht das Symbol von „Eins & <Zwei>“ .*Eine andere Webressource heißt schon so.*Vergeben ist:cmdkit_\/icons\/a\.svg/,
+        );
+        await user.click(screen.getByRole("button", { name: "Verstanden" }));
+        expect(screen.queryByRole("alert")).toBeNull();
     });
 });

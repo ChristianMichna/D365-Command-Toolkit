@@ -175,10 +175,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                     solution={state.solution?.displayName ?? ""}
                     onUpload={(file) => void uploads.uploadIcon(button, file, environment)}
                     isLikely={(name) => name.startsWith(`${state.solution?.prefix}_`)}
-                    onPick={(image) => {
-                        uploads.dismiss();
-                        state.setImage(button, image);
-                    }}
+                    onPick={(image) => state.setImage(button, image)}
                     onDone={() => setPicked({ button: button.id })}
                 />
             );
@@ -210,6 +207,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         );
     };
     const panel = details();
+    const failed = uploads.upload?.result.status === "failed" ? uploads.upload : null;
 
     return (
         <main className="workspace">
@@ -228,6 +226,14 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                 <LoadState of={own} onRetry={() => void state.openTable(table, location)} />
                 {state.findings.status === "failed" && (
                     <LoadState of={state.findings} what={m.findings.failed} onRetry={() => void state.openTable(table, location)} />
+                )}
+                {failed && (
+                    <LoadState
+                        of={failed.result}
+                        what={m.iconPicker.uploadFailed(failed.file, failed.button.label)}
+                        action={m.iconPicker.understood}
+                        onRetry={uploads.dismiss}
+                    />
                 )}
                 {ribbon && (
                     <ChainBoard

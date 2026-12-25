@@ -10,6 +10,9 @@ export async function checkConnection(
 ): Promise<Environment> {
     const now = await within(timeLimitMs, host.loadEnvironment());
     if (!now || now.url !== expected?.url)
-        throw new ProblemError("otherEnvironment", `Connected with ${now?.url ?? "nothing"} instead of ${expected?.url ?? "one"}.`);
+        throw new ProblemError(
+            "otherEnvironment",
+            `Connected with ${now?.url ?? "nothing"}. The window was opened for ${expected?.url ?? "an unknown environment"}.`,
+        );
     return now;
 }

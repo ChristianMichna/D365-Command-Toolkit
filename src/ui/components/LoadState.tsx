@@ -1,8 +1,16 @@
 import type { Loadable } from "../../app/ribbonStore";
 import { useMessages } from "../i18n";
 
+interface Props {
+    of: Loadable<unknown>;
+    what?: string;
+    onRetry: () => void;
+    /** What the button says when it does something else than trying again. */
+    action?: string;
+}
+
 /** Says that something is loading or why it failed; `what` names it where that is not obvious. Shows nothing once the current answer is there. */
-export function LoadState({ of, what, onRetry }: { of: Loadable<unknown>; what?: string; onRetry: () => void }) {
+export function LoadState({ of, what, onRetry, action }: Props) {
     const m = useMessages().load;
     const outdated = of.status === "ready" && of.outdated;
     if (of.status === "loading" || outdated)
@@ -18,7 +26,7 @@ export function LoadState({ of, what, onRetry }: { of: Loadable<unknown>; what?:
             {of.reason !== "error" && <span>{m.problems[of.reason]}</span>}
             {of.reason !== "timeLimit" && <span className={of.reason === "error" ? undefined : "secondary"}>{of.message}</span>}
             <button type="button" className="button" onClick={onRetry}>
-                {m.retry}
+                {action ?? m.retry}
             </button>
         </div>
     );
