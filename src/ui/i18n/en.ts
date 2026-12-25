@@ -634,7 +634,7 @@ export const en: Messages = {
             url: { title: "Open an address", hint: "A web page or a page of this environment" },
         },
         inTurn: "Happens one by one",
-        inTurnHint: "The app starts one after the other and does not wait until the one before is done. An error does not stop the next one either.",
+        inTurnHint: "Each action starts at once, even when the one before is still running or had an error.",
         sameWindow: "All addresses open in the same window. Only the last one stays in sight.",
         earlier: (position, name) => `Move action ${position} up: ${name}`,
         remove: (position, name) => `Remove action ${position}: ${name}`,

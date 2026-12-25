@@ -21,6 +21,7 @@ describe("several actions of a button", () => {
         await click(user, "Weitere Aktionen einblenden");
 
         await click(user, "Weitere Aktion");
+        expect(actions()).toEqual(["hello"]);
         await click(user, /^Adresse öffnen/);
         await user.type(details().getByRole("textbox", { name: "Adresse" }), "example.com");
         await click(user, "Hinzufügen");

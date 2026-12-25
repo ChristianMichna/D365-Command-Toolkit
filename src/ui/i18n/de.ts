@@ -168,7 +168,7 @@ export const de: Messages = {
             url: { title: "Adresse öffnen", hint: "Eine Webseite oder eine Seite dieser Umgebung" },
         },
         inTurn: "Passiert nacheinander",
-        inTurnHint: "Die App startet eins nach dem anderen und wartet nicht, bis das vorige fertig ist. Auch ein Fehler hält das nächste nicht auf.",
+        inTurnHint: "Jede Aktion startet sofort, auch wenn die vorige noch läuft oder einen Fehler hatte.",
         sameWindow: "Alle Adressen öffnen sich im selben Fenster. Zu sehen bleibt nur die letzte.",
         earlier: (position, name) => `Aktion ${position} nach oben: ${name}`,
         remove: (position, name) => `Aktion ${position} entfernen: ${name}`,

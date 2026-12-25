@@ -153,7 +153,8 @@ function Several({ actions, location, scripts, onSet, onRemove, onMoveUp }: Omit
     if (!current) return add;
     return (
         <>
-            {actions.length > 1 && (
+            {/* What is there already stays in sight while the user adds something. */}
+            {(actions.length > 1 || isAdding) && (
                 <section className="editor" aria-label={m.inTurn}>
                     <span className="label">{m.inTurn}</span>
                     <ol className="parameters">
