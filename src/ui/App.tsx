@@ -107,17 +107,12 @@ export function App({ host, locale }: Props) {
         if (page === "history") return () => publishStore.getState().closeHistory();
     }, [page, publishStore]);
 
-    // That this table could not be added is told there, and not again.
-    const sentTable = publishing?.table.name;
-    const sentSolution = publishing?.solution.id;
-    useEffect(() => {
-        if (page !== "publish") return;
-        return () => {
-            const { adding, dismiss } = tableStore.getState();
-            if (adding?.table.name === sentTable && adding?.solution === sentSolution) dismiss();
-        };
-    }, [page, sentTable, sentSolution, tableStore]);
-
+    const publish = () => {
+        // The new result tells whether the solution still lacks the table. What went wrong the last time says nothing about it.
+        const { adding, dismiss } = tables;
+        if (adding?.table.name === table?.name && adding?.solution === solution?.id) dismiss();
+        void publisher.publish();
+    };
     const openedFor = async () => {
         if (!environment) await publisher.loadEnvironment();
         return publishStore.getState().environment;
@@ -187,7 +182,7 @@ export function App({ host, locale }: Props) {
                     environment={environment}
                     isInDoubt={isInDoubt}
                     onConnect={() => void publisher.loadEnvironment()}
-                    onPublish={environment ? () => void publisher.publish() : null}
+                    onPublish={environment ? publish : null}
                     onBack={work}
                 />
             );
