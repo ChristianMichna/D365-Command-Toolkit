@@ -59,24 +59,25 @@ function byArrival(base: OwnRibbon, draft: OwnRibbon, current: OwnRibbon) {
     return { arrived: mine.filter((change) => !missing.has(nameOf(change))), open: mine.filter((change) => missing.has(nameOf(change))) };
 }
 
-/** The buttons a ribbon hides and writes once more in their place. Then they are not hidden. */
-function hiddenInVain({ parts, table }: OwnRibbon): string[] {
+/** The places a ribbon writes anew more than once, or hides as well. Only one of both can have an effect. */
+function contestedPlaces({ parts, table }: OwnRibbon): string[] {
     const placesIn = (kind: string) => parts.flatMap(({ xml }) => (xml.name === kind ? [(xml.attributes.Location ?? "").replaceAll(TABLE_NAME, table)] : []));
-    const replaced = new Set(placesIn("CustomAction"));
-    return placesIn("HideCustomAction").filter((place) => replaced.has(place));
+    const written = placesIn("CustomAction").filter((place) => !place.endsWith("._children"));
+    const hidden = new Set(placesIn("HideCustomAction"));
+    return written.filter((place, index) => hidden.has(place) || written.indexOf(place) !== index);
 }
 
 /**
  * Puts the changes of a draft onto a state somebody else has published in the meantime. Null when both have changed the same part
- * in different ways, or one has hidden a button the other has changed: then only the user can tell what is right.
+ * in different ways, or the same button by different parts: then only the user can tell what is right.
  */
 export function carryOver(base: OwnRibbon, draft: OwnRibbon, current: OwnRibbon): OwnRibbon | null {
     const { open } = byArrival(base, draft, current);
     const theirs = new Set(changesBetween(base, current).map(nameOf));
     if (open.some((change) => theirs.has(nameOf(change)))) return null;
     const both = withChanges(current, open);
-    const before = new Set([draft, current].flatMap(hiddenInVain));
-    return hiddenInVain(both).every((place) => before.has(place)) ? both : null;
+    const before = new Set([draft, current].flatMap(contestedPlaces));
+    return contestedPlaces(both).every((place) => before.has(place)) ? both : null;
 }
 
 /** The state a draft was made from, with the changes that have arrived. What is different in the current one comes from somebody else. */

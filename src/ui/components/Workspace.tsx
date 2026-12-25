@@ -66,7 +66,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         const inBar = new Set(appBar && everyControl(appBar).map(({ id }) => id));
         const isShown = (restyled: string | null) => restyled !== null && (inBar.has(restyled) || !sameBar(locationOf(restyled), location));
         const all = otherChanges(ribbon, everyChain).map((part) => ({ ...part, hides: hiddenPlace(part, ribbon.table) }));
-        return all.filter((part) => !isElsewhere(part.hides) && !isShown(restyledBy(part, ribbon)));
+        return all.filter((part) => !isElsewhere(part.hides) && !isShown(restyledBy(part.xml)));
     }, [ribbon, everyChain, appBar, location]);
     const hidden = useMemo(() => (ribbon ? hiddenPlaces(ribbon) : NONE), [ribbon]);
     const findings = state.findings.status === "ready" ? state.findings.value : [];

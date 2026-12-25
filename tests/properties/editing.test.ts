@@ -95,7 +95,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                     expect(from).toBeGreaterThanOrEqual(0);
                     expect(place.side === "after" ? to > from : to < from).toBe(true);
                     // Own buttons can always make room. Only one of Microsoft may be in the way.
-                    const own = new Set(ownButtons(next).map(({ id }) => id));
+                    const own = new Set(chainButtons(next).map(({ id }) => id));
                     const between = ids.slice(Math.min(from, to) + 1, Math.max(from, to));
                     expect(between.every((id) => own.has(id)) ? between : []).toEqual([]);
                 }

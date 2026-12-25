@@ -4,7 +4,7 @@ import type { OwnButton } from "../core/ribbon/ownButtons";
 import { placeOf } from "../core/ribbon/references";
 import type { PartName } from "../core/ribbon/ribbonChanges";
 import type { Messages } from "./i18n";
-import { restyledId } from "../core/ribbon/restyling";
+import { restyledBy } from "../core/ribbon/restyling";
 import { conditionText, shortFunction, shortId } from "./ribbonText";
 
 function factText(fact: ButtonFact, m: Messages): string {
@@ -41,7 +41,7 @@ function hiddenBy({ button, changes: [change] }: ChangeGroup): string | null {
 /** The button of Microsoft a group is about that only gives it another icon, or takes that back. */
 function restyledIn({ button, changes: [change] }: ChangeGroup): string | null {
     const xml = change?.after ?? change?.before;
-    return !button && xml ? restyledId(xml) : null;
+    return !button && xml ? restyledBy(xml) : null;
 }
 
 /** A group as a title and what has happened. The facts about entries of a menu name the entry. */

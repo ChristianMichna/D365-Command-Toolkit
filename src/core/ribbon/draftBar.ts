@@ -201,9 +201,9 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
         const others = controls.flatMap((control) => {
             const button = current.get(control.id);
             const wasReplaced = old.has(control.id) && !restyled.before.has(control.id);
-            // Everything but its icon is what Microsoft has.
+            // Everything but the icon is what Microsoft has.
             if (button && restyled.now.has(control.id)) return { ...((wasReplaced && originalOf(control.id)) || control), icon: button.icon };
-            if (!button && old.has(control.id) && !wasReplaced) return originalOf(control.id) ?? { ...control, icon: { kind: "unknown" as const } };
+            if (!button && old.has(control.id) && !wasReplaced) return { ...control, icon: originalOf(control.id)?.icon ?? { kind: "unknown" as const } };
             // It takes the place of another one, and keeps it.
             if (button) return button.list === null ? (controlOf(button, false) ?? []) : [];
             return old.has(control.id) ? [] : { ...control, menu: control.menu?.map(changed) ?? null };

@@ -1,7 +1,7 @@
 /** Another icon for a button of Microsoft, from the window to the app, and its own one back. */
 import { describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { everyControl, loadAppBar, loadAppData, rawControls, ribbonId } from "../../src/core/ribbon/appBar";
+import { everyControl, loadAppBar, loadAppData, rawControls, ribbonId, type AppMetadata } from "../../src/core/ribbon/appBar";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import type { BarLocation } from "../../src/core/ribbon/location";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
@@ -13,6 +13,7 @@ import { LAB, PROVEN } from "../support/publishing";
 
 const FORM = "Mscrm.Form.cmdkit_lab";
 const DELETE = `${FORM}.Delete`;
+const CHECK = "AccessChecker.OpenDialog.cmdkit_lab.Button";
 const STAR = "$webresource:cmdkit_/star.svg";
 const image = (file: string) => ({ kind: "image", file });
 
@@ -130,31 +131,59 @@ describe("a button of Microsoft", () => {
         expect(iconOf(DELETE)).toEqual(image("Delete"));
     });
 
-    it("stays one of Microsoft's when the ribbon has an own version of its command", async () => {
-        const SAVE = `${FORM}.Save`;
-        const { ownIds, setIcon, find, publishDraft, changes } = await open((ribbon) => withParts(ribbon, overrides[1]!));
-        setIcon(SAVE, "Add");
-        expect(ownIds()).not.toContain(SAVE);
-        expect(find(SAVE)).toMatchObject({ label: "Save", icon: image("Add") });
+    it.each([
+        ["command", `${FORM}.Save`, "Save", [overrides[1]!]],
+        // One company often has the same prefix for all its solutions.
+        [
+            "text",
+            CHECK,
+            "Check Access",
+            ['<LocLabel Id="AccessChecker.OpenDialog.Button.Label"><Titles><Title description="Check Access" languagecode="1033" /></Titles></LocLabel>'],
+        ],
+    ])("stays one of others when the ribbon has an own version of its %s", async (_, id, label, own) => {
+        const { ownIds, setIcon, find, iconOf, publishDraft, changes } = await open((ribbon) => withParts(ribbon, ...own));
+        const original = iconOf(id);
+        setIcon(id, "Add");
+        expect(ownIds()).not.toContain(id);
+        expect(find(id)).toMatchObject({ label, icon: image("Add") });
         await publishDraft();
-        setIcon(SAVE, null);
-        expect(find(SAVE)).toMatchObject({ label: "Save", icon: image("Save") });
+        setIcon(id, null);
+        expect(find(id)).toMatchObject({ label, icon: original });
         expect(changes()).toHaveLength(1);
     });
 
-    it("is an own one when another tool has written it, or somebody has changed more than its icon", async () => {
-        const buttons = ["Delete", "Assign", "Close", "Save"].map((key) => `${FORM}.${key}`) as [string, string, string, string];
-        const { ownIds } = await open((ribbon) =>
-            withParts(
-                ribbon,
-                restyling("other.Tool", buttons[0], 'Command="Mscrm.SavePrimary" LabelText="$Resources:Ribbon.Tooltip.SaveAndClose"'),
-                restyling(`cmdkit.${buttons[1]}.Icon`, buttons[1], 'Command="Mscrm.AssignPrimaryRecord" LabelText="$LocLabels:cmdkit.lab.R1.Label"'),
-                restyling(`cmdkit.${buttons[2]}.Icon`, buttons[2], 'Command="CMDKIT.lab.R1.Command"'),
-                restyling(`cmdkit.${buttons[3]}.Icon.2`, buttons[3], 'Command="Mscrm.SavePrimary" LabelText="Save"'),
-            ),
-        );
-        expect(ownIds()).toEqual(expect.arrayContaining(buttons.slice(0, 3)));
-        expect(ownIds()).not.toContain(buttons[3]);
+    it("stays one of others whatever its command is called", async () => {
+        const { state, of, ownIds, changes } = await open();
+        const button = of(CHECK);
+        state().setImage({ ...button, written: { ...button.written, Command: "cmdkit.base.Check.Command" } }, "Add");
+        expect(ownIds()).not.toContain(CHECK);
+        state().setImage(button, null);
+        expect(changes()).toEqual([]);
+    });
+
+    it("is an own one when another tool has written it", async () => {
+        const { ownIds } = await open((ribbon) => withParts(ribbon, restyling("other.Tool", DELETE, 'Command="Mscrm.DeletePrimaryRecord"')));
+        expect(ownIds()).toContain(DELETE);
+    });
+
+    it("keeps its conditions when somebody has changed its command in the table the original icon comes from", async () => {
+        const { state, client, setIcon, iconOf, shown, inApp, publishDraft } = await open();
+        setIcon(DELETE, "Add");
+        await publishDraft();
+        const inner = client.getJson.bind(client);
+        client.getJson = async (url) => {
+            const answer = (await inner(url)) as { Metadata: string };
+            if (!decodeURIComponent(url).includes('"contact"')) return answer;
+            const metadata = JSON.parse(answer.Metadata) as AppMetadata;
+            Object.assign(metadata.Ribbons![0]!.Commands!.contact!["Mscrm.DeletePrimaryRecord"]!, { SolutionUniqueName: "Active", EnableRules: [] });
+            return { Metadata: JSON.stringify(metadata) };
+        };
+        await state().openTable(LAB, "form");
+        setIcon(DELETE, null);
+        expect(iconOf(DELETE)).toEqual(image("Delete"));
+        const preview = asInApp(shown());
+        await publishDraft();
+        expect(asInApp(await inApp())).toEqual(preview);
     });
 
     it("looks like the app will have it when an older state only changes the icon and the current one more", async () => {
@@ -196,6 +225,8 @@ describe("a button of Microsoft", () => {
         setIcon(DELETE, "Add");
         const theirs = withParts(own(), `<HideCustomAction HideActionId="their.Hide" Location="${DELETE}" />`);
         expect(state().startFrom(LAB, { base: own(), current: theirs }, "keep")).toBe(false);
+        const others = withParts(own(), restyling(`other.${DELETE}.Icon`, DELETE, 'Command="Mscrm.DeletePrimaryRecord"'));
+        expect(state().startFrom(LAB, { base: own(), current: others }, "keep")).toBe(false);
         expect(state().startFrom(LAB, { base: own(), current: withParts(own(), ...anotherButton("their.New", "Theirs")) }, "keep")).toBe(true);
     });
 

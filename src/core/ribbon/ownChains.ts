@@ -104,7 +104,10 @@ function inOrder(buttons: OwnButton[]): OwnButton[] {
         .flatMap(withEntries);
 }
 
-/** The own buttons with their chains. A button of Microsoft that only has another icon is none of them. The bar explains what comes from Microsoft; without it, those rules are only named. */
+/**
+ * The own buttons with their chains. A button of Microsoft that only has another icon is none of them. The bar explains what comes from
+ * Microsoft; without it, those rules are only named.
+ */
 export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
     const places = bar ? everyPlace(bar) : [];
     const controls = places.map((place) => place.control);
