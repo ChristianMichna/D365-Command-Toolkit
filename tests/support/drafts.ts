@@ -1,13 +1,11 @@
 /** Changes to a ribbon, the way an editor would make them. */
 import { partOf, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
-import { filledIn, type Parameter } from "../../src/core/ribbon/parameters";
+import { FILLED_IN, filledIn, type FilledIn, type Parameter } from "../../src/core/ribbon/parameters";
 import { parseXml, writeXml } from "../../src/core/xml/xml";
 
-/** Something of every kind a function can get. A click gets nothing for a yes that is written as 1. */
+/** Everything the app fills in, and something of every other kind a function can get. A click gets nothing for a yes that is written as 1. */
 export const EVERY_KIND: Parameter[] = [
-    filledIn("PrimaryControl"),
-    filledIn("SelectedControlSelectedItemReferences"),
-    filledIn("CommandProperties"),
+    ...Object.keys(FILLED_IN).map((name) => filledIn(name as FilledIn)),
     { element: "StringParameter", value: ' a "B" <c> ' },
     { element: "StringParameter", value: "" },
     { element: "IntParameter", value: "-7" },

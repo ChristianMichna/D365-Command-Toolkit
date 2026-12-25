@@ -5,6 +5,8 @@ import { offersFor } from "../../src/core/ribbon/offers";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import { asInApp, withoutHidden } from "../support/bars";
+import { writeXml } from "../../src/core/xml/xml";
+import { setFunction } from "../../src/core/ribbon/commandEditing";
 import { filledIn } from "../../src/core/ribbon/parameters";
 import { button, edited, EVERY_KIND, overrides, withParts } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
@@ -110,6 +112,16 @@ describe("the function of a button", () => {
         ]);
         lab.state().setFunction(R1, { ...HELLO, parameters: [] });
         expect(chainOf(lab, R1.id).actions).toMatchObject([{ functionName: "cmdkit.hello", parameters: [] }]);
+    });
+
+    it("keeps everything a value says that stays, so that the check still finds what is wrong with it", async () => {
+        const { own, state } = await openLab();
+        const wrong = edited(own(), "cmdkit.lab.R1.Command", "</JavaScriptFunction>", '<StringParameter Value="x" Name="n" />$&');
+        const parameters = [{ element: "IntParameter", value: "1" }, { element: "StringParameter", value: "x" }, filledIn("PrimaryControl")];
+        const { parts } = setFunction(wrong, R1, { ...HELLO, parameters }, state().surroundings!);
+        expect(writeXml(parts.find(({ id }) => id === "cmdkit.lab.R1.Command")!.xml)).toContain(
+            '<IntParameter Value="1" /><StringParameter Value="x" Name="n" /><CrmParameter Value="PrimaryControl" />',
+        );
     });
 
     it("does not change for another button with the same command", async () => {

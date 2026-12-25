@@ -143,8 +143,8 @@ export interface Messages {
         ownHint: string;
         own: Record<Fixed, string>;
         yesNo: Record<"true" | "false", string>;
-        earlier: (name: string) => string;
-        remove: (name: string) => string;
+        earlier: (position: number, name: string) => string;
+        remove: (position: number, name: string) => string;
         filledIn: Record<FilledIn, string>;
     };
     iconPicker: {
@@ -266,7 +266,7 @@ export interface Messages {
         conditionAdded: (condition: string) => string;
         conditionRemoved: (condition: string) => string;
         conditionChanged: (condition: string) => string;
-        calls: (functionName: string) => string;
+        calls: (call: string) => string;
         onlyInXml: string;
         discard: string;
         view: string;
@@ -557,8 +557,8 @@ export const en: Messages = {
         ownHint: "A fixed value of your own",
         own: { StringParameter: "Text", IntParameter: "Number", DecimalParameter: "Number", BoolParameter: "Yes or no" },
         yesNo: { true: "Yes", false: "No" },
-        earlier: (name) => `Move “${name}” up`,
-        remove: (name) => `Remove “${name}”`,
+        earlier: (position, name) => `Move value ${position} up: ${name}`,
+        remove: (position, name) => `Remove value ${position}: ${name}`,
         filledIn: {
             SelectedControlSelectedItemIds: "IDs of the selected rows",
             SelectedControlSelectedItemReferences: "Selected rows with id, name and table",
@@ -579,7 +579,7 @@ export const en: Messages = {
             PrimaryItemIds: "ID of the record in a list",
             PrimaryEntityTypeName: "Table of the record",
             PrimaryEntityTypeCode: "Number of the table of the record",
-            CommandProperties: "Which button was clicked",
+            CommandProperties: "Details about the button",
             UserLcid: "Language of the user",
             OrgLcid: "Language of the environment",
             OrgName: "Technical name of the environment",
@@ -726,7 +726,7 @@ export const en: Messages = {
         conditionAdded: (condition) => `New condition: ${condition}`,
         conditionRemoved: (condition) => `Condition removed: ${condition}`,
         conditionChanged: (condition) => `Condition changed: ${condition}`,
-        calls: (functionName) => `A click calls ${functionName}`,
+        calls: (call) => `A click calls ${call}`,
         onlyInXml: "Only to be seen in the XML",
         discard: "Discard everything",
         view: "View",

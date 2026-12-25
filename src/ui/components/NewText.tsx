@@ -11,6 +11,7 @@ export function NewText({ name, required = false, onAdd }: { name: string; requi
             className="editor"
             onSubmit={(event) => {
                 event.preventDefault();
+                if (required && !text.trim()) return;
                 focusOutside(event.currentTarget);
                 onAdd(text);
             }}
