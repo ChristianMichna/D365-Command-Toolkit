@@ -1,6 +1,7 @@
 import type { Messages } from "./en";
 
 export const de: Messages = {
+    locale: "de",
     start: {
         title: "Welche Buttons willst du ansehen?",
         solutions: "Solution",
@@ -24,6 +25,7 @@ export const de: Messages = {
         active: "aktiv",
         groups: { daily: "Im Alltag nützlich", rare: "Selten gebraucht" },
         features: {
+            languages: { name: "Texte in mehreren Sprachen", hint: "Beschriftung und Tooltip je Sprache pflegen", term: "LocLabels" },
             combining: { name: "Oder-Bedingungen und Umkehren", hint: "Mindestens eine trifft zu, oder genau nicht", term: "OrRule, InvertResult" },
             actions: { name: "Mehrere Aktionen pro Button", hint: "Ein Klick kann auch Adressen öffnen", term: "Actions, Url" },
             technicalNames: { name: "Technische Namen zeigen", hint: "IDs und Reihenfolgenummern neben dem Button", term: "Id, Sequence" },
@@ -159,14 +161,14 @@ export const de: Messages = {
         onlyThis: "Nur diesen Button",
         all: (count) => `Alle ${count} Buttons`,
     },
-    switchOn: { combining: "„Oder“ und „Nicht“ einblenden", actions: "Weitere Aktionen einblenden" },
+    switchOn: { languages: "Sprachen einblenden", combining: "„Oder“ und „Nicht“ einblenden", actions: "Weitere Aktionen einblenden" },
     actionPicker: {
         kicker: (button) => `Beim Klick auf ${button}`,
         title: "Was beim Klick passiert",
         kind: "Was soll passieren?",
         kinds: { javascript: "Funktion aufrufen", url: "Adresse öffnen" },
-        inTurn: "Passiert nacheinander",
-        inTurnHint: "Jede Aktion startet sofort, auch wenn die vorige noch läuft oder einen Fehler hatte.",
+        inTurn: "Passiert in dieser Reihenfolge",
+        inTurnHint: "Die App wartet nicht: Jede Aktion startet, auch wenn die vorige noch läuft oder einen Fehler hatte.",
         sameWindow: "Alle Adressen öffnen sich im selben Fenster. Zu sehen bleibt nur die letzte.",
         earlier: (position, name) => `Aktion ${position} nach oben: ${name}`,
         remove: (position, name) => `Aktion ${position} entfernen: ${name}`,
@@ -301,6 +303,13 @@ export const de: Messages = {
         visibleNow: "In dieser Situation zu sehen",
         allConditions: "Bedingungen",
         texts: { LabelText: "Beschriftung", ToolTipTitle: "Tooltip", ToolTipDescription: "Weiterer Text im Tooltip" },
+        language: "Sprache",
+        noText: (language) => `Hier fehlt der Text. Wer ${language} eingestellt hat, sieht in der App womöglich nur einen technischen Namen.`,
+        oneLanguage: "In dieser Umgebung ist nur eine Sprache installiert.",
+        everyLanguage: "Steht in allen Sprachen, bis du ihn in einer änderst.",
+        sameTooltip: "Der Tooltip sagt dasselbe und ändert sich mit.",
+        languageHint: "Liste und Vorschau zeigen die Sprache, in der du die App benutzt. Ein Tooltip, den du leerst, verschwindet in allen Sprachen.",
+        moreLanguages: (languages) => `In dieser Umgebung gibt es auch: ${languages}.`,
         inLanguage: (field, language) => `${field} (${language})`,
         place: "Platz in der Leiste",
         placeAfter: (position, before) => `Platz ${position}, nach „${before}“`,

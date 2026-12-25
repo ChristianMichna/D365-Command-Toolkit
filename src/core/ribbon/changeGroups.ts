@@ -35,12 +35,16 @@ const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(
 const keyOf = ({ id, location }: OwnButton) => `${id}|${location}`;
 
 function textFacts([old, before]: [OwnButton, OwnRibbon], [button, after]: [OwnButton, OwnRibbon]): ButtonFact[] {
+    const said = (ribbon: OwnRibbon, of: OwnButton) => TEXTS.flatMap((attribute) => textsOf(ribbon, of, attribute));
+    const spoken = new Set([...said(before, old), ...said(after, button)].flatMap(({ language }) => language ?? []));
     const changed = TEXTS.flatMap((attribute) => {
         const [was, is] = [textsOf(before, old, attribute), textsOf(after, button, attribute)];
-        const languages = [...new Set([...was, ...is].map(({ language }) => language))];
-        const textIn = (texts: typeof was, language: string | null) => texts.find((each) => each.language === language)?.text ?? "";
+        const all = [...new Set([...was, ...is].map(({ language }) => language))];
+        // A text without a language shows in every one.
+        const languages = all.length > 1 ? all.filter((language) => language !== null) : all;
+        const textIn = (texts: typeof was, language: string | null) => texts.find((each) => [language, null].includes(each.language))?.text ?? "";
         const pairs = languages.map((language) => ({
-            language: languages.length > 1 ? language : null,
+            language: spoken.size > 1 ? language : null,
             before: textIn(was, language),
             after: textIn(is, language),
         }));

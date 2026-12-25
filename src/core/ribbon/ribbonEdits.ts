@@ -8,6 +8,13 @@ import type { Surroundings } from "./surroundings";
 /** The same id may be in the view and in the subgrid, so the action is needed too. */
 export type ButtonName = Pick<OwnButton, "id" | "action">;
 
+export const element = (name: string, attributes: Record<string, string>, children: XmlElement[] = []): XmlElement => ({
+    kind: "element",
+    name,
+    attributes,
+    children,
+});
+
 export const isActionOf =
     ({ action }: ButtonName) =>
     ({ id, xml }: RibbonPart) =>

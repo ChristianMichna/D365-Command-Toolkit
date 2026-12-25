@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { entriesIn, everyControl, loadAppBar, loadOriginals, type BarControl } from "../../src/core/ribbon/appBar";
 import { loadColumns } from "../../src/core/columns";
+import { loadLanguages } from "../../src/core/languages";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import type { Condition } from "../../src/core/ribbon/conditions";
@@ -62,6 +63,12 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
                 button("V1", "V1", "view", 101),
             ]);
             expect(buttons).toHaveLength(27);
+        });
+
+        it("knows the languages of the environment, first the one it was made in", async () => {
+            const languages = await loadLanguages(client);
+            expect(languages[0]).toBe("1033");
+            expect(new Set(languages).size).toBe(languages.length);
         });
 
         it("knows the columns a condition can ask for, with the values a rule compares them to", async () => {

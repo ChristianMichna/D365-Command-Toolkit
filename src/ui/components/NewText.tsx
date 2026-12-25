@@ -39,12 +39,12 @@ export function NewText({
                     className="field"
                     required={required}
                     aria-invalid={problem !== null}
-                    aria-describedby={problemId}
+                    aria-describedby={problemWith && problemId}
                     value={text}
                     onChange={({ target }) => setText(target.value)}
                 />
             </label>
-            <Problem id={problemId} text={problem} />
+            {problemWith && <Problem id={problemId} text={problem} />}
             <button type="submit" className="button">
                 {m.conditionEditor.add}
             </button>

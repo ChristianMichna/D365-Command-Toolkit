@@ -8,6 +8,7 @@ import { App } from "../../src/ui/App";
 import { createGatedClient } from "./gatedClient";
 
 export const details = () => within(screen.getByRole("complementary", { name: "Details" }));
+export const choice = (group: string, name: string) => within(details().getByRole("group", { name: group })).getByRole("button", { name });
 export const board = () => screen.getAllByRole("article").map((chain) => chain.getAttribute("aria-label"));
 export const bar = () =>
     within(screen.getByRole("group", { name: "Leiste" }))

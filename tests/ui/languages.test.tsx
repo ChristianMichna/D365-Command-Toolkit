@@ -1,0 +1,59 @@
+/** Texts in the languages of the environment. */
+import { screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { bar, board, choice, details, field, openWindow, type } from "../support/openWindow";
+
+type User = Awaited<ReturnType<typeof openWindow>>["user"];
+const open = (user: User, name: RegExp) => user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name }));
+
+describe("the languages of a button", () => {
+    it("are offered where the environment has several, and stay chosen from button to button", async () => {
+        const { user } = await openWindow(/^Formular/);
+        expect(await details().findByText("In dieser Umgebung gibt es auch: Deutsch.")).toBeVisible();
+        expect(details().queryByRole("group", { name: "Sprache" })).toBeNull();
+        await user.click(details().getByRole("button", { name: "Sprachen einblenden" }));
+        expect(choice("Sprache", "Englisch")).toHaveAttribute("aria-pressed", "true");
+
+        await user.click(choice("Sprache", "Deutsch"));
+        expect(field("Beschriftung")).toHaveValue("");
+        expect(details().getByText(/Wer Deutsch eingestellt hat, sieht in der App womöglich nur einen technischen Namen/)).toBeVisible();
+        await type(user, "Beschriftung", "Eins auf Deutsch");
+        // The field stays while the text gets its languages.
+        expect(field("Beschriftung")).toHaveFocus();
+        await user.keyboard("{Enter}");
+        expect(details().queryByText(/technischen Namen/)).toBeNull();
+        await user.click(choice("Sprache", "Englisch"));
+        expect(field("Beschriftung")).toHaveValue("Eins & <Zwei>");
+
+        await user.click(choice("Sprache", "Deutsch"));
+        await open(user, /^Zwei/);
+        expect(choice("Sprache", "Deutsch")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("of a new button say the same until the user translates them", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(await details().findByRole("button", { name: "Sprachen einblenden" }));
+        await open(user, /^Neuer Button/);
+        await user.keyboard("Approve{Enter}");
+        await user.click(choice("Sprache", "Deutsch"));
+        expect(field("Beschriftung")).toHaveValue("Approve");
+        expect(details().getAllByText("Steht in allen Sprachen, bis du ihn in einer änderst.")).not.toHaveLength(0);
+        await type(user, "Beschriftung", "Genehmigen{Enter}");
+        await user.click(choice("Sprache", "Englisch"));
+        expect(field("Beschriftung")).toHaveValue("Approve");
+        // The user of the demo reads the app in English.
+        expect(bar()).toContain("Approve");
+        expect(board()).toContain("Approve");
+    });
+
+    it("are no topic where there is only one", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => void (world.languages = [1033]));
+        expect(field("Beschriftung")).toHaveValue("Eins & <Zwei>");
+        expect(details().queryByRole("button", { name: "Sprachen einblenden" })).toBeNull();
+        await user.click(screen.getByRole("button", { name: "Einstellungen" }));
+        await user.click(screen.getByRole("button", { name: /^Experte/ }));
+        await user.click(screen.getByRole("button", { name: "Fertig" }));
+        expect(details().getByText("In dieser Umgebung ist nur eine Sprache installiert.")).toBeVisible();
+        expect(details().queryByRole("group", { name: "Sprache" })).toBeNull();
+    });
+});

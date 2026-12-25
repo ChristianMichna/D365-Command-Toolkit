@@ -67,7 +67,7 @@ describe("the texts of a button", () => {
         const second = (text: string) => (ribbon: OwnRibbon) =>
             edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", `<Title description="${text}" languagecode="1031" /></Titles>`);
         const same = await openLab(second("Eins &amp; &lt;Zwei&gt;"));
-        same.state().setText(R1, { attribute: "LabelText", language: "1031" }, "Uno");
+        same.state().setText(R1, { attribute: "LabelText", language: "1031" }, "Uno", false, ["1033", "1031"]);
         expect(textsOf(same.draft(), R1, "ToolTipTitle")[0]!.text).toBe("Eins & <Zwei>");
 
         const none = await openLab((ribbon) => edited(second("")(ribbon), R1.action, 'ToolTipTitle="[^"]*" ToolTipDescription="[^"]*"', ""));

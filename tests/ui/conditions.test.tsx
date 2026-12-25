@@ -1,12 +1,11 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
-import { bar, details, field, openWindow, type, undo } from "../support/openWindow";
+import { choice, bar, details, field, openWindow, type, undo } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
 const chain = (name: string) => within(screen.getByRole("article", { name }));
 const conditions = (name: string) => within(chain(name).getByRole("group", { name: "Erscheint, wenn" }));
-const choice = (group: string, name: string) => within(details().getByRole("group", { name: group })).getByRole("button", { name });
 const situation = (name: string) => screen.getByRole("button", { name });
 const click = (user: User, name: string | RegExp) => user.click(details().getByRole("button", { name }));
 

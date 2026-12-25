@@ -34,6 +34,9 @@ Steps 1 and 2 of 6 are done: a window that reads and explains, and publishes saf
   (`src/core/scriptFunctions.ts`). The ones it declares at the top with `const`, `let` or `class` are left out, because the app does not find them. A name can
   also be typed. Experts can let a click do several things and open addresses. The app starts them in their order and waits for none, and all addresses open in
   the same new window.
+- texts in several languages (`src/core/languages.ts`): where the environment has more than one, experts choose the language they write in. A text without
+  a language shows in all of them until somebody changes it in one. The window warns where a text is missing, because the app falls back to no other
+  language and shows a technical name,
 - conditions (`src/core/ribbon/conditionEditing.ts`): a new one asks for the state of the form, the value of a column, the number of selected rows, a privilege or a function of the user, and the tool picks
   the rule for it. Changing one that other buttons have too is only for this button, unless the user says otherwise. Rules of Microsoft never change.
   Experts can ask for the opposite, and for one of several conditions (`OrRule`). The tool picks the type of rule that the schema allows for all of them,
@@ -89,7 +92,7 @@ They can also get another icon, and their own one back (`src/core/ribbon/restyli
 everything else as the app has it. A menu keeps its icon: the app would no longer fill a copy of it. Some entries for Excel have the same id in the view and
 in the subgrid. Only the one of the view can change.
 
-Not included yet: modern commands, conditions with "or" and "not", the "related" variant of a subgrid,
+Not included yet: modern commands, the "related" variant of a subgrid,
 and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. A label with texts in several
 languages shows its first one.
 

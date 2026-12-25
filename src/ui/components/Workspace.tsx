@@ -22,7 +22,8 @@ import { useFeature } from "../features";
 import { useMessages } from "../i18n";
 import { chainStates, conditionStates, findingsOf, findingsOn, hasOwnCommand, openMenus, ownMenusOf, placeIn, withAnswer, type Selection } from "../workspace";
 import { ActionPicker } from "./ActionPicker";
-import { ButtonEditor, IconField, TEXT_ATTRIBUTES } from "./ButtonEditor";
+import { ButtonEditor, IconField } from "./ButtonEditor";
+import { TEXT_ATTRIBUTES } from "./TextsField";
 import { ChainBoard } from "./ChainBoard";
 import { ConditionEditor, isCombined } from "./ConditionEditor";
 import { ConditionPicker } from "./ConditionPicker";
@@ -58,6 +59,8 @@ export function Workspace({ state, table, uploads, environment }: Props) {
     const [answeredNo, setAnsweredNo] = useState(NONE);
     const canCombine = useFeature("combining");
     const [picked, setPicked] = useState<Selection | null>(null);
+    /** It stays while the user goes from button to button. */
+    const [language, setLanguage] = useState<string | null>(null);
 
     const base = own.status === "ready" ? own.value : null;
     const ribbon = draftOf(state);
@@ -104,7 +107,8 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         return new Set(buttons?.map(({ id }) => id).filter((id) => !old.has(id)));
     }, [base, buttons]);
 
-    const { loadColumns } = state;
+    const { loadColumns, loadLanguages } = state;
+    useEffect(() => void loadLanguages(), [loadLanguages]);
     const looksAt = appBar ? everyControl(appBar).filter(({ id }) => id === selection?.button) : [];
     const needsColumns =
         state.columns.status === "idle" && [...everyChain, ...looksAt].some(({ conditions }) => conditions.some(({ checks }) => asksForValue(checks)));
@@ -166,12 +170,13 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         return (
             <ButtonEditor
                 key={button.id}
+                languages={{ installed: state.languages, load: () => void loadLanguages(), chosen: language, onChoose: setLanguage }}
                 texts={TEXT_ATTRIBUTES.map((attribute) => ({ attribute, values: textsOf(draft, button, attribute) }))}
                 place={isMovable ? placeIn(appBar, button.id, assumptions) : null}
                 isMenu={button.menu !== null}
                 isFresh={selection?.isNew ?? false}
                 replaces={replacesAnother(draft, button)}
-                onText={(field, value, isTyping) => state.setText(button, field, value, isTyping)}
+                onText={(...change) => state.setText(button, ...change)}
                 image={imageOf(draft, button)}
                 onChangeIcon={() => setPicked({ button: button.id, choosing: "icon" })}
                 onMove={(place) => state.moveButton(button, place)}

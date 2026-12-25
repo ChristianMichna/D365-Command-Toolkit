@@ -2,7 +2,7 @@
 import { conditionKey, isOldClientRule, type Condition } from "./conditions";
 import { everyControl, everyList, type AppBar, type BarControl, type BarList } from "./appBar";
 import { sortedIn } from "./barOrder";
-import { textsOf } from "./editing";
+import { textsOf, type ButtonText } from "./editing";
 import { hiddenPlaces, placesOfHides } from "./hiding";
 import { sameBar } from "./location";
 import { ownButtons, type OwnButton } from "./ownButtons";
@@ -140,7 +140,7 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     const byId = (all: OwnButton[]) => new Map(all.map((button) => [button.id, button]));
     const [old, current] = [byId(buttonsOf(base)), byId(buttons)];
 
-    // The app shows the texts in the language of the user, or in another one where that is missing. Which one it is, only the texts tell.
+    // The app shows the texts in the language of the user. Which one it is, only the texts tell.
     const unseenTexts = everyControl(bar).flatMap(({ id, label }) => {
         const button = old.get(id);
         return button ? textsOf(base, button, "LabelText").filter(({ text }) => text !== label) : [];
@@ -150,7 +150,10 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     function labelFor(shown: string, was: OwnButton, is: OwnButton): string {
         const languages = textsOf(base, was, "LabelText").flatMap(({ language, text }) => (text === shown ? [language] : []));
         const [language] = languages.sort((a, b) => unseenIn(a) - unseenIn(b));
-        const text = textsOf(draft, is, "LabelText").find((each) => each.language === language)?.text;
+        const texts = textsOf(draft, is, "LabelText");
+        // A text for everybody may have got languages.
+        const isLikelier = (a: ButtonText, b: ButtonText) => unseenIn(a.language) - unseenIn(b.language);
+        const text = (language === null ? texts.sort(isLikelier)[0] : texts.find((each) => each.language === language))?.text;
         // A text of Microsoft, or one the app does not have yet.
         return text ?? (was.label === is.label ? shown : is.label);
     }

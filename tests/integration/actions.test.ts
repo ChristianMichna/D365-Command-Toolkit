@@ -74,6 +74,7 @@ it.each([
     ["example.com", null],
     ["javascript:alert(1)", null],
     ["https://", null],
+    ["//example.com", null],
     ["https://a b.com", null],
     ["https://example.com/\u0001", null],
     ["", null],

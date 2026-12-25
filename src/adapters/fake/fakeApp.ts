@@ -134,6 +134,9 @@ function withoutOwn(recorded: AppMetadata, own: OwnRibbon): AppMetadata {
     return bar;
 }
 
+/** English. */
+const USER_LANGUAGE = "1033";
+
 /** Rules that keep a button from the app. Measured on a real environment. */
 const NOT_FOR_THE_APP = ["Mscrm.HideOnModern", "Mscrm.HideOnCommandBar"];
 
@@ -199,11 +202,16 @@ export function redrawBar(recording: Recording, published: OwnRibbon): AppMetada
     };
     for (const { items } of listsOf(bar)) items.splice(0, items.length, ...items.filter((control) => !isLeftOut(control)));
     for (const { items } of listsOf(bar)) {
-        for (const { LabelText = "" } of items) {
-            const id = labelIdOf(LabelText) ?? "";
+        for (const id of items.flatMap((control) =>
+            [control.LabelText, control.ToolTipTitle, control.ToolTipDescription].map((text = "") => labelIdOf(text)),
+        )) {
+            if (id === null) continue;
             const label = own("LocLabel", id);
-            const [title = ""] = label ? withDescendants(label).flatMap((element) => element.attributes.description ?? []) : [];
-            if (label) bar.Labels = [...(bar.Labels ?? []).filter((each) => each.LabelColumnName !== id), { LabelColumnName: id, Value: title }];
+            const titles = label ? withDescendants(label).filter(({ attributes }) => attributes.languagecode === USER_LANGUAGE) : [];
+            // Without a text in this language the app gets none, and shows the id. Measured on a real environment.
+            const text = titles[0]?.attributes.description;
+            const others = (bar.Labels ?? []).filter((each) => each.LabelColumnName !== id);
+            if (label) bar.Labels = text ? [...others, { LabelColumnName: id, Value: text }] : others;
         }
         for (const id of items.map((control) => ribbonId(control.Command ?? ""))) {
             write("CommandDefinition", id, rawCommand);

@@ -74,20 +74,24 @@ export function describePublishContract(
             });
         }, 180_000);
 
-        it("moves a button, takes an entry out of a menu, brings back what Microsoft had and keeps a button of the old client from the app", async () => {
+        it("moves a button, takes an entry out of a menu, brings back what Microsoft had and keeps a button of the old client and a missing translation from the app", async () => {
             const oldRule = '<DisplayRules><DisplayRule Id="Mscrm.HideOnModern" /></DisplayRules>';
             const [action, command, rule] = button("cmdkit.lab.Old", "Old").map((part) =>
                 part.replace("<DisplayRules />", oldRule).replace("$LocLabels:cmdkit.lab.Old.Label", "Old"),
             );
             const old = [action!, command!, rule!];
+            // Everybody who uses the app in English sees the id.
+            const german = button("cmdkit.lab.German", "Deutsch").map((part) => part.replace('languagecode="1033"', 'languagecode="1031"'));
             await publish(
                 (current) => {
                     const elsewhere = edited(current, "cmdkit.lab.New.CustomAction", "MainTab.Save.Controls", "MainTab.Actions.Controls");
                     const shorter = withParts(without(elsewhere, "cmdkit.lab.Flyout."), menu("cmdkit.lab.Flyout", "A"));
-                    return withParts(without(without(shorter, "cmdkit.lab.Hide"), "Mscrm."), ...old);
+                    return withParts(without(without(shorter, "cmdkit.lab.Hide"), "Mscrm."), ...old, ...german);
                 },
-                ["cmdkit.lab.Old.Command", "cmdkit.lab.Old.CustomAction", "cmdkit.lab.Old.Enable"],
+                ["cmdkit.lab.German.Label", "cmdkit.lab.Old.Command", "cmdkit.lab.Old.CustomAction", "cmdkit.lab.Old.Enable"],
             );
+            const form = await loadAppBar(client, { name: table, displayName: "Command Lab", traits: [] }, "form");
+            expect(everyControl(form).find(({ id }) => id === "cmdkit.lab.German.Button")?.label).toBe("$LocLabels:cmdkit.lab.German.Label");
         }, 180_000);
 
         it("shows edited and new buttons the way the preview of the draft did", async () => {
@@ -96,8 +100,10 @@ export function describePublishContract(
             const base = await loadOwnRibbon(client, table);
             const [form, view] = await Promise.all([loadAppBar(client, lab, "form"), loadAppBar(client, lab, "view")]);
             const surroundings = await loadSurroundings(client, base);
-            let draft = setText(base, buttonOf("R1"), { attribute: "LabelText", language: "1033" }, "Uno", surroundings);
+            let draft = setText(base, buttonOf("R1"), { attribute: "LabelText", language: "1033" }, "Uno", surroundings, ["1033", "1031"]);
             draft = setText(draft, buttonOf("R1"), { attribute: "ToolTipDescription", language: null }, "Says <hello>", surroundings);
+            // The label is a text of its own, and gets another language.
+            draft = setText(draft, buttonOf("F2"), { attribute: "LabelText", language: "1031" }, "Zwei", surroundings, ["1033", "1031"]);
             // R1 has an icon of Microsoft, R3 a web resource.
             for (const [key, image] of [
                 ["R1", "$webresource:cmdkit_/star.svg"],

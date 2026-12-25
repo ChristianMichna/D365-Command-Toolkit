@@ -8,7 +8,7 @@ type User = Awaited<ReturnType<typeof openWindow>>["user"];
 const chain = (name: string) => within(screen.getByRole("article", { name }));
 const click = async (user: User, name: string | RegExp) => user.click(await details().findByRole("button", { name }));
 const actions = () =>
-    within(details().getByRole("region", { name: "Passiert nacheinander" }))
+    within(details().getByRole("region", { name: "Passiert in dieser Reihenfolge" }))
         .getAllByRole("listitem")
         .map((each) => each.textContent);
 const openAction = async (user: User) => user.click(await chain("Eins & <Zwei>").findByRole("button", { name: /^hello/ }));

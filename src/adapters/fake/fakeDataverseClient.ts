@@ -15,6 +15,8 @@ export interface FakeWorld {
     tables: Record<string, Row[]>;
     /** What the app gets for the lab table, by ribbon context. The table "contact" answers with a bar nobody has changed, every other one with this one. */
     bars: Record<string, unknown>;
+    /** The codes of the installed languages. The environment was made in the first one. */
+    languages: number[];
     /** A small number makes the fake cut answers into pages like Dataverse does after 5,000 rows. */
     pageSize: number;
     /** False for an app that keeps its old copy of the ribbon whatever happens. */
@@ -22,7 +24,7 @@ export interface FakeWorld {
 }
 
 /** A fresh copy, so a test can change it. */
-export const demoWorld = (): FakeWorld => ({ ...structuredClone(recorded), pageSize: 5000, appRefreshes: true });
+export const demoWorld = (): FakeWorld => ({ ...structuredClone(recorded), languages: [1033, 1031], pageSize: 5000, appRefreshes: true });
 
 /** Reads a filter of the form `a eq 1 and b eq 'x'` or `a eq null or a eq 'y'`. */
 function rowFilter(filter: string): (row: Row) => boolean {
@@ -47,6 +49,8 @@ export function createFakeDataverseClient(world: FakeWorld = demoWorld()): Datav
         const [path = "", search = ""] = url.split("?");
         const parameters = new URLSearchParams(search);
         if (path === "GetClientMetadata(ClientMetadataQuery=@q)") return appData(JSON.parse(parameters.get("@q") ?? "{}") as Parameters<typeof appData>[0]);
+        if (path === "RetrieveProvisionedLanguages()") return { RetrieveProvisionedLanguages: world.languages };
+        if (path === "organizations") return { value: [{ languagecode: world.languages[0] }] };
         // Every table has the columns of the lab table.
         const table = world.tables[path.replace(/^EntityDefinitions\(LogicalName='\w+'\)/, "EntityDefinitions(LogicalName='cmdkit_lab')")];
         if (!table) throw new Error(`The fake does not know: ${url}`);

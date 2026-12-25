@@ -4,7 +4,7 @@ import { useSwitchOn } from "../features";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 
-export function FeatureHint({ feature, text }: { feature: Extract<Feature, "combining" | "actions">; text: string }) {
+export function FeatureHint({ feature, text }: { feature: Extract<Feature, "languages" | "combining" | "actions">; text: string }) {
     const { switchOn: m } = useMessages();
     const switchOn = useSwitchOn();
     return (

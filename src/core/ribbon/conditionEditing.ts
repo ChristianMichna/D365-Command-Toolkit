@@ -1,12 +1,12 @@
 /** Conditions the user makes with the tool. They say what must hold, the tool picks the rule for it. */
 import { elementsOf, type XmlElement } from "../xml/xml";
-import { addCondition, commandOf, element, RULES, swapCondition, swapRule, type ConditionName } from "./commandEditing";
+import { addCondition, commandOf, RULES, swapCondition, swapRule, type ConditionName } from "./commandEditing";
 import { checksOfXml, isInverted, isMetUnknown, libraryReference, type Check, type Condition } from "./conditions";
 import { RULE_TYPES } from "./ownChains";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { parametersOf, withParameters, type Parameter } from "./parameters";
 import { referenceKey, referencesIn, type Reference } from "./references";
-import { mapParts, newId, withoutUnused, type ButtonName } from "./ribbonEdits";
+import { element, mapParts, newId, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
 type FormStateDemand = Extract<Check, { kind: "formState" }>;
