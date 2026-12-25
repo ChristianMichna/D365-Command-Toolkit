@@ -127,16 +127,36 @@ describe("a draft", () => {
         first.rename("R3", "Three");
         await first.written();
         meddle("R3", "Trois");
-        const { state, label } = await openWindow();
+        const { state, label, rename } = await openWindow();
         expect(label("R3")).toEqual(["Three"]);
         expect(state().restored).toMatchObject({ isBehind: true });
         const base = published(state());
         state().undo();
-        expect(label("R3")).toEqual(["Drei"]);
+        // Nothing holds on to the old state any more.
+        expect(label("R3")).toEqual(["Trois"]);
+        expect(state()).toMatchObject({ edits: null, restored: null });
+        rename("R3", "Four");
+        state().undo();
+        expect(label("R3")).toEqual(["Trois"]);
 
         const last = await openWindow();
         last.state().startFrom(LAB, { base, current: base }, "drop");
         expect(last.state()).toMatchObject({ edits: null, restored: null });
+    });
+
+    it("gives way to the new state of others also when it is changed back by hand", async () => {
+        const { openWindow, meddle } = computer();
+        const first = await openWindow();
+        first.rename("R3", "Three");
+        await first.written();
+        meddle("R3", "Trois");
+        const { state, label, rename, written } = await openWindow();
+        rename("R3", "Four");
+        rename("R3", "Drei");
+        expect(label("R3")).toEqual(["Trois"]);
+        expect(state().edits).toBeNull();
+        await written();
+        expect((await openWindow()).state()).toMatchObject({ edits: null, restored: null });
     });
 
     it("belongs to one environment", async () => {

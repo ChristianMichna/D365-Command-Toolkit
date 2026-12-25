@@ -92,15 +92,14 @@ export function createDraftStore({ localStore, loadEnvironment, wait = pause, ti
             failures: new Map(),
             canRetry: true,
             async load(table) {
+                const store = await drafts();
+                const known = latest.get(table);
+                if (known !== undefined) return known;
                 try {
-                    const store = await drafts();
-                    const known = latest.get(table);
-                    if (known !== undefined) return known;
                     const kept = store && (await within(timeLimitMs, store.load(table)));
                     if (!latest.has(table)) latest.set(table, kept);
                     return latest.get(table) ?? null;
                 } catch (error) {
-                    if (error instanceof ProblemError && error.problem === "otherEnvironment") throw error;
                     throw new ProblemError("draftUnread", messageOf(error));
                 }
             },

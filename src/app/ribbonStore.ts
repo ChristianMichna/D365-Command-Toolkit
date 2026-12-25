@@ -284,6 +284,9 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
         /** The tables with changes nobody has published yet. They stay on the state they were made from; publishing compares it with the current one. */
         const open = new Map<string, OpenRibbon>();
 
+        /** What was published when a kept draft was taken over that stays on an older state. It counts as soon as nothing is left of the draft. */
+        const newer = new Map<string, OwnRibbon>();
+
         function setOpen(table: string, ribbon: OpenRibbon | null) {
             if (ribbon) open.set(table, ribbon);
             else open.delete(table);
@@ -292,12 +295,14 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
         }
 
         /** What an earlier window has left, on top of what is published now. Where that does not fit it stays on its old state, and publishing asks. */
-        async function restore(published: OwnRibbon): Promise<{ own: OwnRibbon; draft: OwnRibbon; from: NonNullable<RibbonState["restored"]> } | null> {
+        async function restore(
+            published: OwnRibbon,
+        ): Promise<{ own: OwnRibbon; draft: OwnRibbon; from: NonNullable<RibbonState["restored"]>; newer?: OwnRibbon } | null> {
             const kept = await drafts?.load(published.table);
             if (!kept) return null;
             const { base, savedAt } = kept;
             const draft = carryOver(base, kept.draft, published);
-            if (!draft) return { own: base, draft: kept.draft, from: { savedAt, isBehind: true } };
+            if (!draft) return { own: base, draft: kept.draft, from: { savedAt, isBehind: true }, newer: published };
             return { own: published, draft, from: { savedAt, isBehind: false } };
         }
 
@@ -315,6 +320,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 const edits = { draft, past: [own] };
                 if (changesBetween(own, draft).length) {
                     open.set(table.name, { own, edits });
+                    if (left.newer) newer.set(table.name, left.newer);
                     set({ edits, restored: from });
                 } else {
                     // All of it has been published since.
@@ -352,6 +358,11 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
         function showDraft(edits: RibbonState["edits"]) {
             const { table, own, findings, surroundings } = get();
             if (!table || own.status !== "ready") return;
+            const current = newer.get(table.name);
+            if (current && !(edits && changesBetween(own.value, edits.draft).length)) {
+                takeStored(table, current, () => null);
+                return;
+            }
             setOpen(table.name, edits && { own: own.value, edits });
             set({ edits, restored: null });
             // The check that is on its way will look at this draft.
@@ -412,6 +423,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             const kept = isOpen && own.status === "ready" ? { own: own.value, edits } : open.get(table.name);
             const left = kept ? next(kept) : null;
             if (left === "stop") return false;
+            newer.delete(table.name);
             setOpen(table.name, left && { own: stored, edits: left });
             // The bars of the app belong to the old state.
             for (const place of BAR_LOCATIONS) seenBars.delete(`${table.name}|${place}`);
