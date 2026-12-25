@@ -1,4 +1,5 @@
 /** Lets the user choose a condition: a new one, or one of the other buttons in the bar. */
+import { useState } from "react";
 import type { Condition } from "../../core/ribbon/conditions";
 import { FORM_STATE_DEMANDS, type Demand } from "../../core/ribbon/conditionEditing";
 import type { BarLocation } from "../../core/ribbon/location";
@@ -8,6 +9,7 @@ import { conditionText } from "../ribbonText";
 import { DoneButton, Panel } from "./Details";
 import { focusAround } from "../focusAround";
 import { Icon } from "./Icon";
+import { ValueField, type Columns } from "./ValueField";
 
 export function OfferButton({ offer: { condition, usedBy }, onTake }: { offer: Offer; onTake: () => void }) {
     const m = useMessages();
@@ -33,46 +35,72 @@ export function OfferButton({ offer: { condition, usedBy }, onTake }: { offer: O
     );
 }
 
-/** What a new condition can ask for at each place, and what it begins with. */
-const newDemands = (location: BarLocation, table: string): Demand[] => [
-    location === "form" ? FORM_STATE_DEMANDS.saved : { kind: "selection", minimum: 1, maximum: 1 },
-    { kind: "privilege", privilege: "Write", table },
-];
+/** What a new condition can ask for at each place. */
+const KINDS: Record<BarLocation, Array<Demand["kind"]>> = {
+    form: ["value", "formState", "privilege"],
+    view: ["selection", "privilege"],
+    subgrid: ["selection", "privilege"],
+};
+
+/** What a new condition begins with. Null where the user has to choose first. */
+function firstDemand(kind: Demand["kind"], table: string): Demand | null {
+    switch (kind) {
+        case "value":
+            return null;
+        case "formState":
+            return FORM_STATE_DEMANDS.saved;
+        case "selection":
+            return { kind, minimum: 1, maximum: 1 };
+        case "privilege":
+            return { kind, privilege: "Write", table };
+    }
+}
 
 interface Props {
     button: string;
     location: BarLocation;
     table: string;
     offers: ReturnType<typeof offersFor>;
+    columns: Columns;
     onNew: (demand: Demand) => void;
     onTake: (condition: Condition) => void;
     onDone: () => void;
 }
 
-export function ConditionPicker({ button, location, table, offers, onNew, onTake, onDone }: Props) {
+export function ConditionPicker({ button, location, table, offers, columns, onNew, onTake, onDone }: Props) {
+    const [isAskingForValue, setAskingForValue] = useState(false);
     const { conditionPicker: m } = useMessages();
     const groups = [
         { title: m.own, entries: offers.own },
         { title: m.microsofts, entries: offers.microsofts },
     ].filter(({ entries }) => entries.length);
+    if (isAskingForValue)
+        return (
+            <Panel kicker={m.kicker(button)} title={m.kinds.value.title}>
+                <ValueField demand={null} columns={columns.columns} loadColumns={columns.loadColumns} onChange={onNew} />
+                <DoneButton onDone={onDone} />
+            </Panel>
+        );
     return (
         <Panel kicker={m.kicker(button)} title={m.title}>
             <section className="offers" aria-label={m.new}>
                 <span className="label">{m.new}</span>
-                {newDemands(location, table).map((demand) => (
+                {KINDS[location].map((kind) => (
                     <button
-                        key={demand.kind}
+                        key={kind}
                         type="button"
                         className="condition offer"
                         onClick={(event) => {
                             focusAround(event);
-                            onNew(demand);
+                            const demand = firstDemand(kind, table);
+                            if (demand) onNew(demand);
+                            else setAskingForValue(true);
                         }}
                     >
                         <Icon name="plus" />
                         <span className="row-text wrap">
-                            <span>{m.kinds[demand.kind].title}</span>
-                            <span className="secondary">{m.kinds[demand.kind].hint}</span>
+                            <span>{m.kinds[kind].title}</span>
+                            <span className="secondary">{m.kinds[kind].hint}</span>
                         </span>
                     </button>
                 ))}

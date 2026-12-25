@@ -133,8 +133,11 @@ export function describePublishContract(
                 draft = setFunction(draft, added, { library: "cmdkit_/lab.js", functionName: "cmdkit.hello", passes }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: rule }, surroundings);
-                for (const each of [demand, { kind: "privilege", privilege: "Append", table }] as const)
-                    draft = makeCondition(draft, added, each, "cmdkit", surroundings)!.ribbon;
+                const more = [
+                    { kind: "privilege", privilege: "Append", table },
+                    { kind: "value", column: "cmdkit_kind", value: "2" },
+                ] as const;
+                for (const each of [demand, ...more]) draft = makeCondition(draft, added, each, "cmdkit", surroundings)!.ribbon;
             }
             // Buttons the app has already lose and get conditions too.
             draft = addCondition(draft, buttonOf("F1"), { type: "enable", id: "Mscrm.CanWritePrimary" }, surroundings);

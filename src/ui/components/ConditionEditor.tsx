@@ -5,6 +5,7 @@ import { PRIVILEGES } from "../../core/ribbon/conditions";
 import { useMessages } from "../i18n";
 import { checkText } from "../ribbonText";
 import { TextField } from "./TextField";
+import { ValueField, type Columns } from "./ValueField";
 
 interface Choice {
     text: string;
@@ -74,7 +75,7 @@ function SelectionField({ demand, onChange }: { demand: SelectionDemand; onChang
     );
 }
 
-function DemandField({ demand, onChange }: { demand: Demand; onChange: (demand: Demand) => void }) {
+function DemandField({ demand, columns, onChange }: { demand: Demand; columns: Columns; onChange: (demand: Demand) => void }) {
     const { checks, conditionEditor: m } = useMessages();
     switch (demand.kind) {
         case "formState":
@@ -91,6 +92,8 @@ function DemandField({ demand, onChange }: { demand: Demand; onChange: (demand: 
             );
         case "selection":
             return <SelectionField demand={demand} onChange={onChange} />;
+        case "value":
+            return <ValueField demand={demand} columns={columns.columns} loadColumns={columns.loadColumns} onChange={onChange} />;
         case "privilege":
             return (
                 <Choices
@@ -108,12 +111,13 @@ function DemandField({ demand, onChange }: { demand: Demand; onChange: (demand: 
 
 interface Props {
     demand: Demand;
+    columns: Columns;
     /** How many other buttons have the condition, when a change can go to all of them. */
     others: number;
     onChange: (demand: Demand, change: Pick<ConditionChange, "forAll">) => void;
 }
 
-export function ConditionEditor({ demand, others, onChange }: Props) {
+export function ConditionEditor({ demand, columns, others, onChange }: Props) {
     const { conditionEditor: m } = useMessages();
     const [forAll, setForAll] = useState(false);
     return (
@@ -129,7 +133,7 @@ export function ConditionEditor({ demand, others, onChange }: Props) {
                     ]}
                 />
             )}
-            <DemandField demand={demand} onChange={(next) => onChange(next, { forAll })} />
+            <DemandField demand={demand} columns={columns} onChange={(next) => onChange(next, { forAll })} />
         </>
     );
 }

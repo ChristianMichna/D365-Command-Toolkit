@@ -3122,6 +3122,245 @@
     "objectid": "608861bc-50a4-4c5f-a02c-21fe1943e2cf",
     "componenttype": 1
    }
+  ],
+  "EntityDefinitions(LogicalName='cmdkit_lab')/Attributes/Microsoft.Dynamics.CRM.PicklistAttributeMetadata": [
+   {
+    "MetadataId": "61f5aed0-3300-f211-a2cf-7c1e52064a8d",
+    "LogicalName": "cmdkit_kind",
+    "AttributeOf": null,
+    "DisplayName": {
+     "UserLocalizedLabel": {
+      "Label": "Kind",
+      "LanguageCode": 1033
+     }
+    },
+    "OptionSet": {
+     "Options": [
+      {
+       "Value": 1,
+       "Label": {
+        "UserLocalizedLabel": {
+         "Label": "Small",
+         "LanguageCode": 1033
+        }
+       }
+      },
+      {
+       "Value": 2,
+       "Label": {
+        "UserLocalizedLabel": {
+         "Label": "Big",
+         "LanguageCode": 1033
+        }
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "EntityDefinitions(LogicalName='cmdkit_lab')/Attributes/Microsoft.Dynamics.CRM.StateAttributeMetadata": [
+   {
+    "MetadataId": "fa1feb56-291e-4625-a15c-50f12a7b8251",
+    "LogicalName": "statecode",
+    "AttributeOf": null,
+    "DisplayName": {
+     "UserLocalizedLabel": {
+      "Label": "Status",
+      "LanguageCode": 1033
+     }
+    },
+    "OptionSet": {
+     "Options": [
+      {
+       "Value": 0,
+       "Label": {
+        "UserLocalizedLabel": {
+         "Label": "Active",
+         "LanguageCode": 1033
+        }
+       }
+      },
+      {
+       "Value": 1,
+       "Label": {
+        "UserLocalizedLabel": {
+         "Label": "Inactive",
+         "LanguageCode": 1033
+        }
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "EntityDefinitions(LogicalName='cmdkit_lab')/Attributes/Microsoft.Dynamics.CRM.StatusAttributeMetadata": [
+   {
+    "MetadataId": "07261c1e-eb68-4e09-8cfe-2f9c5515be63",
+    "LogicalName": "statuscode",
+    "AttributeOf": null,
+    "DisplayName": {
+     "UserLocalizedLabel": {
+      "Label": "Status Reason",
+      "LanguageCode": 1033
+     }
+    },
+    "OptionSet": {
+     "Options": [
+      {
+       "Value": 1,
+       "Label": {
+        "UserLocalizedLabel": {
+         "Label": "Active",
+         "LanguageCode": 1033
+        }
+       }
+      },
+      {
+       "Value": 2,
+       "Label": {
+        "UserLocalizedLabel": {
+         "Label": "Inactive",
+         "LanguageCode": 1033
+        }
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "EntityDefinitions(LogicalName='cmdkit_lab')/Attributes/Microsoft.Dynamics.CRM.BooleanAttributeMetadata": [
+   {
+    "MetadataId": "6bf5aed0-3300-f211-a2cf-7c1e52064a8d",
+    "LogicalName": "cmdkit_ready",
+    "AttributeOf": null,
+    "DisplayName": {
+     "UserLocalizedLabel": {
+      "Label": "Ready",
+      "LanguageCode": 1033
+     }
+    },
+    "OptionSet": {
+     "TrueOption": {
+      "Value": 1,
+      "Label": {
+       "UserLocalizedLabel": {
+        "Label": "Yes",
+        "LanguageCode": 1033
+       }
+      }
+     },
+     "FalseOption": {
+      "Value": 0,
+      "Label": {
+       "UserLocalizedLabel": {
+        "Label": "No",
+        "LanguageCode": 1033
+       }
+      }
+     }
+    }
+   }
+  ],
+  "EntityDefinitions(LogicalName='cmdkit_lab')/Attributes/Microsoft.Dynamics.CRM.StringAttributeMetadata": [
+   {
+    "MetadataId": "276f87a3-aab7-4244-82be-afafb57e6b8f",
+    "LogicalName": "cmdkit_name",
+    "AttributeOf": null,
+    "DisplayName": {
+     "UserLocalizedLabel": {
+      "Label": "Name",
+      "LanguageCode": 1033
+     }
+    }
+   },
+   {
+    "MetadataId": "4a2fefaf-0cb5-4394-a7c4-4cfb409cdb72",
+    "LogicalName": "createdbyname",
+    "AttributeOf": "createdby",
+    "DisplayName": {
+     "UserLocalizedLabel": null
+    }
+   },
+   {
+    "MetadataId": "504a5d69-43c7-4bba-9f58-cc715d5b76a2",
+    "LogicalName": "createdbyyominame",
+    "AttributeOf": "createdby",
+    "DisplayName": {
+     "UserLocalizedLabel": null
+    }
+   },
+   {
+    "MetadataId": "e632aeb1-e0b6-4b22-89fb-7b04b1e980a1",
+    "LogicalName": "createdonbehalfbyname",
+    "AttributeOf": "createdonbehalfby",
+    "DisplayName": {
+     "UserLocalizedLabel": null
+    }
+   },
+   {
+    "MetadataId": "fcbaf5d5-cb02-4af1-8a13-125899989045",
+    "LogicalName": "createdonbehalfbyyominame",
+    "AttributeOf": "createdonbehalfby",
+    "DisplayName": {
+     "UserLocalizedLabel": null
+    }
+   },
+   {
+    "MetadataId": "0366c1e9-cb06-4bb3-95d0-7635dedd6320",
+    "LogicalName": "modifiedbyname",
+    "AttributeOf": "modifiedby",
+    "DisplayName": {
+     "UserLocalizedLabel": null
+    }
+   },
+   {
+    "MetadataId": "fea335d0-9e46-4e35-a1f6-461079a0adf0",
+    "LogicalName": "modifiedbyyominame",
+    "AttributeOf": "modifiedby",
+    "DisplayName": {
+     "UserLocalizedLabel": null
+    }
+   },
+   {
+    "MetadataId": "502ef912-61e5-4964-9210-e75699f4390a",
+    "LogicalName": "modifiedonbehalfbyname",
+    "AttributeOf": "modifiedonbehalfby",
+    "DisplayName": {
+     "UserLocalizedLabel": null
+    }
+   },
+   {
+    "MetadataId": "12248450-9426-4eaa-b099-e5a03a6d325a",
+    "LogicalName": "modifiedonbehalfbyyominame",
+    "AttributeOf": "modifiedonbehalfby",
+    "DisplayName": {
+     "UserLocalizedLabel": null
+    }
+   },
+   {
+    "MetadataId": "51b1cd01-ab36-42b1-ac48-d4eed6495477",
+    "LogicalName": "owneridname",
+    "AttributeOf": "ownerid",
+    "DisplayName": {
+     "UserLocalizedLabel": null
+    }
+   },
+   {
+    "MetadataId": "f8178958-5d0a-40da-97c5-5b4dca709d33",
+    "LogicalName": "owneridyominame",
+    "AttributeOf": "ownerid",
+    "DisplayName": {
+     "UserLocalizedLabel": null
+    }
+   },
+   {
+    "MetadataId": "2f651a39-f23c-401d-ad86-bec9814a9ec5",
+    "LogicalName": "owningbusinessunitname",
+    "AttributeOf": "owningbusinessunit",
+    "DisplayName": {
+     "UserLocalizedLabel": null
+    }
+   }
   ]
  },
  "bars": {

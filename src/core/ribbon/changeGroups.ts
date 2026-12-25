@@ -155,7 +155,7 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
         const sharing = own.flatMap(homesOf).filter((each) => !byHome.has(each) && !named.has(each));
         sharing.forEach((each) => named.add(each));
         const buttons = [home, ...new Set(sharing)].flatMap(buttonsAt);
-        return [{ button: buttonsAt(home)[0] ?? null, facts: [...new Set(buttons.map(keyOf))].flatMap(factsOf), changes: own }];
+        return [{ button: buttons[0] ?? null, facts: [...new Set(buttons.map(keyOf))].flatMap(factsOf), changes: own }];
     });
     return [...withButton, ...others];
 }

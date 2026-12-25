@@ -15,6 +15,7 @@ import { Icon } from "./components/Icon";
 import { PublishView } from "./components/PublishView";
 import { StartScreen } from "./components/StartScreen";
 import { Workspace } from "./components/Workspace";
+import { withColumnNames } from "./columnNames";
 import { messagesFor, MessagesContext, type Locale } from "./i18n";
 
 export interface WindowHost extends PublishHost, OpenAppHost, UploadHost {
@@ -37,7 +38,7 @@ export function App({ host, locale }: Props) {
     const uploads = useStore(uploadStore);
     const { environment, publishing, inDoubt, history, ...publisher } = useStore(publishStore);
     const [page, setPage] = useState<"start" | "ribbon" | "publish" | "history">("start");
-    const m = messagesFor(locale);
+    const m = useMemo(() => withColumnNames(messagesFor(locale), state.columns.status === "ready" ? state.columns.value : []), [locale, state.columns]);
     const { table, solution, location, own } = state;
 
     const environmentUrl = environment && environment.url;

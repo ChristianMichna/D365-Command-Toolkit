@@ -109,6 +109,12 @@ export interface Messages {
         maximum: string;
         noMaximum: string;
         mayDo: string;
+        column: string;
+        findColumn: string;
+        otherColumn: string;
+        value: string;
+        mustBeLoaded: string;
+        followsLater: string;
         /** Which buttons a change is for. */
         goesFor: string;
         onlyThis: string;
@@ -484,6 +490,7 @@ export const en: Messages = {
         new: "New",
         kinds: {
             formState: { title: "Form state", hint: "New, saved or inactive" },
+            value: { title: "Column value", hint: "For example: Status is “Active”" },
             selection: { title: "Selection", hint: "How many rows are selected" },
             privilege: { title: "Privilege", hint: "What the user may do" },
         },
@@ -498,6 +505,12 @@ export const en: Messages = {
         maximum: "At most",
         noMaximum: "no limit",
         mayDo: "User may",
+        column: "Column",
+        findColumn: "Find a column",
+        otherColumn: "Another column",
+        value: "equals",
+        mustBeLoaded: "The column must be on the form or in the view. Otherwise the button never shows.",
+        followsLater: "When somebody changes the value, the bar only follows after saving.",
         goesFor: "Change applies to",
         onlyThis: "Only this button",
         all: (count) => `All ${count} buttons`,
@@ -841,7 +854,7 @@ export const en: Messages = {
             return `${minimum} to ${maximum} rows selected`;
         },
         selectionKind: "Selection",
-        value: (column, value) => `${column} is “${value}”`,
+        value: (column, value) => (value ? `${column} is “${value}”` : `${column} is empty`),
         valueKind: "Column value",
         script: "JavaScript",
         privileges: {

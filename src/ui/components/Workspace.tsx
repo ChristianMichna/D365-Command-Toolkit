@@ -1,5 +1,5 @@
 /** One place of a table: the list, the chains, the details and the preview. */
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { draftOf, type RibbonState } from "../../app/ribbonStore";
 import type { UploadState } from "../../app/uploadStore";
 import type { Environment } from "../../core/ports";
@@ -92,6 +92,12 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         return new Set(buttons?.map(({ id }) => id).filter((id) => !old.has(id)));
     }, [base, buttons]);
 
+    const asksForColumns = everyChain.some((chain) => chain.conditions.some(({ checks }) => checks.some(({ kind }) => kind === "value")));
+    const { loadColumns } = state;
+    useEffect(() => {
+        if (asksForColumns) void loadColumns();
+    }, [asksForColumns, loadColumns]);
+
     const selected = chains.find((each) => each.chain.button.id === selection?.button);
     const offers = selected && ribbon ? offersFor(selected.chain, everyChain, ribbon, appBar) : { own: [], microsofts: [] };
     const take = (condition: Condition) => selected && state.addCondition(selected.chain.button, condition);
@@ -100,11 +106,17 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         const name = state.setCondition(button, demand, change);
         if (name) setPicked({ button: button.id, condition: conditionKey(name) });
     };
-    /** Two conditions about the same thing only get into each other's way, so the user goes on at the one that is there. Different privileges add up. */
+    /**
+     * Two conditions about the same thing only get into each other's way, so the user goes on at the one that is there. Different privileges
+     * and columns add up.
+     */
     const addNew = ({ button, conditions }: Chain, demand: Demand) => {
-        const isSame = (other: Demand | null) => (other?.kind === "privilege" ? JSON.stringify(other) === JSON.stringify(demand) : other?.kind === demand.kind);
-        const same = ribbon && conditions.find((each) => isSame(demandIn(ribbon, each)));
-        if (same) setPicked({ button: button.id, condition: conditionKey(same) });
+        const aboutOf = (each: Demand) => (each.kind === "privilege" ? JSON.stringify(each) : each.kind === "value" ? `value ${each.column}` : each.kind);
+        const same =
+            ribbon && conditions.map((each) => ({ each, has: demandIn(ribbon, each) })).find(({ has }) => has && aboutOf(has) === aboutOf(demand))?.each;
+        // The user has chosen the value, while the others only begin with a usual one.
+        if (same && demand.kind === "value") setCondition(button, demand, { name: same });
+        else if (same) setPicked({ button: button.id, condition: conditionKey(same) });
         else setCondition(button, demand);
     };
     // The menus around the selected one. The app opens none it does not show.
@@ -256,6 +268,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                     location={location}
                     table={table.name}
                     offers={offers}
+                    columns={state}
                     onNew={(demand) => addNew(chain.chain, demand)}
                     onTake={take}
                     onDone={() => setPicked({ button: button.id })}
@@ -291,6 +304,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                         // The copy for one button takes the place of the shared one.
                         key={`${button.id}|${chain.conditions.indexOf(condition)}`}
                         demand={demand}
+                        columns={state}
                         others={isOthersToo(ribbon, name, state.surroundings) ? 0 : usedBy.length}
                         onChange={(next, change) => setCondition(button, next, { name, ...change })}
                     />
