@@ -95,7 +95,7 @@ describe("the history of a table", () => {
         await type(window.user, "Beschriftung", "Due{Enter}");
         await click(window, "Verlauf");
         expect((await screen.findAllByText("1 Änderung, noch nicht veröffentlicht"))[0]).toBeVisible();
-        expect(effects()).toContain("Verworfen Deine offene Änderung Bis zum nächsten Veröffentlichen holst du sie mit „Rückgängig“ zurück.");
+        expect(effects()).toContain("Verworfen Deine offene Änderung Mit „Rückgängig“ holst du sie zurück, bis du oder jemand anderes veröffentlicht.");
         await click(window, "Als Entwurf laden");
         await screen.findByRole("group", { name: "Leiste" });
         expect(bar()).toContain("Eins & <Zwei>");
@@ -110,7 +110,7 @@ describe("the history of a table", () => {
         await window.openTable();
         await screen.findByRole("article", { name: "Tre" });
         await click(window, "Verlauf");
-        expect(await screen.findByText("Woanders geändert")).toBeVisible();
+        expect(await screen.findByText("Jetziger Stand der Umgebung")).toBeVisible();
         expect(versions().map((name) => name.includes("in der Umgebung"))).toEqual([false, false]);
         await click(window, /^2 /);
         expect(effects()).toEqual(["Geändert Uno Beschriftung: „Tre“ ist jetzt „Uno“"]);
@@ -176,6 +176,27 @@ describe("the history of a table", () => {
         ]);
     });
 
+    it("shows the state that is on its way as soon as it is sent, and nothing else as such", async () => {
+        const window = await published();
+        const { actions } = window.fake;
+        const execute = actions.execute.bind(actions);
+        let release = () => {};
+        const held = new Promise<void>((resolve) => (release = resolve));
+        vi.spyOn(actions, "execute").mockImplementation((name, parameters) => held.then(() => execute(name, parameters)));
+        const answer = window.hold("GetClientMetadata");
+        await type(window.user, "Beschriftung", "Due{Enter}");
+        await click(window, "Veröffentlichen 1");
+        await click(window, "In Contoso veröffentlichen");
+        await click(window, "Weiterarbeiten");
+        await click(window, "Verlauf");
+        expect(await screen.findByRole("button", { name: /^2 .*in der Umgebung/ })).not.toHaveTextContent("Wird veröffentlicht");
+        answer();
+        expect(await screen.findByRole("button", { name: /^3 .*Wird veröffentlicht/ })).toBeVisible();
+        release();
+        expect(await screen.findByRole("button", { name: /^3 .*in der Umgebung/ })).toBeVisible();
+        expect(screen.queryByText(/Wird veröffentlicht/)).toBeNull();
+    });
+
     it("does not take the publish of another table for one of this table", async () => {
         const window = await published((world) => {
             world.appRefreshes = false;
@@ -229,7 +250,7 @@ describe("the history of a table", () => {
         expect(content).toMatch(/^<RibbonDiffXml>\n {2}<CustomActions>/);
     });
 
-    it("still shows the other states when one cannot be read, and keeps the draft", async () => {
+    it("still shows the other states when one cannot be read, and goes back to them", async () => {
         const window = await published();
         const { localStore } = window.fake;
         const key = "history|https://contoso.example|cmdkit_lab";
@@ -239,8 +260,10 @@ describe("the history of a table", () => {
         await click(window, "Verlauf");
         expect(await screen.findByRole("button", { name: /^2 .*lässt sich nicht lesen/ })).toBeDisabled();
         expect(await heading("Stand 1")).toBeVisible();
-        await click(window, "Verlauf");
-        expect(await screen.findByRole("article", { name: "Due" })).toBeVisible();
+        await click(window, "Vergleichen und zurückkehren");
+        await click(window, "In Contoso veröffentlichen");
+        expect(await heading(/^Angekommen|^Veröffentlicht, aber nicht alles/)).toBeVisible();
+        expect(labelRow(window).rdx).toContain("Eins");
     });
 
     it("explains a history it cannot read, and tries again", async () => {

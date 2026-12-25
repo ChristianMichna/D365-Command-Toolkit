@@ -221,7 +221,8 @@ export const de: Messages = {
         original: "Original vor der ersten Änderung",
         neverDeleted: "wird nie gelöscht",
         found: "Woanders geändert",
-        notKept: "Jetzt in der Umgebung. Das nächste Veröffentlichen sichert ihn.",
+        now: "Jetziger Stand der Umgebung",
+        notKept: "Noch nicht im Verlauf. Das nächste Veröffentlichen sichert ihn.",
         changed: (first, others) => (others ? `${first} und ${others} ${others === 1 ? "weitere Änderung" : "weitere Änderungen"}` : first),
         published: "Veröffentlicht",
         unpublished: (changes) => `${changes}, noch nicht veröffentlicht`,
@@ -240,7 +241,7 @@ export const de: Messages = {
         changes: "Geändert",
         dropped: "Verworfen",
         openChanges: (count) => (count === 1 ? "Deine offene Änderung" : `Deine ${count} offenen Änderungen`),
-        undoHint: "Bis zum nächsten Veröffentlichen holst du sie mit „Rückgängig“ zurück.",
+        undoHint: "Mit „Rückgängig“ holst du sie zurück, bis du oder jemand anderes veröffentlicht.",
         rest: "Alles andere bleibt, wie es ist.",
         asXml: "Als XML vergleichen",
         sameWay:

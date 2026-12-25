@@ -49,10 +49,11 @@ export function App({ host, locale }: Props) {
     useEffect(() => void publishStore.getState().loadEnvironment(), [publishStore]);
 
     // Every publish adds to the history.
+    const isSent = publishing !== null && publishing.table.name === table?.name && publishing.steps.some(({ step }) => step === "import");
     const result = publishing?.result;
     useEffect(() => {
         if (page === "history" && table) void publishStore.getState().loadHistory(table);
-    }, [page, table, result, publishStore]);
+    }, [page, table, isSent, result, publishStore]);
 
     const work = () => {
         publisher.dismiss();
@@ -99,12 +100,13 @@ export function App({ host, locale }: Props) {
         if (page === "history" && table && base)
             return (
                 <HistoryView
+                    key={table.name}
                     state={state}
                     table={table}
                     current={base}
                     draft={draft ?? base}
-                    history={history}
-                    isPublishing={isRunning && publishing.table.name === table.name}
+                    history={history?.table === table.name ? history.states : { status: "loading" }}
+                    isPublishing={isRunning && isSent}
                     onLoad={() => void publisher.loadHistory(table)}
                     onExport={(number, ribbon) => host.saveFile(`${table.name}-${number}.xml`, ribbonText(ribbon))}
                     onOpenAsDraft={(ribbon) => {

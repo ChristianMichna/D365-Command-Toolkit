@@ -48,11 +48,14 @@ export function groupText({ button, facts, changes }: ChangeGroup, m: Messages):
 export function effectText(group: ChangeGroup, m: Messages): { effect: "returns" | "goes" | "changes"; title: string; facts: string[] } {
     const { button, facts, changes } = group;
     const { title, facts: texts } = groupText(group, m);
-    const whole = facts.findIndex((fact) => fact.button.id === button?.id && (fact.kind === "added" || fact.kind === "deleted"));
-    const isNew = button ? facts[whole]?.kind === "added" : changes.every(({ before }) => !before);
-    const isGone = button ? facts[whole]?.kind === "deleted" : changes.every(({ after }) => !after);
-    if (!isNew && !isGone) return { effect: "changes", title, facts: texts };
-    return { effect: isNew ? "returns" : "goes", title, facts: button ? texts.filter((_, index) => index !== whole) : [] };
+    const isWhole = (kind: "added" | "deleted") => (fact: ButtonFact) => fact.button.id === button?.id && fact.kind === kind;
+    const isNew = button ? facts.some(isWhole("added")) : changes.every(({ before }) => !before);
+    const isGone = button ? facts.some(isWhole("deleted")) : changes.every(({ after }) => !after);
+    const others = button ? texts.filter((_, index) => facts[index] && !isWhole("added")(facts[index]) && !isWhole("deleted")(facts[index])) : [];
+    // Gone in one bar and new in another one.
+    if (isNew && isGone) return { effect: "changes", title, facts: [m.changes.moved, ...others] };
+    if (isNew || isGone) return { effect: isNew ? "returns" : "goes", title, facts: others };
+    return { effect: "changes", title, facts: texts };
 }
 
 /** Names a part by the button it belongs to, as far as one is known. */

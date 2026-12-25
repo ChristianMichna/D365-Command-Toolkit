@@ -24,7 +24,7 @@ interface Props {
     current: OwnRibbon;
     draft: OwnRibbon;
     history: Loadable<HistoryEntry[]>;
-    /** Whether a publish of this table is running. */
+    /** Whether a publish of this table is running, and its state on the way. */
     isPublishing: boolean;
     onLoad: () => void;
     /** Rejects when the file cannot be written. */
@@ -211,7 +211,7 @@ export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) 
         const details = [m.history.when(savedAt)];
         if (state === "original") details.push(m.history.neverDeleted);
         if (!ribbon) details.push(m.history.unreadable);
-        else if (isPublishing && entry === entries[0]) details.push(m.publish.running);
+        else if (isUnconfirmed(entry) && isPublishing && entry === entries[0]) details.push(m.publish.running);
         else if (isUnconfirmed(entry)) details.push(state === "open" && entry !== inEnvironment ? m.history.onlySent : m.history.unconfirmed);
         return details.join(", ");
     }
@@ -231,11 +231,11 @@ export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) 
                         </span>
                     </div>
                 )}
-                {entries.length > 0 && !inEnvironment && !isPublishing && (
+                {entries.length > 0 && !inEnvironment && (
                     <div className="version current">
                         <span className="number">–</span>
                         <span className="row-text wrap">
-                            <span>{m.history.found}</span>
+                            <span>{m.history.now}</span>
                             <span className="secondary">{m.history.notKept}</span>
                         </span>
                     </div>

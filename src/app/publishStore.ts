@@ -45,7 +45,7 @@ export interface PublishState {
     repeat: () => Promise<void>;
     dismiss: () => void;
     /** The published states of the table asked for last, the newest first. */
-    history: Loadable<HistoryEntry[]>;
+    history: { table: string; states: Loadable<HistoryEntry[]> } | null;
     loadHistory: (table: Table) => Promise<void>;
 }
 
@@ -149,16 +149,17 @@ export function createPublishStore(
                 const { publishing } = get();
                 if (publishing) await run(publishing);
             },
-            history: { status: "idle" },
+            history: null,
             async loadHistory(table) {
                 const request = (asked = Symbol());
-                set({ history: { status: "loading" } });
+                // Read again, the old answer stays until the new one is there.
+                if (get().history?.table !== table.name) set({ history: { table: table.name, states: { status: "loading" } } });
                 const { environment } = get();
-                const history = await within(timeLimitMs, environment ? createHistory(localStore, environment.url).load(table.name) : Promise.resolve([])).then(
+                const states = await within(timeLimitMs, environment ? createHistory(localStore, environment.url).load(table.name) : Promise.resolve([])).then(
                     (versions) => ({ status: "ready" as const, value: historyEntries(versions) }),
                     failureOf,
                 );
-                if (request === asked) set({ history });
+                if (request === asked) set({ history: { table: table.name, states } });
             },
             dismiss: () => set(({ publishing }) => (publishing?.result ? { publishing: null } : {})),
         };

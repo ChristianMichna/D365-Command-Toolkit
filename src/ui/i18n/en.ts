@@ -211,7 +211,8 @@ export interface Messages {
         original: string;
         neverDeleted: string;
         found: string;
-        /** For a state that somebody made elsewhere and that is not in the history yet. */
+        /** For a state of the environment that is not in the history yet. */
+        now: string;
         notKept: string;
         changed: (first: string, others: number) => string;
         /** For a state nobody knows the changes of any more. */
@@ -548,7 +549,8 @@ export const en: Messages = {
         original: "Original before the first change",
         neverDeleted: "is never deleted",
         found: "Changed elsewhere",
-        notKept: "Now in the environment. The next publish keeps it.",
+        now: "What the environment holds now",
+        notKept: "Not in the history yet. The next publish keeps it.",
         changed: (first, others) => (others ? `${first} and ${others} more ${others === 1 ? "change" : "changes"}` : first),
         published: "Published",
         unpublished: (changes) => `${changes}, not published yet`,
@@ -567,7 +569,7 @@ export const en: Messages = {
         changes: "Changes",
         dropped: "Dropped",
         openChanges: (count) => (count === 1 ? "Your open change" : `Your ${count} open changes`),
-        undoHint: "“Undo” brings them back until the next publish.",
+        undoHint: "“Undo” brings them back until you or somebody else publishes.",
         rest: "Everything else stays as it is.",
         asXml: "Compare as XML",
         sameWay: "Going back is a publish like any other, with the same checks. If the old state has errors, you see what to fix first.",
