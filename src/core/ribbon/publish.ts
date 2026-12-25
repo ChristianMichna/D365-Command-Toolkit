@@ -117,7 +117,7 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         const isThere = (state: OwnRibbon | null) => state !== null && isSame(current, state);
         // A publish that broke off may have left the draft there already, or the step before it. An earlier draft may have arrived late.
         const known = [base, draft, stepBetween(base, draft)].some(isThere);
-        const start = known ? base : sent.flatMap((earlier) => [earlier, stepBetween(base, earlier)]).find(isThere);
+        const start = known ? base : sent.flatMap((earlier) => [earlier, stepBetween(base, earlier), stepBetween(earlier, draft)]).find(isThere);
         if (!start) return { kind: "conflict", current };
         const between = stepBetween(start, draft);
         const fileBetween = between && ribbonFile(between);

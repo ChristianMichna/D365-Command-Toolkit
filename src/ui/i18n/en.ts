@@ -207,7 +207,7 @@ export interface Messages {
         running: string;
         seeResult: string;
         checked: string;
-        checks: string[];
+        checks: { schema: string; references: string; ids: string };
         problems: string;
         unfinished: (button: string, what: string) => string;
         safety: string;
@@ -500,7 +500,7 @@ export const en: Messages = {
         running: "Publishing …",
         seeResult: "See the result",
         checked: "Checked",
-        checks: ["The XML follows the schema", "Everything it points to exists", "No id is used twice"],
+        checks: { schema: "The XML follows the schema", references: "Everything it points to exists", ids: "No id is used twice" },
         problems: "This cannot be published",
         unfinished: (button, what) => `“${button}”: ${what}`,
         safety: "The current state is kept first",
@@ -561,8 +561,8 @@ export const en: Messages = {
             hint: (table, solution) => `${table} is no longer part of ${solution}. Add the table to the solution, then publish again.`,
         },
         otherEnvironment: {
-            title: "Nothing was sent: the connection has changed",
-            hint: "This window was opened for another environment than the one it is connected with now. Close the tool and open it again.",
+            title: "Nothing was sent: the connection does not fit",
+            hint: "The tool does not find the environment this window was opened for. It may be connected with another one by now. Connect it again and try once more, or open the tool anew.",
         },
         conflict: {
             title: "Nothing was sent: somebody else has published",

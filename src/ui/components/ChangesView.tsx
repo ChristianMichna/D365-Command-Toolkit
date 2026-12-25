@@ -73,12 +73,15 @@ export function ChangesView({ state, before, draft, environment, onConnect, onPu
                         )}
                         {isSound && (
                             <ul className="plain checks">
-                                {m.publish.checks.map((check) => (
-                                    <li key={check}>
-                                        <Icon name="check" />
-                                        {check}
-                                    </li>
-                                ))}
+                                {(["schema", "references", "ids"] as const)
+                                    // A harmless one is no reason to stop, but it is missing.
+                                    .filter((check) => check !== "references" || !findings.value.length)
+                                    .map((check) => (
+                                        <li key={check}>
+                                            <Icon name="check" />
+                                            {m.publish.checks[check]}
+                                        </li>
+                                    ))}
                             </ul>
                         )}
                         {problems.map(({ part, problem }, index) => (

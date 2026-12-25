@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Publishing } from "../../app/publishStore";
 import { ownButtons } from "../../core/ribbon/ownButtons";
 import { verdictOf, type PublishProof } from "../../core/ribbon/publish";
-import { carryOver, type PartName } from "../../core/ribbon/ribbonChanges";
+import { carryOver, withArrived, type PartName } from "../../core/ribbon/ribbonChanges";
 import { partText } from "../changeText";
 import { useMessages } from "../i18n";
 import { problemText } from "../ribbonText";
@@ -193,7 +193,11 @@ export function PublishView({ publishing, environment, onRetry, onGoOn, onGoBack
                     ))}
                 {result?.kind === "written" && <Proof proof={result.proof} publishing={publishing} />}
                 {result?.kind === "conflict" && (
-                    <RibbonDiff before={base} after={result.current} names={{ before: m.conflict.before, after: m.conflict.after }} />
+                    <RibbonDiff
+                        before={withArrived(base, draft, result.current)}
+                        after={result.current}
+                        names={{ before: m.conflict.before, after: m.conflict.after }}
+                    />
                 )}
                 {isStored && result?.kind === "written" && <p className="hint">{m.othersHint}</p>}
                 <footer>

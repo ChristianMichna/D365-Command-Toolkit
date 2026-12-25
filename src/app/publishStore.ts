@@ -54,8 +54,12 @@ export function createPublishStore(
     ribbons: Pick<StoreApi<RibbonState>, "getState">,
 ): StoreApi<PublishState> {
     const client: DataverseClient = { getJson: (url) => within(timeLimitMs, host.getJson(url)) };
-    /** The drafts of each table that were sent since its ribbon was loaded, while nobody knows whether they have arrived. */
-    const sent = new Map<string, OwnRibbon[]>();
+    /** The drafts that were sent for each table while nobody knows whether they have arrived, with the state they were made from. */
+    const sent = new Map<string, { base: OwnRibbon; drafts: OwnRibbon[] }>();
+    const sentFrom = (base: OwnRibbon) => {
+        const kept = sent.get(base.table);
+        return kept?.base === base ? kept.drafts : [];
+    };
 
     return createStore<PublishState>((set, get) => {
         const update = (change: (publishing: Publishing) => Partial<Publishing>) =>
@@ -66,10 +70,9 @@ export function createPublishStore(
             const environment = await within(timeLimitMs, loadEnvironment()).catch(() => null);
             // The ribbon must not end up in another environment than the one it was read from.
             if (!environment || environment.url !== get().environment?.url) return { kind: "otherEnvironment" };
-            const { table } = draft;
-            const earlier = sent.get(table) ?? [];
+            const earlier = sentFrom(base);
             const onStep = (step: PublishStep) => {
-                if (step === "import") sent.set(table, [...earlier, draft]);
+                if (step === "import") sent.set(base.table, { base, drafts: [...earlier, draft] });
                 update(({ steps, wasSent }) => ({
                     steps: [...ended(steps), { step, since: Date.now(), until: null }],
                     wasSent: wasSent || step === "import",
@@ -111,7 +114,16 @@ export function createPublishStore(
             async publish() {
                 const { solution, table, own, edits } = ribbons.getState();
                 if (!solution || !table || own.status !== "ready" || !edits) return;
-                await run({ solution, table, base: own.value, draft: edits.draft, steps: [], result: null, wasSent: sent.has(table.name), isStored: false });
+                await run({
+                    solution,
+                    table,
+                    base: own.value,
+                    draft: edits.draft,
+                    steps: [],
+                    result: null,
+                    wasSent: sentFrom(own.value).length > 0,
+                    isStored: false,
+                });
             },
             async retry() {
                 const { publishing } = get();

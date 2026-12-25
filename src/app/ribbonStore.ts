@@ -341,7 +341,8 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 takeStored(table, current, ({ own, edits }) => {
                     if (changes === "drop" || !edits) return null;
                     const draft = carryOver(own, edits.draft, current);
-                    return draft ? { draft, past: [current] } : "stop";
+                    if (!draft) return "stop";
+                    return changesBetween(current, draft).length ? { draft, past: [current] } : null;
                 }),
         };
     });

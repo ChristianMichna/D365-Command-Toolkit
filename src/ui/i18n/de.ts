@@ -216,7 +216,7 @@ export const de: Messages = {
         running: "Wird veröffentlicht …",
         seeResult: "Ergebnis ansehen",
         checked: "Geprüft",
-        checks: ["XML entspricht dem Schema", "Alle Verweise sind vorhanden", "Keine Id doppelt"],
+        checks: { schema: "XML entspricht dem Schema", references: "Alle Verweise sind vorhanden", ids: "Keine Id doppelt" },
         problems: "So lässt sich das nicht veröffentlichen",
         unfinished: (button, what) => `„${button}“: ${what}`,
         safety: "Der jetzige Stand wird vorher gesichert",
@@ -277,8 +277,8 @@ export const de: Messages = {
             hint: (table, solution) => `${table} gehört nicht mehr zu ${solution}. Nimm die Tabelle in die Solution auf und veröffentliche dann nochmal.`,
         },
         otherEnvironment: {
-            title: "Nichts gesendet: Die Verbindung hat sich geändert",
-            hint: "Dieses Fenster wurde für eine andere Umgebung geöffnet als die, mit der es jetzt verbunden ist. Schließ das Tool und öffne es neu.",
+            title: "Nichts gesendet: Die Verbindung passt nicht",
+            hint: "Das Tool findet die Umgebung nicht, für die dieses Fenster geöffnet wurde. Vielleicht ist es inzwischen mit einer anderen verbunden. Verbinde es wieder und versuch es nochmal, oder öffne das Tool neu.",
         },
         conflict: {
             title: "Nichts gesendet: Jemand anderes hat veröffentlicht",

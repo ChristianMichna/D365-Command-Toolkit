@@ -41,7 +41,7 @@ but the history is in the window.
   changed part is in there exactly once,
 - the publish itself (`src/app/publishStore.ts`): every step with its time, then what was found in the environment, the solution and the app, and the way
   back to the state before as a new draft. The user can go on working meanwhile. When somebody else has published since, the window shows what they have
-  changed. The own changes can go on top unless both have changed the same part. Nothing is sent either when PPTB is connected with another environment by now.
+  changed. The own changes can go on top unless both have changed the same part in different ways. Nothing is sent either when PPTB is connected with another environment by now.
 
 Publishing (`src/core/ribbon/publish.ts`) sends nothing when the check finds an error, when the table is not
 part of the solution, or when somebody else has published since. Otherwise it imports a tiny helper solution (`cmdkit_transport`) with nothing but the ribbon of the table, publishes the table, and

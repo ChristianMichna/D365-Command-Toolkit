@@ -276,6 +276,26 @@ describe("somebody else has published", () => {
         expect(stored.parts.some(({ id }) => id.startsWith("cmdkit.lab.R2."))).toBe(false);
     });
 
+    it("on top of an own publish that arrived late, and only the rest is still to be published", async () => {
+        const lab = await setup();
+        lab.rename("Uno");
+        lab.loseAnswerTo("PublishXml");
+        await lab.publishState().publish();
+        lab.loseAnswerTo("");
+        await lab.finishLate();
+        await lab.publishElsewhere((ribbon) => without(ribbon, "cmdkit.lab.R2."));
+        lab.rename("Tre", R3);
+        expect(lab.state().startFrom(LAB, await conflict(lab), "keep")).toBe(true);
+        expect(changesBetween(lab.own(), lab.draft()).map(({ part }) => part.id)).toEqual(["cmdkit.lab.R3.Label"]);
+        lab.rename("Drei", R3);
+        await lab.settled();
+        lab.rename("Tre", R3);
+        await lab.publishState().publish();
+        expect(lab.verdict()).toBe("proven");
+        const stored = await lab.stored();
+        expect([lab.labelOf(stored), lab.labelOf(stored, R3)]).toEqual(["Uno", "Tre"]);
+    });
+
     it("and the own changes stay when they do not fit, until the user drops them", async () => {
         const lab = await setup();
         lab.rename("Uno");

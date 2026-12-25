@@ -177,6 +177,30 @@ describe("when somebody else has published", () => {
         expect(screen.getByRole("button", { name: "Veröffentlichen 1" })).toBeEnabled();
     });
 
+    it("does not blame them for the own change that has arrived", async () => {
+        const window = await renamed();
+        const { actions } = window.fake;
+        const execute = actions.execute.bind(actions);
+        // They publish right after the own publish, before anybody has looked.
+        let publishes = 0;
+        vi.spyOn(actions, "execute").mockImplementation(async (name, parameters) => {
+            await execute(name, parameters);
+            if (name === "PublishXml" && !publishes++) meddle(window, "cmdkit.lab.R3.Label", "Drei", "Tre");
+        });
+        await send(window);
+        expect(await heading("Nicht alles ist angekommen")).toBeVisible();
+        await click(window, "Nochmal versuchen");
+        expect(await heading("Nichts gesendet: Jemand anderes hat veröffentlicht")).toBeVisible();
+        expect(screen.getAllByRole("table")).toHaveLength(1);
+        expect(rowsOf("LocLabel cmdkit.lab.R3.Label")[2]![3]).toContain('description="Tre"');
+        expect(screen.queryByText(/^Ihr habt denselben Teil geändert/)).toBeNull();
+        await click(window, "Meine Änderungen daraufsetzen");
+        // Nothing of the own is left to do.
+        expect(await screen.findByRole("article", { name: "Tre" })).toBeVisible();
+        expect(screen.getByRole("article", { name: "Uno & <Zwei>" })).toBeVisible();
+        expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
+    });
+
     it("says so when what was changed meanwhile does not fit on top", async () => {
         const window = await renamed();
         meddle(window, "cmdkit.lab.R3.Label", "Drei", "Tre");
