@@ -116,7 +116,7 @@ describe("the icon of a button", () => {
         await user.keyboard("{ArrowDown}{ArrowUp}{ArrowRight}{Enter}");
         expect(details().getByRole("button", { name: next })).toHaveAttribute("aria-pressed", "true");
         await user.tab();
-        expect(details().getByRole("button", { name: /^Ohne Symbol/ })).toHaveFocus();
+        expect(details().getByRole("button", { name: /^SVG hochladen/ })).toHaveFocus();
     });
 
     it("tells when the pictures cannot be loaded, and tries again", async () => {
@@ -137,7 +137,7 @@ describe("an own picture", () => {
     const drawing = (color: string) => `<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg"><path fill="${color}" /></svg>`;
     async function openUpload() {
         const window = await openPicker();
-        await window.user.click(details().getByRole("button", { name: "Webressourcen" }));
+        // Microsoft's icons are open. The way to bring in a picture is there too.
         const upload = (name: string, content: string) => window.user.upload(details().getByLabelText("SVG hochladen"), file(name, content));
         return { ...window, upload };
     }
@@ -147,6 +147,7 @@ describe("an own picture", () => {
         expect(details().getByRole("button", { name: /^SVG hochladen/ })).toHaveTextContent("Wird sofort als Webressource in cmdkit_lab angelegt.");
         await upload("Größe ändern.svg", drawing("red"));
         expect(await details().findByRole("button", { name: "Grosse_andern" })).toHaveAttribute("aria-pressed", "true");
+        expect(details().getByRole("button", { name: "Webressourcen" })).toHaveAttribute("aria-pressed", "true");
         const { webresourceid } = world.tables.webresourceset!.find(({ name }) => name === "cmdkit_/icons/Grosse_andern.svg")!;
         expect(world.tables.solutioncomponents).toContainEqual(expect.objectContaining({ objectid: webresourceid }));
         const picture = `data:image/svg+xml;base64,${btoa(drawing("red"))}`;

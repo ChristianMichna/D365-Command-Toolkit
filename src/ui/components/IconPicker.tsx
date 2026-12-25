@@ -96,7 +96,12 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, up
         next.focus();
     };
     const chooser = useRef<HTMLInputElement>(null);
-    const upload = async (file: File) => onUpload({ name: file.name, content: new Uint8Array(await file.arrayBuffer()) });
+    const upload = async (file: File) => {
+        // Where the new picture will stand.
+        setSource("webResources");
+        setText("");
+        await onUpload({ name: file.name, content: new Uint8Array(await file.arrayBuffer()) });
+    };
     return (
         <Panel kicker={button} title={m.title}>
             <div className="segments wide" role="group" aria-label={m.source}>
@@ -130,31 +135,27 @@ export function IconPicker({ button, current, icons, loadIcons, loadPictures, up
                 ))}
             </div>
             {found.length > MOST && <p className="hint">{pickList.more(found.length - MOST)}</p>}
-            {source === "webResources" && (
-                <>
-                    <input
-                        ref={chooser}
-                        type="file"
-                        accept=".svg"
-                        hidden
-                        aria-label={m.upload}
-                        onChange={({ target }) => {
-                            const [file] = target.files ?? [];
-                            if (file) void upload(file);
-                            // The same file counts again, for example after it was changed.
-                            target.value = "";
-                        }}
-                    />
-                    <button type="button" className="button two-lines" aria-disabled={isUploading} onClick={() => !isUploading && chooser.current?.click()}>
-                        <Icon name="plus" />
-                        <span className="row-text wrap">
-                            <span>{isUploading ? m.uploading : m.upload}</span>
-                            <span className="secondary">{m.uploadHint(solution)}</span>
-                        </span>
-                    </button>
-                    {uploaded.status === "failed" && <LoadState of={uploaded} onRetry={() => chooser.current?.click()} />}
-                </>
-            )}
+            <input
+                ref={chooser}
+                type="file"
+                accept=".svg"
+                hidden
+                aria-label={m.upload}
+                onChange={({ target }) => {
+                    const [file] = target.files ?? [];
+                    if (file) void upload(file);
+                    // The same file counts again, for example after it was changed.
+                    target.value = "";
+                }}
+            />
+            <button type="button" className="button two-lines" aria-disabled={isUploading} onClick={() => !isUploading && chooser.current?.click()}>
+                <Icon name="plus" />
+                <span className="row-text wrap">
+                    <span>{isUploading ? m.uploading : m.upload}</span>
+                    <span className="secondary">{m.uploadHint(solution)}</span>
+                </span>
+            </button>
+            {uploaded.status === "failed" && <LoadState of={uploaded} onRetry={() => chooser.current?.click()} />}
             <button type="button" className="button two-lines" aria-pressed={current === null} onClick={() => onPick(null)}>
                 <span className="row-text wrap">
                     <span>{m.none}</span>
