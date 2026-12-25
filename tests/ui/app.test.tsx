@@ -152,6 +152,19 @@ describe("the preview", () => {
         expect(details().getByRole("heading", { name: "F2" })).toBeVisible();
     });
 
+    it("brings the chain of a clicked button into sight, also when it grows", async () => {
+        const user = await open(/^Formular/);
+        const seen = vi.spyOn(Element.prototype, "scrollIntoView");
+        await user.click(await preview().findByRole("button", { name: /^Drei/ }));
+        expect(seen.mock.contexts.at(-1)).toBe(screen.getByRole("article", { name: "Drei" }));
+        // It grows with every condition.
+        seen.mockClear();
+        await user.click(screen.getByRole("button", { name: "Bedingung hinzufügen" }));
+        await user.click(within(details().getByRole("region", { name: "Neu" })).getByRole("button", { name: /^Formularstatus/ }));
+        expect(seen.mock.contexts.at(-1)).toBe(screen.getByRole("article", { name: "Drei" }));
+        seen.mockRestore();
+    });
+
     it("lets the user play through a script that says no", async () => {
         const user = await open(/^Formular/);
         await findBar();

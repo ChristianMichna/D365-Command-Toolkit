@@ -252,6 +252,24 @@ describe("a plan an AI proposes", () => {
         expect(await wasProposal()).toMatchObject({ accepted: [0, 1, 2] });
     });
 
+    it("keeps the choice of the user when accepting fails and they try again", async () => {
+        const world = connect();
+        await propose();
+        const { client } = windowHost(world);
+        let isOffline = false;
+        const getJson = (url: string) => (isOffline ? Promise.reject(new Error("Offline.")) : client.getJson(url));
+        const { proposals, labels, look } = openWindow(world, { getJson });
+        await look();
+        proposals().toggle(3);
+        isOffline = true;
+        expect(await proposals().accept()).toBe(false);
+        expect(proposals().review?.plan).toMatchObject({ status: "failed", message: "Offline." });
+        isOffline = false;
+        await proposals().look(proposals().review!.proposal);
+        expect(await proposals().accept()).toBe(true);
+        expect(labels()).toEqual(expect.arrayContaining(["Zwei", "Fresh"]));
+    });
+
     it("does not wait for a computer that does not answer", async () => {
         const world = connect();
         await propose();

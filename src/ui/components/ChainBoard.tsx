@@ -1,5 +1,5 @@
 /** The own buttons as chains: button, conditions, click. Only the selected chain is open, the others say the one thing that matters. */
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { entriesIn, type BarControl } from "../../core/ribbon/appBar";
 import { conditionKey, type Condition } from "../../core/ribbon/conditions";
 import type { Offer } from "../../core/ribbon/offers";
@@ -336,6 +336,13 @@ export function ChainBoard({
     const [onlySelected, setOnlySelected] = useState(false);
     const selected = chains.filter((each) => each.chain.button.id === selection?.button);
     const rows = boardRows(chains, canEdit, openMenu);
+    // The user may have picked it in the list or in the preview. A new condition makes it taller.
+    const openChain = useRef<HTMLElement>(null);
+    const openId = selection?.button;
+    const conditionCount = selected[0]?.conditions.length;
+    useEffect(() => {
+        openChain.current?.scrollIntoView({ block: "nearest" });
+    }, [openId, conditionCount]);
     const isFocused = onlySelected && selected.length > 0;
     /** The chain alone. A menu keeps the place for its next entry. */
     const focused = (row: BoardRow): BoardRow[] => {
@@ -407,7 +414,14 @@ export function ChainBoard({
                         );
                     if (row.kind === "menu")
                         return (
-                            <article key={`menu ${row.menu.id}`} tabIndex={-1} className={className} style={style} aria-label={row.menu.label}>
+                            <article
+                                key={`menu ${row.menu.id}`}
+                                ref={row.menu.id === selection?.button ? openChain : null}
+                                tabIndex={-1}
+                                className={className}
+                                style={style}
+                                aria-label={row.menu.label}
+                            >
                                 {isOpener && <Trunk />}
                                 <button
                                     type="button"
@@ -432,7 +446,14 @@ export function ChainBoard({
                     const mark = marks?.get(button.id);
                     const off = each.status === "hidden" || each.status === "missing";
                     return (
-                        <article key={button.id} tabIndex={-1} className={mark ? `${className} ${mark}` : className} style={style} aria-label={button.label}>
+                        <article
+                            key={button.id}
+                            ref={open ? openChain : null}
+                            tabIndex={-1}
+                            className={mark ? `${className} ${mark}` : className}
+                            style={style}
+                            aria-label={button.label}
+                        >
                             {isOpener && <Trunk />}
                             {rails.length > 0 && <Branch rails={rails} />}
                             <button

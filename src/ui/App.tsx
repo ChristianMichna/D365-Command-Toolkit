@@ -107,6 +107,17 @@ export function App({ host, locale }: Props) {
         if (page === "history") return () => publishStore.getState().closeHistory();
     }, [page, publishStore]);
 
+    const publish = () => {
+        // The new result tells whether the solution still lacks the table. What went wrong the last time says nothing about it.
+        const { adding, dismiss } = tables;
+        if (adding?.table.name === table?.name && adding?.solution === solution?.id) dismiss();
+        void publisher.publish();
+    };
+    const openedFor = async () => {
+        if (!environment) await publisher.loadEnvironment();
+        return publishStore.getState().environment;
+    };
+
     const show = (next: typeof page) => {
         setIsInSettings(false);
         setPage(next);
@@ -140,7 +151,7 @@ export function App({ host, locale }: Props) {
                     onRetry={() => void publisher.retry()}
                     adding={tables.adding}
                     onAddTable={() =>
-                        void tables.addTable(publishing.solution, publishing.table, environment).then((isThere) => {
+                        void tables.addTable(publishing.solution, publishing.table, openedFor).then((isThere) => {
                             // The user may have gone back to the draft or have published something else meanwhile.
                             if (isThere && publishStore.getState().publishing === publishing) void publisher.retry();
                         })
@@ -171,7 +182,7 @@ export function App({ host, locale }: Props) {
                     environment={environment}
                     isInDoubt={isInDoubt}
                     onConnect={() => void publisher.loadEnvironment()}
-                    onPublish={environment ? () => void publisher.publish() : null}
+                    onPublish={environment ? publish : null}
                     onBack={work}
                 />
             );
@@ -215,10 +226,7 @@ export function App({ host, locale }: Props) {
             <StartScreen
                 state={state}
                 tables={tables}
-                onAddTable={async (to, added) => {
-                    if (!environment) await publisher.loadEnvironment();
-                    return tables.addTable(to, added, publishStore.getState().environment);
-                }}
+                onAddTable={(to, added) => tables.addTable(to, added, openedFor)}
                 onOpen={(next, place) => {
                     setPage("ribbon");
                     void state.openTable(next, place);

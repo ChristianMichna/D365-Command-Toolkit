@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ProposalState, Review } from "../../app/proposalStore";
 import type { RibbonState } from "../../app/ribbonStore";
-import { barWith } from "../../core/agent/shownBar";
+import { barWith, missingIn } from "../../core/agent/shownBar";
 import { carryOut, choose, type Choice, type PlanResult, type ReadyPlan } from "../../core/agent/checkPlan";
 import { groupChanges } from "../../core/ribbon/changeGroups";
 import { ownButtons } from "../../core/ribbon/ownButtons";
@@ -119,6 +119,7 @@ function Outcome({ state, plan, result: { ribbon, bar } }: ContentProps) {
                         <BarStrip buttons={before} name={m.proposal.now} markOf={(id) => (shown.has(id) ? (own.has(id) ? "own" : undefined) : "gone")} />
                         <h2>{m.proposal.then}</h2>
                         <BarStrip buttons={after} name={m.proposal.then} markOf={(id) => (marks.get(id) === "new" ? "new" : own.has(id) ? "own" : undefined)} />
+                        {missingIn(base, ribbon).length > 0 && <p className="notice">{m.proposal.gaps}</p>}
                     </>
                 ) : (
                     <p className="notice">{m.proposal.noBar}</p>

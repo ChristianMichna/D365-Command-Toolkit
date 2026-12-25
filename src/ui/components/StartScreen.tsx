@@ -45,6 +45,8 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
                         pick: () => {
                             setPicked(null);
                             setMode("pick");
+                            // Only where the user could see that it failed.
+                            if (mode === "add" && tableStore.adding?.solution === solution?.id) tableStore.dismiss();
                             void state.selectSolution(each);
                         },
                     }))}
