@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { createFakeLocalStore } from "../../src/adapters/fake/fakeLocalStore";
 import type { DataverseActions, DataverseClient, LocalStore } from "../../src/core/ports";
 import type { AppMetadata } from "../../src/core/ribbon/appBar";
 import { ribbonOf } from "../../src/core/ribbon/history";
@@ -12,7 +13,6 @@ import {
     inExportMenu,
     type Circumstances,
     LAB,
-    memoryStore,
     movingMenu,
     proofOf,
     publish,
@@ -96,7 +96,7 @@ describe("the history of a ribbon", () => {
     });
 
     it("sends nothing when the current state cannot be kept", async () => {
-        const full: LocalStore = { ...memoryStore(), set: () => Promise.reject(new Error("The disk is full.")) };
+        const full: LocalStore = { ...createFakeLocalStore(), set: () => Promise.reject(new Error("The disk is full.")) };
         const { result, sent } = await publish(titled("Uno"), { store: full });
         expect(result).toEqual({ kind: "failed", step: "backup", message: "The disk is full." });
         expect(sent).toEqual([]);
@@ -139,7 +139,7 @@ describe("the history of a ribbon", () => {
     });
 
     it("does not call a publish failed because its end could not be noted", async () => {
-        const store = memoryStore();
+        const store = createFakeLocalStore();
         let left = 1;
         const once: LocalStore = { ...store, set: (key, value) => (left-- > 0 ? store.set(key, value) : Promise.reject(new Error("The disk is full."))) };
         const published = await publish(titled("Uno"), { store: once });
@@ -154,7 +154,7 @@ describe("the history of a ribbon", () => {
     });
 
     it("keeps the original and the newest hundred versions", async () => {
-        const store = memoryStore();
+        const store = createFakeLocalStore();
         const published = await publish(titled("Uno"), { store });
         const [original, newest] = await published.history.load(LAB.name);
         const many = Array.from({ length: 120 }, (_, index) => ({ ...newest!, number: index + 2 }));

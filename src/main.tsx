@@ -6,8 +6,9 @@ import "./ui/theme/graphit.css";
 import "./ui/app.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createFakeDataverseClient } from "./adapters/fake/fakeDataverseClient";
-import { createPptbDataverseClient, hasPptbHost, pptbEnvironment } from "./adapters/pptb/pptbHost";
+import { createFakeHost } from "./adapters/fake/fakeHost";
+import { createPptbDataverseActions, createPptbDataverseClient, createPptbLocalStore, hasPptbHost, pptbEnvironment } from "./adapters/pptb/pptbHost";
+import type { PublishHost } from "./app/publishStore";
 import { App } from "./ui/App";
 import { localeOf } from "./ui/i18n";
 
@@ -18,15 +19,21 @@ document.documentElement.lang = locale;
 const root = document.getElementById("root");
 if (!root) throw new Error("#root is missing in index.html");
 
+const createPptbHost = (): PublishHost => ({
+    client: createPptbDataverseClient(window.dataverseAPI),
+    actions: createPptbDataverseActions(window.dataverseAPI),
+    localStore: createPptbLocalStore(window.toolboxAPI.settings),
+    loadEnvironment: () => pptbEnvironment(window.toolboxAPI.connections),
+});
+
 if (import.meta.env.PROD && !inPptb) {
     root.textContent = "D365 Command Toolkit runs inside the Power Platform ToolBox.";
 } else {
     // Outside PPTB (`npm run dev`) the window works on the demo environment. The build holds no demo data.
-    const client = inPptb || import.meta.env.PROD ? createPptbDataverseClient(window.dataverseAPI) : createFakeDataverseClient();
-    const loadEnvironment = () => (inPptb ? pptbEnvironment(window.toolboxAPI.connections) : Promise.resolve({ name: "Command Lab", url: ".", stage: "Demo" }));
+    const host = inPptb || import.meta.env.PROD ? createPptbHost() : createFakeHost();
     createRoot(root).render(
         <StrictMode>
-            <App client={client} loadEnvironment={loadEnvironment} locale={locale} />
+            <App host={host} locale={locale} />
         </StrictMode>,
     );
 }

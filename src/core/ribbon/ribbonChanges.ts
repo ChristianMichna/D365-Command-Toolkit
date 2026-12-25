@@ -37,3 +37,36 @@ export function changesBetween(before: OwnRibbon, after: OwnRibbon): RibbonChang
     });
     return [...gone, ...newOrChanged];
 }
+
+const nameOf = ({ part: { kind, id } }: RibbonChange) => `${kind}|${id}`;
+
+function withChanges(ribbon: OwnRibbon, changes: RibbonChange[]): OwnRibbon {
+    const byName = new Map(changes.map((change) => [nameOf(change), change]));
+    const parts = ribbon.parts.flatMap((part) => {
+        const change = byName.get(`${part.xml.name}|${part.id}`);
+        if (!change) return [part];
+        return change.after ? [{ id: part.id, xml: change.after }] : [];
+    });
+    const added = changes.flatMap(({ part, before, after }) => (!before && after ? [{ id: part.id, xml: after }] : []));
+    return { ...ribbon, parts: [...parts, ...added] };
+}
+
+/** The changes of a draft, by whether a state already holds them. An own publish that arrived late has brought some along. */
+function byArrival(base: OwnRibbon, draft: OwnRibbon, current: OwnRibbon) {
+    const missing = new Set(changesBetween(current, draft).map(nameOf));
+    const mine = changesBetween(base, draft);
+    return { arrived: mine.filter((change) => !missing.has(nameOf(change))), open: mine.filter((change) => missing.has(nameOf(change))) };
+}
+
+/**
+ * Puts the changes of a draft onto a state somebody else has published in the meantime. Null when both have changed the same part
+ * in different ways: then only the user can tell what is right.
+ */
+export function carryOver(base: OwnRibbon, draft: OwnRibbon, current: OwnRibbon): OwnRibbon | null {
+    const { open } = byArrival(base, draft, current);
+    const theirs = new Set(changesBetween(base, current).map(nameOf));
+    return open.some((change) => theirs.has(nameOf(change))) ? null : withChanges(current, open);
+}
+
+/** The state a draft was made from, with the changes that have arrived. What is different in the current one comes from somebody else. */
+export const withArrived = (base: OwnRibbon, draft: OwnRibbon, current: OwnRibbon): OwnRibbon => withChanges(base, byArrival(base, draft, current).arrived);

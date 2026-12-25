@@ -19,7 +19,7 @@ import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { loadSolutions } from "../../src/core/solutions";
 import { withoutAddedRule } from "../support/bars";
 import { button, edited, hiddenGroup, menu, mixedMenu, mixedOrder, moved, overrides, ownGroup, withParts, without } from "../support/drafts";
-import { memoryStore } from "../support/publishing";
+import { createFakeLocalStore } from "../../src/adapters/fake/fakeLocalStore";
 
 const table = "cmdkit_lab";
 
@@ -27,7 +27,7 @@ export function describePublishContract(name: string, client: DataverseClient, a
     describe(`Publish contract: ${name}`, () => {
         let solutionId: string;
         let original: OwnRibbon;
-        const history = createHistory(memoryStore(), name);
+        const history = createHistory(createFakeLocalStore(), name);
 
         beforeAll(async () => {
             solutionId = (await loadSolutions(client)).find((solution) => solution.name === "cmdkit_lab")!.id;

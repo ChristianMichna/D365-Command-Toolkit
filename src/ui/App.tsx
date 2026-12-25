@@ -1,35 +1,99 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
-import { createRibbonStore } from "../app/ribbonStore";
-import type { DataverseClient, Environment } from "../core/ports";
+import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
+import { createRibbonStore, draftOf } from "../app/ribbonStore";
+import { groupChanges } from "../core/ribbon/changeGroups";
+import { changesBetween } from "../core/ribbon/ribbonChanges";
 import { IconSourcesContext, useAppFont } from "./components/ButtonIcon";
+import { ChangesView } from "./components/ChangesView";
 import { Icon } from "./components/Icon";
+import { PublishView } from "./components/PublishView";
 import { StartScreen } from "./components/StartScreen";
 import { Workspace } from "./components/Workspace";
 import { messagesFor, MessagesContext, type Locale } from "./i18n";
 
 interface Props {
-    client: DataverseClient;
-    /** Only for the header and the icons, so the window neither waits for it nor fails with it. */
-    loadEnvironment: () => Promise<Environment | null>;
+    host: PublishHost;
     locale: Locale;
 }
 
-export function App({ client, loadEnvironment, locale }: Props) {
-    const [store] = useState(() => createRibbonStore({ client }));
+export function App({ host, locale }: Props) {
+    const [store] = useState(() => createRibbonStore({ client: host.client }));
+    const [publishStore] = useState(() => createPublishStore(host, store));
     const state = useStore(store);
-    const [choosing, setChoosing] = useState(true);
+    const { environment, publishing, inDoubt, ...publisher } = useStore(publishStore);
+    const [page, setPage] = useState<"start" | "ribbon" | "publish">("start");
     const m = messagesFor(locale);
-    const { table, solution, location } = state;
-
-    const [environment, setEnvironment] = useState<Environment | null>();
+    const { table, solution, location, own } = state;
 
     const environmentUrl = environment && environment.url;
     const font = useAppFont(environmentUrl);
     const icons = useMemo(() => ({ environmentUrl, pictures: state.pictures, font }), [environmentUrl, state.pictures, font]);
 
+    const base = own.status === "ready" ? own.value : null;
+    const draft = draftOf(state);
+    const changes = useMemo(() => (base && draft ? groupChanges(base, draft).length : 0), [base, draft]);
+    // A publish that broke off may have brought something along that the user has taken back since.
+    const isInDoubt = useMemo(() => base !== null && sentFrom({ inDoubt }, base).length > 0, [base, inDoubt]);
+    const isRunning = publishing !== null && !publishing.result;
+
     useEffect(() => void store.getState().loadSolutions(), [store]);
-    useEffect(() => void loadEnvironment().then(setEnvironment, () => setEnvironment(null)), [loadEnvironment]);
+    // Only for the header, the icons and publishing, so the window neither waits for it nor fails with it.
+    useEffect(() => void publishStore.getState().loadEnvironment(), [publishStore]);
+
+    const work = () => {
+        publisher.dismiss();
+        setPage(table ? "ribbon" : "start");
+    };
+
+    const content = () => {
+        if (page === "publish" && publishing)
+            return (
+                <PublishView
+                    publishing={publishing}
+                    environment={environment?.name ?? ""}
+                    onRetry={() => void publisher.retry()}
+                    onGoOn={work}
+                    onGoBack={
+                        table?.name === publishing.table.name && changesBetween(publishing.base, publishing.draft).length
+                            ? () => {
+                                  state.replaceDraft(publishing.base);
+                                  publisher.dismiss();
+                              }
+                            : null
+                    }
+                    onStartFrom={(own) => {
+                        if (publishing.result?.kind !== "conflict") return false;
+                        const isDone = state.startFrom(publishing.table, publishing.result, own);
+                        if (isDone) work();
+                        return isDone;
+                    }}
+                />
+            );
+        if (page === "publish" && base && draft)
+            return (
+                <ChangesView
+                    state={state}
+                    before={base}
+                    draft={draft}
+                    environment={environment}
+                    isInDoubt={isInDoubt}
+                    onConnect={() => void publisher.loadEnvironment()}
+                    onPublish={environment ? () => void publisher.publish() : null}
+                    onBack={work}
+                />
+            );
+        if (table && page !== "start") return <Workspace key={`${table.name}|${location}`} state={state} table={table} />;
+        return (
+            <StartScreen
+                state={state}
+                onOpen={(next, place) => {
+                    setPage("ribbon");
+                    void state.openTable(next, place);
+                }}
+            />
+        );
+    };
 
     return (
         <MessagesContext value={m}>
@@ -44,8 +108,8 @@ export function App({ client, loadEnvironment, locale }: Props) {
                         </svg>
                         Command Toolkit
                     </div>
-                    {table && !choosing && (
-                        <button type="button" className="tile" title={m.header.changeTable} onClick={() => setChoosing(true)}>
+                    {table && page !== "start" && (
+                        <button type="button" className="tile" title={m.header.changeTable} onClick={() => setPage("start")}>
                             {table.displayName}
                             <span className="secondary">{solution?.displayName}</span>
                             <Icon name="down" size={14} />
@@ -58,20 +122,18 @@ export function App({ client, loadEnvironment, locale }: Props) {
                             {environment.name}
                         </div>
                     )}
+                    {publishing && page !== "publish" && (
+                        <button type="button" className="tile" onClick={() => setPage("publish")}>
+                            {isRunning ? m.publish.running : m.publish.seeResult}
+                        </button>
+                    )}
+                    {table && page === "ribbon" && !publishing && (
+                        <button type="button" className="tile primary" disabled={!changes && !isInDoubt} onClick={() => setPage("publish")}>
+                            {m.publish.open} {changes > 0 && <span className="counter">{changes}</span>}
+                        </button>
+                    )}
                 </header>
-                {table && !choosing ? (
-                    <IconSourcesContext value={icons}>
-                        <Workspace key={`${table.name}|${location}`} state={state} table={table} />
-                    </IconSourcesContext>
-                ) : (
-                    <StartScreen
-                        state={state}
-                        onOpen={(next, place) => {
-                            setChoosing(false);
-                            void state.openTable(next, place);
-                        }}
-                    />
-                )}
+                <IconSourcesContext value={icons}>{content()}</IconSourcesContext>
             </div>
         </MessagesContext>
     );
