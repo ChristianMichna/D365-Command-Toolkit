@@ -92,15 +92,16 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     /** Null as soon as the record itself is there. */
     const pending = row ? null : record;
     const columns = state.columns.status === "ready" ? state.columns.value : null;
+    const isKnown = row !== null && columns !== null && location !== "subgrid";
     const screens = screensAt(state, location);
     const situation = useMemo(
         (): Situation => ({
-            ...(row && columns && location !== "subgrid" ? situationWith(location, valuesIn(row, columns)) : chosenSituation),
+            ...(isKnown ? situationWith(location, valuesIn(row, columns)) : chosenSituation),
             screens,
             // Without the record nobody can tell what the user may do with it.
-            rights: row && rights.rights.status === "ready" ? rights.rights.value : undefined,
+            rights: isKnown && rights.rights.status === "ready" ? rights.rights.value : undefined,
         }),
-        [row, columns, location, chosenSituation, screens, rights.rights],
+        [isKnown, row, columns, location, chosenSituation, screens, rights.rights],
     );
     const [answeredNo, setAnsweredNo] = useState(NONE);
     const canCombine = useFeature("combining");
@@ -413,6 +414,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         environment={environment}
                         trial={trialOf(button.id)}
                         isChanged={ribbon !== null && changesBetween(base, ribbon).length > 0}
+                        seenBy={user && user.name}
                         openApp={openApp}
                     />
                     <DoneButton onDone={() => setPicked({ button: button.id })} />

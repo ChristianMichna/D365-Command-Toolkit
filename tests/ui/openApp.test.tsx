@@ -8,7 +8,7 @@ const SALES = demoWorld().tables.appmodules![1]!;
 const direct = (app = APP) => `https://contoso.example/main.aspx?appid=${String(app.appmoduleid)}&pagetype=entitylist&etn=cmdkit_lab`;
 const byPage = (app = APP) =>
     `https://contoso.example/WebResources/cmdkit_/open.html?data=${encodeURIComponent(`app=${String(app.appmoduleid)}&table=cmdkit_lab`)}`;
-const withPage = ({ tables }: FakeWorld) => tables.solutions!.push({ uniquename: "cmdkit_open", version: "2.0.0.0", ismanaged: true, isvisible: true });
+const withPage = ({ tables }: FakeWorld) => tables.solutions!.push({ uniquename: "cmdkit_open", version: "99.0.0.0", ismanaged: true, isvisible: true });
 const inBothApps = ({ tables }: FakeWorld) =>
     tables.appmodulecomponents!.push({ ...tables.appmodulecomponents![0], _appmoduleidunique_value: SALES.appmoduleidunique });
 

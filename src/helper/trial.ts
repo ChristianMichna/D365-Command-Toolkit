@@ -42,6 +42,11 @@ function reportsTo(log: ClickLog, app: Realm, { button, rules, actions }: Trial,
         if (lastPart(command) === button) log.clicked();
         else log.clickedOther(command.textContent.trim());
     };
+    const used = (event: Event) => {
+        if (/^(Alt|Control|Meta|Shift)$/.test((event as KeyboardEvent).key)) return;
+        // The function may have asked the user something, and goes on with the answer. The app shows the lists of a dialog beside it.
+        if (!app.document.querySelector("[role=dialog], [role=alertdialog]")) log.wentOn();
+    };
     const started = (call: Call): Ended => {
         const ended = actions.includes(call.name) && log.started(call);
         return (outcome, ms) => {
@@ -71,6 +76,7 @@ function reportsTo(log: ClickLog, app: Realm, { button, rules, actions }: Trial,
             if (realm === window) return;
             if (realm === app) {
                 realm.document.addEventListener("click", clicked, true);
+                for (const input of ["pointerdown", "keydown"]) realm.document.addEventListener(input, used, true);
                 return;
             }
             // The scripts of the customer run in the inner frames of the app. The app itself logs a lot in its own window.

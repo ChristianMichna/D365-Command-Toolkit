@@ -35,7 +35,7 @@ describe("the trial run", () => {
     });
 
     it("opens the app on the picked record, with the button and the functions behind it", async () => {
-        const { user, press, tryIt, opened } = await openWithTrial({ change: withPage("2.0.0.0") });
+        const { user, press, tryIt, opened } = await openWithTrial({ change: withPage("99.0.0.0") });
         await press("Echter Datensatz");
         await user.click(await screen.findByRole("button", { name: "Vorschau 1" }));
         await tryIt();
@@ -55,7 +55,7 @@ describe("the trial run", () => {
 
     it("says nothing of a call that only loads a script", async () => {
         const loadFirst = (world: FakeWorld) => {
-            withPage("2.0.0.0")(world);
+            withPage("99.0.0.0")(world);
             const command = world.tables.ribboncommands!.find(({ command }) => command === "cmdkit.lab.R1.Command")!;
             command.commanddefinition = String(command.commanddefinition).replace(
                 "<Actions>",
@@ -84,14 +84,14 @@ describe("the trial run", () => {
     });
 
     it("does not start outside of a development environment", async () => {
-        const { press } = await openWithTrial({ stage: "Production", change: withPage("2.0.0.0") });
+        const { press } = await openWithTrial({ stage: "Production", change: withPage("99.0.0.0") });
         await press("Ausprobieren");
         expect(trial().getByText(/Das geht nur in einer Entwicklungsumgebung/)).toBeVisible();
         expect(screen.queryByRole("button", { name: START })).toBeNull();
     });
 
     it("says that it tries what is published, not the draft", async () => {
-        const { user, press, opened } = await openWithTrial({ change: withPage("2.0.0.0") });
+        const { user, press, opened } = await openWithTrial({ change: withPage("99.0.0.0") });
         await press("Ausprobieren");
         expect(trial().queryByText(/ohne die Änderungen in deinem Entwurf/)).toBeNull();
         await press("Fertig");
@@ -101,6 +101,17 @@ describe("the trial run", () => {
         await press(START);
         await vi.waitFor(() => expect(opened).toHaveLength(1));
         expect(handedOver(opened[0])).toMatchObject({ label: "Eins & <Zwei>" });
+    });
+
+    it("says that the app opens with your own rights when the preview goes by those of somebody else", async () => {
+        const { user, press } = await openWithTrial({ change: withPage("99.0.0.0") });
+        await press("Echter Datensatz");
+        await user.click(await screen.findByRole("button", { name: "Vorschau 1" }));
+        await press("Ausprobieren");
+        expect(trial().queryByText(/mit deinen eigenen Rechten/)).toBeNull();
+        await press("Gesehen von: mir");
+        await press("Dan Jump");
+        expect(trial().getByText("Du probierst mit deinen eigenen Rechten aus, nicht mit denen von Dan Jump.")).toBeVisible();
     });
 
     it("asks to publish a button first that the app does not have", async () => {

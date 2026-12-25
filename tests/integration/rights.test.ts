@@ -54,6 +54,13 @@ describe("a rule about a privilege", () => {
         ["for the record of somebody else, which a rule about the table does not mind", "Amy Alberts", SOMEBODY_ELSES, may("Write"), "yes"],
         ["for the record of somebody else, which a rule about the record does mind", "Amy Alberts", SOMEBODY_ELSES, onRecord("Write"), "no"],
         ["for a record of their own, by a rule about the record", "Amy Alberts", AMYS, onRecord("Write"), "yes"],
+        [
+            "for the record of somebody else, by a rule that names no table",
+            "Amy Alberts",
+            SOMEBODY_ELSES,
+            may("Write").replace('EntityName="cmdkit_lab"', ""),
+            "yes",
+        ],
         ["for a new record, which is nobody's yet", "Amy Alberts", SOMEBODY_ELSES, may("Create"), "yes"],
         ["without a table, which means the one of the bar", "Dan Jump", AMYS, may("Write").replace('EntityName="cmdkit_lab"', ""), "no"],
         ["for everything, by an administrator", null, AMYS, may("Write").replace("Basic", "Global"), "yes"],
@@ -104,6 +111,16 @@ describe("loading the rights", () => {
         expect(requests).toHaveLength(failed);
         await getState().retry();
         expect(requests.length).toBeGreaterThan(failed);
+    });
+
+    it("asks again for the same record once the user has gone on without it", async () => {
+        const { getState, recordOf } = start();
+        const question = { user: null, table: LAB.name, record: await recordOf(AMYS), asked };
+        await getState().load(question);
+        getState().leave();
+        expect(getState().rights.status).toBe("idle");
+        await getState().load(question);
+        expect(getState().rights.status).toBe("ready");
     });
 
     it("goes by the last user, however late the answer for another one comes", async () => {

@@ -30,6 +30,7 @@ function Search({
 }) {
     const { pickList } = useMessages();
     const [text, setText] = useState("");
+    const choice = text ? undefined : first;
     const field = useRef<HTMLInputElement>(null);
     const find = useRef(onFind);
     useEffect(() => {
@@ -62,12 +63,12 @@ function Search({
                 onChange={(event) => setText(event.target.value)}
             />
             <LoadState of={found} onRetry={() => onFind(text)} />
-            {(first ?? found.status === "ready") && (
+            {(choice || found.status === "ready") && (
                 <div className="pick-list">
                     {found.status === "ready" && !found.value.length && <p className="hint">{pickList.nothingFound}</p>}
-                    {first && !text && (
-                        <button type="button" className="row" onClick={first.onPick}>
-                            <span className="row-text">{first.name}</span>
+                    {choice && (
+                        <button type="button" className="row" onClick={choice.onPick}>
+                            <span className="row-text">{choice.name}</span>
                         </button>
                     )}
                     {found.status === "ready" &&

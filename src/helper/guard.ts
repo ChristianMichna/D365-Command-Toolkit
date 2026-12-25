@@ -157,6 +157,16 @@ function refuseForm(form: HTMLFormElement, button: HTMLElement | null, realm: Re
 type Link = HTMLAnchorElement | HTMLAreaElement;
 const opensTab = ({ target, download }: Link) => target !== "" && target !== "_self" && !download;
 
+/** What was told a moment ago. */
+const told = new Set<string>();
+/** The browser tells about a page once for each policy, and a page can have inherited one and have its own as well. */
+function isNews(url: string): boolean {
+    if (told.has(url)) return false;
+    told.add(url);
+    setTimeout(() => told.delete(url), 100);
+    return true;
+}
+
 /** The ways out that nobody waits for an answer on, and those that would open a connection nobody can look into. */
 function guardOtherWays(realm: Realm, { blocked, refused, opened }: Reports) {
     const urlOf = (url: string | URL) => new URL(url, realm.document.baseURI).href;
@@ -165,6 +175,7 @@ function guardOtherWays(realm: Realm, { blocked, refused, opened }: Reports) {
         return true;
     };
     realm.open = (url = "") => {
+        // The app may answer a click of the user with this, when a new tab was wanted. The log has it then.
         if (!told.has(urlOf(url))) opened(urlOf(url));
         return null;
     };
@@ -174,14 +185,23 @@ function guardOtherWays(realm: Realm, { blocked, refused, opened }: Reports) {
         if (isDialog(this, null)) submit.call(this);
         else refuseForm(this, null, realm, { blocked, opened });
     };
-    const { click } = realm.HTMLElement.prototype;
-    realm.HTMLElement.prototype.click = function () {
-        // The page never learns of a click on a link that is not part of it.
-        if (!this.isConnected && this.localName === "a" && opensTab(this as HTMLAnchorElement)) {
-            opened((this as HTMLAnchorElement).href);
-            this.addEventListener("click", (event) => event.preventDefault(), { once: true });
-        }
+    // The page never learns of a click on a link that is not part of it.
+    const links = realm.HTMLAnchorElement.prototype;
+    const { click, dispatchEvent } = links;
+    const stopDetached = (link: HTMLAnchorElement) => {
+        if (link.isConnected || !opensTab(link)) return false;
+        opened(link.href);
+        link.addEventListener("click", (event) => event.preventDefault(), { once: true });
+        return true;
+    };
+    links.click = function () {
+        stopDetached(this);
         click.call(this);
+    };
+    links.dispatchEvent = function (event) {
+        // An event that nobody can cancel would open the tab, so it does not even start.
+        if (event.type === "click" && stopDetached(this) && !event.cancelable) return true;
+        return dispatchEvent.call(this, event);
     };
     // The app does without these where the browser has none.
     for (const name of ["SharedWorker", "fetchLater"]) Reflect.deleteProperty(realm, name);
@@ -250,17 +270,8 @@ function guardWriting(realm: Realm, reports: Reports, clean: (markup: unknown) =
     }
 }
 
-/** What was told a moment ago. */
-const told = new Set<string>();
-/** The browser tells about a page once for each policy, and a page can have inherited one and have its own as well. */
-function isNews(url: string): boolean {
-    if (told.has(url)) return false;
-    told.add(url);
-    setTimeout(() => told.delete(url), 100);
-    return true;
-}
-
-const listeners = new WeakMap<Document, Array<[name: string, listener: (event: Event) => void, isFirst: boolean]>>();
+type Listeners = { [Name in keyof DocumentEventMap]?: (event: DocumentEventMap[Name]) => void };
+const listeners = new WeakMap<Document, { first: Listeners; last: Listeners }>();
 
 /** The path also names what is inside of a component that keeps its parts to itself. */
 const linkOf = (event: Event) => event.composedPath().find((each) => (each as Partial<Element>).matches?.("a[href], area[href]")) as Link | undefined;
@@ -271,63 +282,53 @@ function stopNewTab(event: MouseEvent, reports: Reports) {
     const link = linkOf(event);
     if (!link || !(event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1)) return;
     event.preventDefault();
-    // The app may answer the click with a new tab itself.
     if (isNews(addressOf(link))) reports.keptTab(addressOf(link));
+}
+
+function stopForm(event: SubmitEvent, realm: Realm, reports: Reports) {
+    const form = event.target as HTMLFormElement;
+    if (event.defaultPrevented || isDialog(form, event.submitter)) return;
+    event.preventDefault();
+    refuseForm(form, event.submitter, realm, reports);
+}
+
+function stopLink(event: MouseEvent, realm: Realm, reports: Reports) {
+    const link = linkOf(event);
+    // It would tell another address about the click.
+    link?.removeAttribute("ping");
+    // Whoever handles the click itself says so while the event is on its way.
+    if (!link || event.defaultPrevented || !opensTab(link)) return;
+    // This page itself is in no sandbox that would stop the tab.
+    if (realm === window) event.preventDefault();
+    const isStopped = event.defaultPrevented;
+    setTimeout(() => (event.defaultPrevented && !isStopped) || reports.opened(addressOf(link)));
 }
 
 /** Looks on what happens in a page. Doing it twice changes nothing. */
 function listen(document: Document, realm: Realm, reports: Reports) {
-    const own = listeners.get(document) ?? [
-        [
-            "load",
-            ({ target }) => {
+    const own = listeners.get(document) ?? {
+        first: {
+            load: ({ target }) => {
                 const { localName } = target as Element;
                 if (localName === "script") reports.ran(realm);
                 if (localName === "iframe") guardFrame(target as HTMLIFrameElement, reports);
             },
-            true,
-        ],
-        [
-            "securitypolicyviolation",
-            (event) => {
-                const { effectiveDirective, blockedURI } = event as SecurityPolicyViolationEvent;
+            securitypolicyviolation: ({ effectiveDirective, blockedURI }) => {
                 if (/^(frame|object)-src$/.test(effectiveDirective) && isNews(blockedURI)) reports.opened(blockedURI);
             },
-            true,
-        ],
-        [
-            // The policy would stop a form too, but then the browser shows an empty page in place of the one with the form. So it stops here, once
-            // all others had their chance to take care of it.
-            "submit",
-            (event) => {
-                const form = event.target as HTMLFormElement;
-                const { submitter } = event as SubmitEvent;
-                if (event.defaultPrevented || isDialog(form, submitter)) return;
-                event.preventDefault();
-                refuseForm(form, submitter, realm, reports);
+            auxclick: (event) => stopNewTab(event, reports),
+            click: (event) => {
+                stopNewTab(event, reports);
+                stopLink(event, realm, reports);
             },
-            false,
-        ],
-        ["auxclick", (event) => stopNewTab(event as MouseEvent, reports), true],
-        [
-            "click",
-            (event) => {
-                stopNewTab(event as MouseEvent, reports);
-                const link = linkOf(event);
-                // It would tell another address about the click.
-                link?.removeAttribute("ping");
-                // Whoever handles the click itself says so while the event is on its way.
-                if (!link || event.defaultPrevented || !opensTab(link)) return;
-                // This page itself is in no sandbox that would stop the tab.
-                if (realm === window) event.preventDefault();
-                const isStopped = event.defaultPrevented;
-                setTimeout(() => (event.defaultPrevented && !isStopped) || reports.opened(addressOf(link)));
-            },
-            true,
-        ],
-    ];
+        },
+        // The policy would stop a form too, but then the browser shows an empty page in place of the one with the form. So it stops here, once all
+        // others had their chance to take care of it.
+        last: { submit: (event) => stopForm(event, realm, reports) },
+    };
     listeners.set(document, own);
-    for (const [name, listener, isFirst] of own) document.addEventListener(name, listener, isFirst);
+    for (const [name, listener] of Object.entries(own.first)) document.addEventListener(name, listener as (event: Event) => void, true);
+    for (const [name, listener] of Object.entries(own.last)) document.addEventListener(name, listener as (event: Event) => void);
 }
 
 const restricted = new WeakSet();

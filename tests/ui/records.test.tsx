@@ -1,6 +1,6 @@
 /** The preview with a real record: what depends on its values is no longer an assumption. */
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { bar, details, openWindow, type } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
@@ -143,14 +143,38 @@ describe("the preview with the rights of a user", () => {
     });
 
     it("takes a right as given while it did not load, and says so", async () => {
-        const { user, requests } = await openWindow(/^Formular/, (world) => {
-            world.me = "nobody";
-        });
+        const { user, requests, world } = await openWindow(/^Formular/);
+        const { me } = world;
+        world.me = "nobody";
         await pick(user, "Vorschau 1");
         expect(await preview().findByText(/^Die Rechte des Benutzers ließen sich nicht laden/)).toBeVisible();
         const sent = requests.length;
         await type(user, "Beschriftung", "Eins & <Zwei>");
         expect(requests).toHaveLength(sent);
         expect(bar()).toContain("Eins & <Zwei>");
+
+        world.me = me;
+        await user.click(preview().getByRole("button", { name: "Nochmal versuchen" }));
+        await openCondition(user, "Eins & <Zwei>", /^Benutzer darf ändern/);
+        expect(await details().findByText("Du hast dieses Recht.")).toBeVisible();
+    });
+
+    it("goes by the rights only together with the values of the record", async () => {
+        let showColumns = () => {};
+        const { user, hold, requests } = await openWindow(/^Formular/, (_, hold) => {
+            showColumns = hold("/Attributes");
+        });
+        await pick(user, "Vorschau 1");
+        await seeAs(user, "mir", "Dan Jump");
+        await vi.waitFor(() => expect(requests.at(-1)).toContain("RetrievePrincipalAccess"));
+        expect(bar()).toContain("Eins & <Zwei>");
+        showColumns();
+        await vi.waitFor(() => expect(bar()).not.toContain("Eins & <Zwei>"));
+        const answer = hold("cmdkit_labs(");
+        await user.click(preview().getByRole("button", { name: "Datensatz: Vorschau 1" }));
+        await user.click(await preview().findByRole("button", { name: "Vorschau 2" }));
+        expect(bar()).toContain("Eins & <Zwei>");
+        answer();
+        await vi.waitFor(() => expect(bar()).not.toContain("Eins & <Zwei>"));
     });
 });
