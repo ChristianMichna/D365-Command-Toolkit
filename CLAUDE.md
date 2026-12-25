@@ -11,6 +11,7 @@ German): https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr. Read it before large
 - `src/adapters/` port implementations. `pptb/` is the host, `fake/` an in-memory Dataverse for tests and `npm run dev`. May import `core`.
 - `src/app/` framework-free stores (zustand vanilla). May import `core`.
 - `src/ui/` React window, texts (`i18n/`) and look (`theme/`, the only place for colours). May import `core` and `app`, never `adapters`.
+- `src/headless.ts` is the entry for an AI (PPTB's MCP server), declared in `pptb.config.json`. What it can do lives in `src/core/agent/`.
 - `src/main.tsx` wires the adapters into the window: PPTB in the build, demo data in `npm run dev`.
 
 ## How we work

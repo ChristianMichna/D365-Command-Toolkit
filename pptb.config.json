@@ -1,0 +1,61 @@
+{
+    "invocation": {
+        "version": "1.0.0",
+        "prefill": {
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["read"],
+                    "required": true,
+                    "title": "Action",
+                    "description": "read: the command bar buttons of an environment as published. Without solution and table it lists the solutions, with solution the tables of that solution, with table the buttons of that table. It changes nothing. Always pass __pptb.connectionNames, otherwise PPTB asks which connection to use."
+                },
+                "solution": {
+                    "type": "string",
+                    "title": "Solution",
+                    "description": "Unique name of a solution. Not needed together with table."
+                },
+                "table": {
+                    "type": "string",
+                    "title": "Table",
+                    "description": "Logical name of a table, for example account. The answer holds its own (customized) buttons with texts, icon, conditions and what a click does, every button of the bar in its order, the buttons that are hidden, and what is wrong with the ribbon."
+                },
+                "bar": {
+                    "type": "string",
+                    "enum": ["form", "view", "subgrid"],
+                    "title": "Bar",
+                    "description": "Which command bar of the table: form (above a record), view (above the main list) or subgrid (a list inside a form). Default form."
+                }
+            }
+        },
+        "returnTopic": {
+            "properties": {
+                "status": {
+                    "type": "string",
+                    "enum": ["success", "error"],
+                    "title": "Status"
+                },
+                "result": {
+                    "type": "object",
+                    "title": "Result",
+                    "description": "Present on success: solutions, or solution and tables, or for a table: table, version (names the state of its ribbon and changes with it), ownButtons, bar (null when the app did not tell it, barProblem says why), hidden, problems (blocks: true breaks the ribbon). In conditions all checks must hold; inverted: true turns one around, orUnknown: true means it also holds without an answer."
+                },
+                "error": {
+                    "type": "string",
+                    "title": "Error",
+                    "description": "Present on error: what to change before calling again."
+                }
+            }
+        }
+    },
+    "agents": {
+        "version": "1.0.0",
+        "invokable": true,
+        "headless": true,
+        "modes": ["two-way"],
+        "defaultMode": "two-way",
+        "timeoutMS": 120000,
+        "executionModes": ["headless"],
+        "headlessEntry": "dist/headless.cjs"
+    }
+}

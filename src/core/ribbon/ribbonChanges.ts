@@ -27,6 +27,18 @@ function meaningOf(node: XmlNode): unknown {
 }
 const sameMeaning = (a: XmlElement, b: XmlElement) => JSON.stringify(meaningOf(a)) === JSON.stringify(meaningOf(b));
 
+/** Names a state of a ribbon: two that mean the same have the same one. The order of the parts means nothing. */
+export function versionOf({ parts }: OwnRibbon): string {
+    const text = parts
+        .map(({ id, xml }) => JSON.stringify([id, meaningOf(xml)]))
+        .sort()
+        .join("\n");
+    // FNV-1a with 64 bits. It tells states apart and protects nothing.
+    let hash = 0xcbf29ce484222325n;
+    for (const byte of new TextEncoder().encode(text)) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+    return hash.toString(36);
+}
+
 export function changesBetween(before: OwnRibbon, after: OwnRibbon): RibbonChange[] {
     const byName = ({ parts }: OwnRibbon) => new Map(parts.map(({ id, xml }) => [`${xml.name}|${id}`, { part: { kind: xml.name, id }, xml }]));
     const old = byName(before);
