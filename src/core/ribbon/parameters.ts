@@ -3,7 +3,7 @@ import { elementsOf, type XmlElement } from "../xml/xml";
 import type { RawParameter } from "./appBar";
 
 /** The values the app fills in, by their numbers in its data. */
-const FILLED_IN = {
+export const FILLED_IN = {
     PrimaryEntityTypeCode: 1,
     PrimaryEntityTypeName: 2,
     PrimaryItemIds: 3,
@@ -48,11 +48,20 @@ export const filledIn = (value: FilledIn): Parameter => ({ element: "CrmParamete
 export const parametersOf = (call: XmlElement): Parameter[] =>
     elementsOf(call).map(({ name, attributes }) => ({ element: name, value: attributes.Value ?? "" }));
 
-/** What a function gets instead. The same again changes nothing. */
-export const withParameters = (call: XmlElement, parameters: Parameter[]): XmlElement =>
-    JSON.stringify(parameters) === JSON.stringify(parametersOf(call))
-        ? call
-        : { ...call, children: parameters.map(({ element, value }) => ({ kind: "element", name: element, attributes: { Value: value }, children: [] })) };
+/** What a function gets instead. A value it had before keeps its element, with whatever else that says. */
+export function withParameters(call: XmlElement, parameters: Parameter[]): XmlElement {
+    const before = parametersOf(call);
+    const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+    if (isSame(parameters, before)) return call;
+    const old = elementsOf(call).map((xml, index) => ({ xml, parameter: before[index] }));
+    const elementFor = (parameter: Parameter): XmlElement => {
+        const kept = old.find((each) => isSame(each.parameter, parameter));
+        if (!kept) return { kind: "element", name: parameter.element, attributes: { Value: parameter.value }, children: [] };
+        old.splice(old.indexOf(kept), 1);
+        return kept.xml;
+    };
+    return { ...call, children: parameters.map(elementFor) };
+}
 
 function fixedValue({ element, value }: Parameter, isClick: boolean): RawParameter["Value"] {
     if (element === "StringParameter") return value;

@@ -207,18 +207,20 @@ describe("a new condition", () => {
         await addCondition(user, "Zwei", /^Eigenes JavaScript/);
         await pickRow(user, "Datei", /^cmdkit_\/lab\.js/);
         expect(details().getByText(/^Der Button erscheint nur, wenn die Funktion wahr liefert/)).toBeVisible();
+        // The button asks this one already. It can ask it again, because it may get something else.
         await pickRow(user, "Funktion", /^cmdkit\.canRun/);
+        expect(conditions("Zwei").getAllByRole("button", { name: /^canRun/ })).toHaveLength(2);
         expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
         expect(details().getByRole("heading", { name: "canRun" })).toBeVisible();
         expect(passed()).toEqual(["Das Formular"]);
-        await click(user, "„Das Formular“ entfernen");
+        await click(user, "Wert 1 entfernen: Das Formular");
         await pickRow(user, "Funktion", /^cmdkit\.hello/);
         expect(passed()).toEqual([]);
         expect(
             conditions("Zwei")
                 .getAllByRole("button", { name: /JavaScript/ })
                 .map((each) => each.textContent),
-        ).toEqual([expect.stringMatching(/^hello/)]);
+        ).toEqual([expect.stringMatching(/^canRun/), expect.stringMatching(/^hello/)]);
         await user.click(undo());
         expect(choice("Funktion", "cmdkit.canRun")).toHaveAttribute("aria-pressed", "true");
         await pickRow(user, "Funktion", /^cmdkit\.hello/);

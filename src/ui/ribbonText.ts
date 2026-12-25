@@ -36,12 +36,14 @@ export function parameterName({ element, value }: Parameter, location: BarLocati
 }
 
 /** The same with the fixed values themselves. */
-export function parameterText(parameter: Parameter, location: BarLocation | null, m: Messages["parameters"]): string {
+function parameterText(parameter: Parameter, location: BarLocation | null, m: Messages["parameters"]): string {
     const { element, value } = parameter;
     if (element === "CrmParameter") return parameterName(parameter, location, m);
     if (element === "StringParameter") return JSON.stringify(value);
     return element === "BoolParameter" && (value === "true" || value === "false") ? m.yesNo[value] : value;
 }
+export const parametersText = (parameters: Parameter[], location: BarLocation | null, m: Messages["parameters"]) =>
+    parameters.map((each) => parameterText(each, location, m)).join(", ");
 
 function plainText(check: Check, m: Messages["checks"]): ConditionText & Phrase {
     switch (check.kind) {

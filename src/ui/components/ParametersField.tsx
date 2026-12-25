@@ -38,10 +38,10 @@ const OWN: Array<{ element: Fixed; value: string }> = [
     { element: "BoolParameter", value: "true" },
 ];
 
-/** A number the way the ribbon writes it. Null for anything else, and for more digits than arrive. */
+/** A number the way the ribbon writes it. Null for anything else, for more digits than arrive, and for "1.000", which may be one or a thousand. */
 function numberOf(text: string): Parameter | null {
     const plain = text.trim().replace(",", ".");
-    if (!/^-?\d{1,9}(\.\d{1,6})?$/.test(plain)) return null;
+    if (!/^-?\d{1,9}(\.\d{1,6})?$/.test(plain) || /^-?[1-9]\d{0,2}\.\d{3}$/.test(plain)) return null;
     const value = Number(plain);
     return { element: Number.isInteger(value) ? "IntParameter" : "DecimalParameter", value: String(value) };
 }
@@ -66,6 +66,11 @@ function Value({ parameter: { element, value }, name, isFresh, onChange }: Value
     if (element !== "BoolParameter") return <span>{name}</span>;
     return (
         <div className="segments" role="group" aria-label={name}>
+            {value !== "true" && value !== "false" && (
+                <button type="button" aria-pressed="true">
+                    {value}
+                </button>
+            )}
             {(["true", "false"] as const).map((each) => (
                 <button key={each} type="button" aria-pressed={value === each} onClick={() => onChange({ element, value: each })}>
                     {m.yesNo[each]}
@@ -101,12 +106,8 @@ function RowButton({ icon, text, onClick }: { icon: "up" | "close"; text: string
 export function ParametersField({ location, parameters, onChange }: Props) {
     const { parameters: m } = useMessages();
     const [isAdding, setIsAdding] = useState(false);
-    /** The one the user has just added and will want to fill in. */
+    /** The one the user has just added and will want to fill in, until the focus is there. */
     const [fresh, setFresh] = useState<number | null>(null);
-    const change = (next: Parameter[], added: number | null = null) => {
-        setFresh(added);
-        onChange(next);
-    };
     const without = (index: number) => parameters.filter((_, at) => at !== index);
     const earlier = (index: number, parameter: Parameter) => {
         const rest = without(index);
@@ -116,7 +117,7 @@ export function ParametersField({ location, parameters, onChange }: Props) {
         <section className="editor" aria-label={m.title}>
             <span className="label">{m.title}</span>
             {!parameters.length && <p className="hint">{m.nothing}</p>}
-            <ol className="parameters">
+            <ol className="parameters" onFocus={() => setFresh(null)}>
                 {parameters.map((parameter, index) => {
                     const name = parameterName(parameter, location, m);
                     return (
@@ -127,8 +128,8 @@ export function ParametersField({ location, parameters, onChange }: Props) {
                                 isFresh={fresh === index}
                                 onChange={(next) => onChange(parameters.map((each, at) => (at === index ? next : each)))}
                             />
-                            {index > 0 && <RowButton icon="up" text={m.earlier(name)} onClick={() => change(earlier(index, parameter))} />}
-                            <RowButton icon="close" text={m.remove(name)} onClick={() => change(without(index))} />
+                            {index > 0 && <RowButton icon="up" text={m.earlier(index + 1, name)} onClick={() => onChange(earlier(index, parameter))} />}
+                            <RowButton icon="close" text={m.remove(index + 1, name)} onClick={() => onChange(without(index))} />
                         </li>
                     );
                 })}
@@ -149,7 +150,8 @@ export function ParametersField({ location, parameters, onChange }: Props) {
                         pick: (event) => {
                             focusAround(event);
                             setIsAdding(false);
-                            change([...parameters, parameter], parameters.length);
+                            if (parameter.element === "StringParameter" || parameter.element === "IntParameter") setFresh(parameters.length);
+                            onChange([...parameters, parameter]);
                         },
                     }))}
                 >

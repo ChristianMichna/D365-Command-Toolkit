@@ -36,10 +36,9 @@ const NONE: ReadonlySet<string> = new Set();
 const asksForValue = (checks: Check[]): boolean =>
     checks.some((check) => check.kind === "value" || (check.kind === "anyOf" && check.groups.some(asksForValue)));
 
-/** What a condition is about. Different privileges, columns and functions add up. */
+/** What a condition is about. Different privileges and columns add up. */
 function subjectOf(demand: Demand): string {
     if (demand.kind === "privilege") return `${demand.kind} ${demand.privilege} ${demand.table}`;
-    if (demand.kind === "javascript") return `${demand.kind} ${demand.library} ${demand.functionName}`;
     return demand.kind === "value" ? `${demand.kind} ${demand.column}` : demand.kind;
 }
 
@@ -118,11 +117,14 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         const name = state.setCondition(button, demand, change);
         if (name) setPicked({ button: button.id, condition: conditionKey(name) });
     };
-    /** Two conditions about the same thing only get into each other's way, so the user goes on at the one that is there. */
+    /**
+     * Two conditions about the same thing only get into each other's way, so the user goes on at the one that is there. A function can be
+     * asked again, because it may get something else.
+     */
     const addNew = ({ button, conditions }: Chain, demand: Demand) => {
         const same = conditions.find((each) => {
             const has = ribbon && demandIn(ribbon, each);
-            return has && subjectOf(has) === subjectOf(demand);
+            return has && demand.kind !== "javascript" && subjectOf(has) === subjectOf(demand);
         });
         // The user has chosen the value, while the others only begin with a usual one.
         if (same && demand.kind === "value") setCondition(button, demand, { name: same });

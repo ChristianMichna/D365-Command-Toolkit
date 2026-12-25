@@ -5,7 +5,7 @@ import { placeOf } from "../core/ribbon/references";
 import type { PartName } from "../core/ribbon/ribbonChanges";
 import type { Messages } from "./i18n";
 import { restyledBy } from "../core/ribbon/restyling";
-import { conditionText, shortFunction, shortId } from "./ribbonText";
+import { conditionText, parametersText, shortFunction, shortId } from "./ribbonText";
 
 function factText(fact: ButtonFact, m: Messages): string {
     switch (fact.kind) {
@@ -25,7 +25,11 @@ function factText(fact: ButtonFact, m: Messages): string {
             return m.changes[fact.kind](conditionText(fact.condition, m).text);
         case "function": {
             const names = fact.actions.map((action) =>
-                action.kind === "javascript" ? shortFunction(action.functionName) : action.kind === "url" ? action.address : action.name,
+                action.kind === "javascript"
+                    ? `${shortFunction(action.functionName)}(${parametersText(action.parameters, fact.button.location, m.parameters)})`
+                    : action.kind === "url"
+                      ? action.address
+                      : action.name,
             );
             return names.length ? m.changes.calls(names.join(", ")) : m.chain.noAction;
         }

@@ -134,7 +134,7 @@ describe("the function of a button", () => {
         expect(await details().findByRole("button", { name: "cmdkit.hello" })).toHaveAttribute("aria-pressed", "true");
         await user.click(details().getByRole("button", { name: "cmdkit.canRun" }));
         expect(chain("Eins & <Zwei>").getByRole("button", { name: /^canRun.*lab\.js$/ })).toBeVisible();
-        await click(user, "„Das Formular“ entfernen");
+        await click(user, "Wert 1 entfernen: Das Formular");
         expect(passes().getByText("Nichts")).toBeVisible();
 
         // A value of the user's own can be typed in right away.
@@ -144,7 +144,7 @@ describe("the function of a button", () => {
         await user.keyboard("1,5{Enter}");
         await add(user, /^ID des Datensatzes/);
         expect(panel()).toHaveFocus();
-        await click(user, "„ID des Datensatzes“ nach oben");
+        await click(user, "Wert 3 nach oben: ID des Datensatzes");
         const order = () => passes().getAllByRole("listitem");
         expect(order()[1]).toHaveTextContent("ID des Datensatzes");
         expect(within(order()[0]!).getByRole("textbox", { name: "Text" })).toHaveValue("freigeben");
@@ -153,13 +153,25 @@ describe("the function of a button", () => {
         await user.clear(field("Zahl"));
         await user.type(field("Zahl"), "viele{Enter}");
         expect(field("Zahl")).toHaveValue("1.5");
+        // One or a thousand? Nobody knows.
+        await user.clear(field("Zahl"));
+        await user.type(field("Zahl"), "1.000{Enter}");
+        expect(field("Zahl")).toHaveValue("1.5");
         await add(user, /^Ja oder Nein/);
         await user.click(passes().getByRole("button", { name: "Nein" }));
         expect(passes().getByRole("button", { name: "Nein" })).toHaveAttribute("aria-pressed", "true");
         await user.click(undo());
         expect(passes().getByRole("button", { name: "Ja" })).toHaveAttribute("aria-pressed", "true");
+        // What an undo brings back does not take the keyboard away.
+        await click(user, "Wert 1 entfernen: Text");
+        await add(user, /^Text/);
+        undo().focus();
+        await user.keyboard("{Enter}{Enter}");
+        expect(undo()).toHaveFocus();
         await click(user, "Fertig");
         expect(details().getByText('"freigeben", ID des Datensatzes, 1.5, Ja')).toBeVisible();
+        await user.click(screen.getByRole("button", { name: /^Veröffentlichen/ }));
+        expect(await screen.findByText('Ein Klick ruft canRun("freigeben", ID des Datensatzes, 1.5, Ja) auf')).toBeVisible();
     });
 
     it("can be picked again when the environment has a file the app does not run", async () => {

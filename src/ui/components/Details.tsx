@@ -4,7 +4,7 @@ import type { Finding } from "../../core/ribbon/check";
 import { conditionKey, scriptsIn } from "../../core/ribbon/conditions";
 import type { ButtonIcon as IconReference } from "../../core/ribbon/icon";
 import type { PreviewButton, Visibility } from "../../core/ribbon/preview";
-import { conditionText, parameterText, problemText, reasonText } from "../ribbonText";
+import { conditionText, parametersText, problemText, reasonText } from "../ribbonText";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 import type { ChainState, ConditionState } from "../workspace";
@@ -174,7 +174,7 @@ export function OwnButtonDetails({
                         {action.kind === "javascript" && <Field name={m.details.library}>{action.library}</Field>}
                         {action.kind === "javascript" && (
                             <Field name={m.parameters.title}>
-                                {action.parameters.map((each) => parameterText(each, chain.button.location, m.parameters)).join(", ") || m.parameters.nothing}
+                                {parametersText(action.parameters, chain.button.location, m.parameters) || m.parameters.nothing}
                             </Field>
                         )}
                         {action.kind === "url" && <Field name={m.details.address}>{action.address}</Field>}
