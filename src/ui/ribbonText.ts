@@ -57,7 +57,10 @@ function plainText(check: Check, m: Messages["checks"]): ConditionText & Phrase 
         case "javascript":
             return { text: shortFunction(check.functionName), kind: m.script };
         case "privilege":
-            return { text: m.privilege(m.privileges[check.privilege] ?? check.privilege), kind: m.privilegeKind(check.table) };
+            return {
+                text: m.privilege(m.privileges[check.privilege] ?? check.privilege, check.depth && m.depths[check.depth]),
+                kind: m.privilegeKind(check.table),
+            };
         case "tableProperty":
             return { text: m.tableProperty(check.property, check.expected), kind: m.tableKind };
         case "tableName":

@@ -79,7 +79,41 @@
     "IsPrivate": false,
     "EntitySetName": "accounts",
     "PrimaryIdAttribute": "accountid",
-    "PrimaryNameAttribute": "name"
+    "PrimaryNameAttribute": "name",
+    "Privileges": [
+     {
+      "Name": "prvCreateAccount",
+      "PrivilegeType": "Create"
+     },
+     {
+      "Name": "prvReadAccount",
+      "PrivilegeType": "Read"
+     },
+     {
+      "Name": "prvWriteAccount",
+      "PrivilegeType": "Write"
+     },
+     {
+      "Name": "prvDeleteAccount",
+      "PrivilegeType": "Delete"
+     },
+     {
+      "Name": "prvAssignAccount",
+      "PrivilegeType": "Assign"
+     },
+     {
+      "Name": "prvShareAccount",
+      "PrivilegeType": "Share"
+     },
+     {
+      "Name": "prvAppendAccount",
+      "PrivilegeType": "Append"
+     },
+     {
+      "Name": "prvAppendToAccount",
+      "PrivilegeType": "AppendTo"
+     }
+    ]
    },
    {
     "MetadataId": "608861bc-50a4-4c5f-a02c-21fe1943e2cf",
@@ -107,7 +141,41 @@
     "IsPrivate": false,
     "EntitySetName": "contacts",
     "PrimaryIdAttribute": "contactid",
-    "PrimaryNameAttribute": "fullname"
+    "PrimaryNameAttribute": "fullname",
+    "Privileges": [
+     {
+      "Name": "prvCreateContact",
+      "PrivilegeType": "Create"
+     },
+     {
+      "Name": "prvReadContact",
+      "PrivilegeType": "Read"
+     },
+     {
+      "Name": "prvWriteContact",
+      "PrivilegeType": "Write"
+     },
+     {
+      "Name": "prvDeleteContact",
+      "PrivilegeType": "Delete"
+     },
+     {
+      "Name": "prvAssignContact",
+      "PrivilegeType": "Assign"
+     },
+     {
+      "Name": "prvShareContact",
+      "PrivilegeType": "Share"
+     },
+     {
+      "Name": "prvAppendContact",
+      "PrivilegeType": "Append"
+     },
+     {
+      "Name": "prvAppendToContact",
+      "PrivilegeType": "AppendTo"
+     }
+    ]
    },
    {
     "MetadataId": "84a117ed-cb61-4ba7-b913-4a4d4c99e3d6",
@@ -135,7 +203,41 @@
     "IsPrivate": false,
     "EntitySetName": "cmdkit_labs",
     "PrimaryIdAttribute": "cmdkit_labid",
-    "PrimaryNameAttribute": "cmdkit_name"
+    "PrimaryNameAttribute": "cmdkit_name",
+    "Privileges": [
+     {
+      "Name": "prvCreatecmdkit_lab",
+      "PrivilegeType": "Create"
+     },
+     {
+      "Name": "prvReadcmdkit_lab",
+      "PrivilegeType": "Read"
+     },
+     {
+      "Name": "prvWritecmdkit_lab",
+      "PrivilegeType": "Write"
+     },
+     {
+      "Name": "prvDeletecmdkit_lab",
+      "PrivilegeType": "Delete"
+     },
+     {
+      "Name": "prvAssigncmdkit_lab",
+      "PrivilegeType": "Assign"
+     },
+     {
+      "Name": "prvSharecmdkit_lab",
+      "PrivilegeType": "Share"
+     },
+     {
+      "Name": "prvAppendcmdkit_lab",
+      "PrivilegeType": "Append"
+     },
+     {
+      "Name": "prvAppendTocmdkit_lab",
+      "PrivilegeType": "AppendTo"
+     }
+    ]
    },
    {
     "MetadataId": "e3bd700e-31e0-f111-84e8-6045bdf971ce",
@@ -160,7 +262,8 @@
     "IsPrivate": false,
     "EntitySetName": "adx_invitation_invitecontactsset",
     "PrimaryIdAttribute": "adx_invitation_invitecontactsid",
-    "PrimaryNameAttribute": null
+    "PrimaryNameAttribute": null,
+    "Privileges": []
    },
    {
     "MetadataId": "5f1c9b1e-0000-4000-8000-000000000001",
@@ -188,7 +291,33 @@
     "IsPrivate": false,
     "EntitySetName": "appactions",
     "PrimaryIdAttribute": "appactionid",
-    "PrimaryNameAttribute": "name"
+    "PrimaryNameAttribute": "name",
+    "Privileges": [
+     {
+      "Name": "prvCreateappaction",
+      "PrivilegeType": "Create"
+     },
+     {
+      "Name": "prvReadappaction",
+      "PrivilegeType": "Read"
+     },
+     {
+      "Name": "prvWriteappaction",
+      "PrivilegeType": "Write"
+     },
+     {
+      "Name": "prvDeleteappaction",
+      "PrivilegeType": "Delete"
+     },
+     {
+      "Name": "prvAppendappaction",
+      "PrivilegeType": "Append"
+     },
+     {
+      "Name": "prvAppendToappaction",
+      "PrivilegeType": "AppendTo"
+     }
+    ]
    },
    {
     "MetadataId": "5f1c9b1e-0000-4000-8000-000000000002",
@@ -216,7 +345,41 @@
     "IsPrivate": true,
     "EntitySetName": "comments",
     "PrimaryIdAttribute": "commentid",
-    "PrimaryNameAttribute": "name"
+    "PrimaryNameAttribute": "name",
+    "Privileges": [
+     {
+      "Name": "prvCreateComment",
+      "PrivilegeType": "Create"
+     },
+     {
+      "Name": "prvReadComment",
+      "PrivilegeType": "Read"
+     },
+     {
+      "Name": "prvWriteComment",
+      "PrivilegeType": "Write"
+     },
+     {
+      "Name": "prvDeleteComment",
+      "PrivilegeType": "Delete"
+     },
+     {
+      "Name": "prvAssignComment",
+      "PrivilegeType": "Assign"
+     },
+     {
+      "Name": "prvShareComment",
+      "PrivilegeType": "Share"
+     },
+     {
+      "Name": "prvAppendComment",
+      "PrivilegeType": "Append"
+     },
+     {
+      "Name": "prvAppendToComment",
+      "PrivilegeType": "AppendTo"
+     }
+    ]
    }
   ],
   "ribbondiffs": [
@@ -3459,7 +3622,8 @@
     "cmdkit_kind": 2,
     "cmdkit_ready": true,
     "statecode": 0,
-    "statuscode": 1
+    "statuscode": 1,
+    "_ownerid_value": "5f1c9b1e-0000-4000-8000-000000000003"
    },
    {
     "cmdkit_labid": "d2cf126e-b4ff-f111-a2cf-002248d54440",
@@ -3469,7 +3633,8 @@
     "cmdkit_kind": null,
     "cmdkit_ready": null,
     "statecode": 0,
-    "statuscode": 1
+    "statuscode": 1,
+    "_ownerid_value": "5f1c9b1e-0000-4000-8000-000000000004"
    },
    {
     "cmdkit_labid": "d3cf126e-b4ff-f111-a2cf-002248d54440",
@@ -3479,7 +3644,8 @@
     "cmdkit_kind": null,
     "cmdkit_ready": null,
     "statecode": 1,
-    "statuscode": 2
+    "statuscode": 2,
+    "_ownerid_value": "5f1c9b1e-0000-4000-8000-000000000003"
    }
   ],
   "accounts": [],
@@ -3528,6 +3694,49 @@
     "name": "Command Lab Associated View",
     "savedqueryid": "bc706d4c-cd03-4c5a-a1d3-3576d8d76f54",
     "querytype": 2
+   }
+  ],
+  "systemusers": [
+   {
+    "systemuserid": "5f1c9b1e-0000-4000-8000-000000000003",
+    "fullname": "System Administrator",
+    "accessmode": 0,
+    "isdisabled": false,
+    "modifiedon": "2026-12-24T12:00:00Z"
+   },
+   {
+    "systemuserid": "5f1c9b1e-0000-4000-8000-000000000004",
+    "fullname": "Amy Alberts",
+    "accessmode": 0,
+    "isdisabled": false,
+    "modifiedon": "2026-12-24T11:00:00Z"
+   },
+   {
+    "systemuserid": "5f1c9b1e-0000-4000-8000-000000000005",
+    "fullname": "Dan Jump",
+    "accessmode": 0,
+    "isdisabled": false,
+    "modifiedon": "2026-12-24T10:00:00Z"
+   }
+  ],
+  "privileges": [
+   {
+    "name": "prvBulkDelete"
+   },
+   {
+    "name": "prvBulkEdit"
+   },
+   {
+    "name": "prvDocumentGeneration"
+   },
+   {
+    "name": "prvExportToExcel"
+   },
+   {
+    "name": "prvFlow"
+   },
+   {
+    "name": "prvWriteCustomization"
    }
   ]
  },
@@ -16240,5 +16449,17 @@
     }
    ]
   }
+ },
+ "me": "5f1c9b1e-0000-4000-8000-000000000003",
+ "roles": {
+  "5f1c9b1e-0000-4000-8000-000000000003": null,
+  "5f1c9b1e-0000-4000-8000-000000000004": {
+   "prvReadcmdkit_lab": "Global",
+   "prvCreatecmdkit_lab": "Basic",
+   "prvWritecmdkit_lab": "Basic",
+   "prvAppendcmdkit_lab": "Local",
+   "prvExportToExcel": "Global"
+  },
+  "5f1c9b1e-0000-4000-8000-000000000005": {}
  }
 }

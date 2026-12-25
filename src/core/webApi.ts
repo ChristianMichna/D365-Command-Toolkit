@@ -16,6 +16,13 @@ export function collectionUrl(set: string, query: { select: string[]; filter?: s
     return `${set}?${parts.join("&")}`;
 }
 
+/** One answer. PPTB turns what it cannot read into an empty object, so an answer without the field the tool needs is an error. */
+export async function getWith<T>(client: DataverseClient, url: string, field: keyof T): Promise<T> {
+    const answer = (await client.getJson(url)) as T;
+    if (answer[field] === undefined) throw new ProblemError("incomplete", `The answer of Dataverse is incomplete: ${url}`);
+    return answer;
+}
+
 /**
  * All rows of a collection. Dataverse sends at most 5,000 at once and names the address of the next ones. Working with a
  * part of a ribbon could destroy the rest, so an answer without rows is an error.
@@ -23,9 +30,7 @@ export function collectionUrl(set: string, query: { select: string[]; filter?: s
 export async function getRows<T>(client: DataverseClient, url: string): Promise<T[]> {
     const rows: T[] = [];
     for (let next: string | undefined = url; next;) {
-        const answer = (await client.getJson(next)) as { value?: T[]; "@odata.nextLink"?: string };
-        // PPTB turns an answer it cannot read into an empty object.
-        if (!answer.value) throw new ProblemError("incomplete", `The answer of Dataverse is incomplete: ${url}`);
+        const answer: { value: T[]; "@odata.nextLink"?: string } = await getWith(client, next, "value");
         rows.push(...answer.value);
         next = answer["@odata.nextLink"]?.replace(/^.*?\/api\/data\/v[\d.]+\//, "");
     }

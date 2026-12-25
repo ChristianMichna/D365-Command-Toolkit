@@ -89,3 +89,54 @@ describe("the preview with a real record", () => {
         expect(bar()).toEqual(before);
     });
 });
+
+describe("the preview with the rights of a user", () => {
+    async function seeAs(user: User, from: string, name: string) {
+        await user.click(preview().getByRole("button", { name: `Gesehen von: ${from}` }));
+        await user.click(await preview().findByRole("button", { name }));
+    }
+
+    it("goes by the rights of the user, first of all your own", async () => {
+        const { user } = await openWindow(/^Formular/);
+        expect(preview().queryByRole("button", { name: /^Gesehen von/ })).toBeNull();
+        await openCondition(user, "Eins & <Zwei>", /^Benutzer darf ändern/);
+        expect(details().getByRole("group", { name: "In der Vorschau annehmen" })).toBeVisible();
+
+        await pick(user, "Vorschau 1");
+        expect(await details().findByText("Du hast dieses Recht.")).toBeVisible();
+        expect(details().queryByRole("group", { name: "In der Vorschau annehmen" })).toBeNull();
+        expect(bar()).toContain("Eins & <Zwei>");
+
+        await user.click(preview().getByRole("button", { name: "Gesehen von: mir" }));
+        await user.type(preview().getByRole("searchbox", { name: "Benutzer suchen" }), "dan");
+        await user.click(await preview().findByRole("button", { name: "Dan Jump" }));
+        expect(preview().getByRole("button", { name: "Gesehen von: Dan Jump" })).toHaveFocus();
+        expect(await details().findByText("Dan Jump hat dieses Recht nicht.")).toBeVisible();
+        expect(bar()).not.toContain("Eins & <Zwei>");
+
+        await seeAs(user, "Dan Jump", "Ich");
+        expect(await details().findByText("Du hast dieses Recht.")).toBeVisible();
+        expect(bar()).toContain("Eins & <Zwei>");
+    });
+
+    it("keeps the user for the next record, and forgets them without one", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await pick(user, "Vorschau 1");
+        await seeAs(user, "mir", "Dan Jump");
+        await user.click(preview().getByRole("button", { name: "Datensatz: Vorschau 1" }));
+        await user.click(await preview().findByRole("button", { name: "Vorschau 2" }));
+        expect(await preview().findByRole("button", { name: "Gesehen von: Dan Jump" })).toBeVisible();
+        await user.click(preview().getByRole("button", { name: "Ohne echten Datensatz" }));
+        await pick(user, "Vorschau 1");
+        expect(preview().getByRole("button", { name: "Gesehen von: mir" })).toBeVisible();
+    });
+
+    it("takes a right as given while it did not load, and says so", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => {
+            world.me = "nobody";
+        });
+        await pick(user, "Vorschau 1");
+        expect(await preview().findByText(/^Die Rechte des Benutzers ließen sich nicht laden/)).toBeVisible();
+        expect(bar()).toContain("Eins & <Zwei>");
+    });
+});
