@@ -336,12 +336,13 @@ export function ChainBoard({
     const [onlySelected, setOnlySelected] = useState(false);
     const selected = chains.filter((each) => each.chain.button.id === selection?.button);
     const rows = boardRows(chains, canEdit, openMenu);
-    // The user may have picked it in the list or in the preview.
+    // The user may have picked it in the list or in the preview. A new condition makes it taller.
     const openChain = useRef<HTMLElement>(null);
     const openId = selection?.button;
+    const height = selected[0]?.conditions.length;
     useEffect(() => {
         openChain.current?.scrollIntoView({ block: "nearest" });
-    }, [openId]);
+    }, [openId, height]);
     const isFocused = onlySelected && selected.length > 0;
     /** The chain alone. A menu keeps the place for its next entry. */
     const focused = (row: BoardRow): BoardRow[] => {
