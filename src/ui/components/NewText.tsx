@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { focusOutside } from "../focusAround";
 import { useMessages } from "../i18n";
 import { Problem } from "./Problem";
@@ -19,6 +19,7 @@ export function NewText({
     const m = useMessages();
     const [text, setText] = useState("");
     const [problem, setProblem] = useState<string | null>(null);
+    const problemId = useId();
     return (
         <form
             className="editor"
@@ -34,9 +35,16 @@ export function NewText({
         >
             <label>
                 <span className="label">{name}</span>
-                <input className="field" required={required} value={text} onChange={({ target }) => setText(target.value)} />
+                <input
+                    className="field"
+                    required={required}
+                    aria-invalid={problem !== null}
+                    aria-describedby={problemId}
+                    value={text}
+                    onChange={({ target }) => setText(target.value)}
+                />
             </label>
-            <Problem text={problem} />
+            <Problem id={problemId} text={problem} />
             <button type="submit" className="button">
                 {m.conditionEditor.add}
             </button>

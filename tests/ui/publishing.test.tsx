@@ -66,7 +66,7 @@ describe("before the publish", () => {
         await click(window, "Neuer Button");
         await window.user.keyboard("Freigeben{Enter}");
         await click(window, "Veröffentlichen 1");
-        expect(region("Geprüft").getByText("„Freigeben“: Noch unvollständig: Funktion fehlt")).toBeVisible();
+        expect(region("Geprüft").getByText("„Freigeben“: Noch unvollständig: Aktion fehlt")).toBeVisible();
         await click(window, "Alles verwerfen");
         expect(screen.getByText(/^Es gibt nichts zu veröffentlichen/)).toBeVisible();
         expect(screen.getByRole("button", { name: "In Contoso veröffentlichen" })).toBeDisabled();

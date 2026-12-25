@@ -4,9 +4,10 @@ import { addressIn, type NewAction } from "../../core/ribbon/commandEditing";
 import type { BarLocation } from "../../core/ribbon/location";
 import type { Action } from "../../core/ribbon/ownChains";
 import { useFeature } from "../features";
-import { focusAround, focusOutside } from "../focusAround";
+import { focusOutside } from "../focusAround";
 import { useMessages } from "../i18n";
 import { shortFunction } from "../ribbonText";
+import { Choices } from "./Choices";
 import { DoneButton, Panel } from "./Details";
 import { FeatureHint } from "./FeatureHint";
 import { FunctionField, type Scripts } from "./FunctionField";
@@ -48,43 +49,29 @@ function ActionField({ kind, action, location, scripts, onPick }: FieldProps) {
     );
 }
 
-/** Asks for the kind first, because a function and an address have nothing in common. */
 function AddAction({ onPick, ...field }: Pick<FieldProps, "location" | "scripts" | "onPick">) {
     const { actionPicker: m } = useMessages();
-    const [kind, setKind] = useState<NewAction["kind"] | null>(null);
+    const [kind, setKind] = useState<NewAction["kind"]>("javascript");
     const fields = useRef<HTMLDivElement>(null);
-    if (kind)
-        return (
-            <div ref={fields} className="fields">
-                <ActionField
-                    {...field}
-                    kind={kind}
-                    action={null}
-                    onPick={(action) => {
-                        // What has been clicked goes away once the action is there.
-                        focusOutside(fields.current);
-                        onPick(action);
-                    }}
-                />
-            </div>
-        );
-    return (["javascript", "url"] as const).map((each) => (
-        <button
-            key={each}
-            type="button"
-            className="condition offer"
-            onClick={(event) => {
-                focusAround(event);
-                setKind(each);
-            }}
-        >
-            <Icon name="plus" />
-            <span className="row-text wrap">
-                <span>{m.kinds[each].title}</span>
-                <span className="secondary">{m.kinds[each].hint}</span>
-            </span>
-        </button>
-    ));
+    return (
+        <div ref={fields} className="fields">
+            <Choices
+                name={m.kind}
+                look="wide"
+                of={(["javascript", "url"] as const).map((each) => ({ text: m.kinds[each], isChosen: each === kind, choose: () => setKind(each) }))}
+            />
+            <ActionField
+                {...field}
+                kind={kind}
+                action={null}
+                onPick={(action) => {
+                    // What has been clicked goes away once the action is there.
+                    focusOutside(fields.current);
+                    onPick(action);
+                }}
+            />
+        </div>
+    );
 }
 
 interface Props {
@@ -106,7 +93,7 @@ export function ActionPicker({ button, actions, onDone, children, ...rest }: Pro
     const isSimple = actions.length < 2 && (!first || first.kind === "javascript");
     const canDoSeveral = useFeature("actions");
     return (
-        <Panel kicker={m.kicker(button)} title={canDoSeveral || !isSimple ? m.title : m.kinds.javascript.title}>
+        <Panel kicker={m.kicker(button)} title={canDoSeveral || !isSimple ? m.title : m.kinds.javascript}>
             {children}
             {canDoSeveral ? (
                 <Several actions={actions} {...rest} />

@@ -128,7 +128,7 @@ export const setAction = (ribbon: OwnRibbon, button: ButtonName, place: number, 
 export const removeAction = (ribbon: OwnRibbon, button: ButtonName, place: number, surroundings: Surroundings): OwnRibbon =>
     changeActions(ribbon, button, surroundings, (actions) => actions.filter((_, index) => index !== place));
 
-/** Lets a click do one thing before the one that came first until now. */
+/** Lets an action change places with the one before it. */
 export const moveActionUp = (ribbon: OwnRibbon, button: ButtonName, place: number, surroundings: Surroundings): OwnRibbon =>
     changeActions(ribbon, button, surroundings, (actions) => [
         ...actions.slice(0, Math.max(place - 1, 0)),

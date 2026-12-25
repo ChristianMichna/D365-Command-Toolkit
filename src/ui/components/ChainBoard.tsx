@@ -157,7 +157,7 @@ function ActionCard({
     const { menu, command } = chain.button;
     const actions = chain.foreignCommand ? [{ title: m.foreignCommand, hint: command ?? "" }] : chain.actions.map((action) => actionText(action, details));
     if (menu) actions.push({ title: m.opensMenu, hint: menu.length ? m.entries(entries) : m.filledByApp });
-    const nothing = open && onChoose ? { title: m.whatHappens, hint: m.pickFunction } : { title: m.noAction, hint: "" };
+    const nothing = open && onChoose ? { title: m.whatHappens, hint: m.pickAction } : { title: m.noAction, hint: "" };
     const content = (
         <>
             {(actions.length ? actions : [nothing]).map(({ title, hint }, index) => (

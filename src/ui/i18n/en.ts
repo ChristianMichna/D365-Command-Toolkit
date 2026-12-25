@@ -101,7 +101,7 @@ export interface Messages {
         noAction: string;
         incomplete: string;
         whatHappens: string;
-        pickFunction: string;
+        pickAction: string;
         addCondition: string;
         takeOver: string;
         foreignCommand: string;
@@ -155,7 +155,8 @@ export interface Messages {
     actionPicker: {
         kicker: (button: string) => string;
         title: string;
-        kinds: Record<"javascript" | "url", { title: string; hint: string }>;
+        kind: string;
+        kinds: Record<"javascript" | "url", string>;
         inTurn: string;
         inTurnHint: string;
         sameWindow: string;
@@ -555,9 +556,9 @@ export const en: Messages = {
         allMet: "All are met",
         met: (met, all) => `${met} of ${all}`,
         noAction: "Does nothing",
-        incomplete: "Not complete yet: no function",
+        incomplete: "Not complete yet: no action",
         whatHappens: "What should happen?",
-        pickFunction: "Choose a function",
+        pickAction: "Choose an action",
         addCondition: "Add a condition",
         takeOver: "Take over from other buttons:",
         foreignCommand: "Command from elsewhere",
@@ -629,10 +630,8 @@ export const en: Messages = {
     actionPicker: {
         kicker: (button) => `On a click on ${button}`,
         title: "What a click does",
-        kinds: {
-            javascript: { title: "Call a function", hint: "JavaScript from a file" },
-            url: { title: "Open an address", hint: "A web page or a page of this environment" },
-        },
+        kind: "What should happen?",
+        kinds: { javascript: "Call a function", url: "Open an address" },
         inTurn: "Happens one by one",
         inTurnHint: "Each action starts at once, even when the one before is still running or had an error.",
         sameWindow: "All addresses open in the same window. Only the last one stays in sight.",
@@ -641,10 +640,10 @@ export const en: Messages = {
         add: "Another action",
         address: "Address",
         addressHint: "Begins with https:// or, for a page of this environment, with /. It opens in a new window.",
-        noAddress: "The app cannot open this address. It has to begin with https:// or / and must not contain spaces.",
+        noAddress: "The app cannot open this address. It has to begin with https://, http:// or / and must not contain spaces.",
         other: (name) => `${name} belongs to the old Outlook client. You can only move or remove it.`,
         moreHint: "Should the click do something else too, or open an address?",
-        forExperts: "You can only change what this button does with more actions.",
+        forExperts: "You can change what this button does once you show more actions.",
     },
     functionPicker: {
         file: "File",

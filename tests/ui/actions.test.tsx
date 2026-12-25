@@ -1,6 +1,7 @@
 /** What a click on a button does. */
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { details, openWindow, undo } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
@@ -11,6 +12,12 @@ const actions = () =>
         .getAllByRole("listitem")
         .map((each) => each.textContent);
 const openAction = async (user: User) => user.click(await chain("Eins & <Zwei>").findByRole("button", { name: /^hello/ }));
+
+const withAddresses = (world: FakeWorld) => {
+    const command = world.tables.ribboncommands!.find((row) => row.command === "cmdkit.lab.R1.Command")!;
+    const urls = '<Actions><Url Address="https://a.com" /><Url Address="https://b.com" />';
+    command.commanddefinition = String(command.commanddefinition).replace("<Actions>", urls);
+};
 
 describe("several actions of a button", () => {
     it("happen in the order the user gives them", async () => {
@@ -25,7 +32,7 @@ describe("several actions of a button", () => {
         await click(user, /^Adresse öffnen/);
         await user.type(details().getByRole("textbox", { name: "Adresse" }), "example.com");
         await click(user, "Hinzufügen");
-        expect(details().getByRole("alert")).toHaveTextContent(/muss mit https:\/\/ oder \/ beginnen/);
+        expect(details().getByRole("alert")).toHaveTextContent(/muss mit https:\/\//);
         await user.clear(details().getByRole("textbox", { name: "Adresse" }));
         await user.type(details().getByRole("textbox", { name: "Adresse" }), "https://example.com{Enter}");
         expect(actions()).toEqual(["hello", "https://example.com"]);
@@ -41,7 +48,6 @@ describe("several actions of a button", () => {
         expect(actions()).toEqual(["hello", "/main.aspx"]);
 
         await click(user, "Weitere Aktion");
-        await click(user, /^Funktion aufrufen/);
         await click(user, "cmdkit_/lab.js");
         await click(user, "cmdkit.canRun");
         expect(actions()).toEqual(["hello", "/main.aspx", "canRun"]);
@@ -57,14 +63,30 @@ describe("several actions of a button", () => {
         expect(actions()).toEqual(["hello", "canRun", "/main.aspx"]);
     });
 
+    it("get no text that was meant for another one", async () => {
+        const { user } = await openWindow(/^Formular/, withAddresses);
+        await user.click(await chain("Eins & <Zwei>").findByRole("button", { name: /^https/ }));
+        await click(user, "Weitere Aktionen einblenden");
+        const address = () => details().getByRole("textbox", { name: "Adresse" });
+        await user.clear(address());
+        await user.keyboard("a2.com");
+        await click(user, "Aktion 2 nach oben: https://b.com");
+        expect(address()).toHaveValue("https://b.com");
+        await user.clear(address());
+        await user.keyboard("b2.com{Enter}");
+        expect(address()).toHaveValue("b2.com");
+        await user.click(undo());
+        expect(address()).toHaveValue("https://a.com");
+        expect(details().getByRole("alert")).toBeEmptyDOMElement();
+        await user.clear(address());
+        await user.keyboard("a2.com{Enter}{Escape}");
+        expect(address()).toHaveValue("https://a.com");
+    });
+
     it("show also without the switch, and the window says how to change them", async () => {
-        const { user } = await openWindow(/^Formular/, (world) => {
-            const command = world.tables.ribboncommands!.find((row) => row.command === "cmdkit.lab.R1.Command")!;
-            const urls = '<Actions><Url Address="https://a.com" /><Url Address="https://b.com" />';
-            command.commanddefinition = String(command.commanddefinition).replace("<Actions>", urls);
-        });
+        const { user } = await openWindow(/^Formular/, withAddresses);
         await user.click(await chain("Eins & <Zwei>").findByRole("button", { name: /^https:\/\/a\.com/ }));
-        expect(details().getByText(/kannst du nur mit weiteren Aktionen ändern/)).toBeVisible();
+        expect(details().getByText(/kannst du ändern, sobald du weitere Aktionen einblendest/)).toBeVisible();
         await click(user, "Weitere Aktionen einblenden");
         expect(actions()).toEqual(["https://a.com", "https://b.com", "hello"]);
         expect(details().getByText(/Zu sehen bleibt nur die letzte/)).toBeVisible();
