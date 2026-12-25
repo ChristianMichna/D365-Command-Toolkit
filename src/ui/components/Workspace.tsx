@@ -76,7 +76,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, envi
     const { own, bar: published, location } = state;
     const [chosenSituation, setChosenSituation] = useState<Situation>(situationsAt(location)[0]);
     const { picked: record, leave: leaveRecord } = records;
-    const { load: loadRights, leave: leaveRights } = rights;
+    const { user, load: loadRights, leave: leaveRights } = rights;
     const leave = useCallback(() => {
         leaveRecord();
         leaveRights();
@@ -91,7 +91,8 @@ export function Workspace({ state, table, drafts, uploads, records, rights, envi
         (): Situation => ({
             ...(row && columns && location !== "subgrid" ? situationWith(location, valuesIn(row, columns)) : chosenSituation),
             screens,
-            rights: rights.rights.status === "ready" ? rights.rights.value : undefined,
+            // Without the record nobody can tell what the user may do with it.
+            rights: row && rights.rights.status === "ready" ? rights.rights.value : undefined,
         }),
         [row, columns, location, chosenSituation, screens, rights.rights],
     );
@@ -165,6 +166,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, envi
         if (!record || !appBar) return null;
         const conditions = [...everyChain, ...everyControl(appBar)].flatMap((each) => each.conditions);
         return {
+            user: user && user.id,
             table: table.name,
             record: record.name.id,
             asked: privilegesIn(
@@ -172,11 +174,10 @@ export function Workspace({ state, table, drafts, uploads, records, rights, envi
                 table.name,
             ),
         };
-    }, [record, appBar, everyChain, table]);
-    const { user } = rights;
+    }, [user, record, appBar, everyChain, table]);
     useEffect(() => {
         if (aboutUser) void loadRights(aboutUser);
-    }, [aboutUser, user, loadRights]);
+    }, [aboutUser, loadRights]);
 
     const selected = chains.find((each) => each.chain.button.id === selection?.button);
     const offers = selected && ribbon ? offersFor(selected.chain, everyChain, ribbon, appBar) : { own: [], microsofts: [] };

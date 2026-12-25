@@ -16,7 +16,7 @@ export interface RightsState {
     /** Those of the user. */
     rights: Loadable<Rights>;
     /** Asks nothing twice in a row, so the window can call it whenever something changes. */
-    load: (question: Omit<RightsQuestion, "user">) => Promise<void>;
+    load: (question: RightsQuestion) => Promise<void>;
     /** Asks the last question again. */
     retry: () => Promise<void>;
     /** The preview goes on without a user. */
@@ -38,8 +38,7 @@ export function createRightsStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         user: null,
         seeAs: (user) => set({ user }),
         rights: { status: "idle" },
-        async load(asked) {
-            const question = { ...asked, user: get().user?.id ?? null };
+        async load(question) {
             if (JSON.stringify(question) === JSON.stringify(last)) return;
             last = question;
             await get().retry();

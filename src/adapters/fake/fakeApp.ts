@@ -44,12 +44,14 @@ function rawRule(rule: XmlElement): RawRule {
         return { __type: "JavaScriptRulePart", ...inverted, FunctionName, Library, DefaultValue, Parameters: rawParameters(rule, false) };
     if (rule.name === "SelectionCountRule") return { __type: "SelectionCountRulePart", ...inverted, Minimum: Number(Minimum), Maximum: Number(Maximum) };
     if (rule.name === "FormStateRule") return { __type: "FormStateRulePart", ...inverted, FormState: FORM_STATES.indexOf(State) + 1 };
+    const PrivilegeDepth = DEPTHS.findIndex((depth) => depth === rule.attributes.PrivilegeDepth);
     if (rule.name === "EntityPrivilegeRule" || rule.name === "RecordPrivilegeRule") {
-        const { PrivilegeType = "", PrivilegeDepth, EntityName = "" } = rule.attributes;
-        const depth = DEPTHS.findIndex((each) => each === PrivilegeDepth);
+        const { PrivilegeType = "", EntityName = "" } = rule.attributes;
         const type = 2 ** PRIVILEGES.indexOf(PrivilegeType);
-        return { __type: "PrivilegeRulePart", ...inverted, PrivilegeType: type, PrivilegeDepth: depth, EntityLogicalName: EntityName };
+        return { __type: "PrivilegeRulePart", ...inverted, PrivilegeType: type, PrivilegeDepth, EntityLogicalName: EntityName };
     }
+    if (rule.name === "MiscellaneousPrivilegeRule")
+        return { __type: "MiscellaneousPrivilegeRulePart", ...inverted, PrivilegeName: rule.attributes.PrivilegeName, PrivilegeDepth };
     throw new Error(`The fake does not know how the app writes a ${rule.name}.`);
 }
 

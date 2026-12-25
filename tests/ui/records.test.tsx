@@ -119,6 +119,17 @@ describe("the preview with the rights of a user", () => {
         expect(bar()).toContain("Eins & <Zwei>");
     });
 
+    it("leads back to your own rights when the users cannot be read any more", async () => {
+        const { user, world } = await openWindow(/^Formular/);
+        await pick(user, "Vorschau 1");
+        await seeAs(user, "mir", "Dan Jump");
+        Reflect.deleteProperty(world.tables, "systemusers");
+        await user.click(preview().getByRole("button", { name: "Gesehen von: Dan Jump" }));
+        expect(await preview().findByRole("alert")).toBeVisible();
+        await user.click(preview().getByRole("button", { name: "Ich" }));
+        expect(preview().getByRole("button", { name: "Gesehen von: mir" })).toBeVisible();
+    });
+
     it("keeps the user for the next record, and forgets them without one", async () => {
         const { user } = await openWindow(/^Formular/);
         await pick(user, "Vorschau 1");

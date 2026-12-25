@@ -1,7 +1,7 @@
 /** What a user may do, so that the preview can answer the rules about privileges. The tool only reads it. */
 import { searchNames, type RecordName } from "./records";
 import type { DataverseClient } from "./ports";
-import { DEPTHS, PRIVILEGES, type Check, type Depth } from "./ribbon/conditions";
+import { PRIVILEGES, type Check, type Depth } from "./ribbon/conditions";
 import { collectionUrl, getRows, getWith, textLiteral } from "./webApi";
 
 export interface Rights {
@@ -104,9 +104,7 @@ export async function loadRights(client: DataverseClient, { user, table, record,
         ),
         ask<{ AccessRights: string }>("RetrievePrincipalAccess", "Target", { "@odata.id": `${set}(${record})` }, "AccessRights"),
     ]);
-    // The deepest comes last, so that it counts for a privilege from several roles.
-    const byDepth = [...RolePrivileges].sort((a, b) => DEPTHS.indexOf(a.Depth) - DEPTHS.indexOf(b.Depth));
-    const held = new Map(byDepth.map(({ PrivilegeName, Depth }) => [PrivilegeName, Depth]));
+    const held = new Map(RolePrivileges.map(({ PrivilegeName, Depth }) => [PrivilegeName, Depth]));
     return {
         depths: new Map([...names].map(([key, name]) => [key, held.get(name) ?? null])),
         onRecord: new Set(AccessRights.split(", ").flatMap((right) => (right.endsWith("Access") ? [right.slice(0, -"Access".length)] : []))),

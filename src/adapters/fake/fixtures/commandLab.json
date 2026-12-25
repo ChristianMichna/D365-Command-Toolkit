@@ -3717,6 +3717,20 @@
     "accessmode": 0,
     "isdisabled": false,
     "modifiedon": "2026-12-24T10:00:00Z"
+   },
+   {
+    "systemuserid": "5f1c9b1e-0000-4000-8000-000000000006",
+    "fullname": "Albert Former",
+    "accessmode": 0,
+    "isdisabled": true,
+    "modifiedon": "2026-12-24T12:00:00Z"
+   },
+   {
+    "systemuserid": "5f1c9b1e-0000-4000-8000-000000000007",
+    "fullname": "Albert Program",
+    "accessmode": 4,
+    "isdisabled": false,
+    "modifiedon": "2026-12-24T12:00:00Z"
    }
   ],
   "privileges": [
@@ -16458,7 +16472,8 @@
    "prvCreatecmdkit_lab": "Basic",
    "prvWritecmdkit_lab": "Basic",
    "prvAppendcmdkit_lab": "Local",
-   "prvExportToExcel": "Global"
+   "prvExportToExcel": "Global",
+   "prvBulkEdit": "Basic"
   },
   "5f1c9b1e-0000-4000-8000-000000000005": {}
  }

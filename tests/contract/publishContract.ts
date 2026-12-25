@@ -62,7 +62,11 @@ export function describePublishContract(
         it("brings new, changed, deleted, hidden and no longer hidden buttons and changes to Microsoft's parts into the app", async () => {
             const label = '$&<Title description="Größer &amp; „besser“ 😀" languagecode="1031" />';
             const [action, command, , text] = button("cmdkit.lab.Rights", "Rights");
-            const depths = ["Basic", "Local", "Deep", "Global"].map((depth) => `<EntityPrivilegeRule PrivilegeType="Write" PrivilegeDepth="${depth}" />`);
+            const depths = ["None", "Basic", "Local", "Deep", "Global"].flatMap((depth) => [
+                `<EntityPrivilegeRule PrivilegeType="Write" PrivilegeDepth="${depth}" />`,
+                `<EntityPrivilegeRule PrivilegeType="Write" PrivilegeDepth="${depth}" EntityName="account" />`,
+                `<MiscellaneousPrivilegeRule PrivilegeName="Flow" PrivilegeDepth="${depth}" />`,
+            ]);
             const rights = [
                 action!,
                 command!.replace("<DisplayRules />", '<DisplayRules><DisplayRule Id="cmdkit.lab.Rights.Display" /></DisplayRules>'),

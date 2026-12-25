@@ -26,13 +26,14 @@ function start() {
     return { client, getState, hold, requests, recordOf, userOf };
 }
 
+const checksIn = (rules: string) => checksOfXml(parseXml(`<Rule>${rules}</Rule>`));
+
 /** What the tool says about one rule, the way the window asks for it. */
 async function answerFor(user: string | null, record: string, rule: string) {
     const { client, getState, recordOf, userOf } = start();
-    const checks = checksOfXml(parseXml(`<Rule>${rule}</Rule>`));
-    getState().seeAs(user === null ? null : await userOf(user));
+    const checks = checksIn(rule);
     const id = await recordOf(record);
-    await getState().load({ table: LAB.name, record: id, asked: privilegesIn(checks, LAB.name) });
+    await getState().load({ user: user === null ? null : (await userOf(user))!.id, table: LAB.name, record: id, asked: privilegesIn(checks, LAB.name) });
     const { rights } = getState();
     if (rights.status !== "ready") throw new Error(`the rights are ${rights.status}`);
     const values = valuesIn(await loadRecord(client, LAB, id), await loadColumns(client, LAB.name));
@@ -62,6 +63,14 @@ describe("a rule about a privilege", () => {
         ["for a table that does not exist", "Dan Jump", AMYS, may("Read").replace("cmdkit_lab", "nothing"), "assumed"],
         ["for a privilege without a table", "Amy Alberts", AMYS, misc("ExportToExcel"), "yes"],
         ["for a privilege without a table that the user does not have", "Amy Alberts", AMYS, misc("Flow"), "no"],
+        [
+            "for a privilege without a table that has to go further",
+            "Amy Alberts",
+            AMYS,
+            misc("BulkEdit").replace(" />", ' PrivilegeDepth="Global" />'),
+            "assumed",
+        ],
+        ["for another table without a depth", "Amy Alberts", AMYS, may("Read").replace("cmdkit_lab", "contact").replace("Basic", "None"), "no"],
         ["for a privilege nobody knows", "Amy Alberts", AMYS, misc("Nothing"), "assumed"],
         ["for one of two", "Amy Alberts", AMYS, `<OrRule><Or>${misc("Flow")}</Or><Or>${may("Write")}</Or></OrRule>`, "yes"],
     ])("is answered %s", async (_, user, record, rule, expected) => {
@@ -82,10 +91,11 @@ describe("loading the rights", () => {
 
     it("does not ask again for what it has just asked, unless the user wants it", async () => {
         const { getState, requests, recordOf } = start();
-        const question = { table: LAB.name, record: await recordOf(AMYS), asked };
+        const question = { user: null, table: LAB.name, record: await recordOf(AMYS), asked };
         await getState().load(question);
         const before = requests.length;
-        await getState().load({ ...question });
+        // A rule that names the table of the bar asks for nothing new.
+        await getState().load({ ...question, asked: privilegesIn(checksIn(may("Write") + onRecord("Write")), LAB.name) });
         expect(requests).toHaveLength(before);
         await getState().load({ ...question, record: "00000000-0000-4000-8000-000000000000" });
         expect(getState().rights.status).toBe("failed");
@@ -99,13 +109,12 @@ describe("loading the rights", () => {
     it("goes by the last user, however late the answer for another one comes", async () => {
         const { getState, hold, recordOf, userOf } = start();
         const question = { table: LAB.name, record: await recordOf(AMYS), asked };
-        const dan = await userOf("Dan Jump");
-        const answer = hold(`systemusers(${dan!.id})`);
-        getState().seeAs(dan);
-        const late = getState().load(question);
+        const dan = (await userOf("Dan Jump"))!.id;
+        const amy = (await userOf("Amy Alberts"))!.id;
+        const answer = hold(`systemusers(${dan})`);
+        const late = getState().load({ ...question, user: dan });
         await vi.waitFor(() => expect(getState().rights.status).toBe("loading"));
-        getState().seeAs(await userOf("Amy Alberts"));
-        await getState().load(question);
+        await getState().load({ ...question, user: amy });
         answer();
         await late;
         expect(getState().rights).toMatchObject({ status: "ready", value: { onRecord: new Set(["Read", "Create", "Write", "Append"]) } });
