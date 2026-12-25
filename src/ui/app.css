@@ -571,6 +571,7 @@ summary {
     min-height: 0;
     padding: 0 6px 6px;
     overflow: auto;
+
     /* The heads stay on top of what scrolls into sight. */
     scroll-padding: 40px 0 12px;
 }
