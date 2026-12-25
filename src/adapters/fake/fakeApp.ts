@@ -4,25 +4,25 @@ import { placeFor } from "../../core/ribbon/barOrder";
 import { FORM_STATES, labelIdOf, PRIVILEGES, type RawRule } from "../../core/ribbon/conditions";
 import { APP_CONTEXT, locationOf } from "../../core/ribbon/location";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
+import { parameterInApp, parametersOf } from "../../core/ribbon/parameters";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
 import { elementsOf, withDescendants, type XmlElement } from "../../core/xml/xml";
 import recorded from "./fixtures/commandLab.json";
 
 /** Marks what somebody customized in the environment. */
 const OWN = { SolutionUniqueName: "Active" };
-const PARAMETERS: Record<string, number> = { PrimaryControl: 5, SelectedControl: 12, SelectedControlSelectedItemIds: 23 };
 
 const childrenOf = (element: XmlElement, list: string) =>
     elementsOf(element)
         .filter((child) => child.name === list)
         .flatMap(elementsOf);
 
-function rawParameter({ name, attributes: { Value = "" } }: XmlElement): RawParameter {
-    if (name === "StringParameter") return { ParameterType: 21, Value };
-    const type = name === "CrmParameter" ? PARAMETERS[Value] : undefined;
-    if (!type) throw new Error(`The fake does not know the parameter ${name} ${Value}.`);
-    return { ParameterType: type, Value: null };
-}
+const rawParameters = (call: XmlElement, isClick: boolean): RawParameter[] =>
+    parametersOf(call).map((parameter) => {
+        const raw = parameterInApp(parameter, isClick);
+        if (!raw) throw new Error(`The fake does not know the parameter ${parameter.element} ${parameter.value}.`);
+        return raw;
+    });
 
 /** Dataverse adds it to nearly every command. */
 const ADDED_RULE = "Mscrm.OutlookRenderTypeWeb";
@@ -30,7 +30,7 @@ const ADDED_RULE = "Mscrm.OutlookRenderTypeWeb";
 const rawCommand = (command: XmlElement): RawCommand => ({
     EnableRules: childrenOf(command, "EnableRules").map((rule) => rule.attributes.Id ?? ""),
     DisplayRules: [...childrenOf(command, "DisplayRules").map((rule) => rule.attributes.Id ?? ""), ADDED_RULE],
-    Actions: childrenOf(command, "Actions").map((action) => ({ Attributes: action.attributes, Parameters: elementsOf(action).map(rawParameter) })),
+    Actions: childrenOf(command, "Actions").map((action) => ({ Attributes: action.attributes, Parameters: rawParameters(action, true) })),
 });
 
 function rawRule(rule: XmlElement): RawRule {
@@ -39,7 +39,7 @@ function rawRule(rule: XmlElement): RawRule {
     const DefaultValue = Default !== "false";
     if (rule.name === "ValueRule") return { __type: "ValueRulePart", ...inverted, Field, Value, DefaultValue };
     if (rule.name === "CustomRule")
-        return { __type: "JavaScriptRulePart", ...inverted, FunctionName, Library, DefaultValue, Parameters: elementsOf(rule).map(rawParameter) };
+        return { __type: "JavaScriptRulePart", ...inverted, FunctionName, Library, DefaultValue, Parameters: rawParameters(rule, false) };
     if (rule.name === "SelectionCountRule") return { __type: "SelectionCountRulePart", ...inverted, Minimum: Number(Minimum), Maximum: Number(Maximum) };
     if (rule.name === "FormStateRule") return { __type: "FormStateRulePart", ...inverted, FormState: FORM_STATES.indexOf(State) + 1 };
     if (rule.name === "EntityPrivilegeRule") {

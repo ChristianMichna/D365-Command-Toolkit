@@ -5,11 +5,11 @@ import { checksOfXml, conditionKey, webResourceName, unknownRule, type Condition
 import { entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import { sameBar } from "./location";
 import type { OwnRibbon } from "./ownRibbon";
+import { parametersOf, type Parameter } from "./parameters";
 import { isRestyledIn } from "./restyling";
 
 export type Action =
-    /** `parameters` holds what the function gets, e.g. "PrimaryControl" for the form. */
-    { kind: "javascript"; library: string; functionName: string; parameters: string[] } | { kind: "url"; address: string } | { kind: "other"; name: string };
+    { kind: "javascript"; library: string; functionName: string; parameters: Parameter[] } | { kind: "url"; address: string } | { kind: "other"; name: string };
 
 export interface Chain {
     button: OwnButton;
@@ -34,8 +34,8 @@ interface OwnCommand {
 function actionOf(action: XmlElement): Action {
     const { name, attributes } = action;
     if (name === "JavaScriptFunction") {
-        const parameters = elementsOf(action).map((parameter) => parameter.attributes.Value ?? "");
-        return { kind: "javascript", library: webResourceName(attributes.Library ?? ""), functionName: attributes.FunctionName ?? "", parameters };
+        const library = webResourceName(attributes.Library ?? "");
+        return { kind: "javascript", library, functionName: attributes.FunctionName ?? "", parameters: parametersOf(action) };
     }
     if (name === "Url") return { kind: "url", address: attributes.Address ?? "" };
     return { kind: "other", name };

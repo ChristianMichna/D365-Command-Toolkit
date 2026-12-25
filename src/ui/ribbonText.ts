@@ -1,6 +1,8 @@
 /** Rules and problems in the words of the user. */
 import type { RibbonProblem } from "../core/ribbon/check";
 import type { Check, Condition } from "../core/ribbon/conditions";
+import type { BarLocation } from "../core/ribbon/location";
+import type { Parameter } from "../core/ribbon/parameters";
 import type { HiddenReason } from "../core/ribbon/preview";
 import type { Messages } from "./i18n";
 
@@ -21,6 +23,25 @@ export const shortId = (id: string) => /([^.]+)(?:\.Button)?$/.exec(id)?.[1] ?? 
 
 /** The last part of a function's name says what it does; the full name stands in the details. */
 export const shortFunction = (name: string) => name.slice(name.lastIndexOf(".") + 1);
+
+/** What a function gets, e.g. "The form". For a fixed value its kind, e.g. "Text". */
+export function parameterName({ element, value }: Parameter, location: BarLocation | null, m: Messages["parameters"]): string {
+    const own: Partial<Record<string, string>> = m.own;
+    if (element !== "CrmParameter") return own[element] ?? element;
+    const names: Partial<Record<string, string>> = m.filledIn;
+    // A view and a form get the same by both names.
+    if (location === "view" && value === "PrimaryControl") return m.filledIn.SelectedControl;
+    if (location === "form" && value === "SelectedControl") return m.filledIn.PrimaryControl;
+    return names[value] ?? value;
+}
+
+/** The same with the fixed values themselves. */
+export function parameterText(parameter: Parameter, location: BarLocation | null, m: Messages["parameters"]): string {
+    const { element, value } = parameter;
+    if (element === "CrmParameter") return parameterName(parameter, location, m);
+    if (element === "StringParameter") return JSON.stringify(value);
+    return element === "BoolParameter" && (value === "true" || value === "false") ? m.yesNo[value] : value;
+}
 
 function plainText(check: Check, m: Messages["checks"]): ConditionText & Phrase {
     switch (check.kind) {

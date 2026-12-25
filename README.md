@@ -29,7 +29,7 @@ Steps 1 and 2 of 6 are done: a window that reads and explains, and publishes saf
   will have it, which the contract suite compares with a real environment. The bar is ordered by the numbers of the buttons (`barOrder.ts`). Where two of
   Microsoft's buttons leave no number between them, a button goes on to the next free place. The preview cannot show a button of Microsoft that comes back
   because the own one in its place is deleted.
-- new buttons (`src/core/ribbon/commandEditing.ts`): label, the script function a click calls and what it gets, and conditions taken over from other
+- new buttons (`src/core/ribbon/commandEditing.ts`): label, the script function a click calls and what it gets (`parameters.ts`: values the app fills in and fixed ones, in any order), and conditions taken over from other
   buttons of the same bar. A command other buttons run too is copied first, so they keep theirs. The functions to pick from are read from the script itself
   (`src/core/scriptFunctions.ts`). The ones it declares at the top with `const`, `let` or `class` are left out, because the app does not find them. A name can
   also be typed.

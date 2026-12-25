@@ -7,7 +7,8 @@ const chain = (name: string) => within(screen.getByRole("article", { name }));
 const panel = () => screen.getByRole("complementary", { name: "Details" });
 const INCOMPLETE = "Noch unvollständig: Funktion fehlt";
 
-async function addButton(user: Awaited<ReturnType<typeof openWindow>>["user"], label = "Freigeben") {
+type User = Awaited<ReturnType<typeof openWindow>>["user"];
+async function addButton(user: User, label = "Freigeben") {
     await user.click(await list().findByRole("button", { name: "Neuer Button" }));
     await user.keyboard(`${label}{Enter}`);
 }
@@ -32,7 +33,7 @@ describe("a new button", () => {
         await user.click(await details().findByRole("button", { name: "cmdkit_/lab.js" }));
         await user.click(await details().findByRole("button", { name: "cmdkit.hello" }));
         expect(chain("Freigeben").getByRole("button", { name: /^hello/ })).toBeVisible();
-        expect(details().getByRole("button", { name: "Das Formular" })).toHaveAttribute("aria-pressed", "true");
+        expect(within(details().getByRole("region", { name: "Übergibt" })).getByRole("listitem")).toHaveTextContent("Das Formular");
         expect(screen.queryByText(INCOMPLETE)).toBeNull();
         await user.click(details().getByRole("button", { name: "Fertig" }));
         expect(field("Beschriftung")).toHaveValue("Freigeben");
@@ -120,14 +121,45 @@ describe("the function of a button", () => {
     const openFunction = async (user: Awaited<ReturnType<typeof openWindow>>["user"]) =>
         user.click(await chain("Eins & <Zwei>").findByRole("button", { name: /^hello/ }));
 
+    const passes = () => within(details().getByRole("region", { name: "Übergibt" }));
+    const click = (user: User, name: string) => user.click(details().getByRole("button", { name }));
+    const add = async (user: User, name: RegExp) => {
+        await click(user, "Wert hinzufügen");
+        await user.click(within(details().getByRole("region", { name: "Welcher Wert?" })).getByRole("button", { name }));
+    };
+
     it("can be changed, also what it gets", async () => {
         const { user } = await openWindow(/^Formular/);
         await openFunction(user);
         expect(await details().findByRole("button", { name: "cmdkit.hello" })).toHaveAttribute("aria-pressed", "true");
         await user.click(details().getByRole("button", { name: "cmdkit.canRun" }));
-        await user.click(details().getByRole("button", { name: "Nichts" }));
-        expect(details().getByRole("button", { name: "Nichts" })).toHaveAttribute("aria-pressed", "true");
         expect(chain("Eins & <Zwei>").getByRole("button", { name: /^canRun.*lab\.js$/ })).toBeVisible();
+        await click(user, "„Das Formular“ entfernen");
+        expect(passes().getByText("Nichts")).toBeVisible();
+
+        // A value of the user's own can be typed in right away.
+        await add(user, /^Text/);
+        await user.keyboard("freigeben{Enter}");
+        await add(user, /^Zahl/);
+        await user.keyboard("1,5{Enter}");
+        await add(user, /^ID des Datensatzes/);
+        expect(panel()).toHaveFocus();
+        await click(user, "„ID des Datensatzes“ nach oben");
+        const order = () => passes().getAllByRole("listitem");
+        expect(order()[1]).toHaveTextContent("ID des Datensatzes");
+        expect(within(order()[0]!).getByRole("textbox", { name: "Text" })).toHaveValue("freigeben");
+        expect(within(order()[2]!).getByRole("textbox", { name: "Zahl" })).toHaveValue("1.5");
+        // What is no number changes nothing.
+        await user.clear(field("Zahl"));
+        await user.type(field("Zahl"), "viele{Enter}");
+        expect(field("Zahl")).toHaveValue("1.5");
+        await add(user, /^Ja oder Nein/);
+        await user.click(passes().getByRole("button", { name: "Nein" }));
+        expect(passes().getByRole("button", { name: "Nein" })).toHaveAttribute("aria-pressed", "true");
+        await user.click(undo());
+        expect(passes().getByRole("button", { name: "Ja" })).toHaveAttribute("aria-pressed", "true");
+        await click(user, "Fertig");
+        expect(details().getByText('"freigeben", ID des Datensatzes, 1.5, Ja')).toBeVisible();
     });
 
     it("can be picked again when the environment has a file the app does not run", async () => {

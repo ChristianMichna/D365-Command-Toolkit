@@ -17,15 +17,16 @@ import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/plac
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { changesBetween, type RibbonChange } from "../../src/core/ribbon/ribbonChanges";
 import { restyle, withoutRestyling } from "../../src/core/ribbon/restyling";
+import { filledIn, type Parameter } from "../../src/core/ribbon/parameters";
 import { ribbonDiff } from "../../src/core/ribbon/ribbonDiff";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { parseXml, writeXml } from "../../src/core/xml/xml";
 import { asInApp } from "../support/bars";
-import { edited, menu, mixedMenu, ownGroup, withParts } from "../support/drafts";
+import { edited, EVERY_KIND, menu, mixedMenu, ownGroup, withParts } from "../support/drafts";
 import { inExportMenu, LAB, publish } from "../support/publishing";
 
 const kindIs = (value: string) => ({ kind: "value" as const, column: "cmdkit_kind", value, orUnknown: false });
-const canRun = (...parameters: string[]) => ({
+const canRun = (...parameters: Parameter[]) => ({
     kind: "javascript" as const,
     library: "cmdkit_/lab.js",
     functionName: "cmdkit.canRun",
@@ -49,7 +50,7 @@ const step = fc.oneof(
             kind: fc.constant("condition" as const),
             button: pick,
             does: fc.constantFrom("make" as const, "take" as const, "change" as const, "changeAll" as const),
-            demand: fc.constantFrom(...Object.values(FORM_STATE_DEMANDS), kindIs("1"), kindIs("2"), canRun("PrimaryControl"), canRun("SelectedControl")),
+            demand: fc.constantFrom(...Object.values(FORM_STATE_DEMANDS), kindIs("1"), kindIs("2"), canRun(filledIn("PrimaryControl")), canRun(...EVERY_KIND)),
         }),
     },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant("add" as const), button: pick, what: fc.constantFrom("button" as const, "menu" as const) }) },
@@ -192,10 +193,10 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                         } else if (each.kind === "condition") {
                             const before = ownChains(draft, null);
                             const ribbon = draft;
-                            const statesOf = ({ conditions }: Chain) => conditions.filter((condition) => demandIn(ribbon, condition)?.kind === "formState");
-                            const withState = before.filter((chain) => sameBar(chain.button.location, location) && statesOf(chain).length);
-                            const other = withState[each.button % withState.length];
-                            const name = other && statesOf(other)[0];
+                            const alikeIn = ({ conditions }: Chain) => conditions.filter((condition) => demandIn(ribbon, condition)?.kind === each.demand.kind);
+                            const withAlike = before.filter((chain) => sameBar(chain.button.location, location) && alikeIn(chain).length);
+                            const other = withAlike[each.button % withAlike.length];
+                            const name = other && alikeIn(other)[0];
                             if (each.does === "take") {
                                 if (name) draft = addCondition(draft, button, name, surroundings);
                                 continue;
@@ -213,11 +214,13 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                             const after = ownChains(draft, null);
                             const asked = after.find(isIt)!.conditions.find(({ type, id }) => type === result.name.type && id === result.name.id)!;
                             expect(demandIn(draft, asked)).toEqual(demand);
-                            const checksOf = (chains: Chain[]) =>
+                            const askedIn = (chains: Chain[], of: OwnRibbon) =>
                                 chains
                                     .filter((chain) => !isIt(chain))
-                                    .map(({ conditions }) => conditions.map(({ id, checks }) => (change?.forAll && id === change.name.id ? id : checks)));
-                            expect(checksOf(after)).toEqual(checksOf(before));
+                                    .map(({ conditions }) =>
+                                        conditions.map((one) => (change?.forAll && one.id === change.name.id ? one.id : (demandIn(of, one) ?? one.checks))),
+                                    );
+                            expect(askedIn(after, draft)).toEqual(askedIn(before, ribbon));
                         } else if (each.kind === "rename") {
                             const { language } = textsOf(draft, button, "LabelText")[0]!;
                             draft = setText(draft, button, { attribute: "LabelText", language }, each.text, surroundings);

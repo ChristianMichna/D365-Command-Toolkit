@@ -1,4 +1,4 @@
-import type { Passes } from "../../core/ribbon/commandEditing";
+import type { FilledIn, Fixed } from "../../core/ribbon/parameters";
 import type { Demand } from "../../core/ribbon/conditionEditing";
 import type { Problem } from "../../core/errors";
 import type { PublishStep } from "../../core/ribbon/publish";
@@ -132,9 +132,20 @@ export interface Messages {
         functionName: string;
         noneFound: string;
         typeName: string;
-        passes: string;
-        what: Record<Passes, string>;
-        passesNothing: string;
+    };
+    /** What a function gets. */
+    parameters: {
+        title: string;
+        nothing: string;
+        add: string;
+        which: string;
+        find: string;
+        ownHint: string;
+        own: Record<Fixed, string>;
+        yesNo: Record<"true" | "false", string>;
+        earlier: (name: string) => string;
+        remove: (name: string) => string;
+        filledIn: Record<FilledIn, string>;
     };
     iconPicker: {
         icon: string;
@@ -536,9 +547,43 @@ export const en: Messages = {
         functionName: "Function",
         noneFound: "No function can be made out in this file. You can type the name.",
         typeName: "Name of the function",
-        passes: "Passes",
-        what: { PrimaryControl: "The form", SelectedControl: "The list", SelectedControlSelectedItemIds: "The selected rows" },
-        passesNothing: "Nothing",
+    },
+    parameters: {
+        title: "Passes",
+        nothing: "Nothing",
+        add: "Add a value",
+        which: "Which value?",
+        find: "Find a value",
+        ownHint: "A fixed value of your own",
+        own: { StringParameter: "Text", IntParameter: "Number", DecimalParameter: "Number", BoolParameter: "Yes or no" },
+        yesNo: { true: "Yes", false: "No" },
+        earlier: (name) => `Move “${name}” up`,
+        remove: (name) => `Remove “${name}”`,
+        filledIn: {
+            SelectedControlSelectedItemIds: "IDs of the selected rows",
+            SelectedControlSelectedItemReferences: "Selected rows with id, name and table",
+            SelectedControlSelectedItemCount: "Number of selected rows",
+            FirstSelectedItemId: "ID of the first selected row",
+            SelectedControl: "The list",
+            SelectedControlAllItemIds: "IDs of all rows shown",
+            SelectedControlAllItemReferences: "All rows shown with id, name and table",
+            SelectedControlAllItemCount: "Number of all rows shown",
+            SelectedControlUnselectedItemIds: "IDs of the rows not selected",
+            SelectedControlUnselectedItemReferences: "Rows not selected with id, name and table",
+            SelectedControlUnselectedItemCount: "Number of rows not selected",
+            SelectedEntityTypeName: "Table of the list",
+            SelectedEntityTypeCode: "Number of the table of the list",
+            PrimaryControl: "The form",
+            PrimaryControlId: "Nothing, only for old scripts",
+            FirstPrimaryItemId: "ID of the record",
+            PrimaryItemIds: "ID of the record in a list",
+            PrimaryEntityTypeName: "Table of the record",
+            PrimaryEntityTypeCode: "Number of the table of the record",
+            CommandProperties: "Which button was clicked",
+            UserLcid: "Language of the user",
+            OrgLcid: "Language of the environment",
+            OrgName: "Technical name of the environment",
+        },
     },
     iconPicker: {
         icon: "Icon",
