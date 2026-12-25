@@ -3,8 +3,17 @@ import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyControl, everyList, loadAppBar, loadOriginals, type AppBar } from "../../src/core/ribbon/appBar";
 import { checkRibbon } from "../../src/core/ribbon/check";
-import { changeCondition, demandIn, FORM_STATE_DEMANDS, makeCondition, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
+import {
+    changeCondition,
+    demandIn,
+    FORM_STATE_DEMANDS,
+    isOthersToo,
+    makeCondition,
+    type Demand,
+    type SingleDemand,
+} from "../../src/core/ribbon/conditionEditing";
 import { addButton, addCondition } from "../../src/core/ribbon/commandEditing";
+import type { Condition } from "../../src/core/ribbon/conditions";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setText, textsOf } from "../../src/core/ribbon/editing";
 import { hide, showAgain } from "../../src/core/ribbon/hiding";
@@ -230,15 +239,15 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                             const after = ownChains(draft, null);
                             const asked = after.find(isIt)!.conditions.find(({ type, id }) => type === result.name.type && id === result.name.id)!;
                             expect(demandIn(draft, asked)).toEqual(each.demand);
-                            const askedIn = (chains: Chain[], of: OwnRibbon) =>
-                                chains
-                                    .filter((chain) => !isIt(chain))
-                                    .map(({ conditions }) =>
-                                        conditions
-                                            .map((one) => JSON.stringify(demandIn(of, one) ?? one.checks))
-                                            .filter((_, index) => !(change?.forAll && [change.name.id, result.name.id].includes(conditions[index]!.id))),
-                                    );
-                            expect(askedIn(after, draft)).toEqual(askedIn(before, ribbon));
+                            // For all, the others have got the same instead.
+                            const isForAll = change?.forAll && !isOthersToo(ribbon, change.name, surroundings);
+                            const says = (of: OwnRibbon, one: Condition) => JSON.stringify(demandIn(of, one) ?? one.checks);
+                            const askedIn = (chains: Chain[], what: (one: Condition) => string) =>
+                                chains.filter((chain) => !isIt(chain)).map(({ conditions }) => conditions.map(what).sort());
+                            const isOld = ({ type, id }: Condition) => type === change?.name.type && id === change.name.id;
+                            expect(askedIn(after, (one) => says(draft, one))).toEqual(
+                                askedIn(before, (one) => (isForAll && isOld(one) ? says(draft, asked) : says(ribbon, one))),
+                            );
                         } else if (each.kind === "rename") {
                             const { language } = textsOf(draft, button, "LabelText")[0]!;
                             draft = setText(draft, button, { attribute: "LabelText", language }, each.text, surroundings);

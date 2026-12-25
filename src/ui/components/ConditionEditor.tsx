@@ -77,7 +77,7 @@ function DemandField({ demand, sources, onChange }: { demand: SingleDemand; sour
                     of={Object.values(FORM_STATE_DEMANDS).map((each) => ({
                         text: checkText(each, checks),
                         isChosen: each.state === demand.state && (each.inverted === demand.inverted || !isAboutNew(demand)),
-                        choose: () => onChange(each),
+                        choose: () => onChange(isAboutNew(each) || isAboutNew(demand) ? each : { ...each, inverted: demand.inverted }),
                     }))}
                 />
             );
@@ -124,6 +124,65 @@ function OppositeField({ demand, onChange }: { demand: SingleDemand; onChange: (
 /** Whether it takes the settings for experts to change it. "Saved" is the opposite of new, but nobody has to know that. */
 export const isCombined = (demand: Demand) => demand.kind === "anyOf" || (demand.inverted && !isAboutNew(demand));
 
+interface AlternativesProps {
+    of: SingleDemand[];
+    /** The one the user looks at. */
+    chosen: number | null;
+    onChoose: (index: number) => void;
+    onRemove: (index: number) => void;
+}
+
+function Alternatives({ of, chosen, onChoose, onRemove }: AlternativesProps) {
+    const { conditionEditor: m, checks } = useMessages();
+    return (
+        <section className="editor" aria-label={checks.anyOf}>
+            <span className="label">{checks.anyOf}</span>
+            <ol className="parameters">
+                {of.map((each, index) => {
+                    const text = checkText(each, checks);
+                    return (
+                        <li key={index}>
+                            <button type="button" className="row" aria-pressed={index === chosen} onClick={() => onChoose(index)}>
+                                <span className="row-text wrap">{text}</span>
+                            </button>
+                            <RowButton icon="close" text={m.removeAlternative(text)} onClick={() => onRemove(index)} />
+                        </li>
+                    );
+                })}
+            </ol>
+        </section>
+    );
+}
+
+interface OrElseProps {
+    /** What is enough already. */
+    alternatives: SingleDemand[];
+    sources: Sources;
+    isOpen: boolean;
+    onToggle: () => void;
+    onNew: (demand: SingleDemand) => void;
+}
+
+function OrElse({ alternatives, sources, isOpen, onToggle, onNew }: OrElseProps) {
+    const { conditionEditor: m } = useMessages();
+    const kinds = KINDS[sources.location];
+    const fitting = kinds.filter((kind) => typeFor([...alternatives.map((each) => each.kind), kind]));
+    return (
+        <section className="editor" aria-label={m.orElse}>
+            <button type="button" className="button" aria-expanded={isOpen} onClick={onToggle}>
+                <Icon name={isOpen ? "up" : "plus"} />
+                {m.orElse}
+            </button>
+            {isOpen && (
+                <>
+                    <p className="hint">{fitting.length < kinds.length ? m.orElseHintSome : m.orElseHint}</p>
+                    <NewDemand kinds={fitting} sources={sources} onNew={onNew} />
+                </>
+            )}
+        </section>
+    );
+}
+
 interface Props {
     demand: Demand;
     sources: Sources;
@@ -133,7 +192,7 @@ interface Props {
 }
 
 export function ConditionEditor({ demand, sources, others, onChange }: Props) {
-    const { conditionEditor: m, checks } = useMessages();
+    const { conditionEditor: m } = useMessages();
     const canCombine = useFeature("combining");
     const [forAll, setForAll] = useState(false);
     const alternatives = alternativesIn(demand);
@@ -143,8 +202,6 @@ export function ConditionEditor({ demand, sources, others, onChange }: Props) {
     // An undo may have taken it away.
     const index = Math.min(chosen, alternatives.length - 1);
     const current = alternatives[index];
-    const kinds = KINDS[sources.location];
-    const fitting = kinds.filter((kind) => typeFor([...alternatives.map((each) => each.kind), kind]));
 
     const look = (at: number) => {
         setIsAdding(false);
@@ -166,26 +223,15 @@ export function ConditionEditor({ demand, sources, others, onChange }: Props) {
                 />
             )}
             {alternatives.length > 1 && (
-                <section className="editor" aria-label={checks.anyOf}>
-                    <span className="label">{checks.anyOf}</span>
-                    <ol className="parameters">
-                        {alternatives.map((each, at) => {
-                            const text = checkText(each, checks);
-                            return (
-                                <li key={at}>
-                                    <button type="button" className="row" aria-pressed={at === index && !isAdding} onClick={() => look(at)}>
-                                        <span className="row-text wrap">{text}</span>
-                                    </button>
-                                    <RowButton
-                                        icon="close"
-                                        text={m.removeAlternative(text)}
-                                        onClick={() => change(alternatives.filter((_, one) => one !== at))}
-                                    />
-                                </li>
-                            );
-                        })}
-                    </ol>
-                </section>
+                <Alternatives
+                    of={alternatives}
+                    chosen={isAdding ? null : index}
+                    onChoose={look}
+                    onRemove={(gone) => {
+                        if (gone < index) setChosen(index - 1);
+                        change(alternatives.filter((_, at) => at !== gone));
+                    }}
+                />
             )}
             {current && !isAdding && (
                 <Fragment key={index}>
@@ -193,27 +239,19 @@ export function ConditionEditor({ demand, sources, others, onChange }: Props) {
                     {canCombine && <OppositeField demand={current} onChange={changeCurrent} />}
                 </Fragment>
             )}
-            {!canCombine && <CombiningHint text={m.combineHint} />}
-            {canCombine && (
-                <section className="editor" aria-label={m.orElse}>
-                    <button type="button" className="button" aria-expanded={isAdding} onClick={() => setIsAdding(!isAdding)}>
-                        <Icon name={isAdding ? "up" : "plus"} />
-                        {m.orElse}
-                    </button>
-                    {isAdding && (
-                        <>
-                            <p className="hint">{fitting.length < kinds.length ? m.orElseHintSome : m.orElseHint}</p>
-                            <NewDemand
-                                kinds={fitting}
-                                sources={sources}
-                                onNew={(next) => {
-                                    look(alternatives.length);
-                                    change([...alternatives, next]);
-                                }}
-                            />
-                        </>
-                    )}
-                </section>
+            {canCombine ? (
+                <OrElse
+                    alternatives={alternatives}
+                    sources={sources}
+                    isOpen={isAdding}
+                    onToggle={() => setIsAdding(!isAdding)}
+                    onNew={(next) => {
+                        look(alternatives.length);
+                        change([...alternatives, next]);
+                    }}
+                />
+            ) : (
+                <CombiningHint text={m.combineHint} />
             )}
         </>
     );

@@ -305,6 +305,20 @@ describe("a condition other buttons have too", () => {
         expect(conditions("V1").getByRole("button", { name: /^1 bis 4 Zeilen/ })).toBeVisible();
     });
 
+    it("goes on changing for all when an alternative moves the condition elsewhere", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await share(user);
+        await click(user, "Alle 2 Buttons");
+        await click(user, "„Oder“ und „Nicht“ einblenden");
+        await click(user, "Oder eine andere Bedingung");
+        await click(user, /^Eigenes JavaScript/);
+        await pickRow(user, "Datei", /lab\.js/);
+        await pickRow(user, "Funktion", /^cmdkit\.canRun/);
+        expect(choice("Änderung gilt für", "Alle 2 Buttons")).toHaveAttribute("aria-pressed", "true");
+        await click(user, "darf nicht zutreffen");
+        expect((await openFirst(user)).getByRole("button", { name: /^Datensatz ist gespeichert oder \(Nicht: canRun\)/ })).toBeVisible();
+    });
+
     it("changes for all when the user says so", async () => {
         const { user } = await openWindow(/^Formular/);
         await share(user);
@@ -350,18 +364,31 @@ describe("for experts", () => {
         await user.click(choice("Formularstatus", "Datensatz ist inaktiv"));
         expect(alternatives()).toEqual(["Datensatz ist inaktiv", "canRun"]);
 
+        await user.click(choice("Diese Bedingung", "darf nicht zutreffen"));
+        await user.click(choice("Formularstatus", "Datensatz ist schreibgeschützt"));
+        expect(alternatives()).toEqual(["Nicht: Datensatz ist schreibgeschützt", "canRun"]);
+        await user.click(undo());
+        await user.click(undo());
+
         // A privilege and a script do not fit into one rule.
         await click(user, "Oder eine andere Bedingung");
         expect(details().queryByRole("button", { name: /^Recht/ })).toBeNull();
         expect(details().getByText(/Ein Recht lässt sich im Ribbon nicht mit JavaScript/)).toBeVisible();
         await click(user, "Oder eine andere Bedingung");
 
+        // The one the user looks at stays open when another one goes.
+        await click(user, "Oder eine andere Bedingung");
+        await click(user, /^Formularstatus/);
+        await click(user, "canRun");
         await click(user, "„Datensatz ist inaktiv“ entfernen");
+        expect(alternatives()).toEqual(["canRun", "Datensatz ist gespeichert"]);
+        expect(details().getByRole("region", { name: "Übergibt" })).toBeVisible();
+        await click(user, "„Datensatz ist gespeichert“ entfernen");
         expect(details().getByRole("heading", { name: "canRun" })).toBeVisible();
         expect(details().queryByRole("region", { name: "Eine davon genügt" })).toBeNull();
         await user.click(undo());
         await user.click(undo());
-        expect(alternatives()).toEqual(["Datensatz ist neu", "canRun"]);
+        expect(alternatives()).toEqual(["Datensatz ist inaktiv", "canRun", "Datensatz ist gespeichert"]);
     });
 
     it("the opposite of a condition counts, also for a value the app does not know", async () => {

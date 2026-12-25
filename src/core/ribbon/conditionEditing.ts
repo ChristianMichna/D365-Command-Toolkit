@@ -1,7 +1,7 @@
 /** Conditions the user makes with the tool. They say what must hold, the tool picks the rule for it. */
 import { elementsOf, type XmlElement } from "../xml/xml";
 import { addCondition, commandOf, element, RULES, swapCondition, swapRule, type ConditionName } from "./commandEditing";
-import { checksOfXml, isInverted, isMetUnknown, libraryReference, PRIVILEGES, type Check, type Condition } from "./conditions";
+import { checksOfXml, isInverted, isMetUnknown, libraryReference, type Check, type Condition } from "./conditions";
 import { RULE_TYPES } from "./ownChains";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { parametersOf, withParameters, type Parameter } from "./parameters";
@@ -125,20 +125,25 @@ const isRule =
     (part: RibbonPart) =>
         RULE_TYPES[part.xml.name] === type && part.id === id;
 
-function singleDemandIn(rule: XmlElement): SingleDemand | null {
-    const [check] = checksOfXml(element("Or", {}, [rule]));
-    switch (check?.kind) {
+function demandOfCheck(check: Check, rule: XmlElement): SingleDemand | null {
+    switch (check.kind) {
         case "formState":
         case "selection":
         case "value":
-            return check;
         case "privilege":
-            return PRIVILEGES.includes(check.privilege) ? check : null;
+            return check;
         case "javascript":
             return { ...check, parameters: parametersOf(rule) };
         default:
             return null;
     }
+}
+
+/** Null for a rule the tool would write as another one, such as a privilege for the record instead of the table. */
+function singleDemandIn(rule: XmlElement): SingleDemand | null {
+    const [check] = checksOfXml(element("Or", {}, [rule]));
+    const demand = check && demandOfCheck(check, rule);
+    return demand && ruleOf(demand).element === rule.name ? demand : null;
 }
 
 function demandOf(condition: XmlElement): Demand | null {

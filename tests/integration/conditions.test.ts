@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { loadAppBar } from "../../src/core/ribbon/appBar";
-import { demandIn, FORM_STATE_DEMANDS, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
+import { changeCondition, demandIn, FORM_STATE_DEMANDS, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
@@ -306,6 +306,15 @@ describe("changing a condition", () => {
         expect(change(small)).toBe(rule);
     });
 
+    it("keeps what each of them says besides, whichever goes", async () => {
+        const read = '<EntityPrivilegeRule PrivilegeType="Read" PrivilegeDepth="Global" EntityName="cmdkit_lab" />';
+        const write = '<EntityPrivilegeRule PrivilegeType="Write" PrivilegeDepth="Deep" EntityName="cmdkit_lab" />';
+        const lab = await sharing(`<OrRule><Or>${read}</Or><Or>${write}</Or></OrRule>`);
+        expect(demandsOf(lab, R2)).toEqual([either({ ...MAY_WRITE, privilege: "Read" }, MAY_WRITE)]);
+        lab.state().setCondition(R2, MAY_WRITE, { name: RULE, forAll: true });
+        expect(lab.xmlOf(RULE.id)).toBe(`<DisplayRule Id="${RULE.id}">${write}</DisplayRule>`);
+    });
+
     it.each(["only this button", "all"])("moves to where the schema allows all of it, for %s", async (who) => {
         const lab = await sharing('<FormStateRule State="Create" />');
         const name = lab.state().setCondition(R2, either(NEW, CAN_RUN), { name: RULE, forAll: who === "all" })!;
@@ -324,6 +333,15 @@ describe("changing a condition", () => {
 
     it("is not offered for what the tool would have to simplify, nor for a rule of Microsoft", async () => {
         const two = '<FormStateRule State="Create" /><FormStateRule State="Existing" />';
+        // It asks about the record, while the tool only writes the one about the table.
+        const record = '<RecordPrivilegeRule PrivilegeType="Write" AppliesTo="PrimaryEntity" />';
+        const alone = await openLab();
+        const enable = { type: "enable", id: "cmdkit.lab.R1.Enable" } as const;
+        for (const rule of [record, `<OrRule><Or>${record}</Or><Or><FormStateRule State="Create" /></Or></OrRule>`]) {
+            const ribbon = edited(alone.own(), enable.id, "<CustomRule.*</CustomRule>", rule);
+            expect(demandIn(ribbon, enable)).toBeNull();
+            expect(changeCondition(ribbon, R1, NEW, { name: enable }, "cmdkit", new Set())).toBeNull();
+        }
         for (const rule of [two, `<OrRule><Or>${two}</Or><Or><FormStateRule State="Disabled" /></Or></OrRule>`])
             expect(demandsOf(await sharing(rule), R2)).toEqual([]);
         const lab = await openLab(undefined, "view");

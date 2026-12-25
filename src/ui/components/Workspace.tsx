@@ -37,8 +37,9 @@ const NONE: ReadonlySet<string> = new Set();
 const asksForValue = (checks: Check[]): boolean =>
     checks.some((check) => check.kind === "value" || (check.kind === "anyOf" && check.groups.some(asksForValue)));
 
-/** What a condition is about. Different privileges and columns add up. */
-function subjectOf(demand: SingleDemand): string {
+/** What a condition is about. Different privileges and columns add up. Null for one that adds up with any other. */
+function subjectOf(demand: Demand): string | null {
+    if (demand.kind === "anyOf" || isCombined(demand)) return null;
     if (demand.kind === "privilege") return `${demand.kind} ${demand.privilege} ${demand.table}`;
     return demand.kind === "value" ? `${demand.kind} ${demand.column}` : demand.kind;
 }
@@ -117,7 +118,9 @@ export function Workspace({ state, table, uploads, environment }: Props) {
     /** Shows the condition the button has then, which another one may have come for. */
     const setCondition = (button: OwnButton, demand: Demand, change?: ConditionChange) => {
         const name = state.setCondition(button, demand, change);
-        if (name) setPicked({ button: button.id, condition: conditionKey(name) });
+        if (!name) return;
+        const openedAs = change && (selection?.openedAs ?? conditionKey(change.name));
+        setPicked({ button: button.id, condition: conditionKey(name), openedAs });
     };
     /**
      * Two conditions about the same thing only get into each other's way, so the user goes on at the one that is there. A function can be
@@ -126,7 +129,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
     const addNew = ({ button, conditions }: Chain, demand: SingleDemand) => {
         const isSame = (each: Condition) => {
             const has = ribbon && demandIn(ribbon, each);
-            return has && !isCombined(has) && has.kind !== "anyOf" && subjectOf(has) === subjectOf(demand);
+            return has && subjectOf(has) === subjectOf(demand);
         };
         const same = demand.kind === "javascript" ? undefined : conditions.find(isSame);
         // The user has chosen the value, while the others only begin with a usual one.
@@ -288,7 +291,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
             return (
                 <ConditionPicker
                     button={button.label}
-                    isOneMore={chain.conditions.length > 0}
+                    canJoin={chain.chain.conditions.some((each) => ribbon && demandIn(ribbon, each))}
                     offers={offers}
                     sources={sources}
                     onNew={(demand) => addNew(chain.chain, demand)}
@@ -326,8 +329,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
             >
                 {ribbon && demand && state.surroundings && !isForExperts && (
                     <ConditionEditor
-                        // The copy for one button takes the place of the shared one.
-                        key={`${button.id}|${chain.conditions.indexOf(condition)}`}
+                        key={`${button.id}|${selection?.openedAs ?? conditionKey(name)}`}
                         demand={demand}
                         sources={sources}
                         others={isOthersToo(ribbon, name, state.surroundings) ? 0 : usedBy.length}
@@ -374,7 +376,8 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                         openMenu={around.filter(({ id }) => !ownIds?.has(id)).at(-1) ?? null}
                         barLoading={barLoading}
                         selection={selection}
-                        onSelect={setPicked}
+                        // What the user has open stays the way it is.
+                        onSelect={(next) => (next.condition && next.condition === selection?.condition ? undefined : setPicked(next))}
                         onUndo={state.edits && (() => state.undo())}
                         canEdit={state.surroundings !== null}
                         offers={offers.own}

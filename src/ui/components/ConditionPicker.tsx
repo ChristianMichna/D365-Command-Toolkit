@@ -38,8 +38,8 @@ export function OfferButton({ offer: { condition, usedBy }, onTake }: { offer: O
 
 interface Props {
     button: string;
-    /** Whether the button has conditions already. */
-    isOneMore: boolean;
+    /** Whether the button has a condition that a new one could stand beside with an "or". */
+    canJoin: boolean;
     offers: ReturnType<typeof offersFor>;
     sources: Sources;
     onNew: (demand: SingleDemand) => void;
@@ -47,7 +47,7 @@ interface Props {
     onDone: () => void;
 }
 
-export function ConditionPicker({ button, isOneMore, offers, sources, onNew, onTake, onDone }: Props) {
+export function ConditionPicker({ button, canJoin, offers, sources, onNew, onTake, onDone }: Props) {
     const [asking, setAsking] = useState<Asking | null>(null);
     const { conditionPicker: m } = useMessages();
     const canCombine = useFeature("combining");
@@ -57,7 +57,7 @@ export function ConditionPicker({ button, isOneMore, offers, sources, onNew, onT
     ].filter(({ entries }) => entries.length && !asking);
     return (
         <Panel kicker={m.kicker(button)} title={asking ? m.kinds[asking].title : m.title}>
-            {isOneMore && !asking && (canCombine ? <p className="hint">{m.allMustHold}</p> : <CombiningHint text={m.allMustHoldSimple} />)}
+            {canJoin && !asking && (canCombine ? <p className="hint">{m.allMustHold}</p> : <CombiningHint text={m.allMustHoldSimple} />)}
             <section className="offers" aria-label={m.new}>
                 {!asking && <span className="label">{m.new}</span>}
                 <NewDemand kinds={KINDS[sources.location]} sources={sources} onAsk={setAsking} onNew={onNew} />
