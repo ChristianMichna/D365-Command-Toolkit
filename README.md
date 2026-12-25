@@ -102,7 +102,7 @@ before publishing call a button by the first text of its label, whatever languag
 ## For AI agents
 
 PPTB offers the tool to an AI through its MCP server (`pptb.config.json`). The AI calls it without a window (`src/headless.ts`, built to `dist/headless.cjs`)
-and gets plain data, never XML. It can read the buttons, and have a plan checked:
+and gets plain data, never XML. It can read the buttons, have a plan checked, and propose it to the user:
 
 - `{ "action": "read" }` lists the solutions, and with `"solution"` the tables of one,
 - `{ "action": "read", "table": "account", "bar": "form" }` names the own buttons with their texts, icons, conditions and what a click does, the classic
@@ -113,9 +113,13 @@ and gets plain data, never XML. It can read the buttons, and have a plan checked
 - `{ "action": "check", "solution": "…", "table": "account", "bar": "form", "version": "…", "changes": [ … ] }` makes the changes of a plan one after the other on a
   copy, with the same steps and checks as the window. The answer is the ribbon and its bar as they would be, or everything that is wrong with the plan. A
   plan for another `version` than the current one is refused. `pptb.config.json` describes every change, such as
-  `{ "do": "hide", "button": "Mscrm.Form.account.Delete" }`.
+  `{ "do": "hide", "button": "Mscrm.Form.account.Delete" }`,
+- `{ "action": "propose", …, "summary": "…" }` with the rest as for `check` leaves a plan without mistakes for the user and answers at once. The open window, or
+  the next one, offers it: the changed buttons, the bar now and then, and every change with a box to leave it out. What the user accepts goes into their draft
+  as one step they can undo. A plan the ribbon or the draft has outrun can only be discarded. `proposal` in the answer of `read` tells what became of it. Each
+  table has one proposal at a time, kept in the settings PPTB has for the tool (`src/core/agent/proposals.ts`).
 
-Nothing the AI can call writes to an environment (`src/core/agent/`). The log of PPTB gets the name of the action and how it ended, nothing from the input.
+Nothing the AI can call writes to an environment or to the draft (`src/core/agent/`). The log of PPTB gets the name of the action and how it ended, nothing from the input.
 
 ## Development
 

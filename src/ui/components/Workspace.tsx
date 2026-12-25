@@ -6,7 +6,7 @@ import type { UploadState } from "../../app/uploadStore";
 import type { Environment } from "../../core/ports";
 import type { NewButton } from "../../core/ribbon/commandEditing";
 import { demandIn, isOthersToo, type ConditionChange, type Demand, type SingleDemand } from "../../core/ribbon/conditionEditing";
-import { conditionKey, scriptsIn, type Check, type Condition } from "../../core/ribbon/conditions";
+import { conditionKey, scriptsIn, type Condition } from "../../core/ribbon/conditions";
 import { draftBar } from "../../core/ribbon/draftBar";
 import { imageOf, replacesAnother, textsOf } from "../../core/ribbon/editing";
 import { hiddenPlace, hiddenPlaces } from "../../core/ribbon/hiding";
@@ -21,7 +21,18 @@ import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyl
 import type { Table } from "../../core/solutions";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
-import { chainStates, conditionStates, findingsOf, findingsOn, hasOwnCommand, openMenus, placeIn, withAnswer, type Selection } from "../workspace";
+import {
+    asksForValue,
+    chainStates,
+    conditionStates,
+    findingsOf,
+    findingsOn,
+    hasOwnCommand,
+    openMenus,
+    placeIn,
+    withAnswer,
+    type Selection,
+} from "../workspace";
 import { ActionPicker } from "./ActionPicker";
 import { ButtonEditor, IconField } from "./ButtonEditor";
 import { TEXT_ATTRIBUTES } from "./TextsField";
@@ -35,9 +46,6 @@ import { PreviewDock, situationsAt } from "./PreviewDock";
 import { SideList } from "./SideList";
 
 const NONE: ReadonlySet<string> = new Set();
-
-const asksForValue = (checks: Check[]): boolean =>
-    checks.some((check) => check.kind === "value" || (check.kind === "anyOf" && check.groups.some(asksForValue)));
 
 /** What a condition is about. Different privileges and columns add up. Null for one that adds up with any other. */
 function subjectOf(demand: Demand): string | null {

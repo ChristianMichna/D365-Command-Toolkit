@@ -139,7 +139,10 @@ describe("the function of a button", () => {
 
         // A value of the user's own can be typed in right away.
         await add(user, /^Text/);
-        await user.keyboard("freigeben{Enter}");
+        await user.keyboard("frei");
+        // A copied text may bring along what no XML can hold.
+        await user.paste("\u000bgeben");
+        await user.keyboard("{Enter}");
         await add(user, /^Zahl/);
         await user.keyboard("1,5{Enter}");
         await add(user, /^ID des Datensatzes/);

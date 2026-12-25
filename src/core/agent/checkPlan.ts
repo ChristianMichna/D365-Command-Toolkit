@@ -1,5 +1,6 @@
 /** Checks a plan of an AI against the environment, with everything the window checks before it publishes, and shows what would come out. */
 import { loadColumns } from "../columns";
+import { ProblemError } from "../errors";
 import { loadLanguages } from "../languages";
 import type { DataverseClient } from "../ports";
 import { checkRibbon } from "../ribbon/check";
@@ -8,12 +9,12 @@ import { webResourceName } from "../ribbon/conditions";
 import type { BarLocation } from "../ribbon/location";
 import { RULE_TYPES } from "../ribbon/ownChains";
 import type { OwnRibbon, RibbonPart } from "../ribbon/ownRibbon";
-import { BUILT_IN, loadSurroundings } from "../ribbon/surroundings";
+import { BUILT_IN, loadSurroundings, type Surroundings } from "../ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../scripts";
 import { findTable, type Solution, type Table } from "../solutions";
 import { loadIconNames } from "../webResources";
 import { withDescendants } from "../xml/xml";
-import { applyPlan, type Unusable } from "./applyPlan";
+import { applyPlan, type PlanBase, type PlanOutcome, type Unusable } from "./applyPlan";
 import { changeFrom, isObject, listed, PlanError, type PlannedChange } from "./planLanguage";
 import { loadState, reportOf, versionOfState, type AgentHost, type RibbonReport } from "./readRibbon";
 import { withHidden } from "./shownBar";
@@ -120,12 +121,24 @@ function createLookUp(client: DataverseClient, table: Table, published: OwnRibbo
     return { check, languages };
 }
 
-export async function checkPlan(host: AgentHost, { solution, table, location, version, changes }: Plan): Promise<PlanReport> {
+/** A plan with everything it takes to make its changes, or only some of them. */
+export interface ReadyPlan {
+    table: Table;
+    base: PlanBase;
+    changes: Array<PlannedChange | Unusable>;
+    /** What is around the ribbon with all its changes. */
+    around: Surroundings;
+}
+
+export async function preparePlan(host: AgentHost, { solution, table, location, version, changes }: Plan): Promise<ReadyPlan> {
     const { client } = host;
     const state = await loadState(host, table, location);
     const { ribbon: start, shown } = state;
     if (versionOfState(state) !== version)
-        throw new Error("The ribbon of this table, or the draft of the user, is not the one the plan builds on. Call read again and make the plan from there.");
+        throw new ProblemError(
+            "outdatedPlan",
+            "The ribbon of this table, or the draft of the user, is not the one the plan builds on. Call read again and make the plan from there.",
+        );
     if (state.draft && "problem" in state.draft) throw new Error(state.draft.problem);
     const lookUp = createLookUp(client, table, start);
     const [surroundings, withOriginals, planned] = await Promise.all([
@@ -148,19 +161,62 @@ export async function checkPlan(host: AgentHost, { solution, table, location, ve
     const namesLanguage = planned.some((change) => "do" in change && change.do === "setText" && change.language !== null);
     const languages = namesLanguage ? await lookUp.languages() : [];
     const base = { ...withOriginals, ribbon: start, prefix: solution.prefix, surroundings, languages };
-    const { steps, newButtons, ...after } = applyPlan(base, planned);
-    const draft = steps.at(-1)?.ribbon ?? start;
+    // The changes may name something new, and without one of them something may stay that it would have taken away.
+    const parts = new Set([start, ...applyPlan(base, planned).steps.map(({ ribbon }) => ribbon)].flatMap((ribbon) => ribbon.parts));
+    return { table, base, changes: planned, around: await loadSurroundings(client, { table: table.name, parts: [...parts] }) };
+}
 
-    // The changes may have named something new.
-    const around = await loadSurroundings(client, draft);
-    const blocking = (ribbon: OwnRibbon) => checkRibbon(ribbon, around).flatMap((finding) => (finding.blocks ? [JSON.stringify(finding)] : []));
-    const before = new Set(blocking(start));
-    const broken = blocking(draft).filter((finding) => !before.has(finding));
-    const found = steps.map(({ ribbon }) => new Set(broken.length ? blocking(ribbon) : []));
+/** What comes out of a plan, or of some of its changes. */
+export interface PlanResult extends Omit<PlanOutcome, "steps"> {
+    ribbon: OwnRibbon;
+    /** The ribbon after each of the changes. */
+    steps: Array<{ change: number; ribbon: OwnRibbon }>;
+    /** `change` is the place in the list of the plan, counted from 0. */
+    problems: Array<{ change: number; problem: string }>;
+}
+
+/** @param wanted The places of the changes to make. */
+export function carryOut({ base, changes, around }: ReadyPlan, wanted = [...changes.keys()]): PlanResult {
+    const made = [...changes.entries()].filter(([place]) => wanted.includes(place));
+    const { steps, ...outcome } = applyPlan(
+        base,
+        made.map(([, change]) => change),
+    );
+    const ribbon = steps.at(-1)?.ribbon ?? base.ribbon;
+    const blocking = (of: OwnRibbon) => checkRibbon(of, around).flatMap((finding) => (finding.blocks ? [JSON.stringify(finding)] : []));
+    const before = new Set(blocking(base.ribbon));
+    const broken = blocking(ribbon).filter((finding) => !before.has(finding));
+    const found = steps.map((step) => new Set(broken.length ? blocking(step.ribbon) : []));
     const problems = [
-        ...steps.flatMap(({ problem }, change) => (problem === null ? [] : [{ change, problem }])),
-        ...broken.map((finding) => ({ change: found.findIndex((each) => each.has(finding)), problem: `This would break the ribbon: ${finding}` })),
-    ].sort((a, b) => a.change - b.change);
+        ...steps.flatMap(({ problem }, step) => (problem === null ? [] : [{ step, problem }])),
+        ...broken.map((finding) => ({ step: found.findIndex((each) => each.has(finding)), problem: `This would break the ribbon: ${finding}` })),
+    ].sort((a, b) => a.step - b.step);
+    const placeOf = (step: number) => made[step]?.[0] ?? step;
+    return {
+        ...outcome,
+        ribbon,
+        steps: steps.map((step, index) => ({ change: placeOf(index), ribbon: step.ribbon })),
+        problems: problems.map(({ step, problem }) => ({ change: placeOf(step), problem })),
+    };
+}
+
+/** The wanted changes as far as they work without the others. `blocked` holds the places of those that do not. */
+export function carryOutWhatWorks(plan: ReadyPlan, wanted: number[]): PlanResult & { blocked: number[] } {
+    const blocked = new Set<number>();
+    for (;;) {
+        const result = carryOut(
+            plan,
+            wanted.filter((change) => !blocked.has(change)),
+        );
+        if (!result.problems.length) return { ...result, blocked: [...blocked] };
+        for (const { change } of result.problems) blocked.add(change);
+    }
+}
+
+export async function checkPlan(host: AgentHost, plan: Plan): Promise<PlanReport> {
+    const ready = await preparePlan(host, plan);
+    const { ribbon, bar, barProblem, newButtons, problems } = carryOut(ready);
     if (problems.length) return { valid: false, problems };
-    return { valid: true, newButtons, after: reportOf({ table, location, ...after, ribbon: draft }, around) };
+    const { table, location } = plan;
+    return { valid: true, newButtons, after: reportOf({ table, location, ribbon, bar, barProblem }, ready.around) };
 }

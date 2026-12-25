@@ -151,6 +151,12 @@ export interface RibbonState extends Slots {
     /** After a publish: from now on the published state is the one of the environment. What the user has changed since stays a draft. */
     settle: (table: Table, published: OwnRibbon) => void;
     /**
+     * Takes the plan of an AI into the draft of the open table, as one step the user can undo.
+     * @param from What the environment holds now, and the ribbon the plan starts from.
+     * @returns False when the table is not there.
+     */
+    takePlan: (from: { published: OwnRibbon; ribbon: OwnRibbon }, draft: OwnRibbon) => boolean;
+    /**
      * Somebody else has published: goes on from their state, with the own changes on top or without them.
      * @param states What the environment holds now, and the state from before with the own changes that have arrived.
      * @returns False when the changes do not fit on top. Then everything stays as it is.
@@ -602,6 +608,17 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 edit(() => ribbon);
             },
             settle: (table, published) => void takeStored(table, published, (kept) => rebased(kept, published)),
+            takePlan({ published, ribbon: start }, draft) {
+                const { table } = get();
+                if (table?.name !== published.table || get().own.status !== "ready") return false;
+                return takeStored(table, published, ({ own, edits }) => {
+                    const isSame = !changesBetween(own, published).length;
+                    const past = isSame
+                        ? [...(edits?.past ?? []), edits?.draft ?? own]
+                        : [published, ...(changesBetween(published, start).length ? [start] : [])];
+                    return { draft, past };
+                });
+            },
             startFrom: (table, { base, current }, changes) =>
                 takeStored(table, current, ({ own, edits }) => {
                     if (changes === "drop") return null;

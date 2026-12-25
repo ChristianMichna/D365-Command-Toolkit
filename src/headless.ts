@@ -4,8 +4,8 @@
  */
 import { createPptbDataverseClient, createPptbLocalStore, pptbEnvironment } from "./adapters/pptb/pptbHost";
 import { TIME_LIMIT_MS, within } from "./app/within";
-import { actionIn, runAgentTool, type AgentAnswer } from "./core/agent/agentTool";
-import type { AgentHost } from "./core/agent/readRibbon";
+import { actionIn, runAgentTool, type AgentAnswer, type ToolHost } from "./core/agent/agentTool";
+import { createProposals } from "./core/agent/proposals";
 import { createDrafts } from "./core/ribbon/drafts";
 
 /** What PPTB hands over besides the input. The token of the caller is deliberately not used. */
@@ -14,18 +14,21 @@ interface HeadlessContext {
     logger: { info: (message: string) => void };
 }
 
-function connect(): AgentHost {
+function connect(): ToolHost {
     const { dataverseAPI, toolboxAPI } = globalThis as { dataverseAPI?: DataverseAPI.API; toolboxAPI?: ToolBoxAPI.API };
     if (!dataverseAPI || !toolboxAPI) throw new Error("There is no connection. Choose one in Power Platform ToolBox first.");
     const client = createPptbDataverseClient(dataverseAPI);
+    const localStore = createPptbLocalStore(toolboxAPI.settings);
+    const environmentUrl = async () => {
+        const environment = await within(TIME_LIMIT_MS, pptbEnvironment(toolboxAPI.connections));
+        if (!environment) throw new Error("It is not known which environment this is.");
+        return environment.url;
+    };
     return {
         client: { getJson: (url) => within(TIME_LIMIT_MS, client.getJson(url)) },
         /** The one the window has left in the settings of the tool. */
-        async loadDraft(table) {
-            const environment = await pptbEnvironment(toolboxAPI.connections);
-            if (!environment) throw new Error("It is not known which environment this is.");
-            return createDrafts(createPptbLocalStore(toolboxAPI.settings), environment.url).load(table);
-        },
+        loadDraft: async (table) => within(TIME_LIMIT_MS, createDrafts(localStore, await environmentUrl()).load(table)),
+        proposals: async () => createProposals(localStore, await environmentUrl()),
     };
 }
 

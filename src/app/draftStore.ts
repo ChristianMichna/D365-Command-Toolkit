@@ -3,7 +3,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { messageOf, ProblemError } from "../core/errors";
 import type { Environment, LocalStore } from "../core/ports";
 import { createDrafts, type Draft, type KeptDraft } from "../core/ribbon/drafts";
-import { checkConnection } from "./connection";
+import { connectionOf } from "./connection";
 import { within } from "./within";
 
 /** Nobody types that slowly, and nobody closes the window that fast. */
@@ -36,13 +36,11 @@ interface Host {
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export function createDraftStore({ localStore, loadEnvironment, wait = pause, timeLimitMs = LIMIT_MS }: Host): StoreApi<DraftState> {
-    /** The one the window was opened for. */
-    const opened = within(timeLimitMs, loadEnvironment()).catch(() => null);
-
-    /** The drafts of that environment, unless PPTB is connected with another one by now: a draft of one must not get onto the ribbon of the other. */
+    const connection = connectionOf({ loadEnvironment }, timeLimitMs);
+    /** A draft of one environment must not get onto the ribbon of another. */
     async function drafts() {
-        const first = await opened;
-        return first && createDrafts(localStore, (await checkConnection({ loadEnvironment }, timeLimitMs, first)).url);
+        const environment = await connection();
+        return environment && createDrafts(localStore, environment.url);
     }
 
     /** What the window knows of each table, which may be newer than what the computer holds. */

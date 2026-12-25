@@ -2,7 +2,7 @@
 import type { Loadable } from "../app/ribbonStore";
 import { entriesIn, everyControl, everyPlace, type AppBar, type BarControl } from "../core/ribbon/appBar";
 import type { Finding } from "../core/ribbon/check";
-import { conditionKey, type Condition } from "../core/ribbon/conditions";
+import { conditionKey, type Check, type Condition } from "../core/ribbon/conditions";
 import { ownMenusOf, type Chain } from "../core/ribbon/ownChains";
 import { answerTo, visibilityOf, type Answer, type Previewed, type Situation, type Visibility } from "../core/ribbon/preview";
 import type { Table } from "../core/solutions";
@@ -24,6 +24,10 @@ export const hasOwnCommand = ({ button, foreignCommand }: Chain) => button.comma
 
 /** Whether the user can choose what a click does. A click on a menu only opens it. */
 export const canAct = (chain: Chain) => hasOwnCommand(chain) && !chain.button.menu;
+
+/** Whether a column has to be known by the name the user knows. */
+export const asksForValue = (checks: Check[]): boolean =>
+    checks.some((check) => check.kind === "value" || (check.kind === "anyOf" && check.groups.some(asksForValue)));
 
 export interface ConditionState {
     condition: Condition;

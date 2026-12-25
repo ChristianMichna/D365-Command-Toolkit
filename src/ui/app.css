@@ -1930,3 +1930,136 @@ button.version:hover {
 .feature[aria-checked="true"] .switch::before {
     margin-left: 16px;
 }
+
+/* What an AI proposes */
+.tile.proposal {
+    border: 1px dashed var(--good);
+    color: var(--good);
+}
+
+.side.proposal {
+    flex-basis: 272px;
+    padding: 18px;
+}
+
+.proposal h1 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+}
+
+.proposal h1 .icon {
+    color: var(--accent-text);
+}
+
+.proposal h2,
+.before-after h2 {
+    margin-bottom: 6px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.proposal .hint,
+.proposal .plain {
+    padding: 0;
+}
+
+.proposal .summary {
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--accent-surface);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.proposal .safe {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--good-surface);
+}
+
+.chain.new > .card,
+.chain.changed > .card[aria-pressed] {
+    border: 1px dashed var(--good);
+}
+
+.pill.mark {
+    background: var(--good-surface);
+    color: var(--good);
+}
+
+.before-after {
+    flex: none;
+    padding: 14px;
+}
+
+.before-after .bar + h2 {
+    margin-top: 10px;
+}
+
+.bar .new {
+    border-radius: 8px;
+    outline: 2px dashed var(--app-own);
+    outline-offset: -2px;
+}
+
+.bar .gone {
+    text-decoration: line-through;
+}
+
+.proposed fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.proposed legend {
+    margin-bottom: 6px;
+    padding: 0;
+    font-weight: 700;
+}
+
+.proposed label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 12px;
+    background: var(--surface-raised);
+}
+
+.proposed input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent-fill);
+}
+
+.proposal .safe .icon {
+    color: var(--good);
+}
+
+/* It stays in sight, however many changes there are. */
+.decide {
+    position: sticky;
+    bottom: -18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: -18px;
+    padding: 12px 0 18px;
+    background: var(--surface);
+}
+
+.decide .button {
+    justify-content: center;
+}

@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { fitForXml } from "../../core/xml/xml";
 import { useFollowing } from "../useFollowing";
 import { Problem } from "./Problem";
 
@@ -49,8 +50,9 @@ export function TextField({
                     aria-describedby={problemWith && problemId}
                     value={typed?.text ?? refused ?? value}
                     onChange={({ target }) => {
-                        setTyped({ text: target.value, before: typed?.before ?? value });
-                        onType?.(target.value);
+                        const text = fitForXml(target.value);
+                        setTyped({ text, before: typed?.before ?? value });
+                        onType?.(text);
                     }}
                     onBlur={() => finish(typed?.text)}
                     onKeyDown={(event) => {
