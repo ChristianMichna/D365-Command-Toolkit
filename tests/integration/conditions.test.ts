@@ -7,7 +7,8 @@ import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { asInApp } from "../support/bars";
-import { edited, ownGroup, withParts } from "../support/drafts";
+import { filledIn } from "../../src/core/ribbon/parameters";
+import { edited, EVERY_KIND, ownGroup, withParts } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
 import { LAB, PROVEN } from "../support/publishing";
 
@@ -21,7 +22,7 @@ const CAN_RUN = {
     kind: "javascript",
     library: "cmdkit_/lab.js",
     functionName: "cmdkit.canRun",
-    parameters: ["PrimaryControl"],
+    parameters: [filledIn("PrimaryControl")],
     orUnknown: false,
 } satisfies Demand;
 const MAY_WRITE: Demand = { kind: "privilege", privilege: "Write", table: LAB.name };
@@ -174,15 +175,15 @@ describe("changing a condition", () => {
                 lab.draft(),
                 conditionsOf(lab, R1).find(({ id }) => id === name.id)!,
             );
-        const old = { ...CAN_RUN, parameters: ["PrimaryControl", "x"], orUnknown: true };
+        const old = { ...CAN_RUN, parameters: [filledIn("PrimaryControl"), { element: "StringParameter", value: "x" }], orUnknown: true };
         expect(now()).toEqual(old);
         const before = lab.xmlOf(name.id)!;
         const hello = { ...old, functionName: "cmdkit.hello" };
         lab.state().setCondition(R1, hello, { name });
         expect(lab.xmlOf(name.id)).toBe(before.replace("canRun", "hello"));
-        lab.state().setCondition(R1, { ...hello, parameters: ["SelectedControl"] }, { name });
-        expect(lab.xmlOf(name.id)).toContain('><CrmParameter Value="SelectedControl" /></CustomRule>');
-        expect(now()).toEqual({ ...hello, parameters: ["SelectedControl"] });
+        lab.state().setCondition(R1, { ...hello, parameters: EVERY_KIND }, { name });
+        expect(now()).toEqual({ ...hello, parameters: EVERY_KIND });
+        expect(await lab.run(lab.own(), lab.draft())).toEqual(PROVEN);
     });
 
     it("keeps the way a file is written that is no web resource", async () => {

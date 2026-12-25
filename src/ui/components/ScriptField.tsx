@@ -13,11 +13,9 @@ interface Props extends Pick<ComponentProps<typeof FunctionField>, "location" | 
 
 export function ScriptField({ demand, onChange, ...field }: Props) {
     const { conditionEditor: m } = useMessages();
-    const { parameters: before, orUnknown } = demand ?? { parameters: [], orUnknown: false };
-    const take = ({ library, functionName, passes }: FunctionCall) => {
-        const parameters = passes === undefined ? before : passes ? [passes] : [];
+    const orUnknown = demand?.orUnknown ?? false;
+    const take = ({ library, functionName, parameters = demand?.parameters ?? [] }: FunctionCall) =>
         onChange({ kind: "javascript", library, functionName, parameters, orUnknown });
-    };
     return (
         <>
             <FunctionField current={demand} onPick={take} {...field} />

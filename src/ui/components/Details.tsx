@@ -4,7 +4,7 @@ import type { Finding } from "../../core/ribbon/check";
 import { conditionKey, scriptsIn } from "../../core/ribbon/conditions";
 import type { ButtonIcon as IconReference } from "../../core/ribbon/icon";
 import type { PreviewButton, Visibility } from "../../core/ribbon/preview";
-import { conditionText, problemText, reasonText } from "../ribbonText";
+import { conditionText, parameterText, problemText, reasonText } from "../ribbonText";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 import type { ChainState, ConditionState } from "../workspace";
@@ -50,6 +50,7 @@ export function DoneButton({ onDone }: { onDone: () => void }) {
 interface ConditionProps {
     button: string;
     state: ConditionState;
+    findings: Finding[];
     /** The labels of the other own buttons with this condition. */
     sharedWith: string[];
     /** What the user can change. It says itself which function it is about. */
@@ -59,7 +60,7 @@ interface ConditionProps {
     onRemove: (() => void) | null;
 }
 
-export function ConditionDetails({ button, state: { condition, answer, assumed }, sharedWith, onAnswer, onRemove, children }: ConditionProps) {
+export function ConditionDetails({ button, state: { condition, answer, assumed }, findings, sharedWith, onAnswer, onRemove, children }: ConditionProps) {
     const m = useMessages();
     const group = m.conditionGroups[condition.type];
     return (
@@ -70,6 +71,7 @@ export function ConditionDetails({ button, state: { condition, answer, assumed }
                 </strong>
                 <span>{group.hint}</span>
             </div>
+            <Findings of={findings} />
             {sharedWith.length > 0 && <p className="hint">{m.details.sharedWith(sharedWith.join(", "))}</p>}
             {children}
             {assumed && (
@@ -170,6 +172,11 @@ export function OwnButtonDetails({
                     <div key={index}>
                         {action.kind === "javascript" && <Field name={m.details.functionName}>{action.functionName}</Field>}
                         {action.kind === "javascript" && <Field name={m.details.library}>{action.library}</Field>}
+                        {action.kind === "javascript" && (
+                            <Field name={m.parameters.title}>
+                                {action.parameters.map((each) => parameterText(each, chain.button.location, m.parameters)).join(", ") || m.parameters.nothing}
+                            </Field>
+                        )}
                         {action.kind === "url" && <Field name={m.details.address}>{action.address}</Field>}
                     </div>
                 ))}

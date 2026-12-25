@@ -23,7 +23,7 @@ describe("the changes of a draft by button", () => {
         state().deleteButton(buttonOf("R2"));
         state().moveButton(buttonOf("R3"), { beside: "Mscrm.Form.cmdkit_lab.Save", side: "before" });
         state().addCondition(buttonOf("R3"), { type: "display", id: "Mscrm.HideOnModern" });
-        state().setFunction(buttonOf("F1"), { library: "cmdkit_/lab.js", functionName: "cmdkit.other", passes: null });
+        state().setFunction(buttonOf("F1"), { library: "cmdkit_/lab.js", functionName: "cmdkit.other", parameters: [] });
         const id = state().addButton("Neu", null)!;
         const groups = groupChanges(own(), draft());
         expect(groups.map(inShort)).toEqual(

@@ -19,7 +19,7 @@ import { previewBar, previewOf, type PreviewButton, type Situation } from "../..
 import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyling";
 import type { Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
-import { chainStates, conditionStates, findingsOf, hasOwnCommand, openMenus, ownMenusOf, placeIn, withAnswer, type Selection } from "../workspace";
+import { chainStates, conditionStates, findingsOf, findingsOn, hasOwnCommand, openMenus, ownMenusOf, placeIn, withAnswer, type Selection } from "../workspace";
 import { ButtonEditor, IconField, TEXT_ATTRIBUTES } from "./ButtonEditor";
 import { ChainBoard } from "./ChainBoard";
 import { ConditionEditor } from "./ConditionEditor";
@@ -305,6 +305,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
             <ConditionDetails
                 button={button.label}
                 state={condition}
+                findings={findingsOn(name, findings)}
                 sharedWith={usedBy.map(({ label }) => label)}
                 onAnswer={(met) => setAnsweredNo(withAnswer(answeredNo, condition.condition, met))}
                 onRemove={

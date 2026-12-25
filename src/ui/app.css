@@ -1129,8 +1129,48 @@ summary {
 }
 
 .picked-file .button,
-form.editor .button {
+.editor > .button {
     align-self: flex-start;
+}
+
+/* What a function gets, in its order. */
+.parameters {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: position;
+}
+
+.parameters li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    counter-increment: position;
+}
+
+.parameters li::before {
+    width: 14px;
+    color: var(--text-secondary);
+    content: counter(position);
+}
+
+.parameters li > :first-child {
+    flex: 1;
+    min-width: 0;
+}
+
+.button.bare {
+    width: 30px;
+    height: 30px;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-secondary);
 }
 
 .offer > .icon {

@@ -26,7 +26,8 @@ import { loadSolutions } from "../../src/core/solutions";
 import { collectionUrl, getRows } from "../../src/core/webApi";
 import { loadIconNames, loadPictures, uploadIcon } from "../../src/core/webResources";
 import { asInApp } from "../support/bars";
-import { button, edited, hiddenGroup, menu, mixedMenu, mixedOrder, moved, overrides, ownGroup, withParts, without } from "../support/drafts";
+import { filledIn } from "../../src/core/ribbon/parameters";
+import { button, edited, EVERY_KIND, hiddenGroup, menu, mixedMenu, mixedOrder, moved, overrides, ownGroup, withParts, without } from "../support/drafts";
 import { createFakeLocalStore } from "../../src/adapters/fake/fakeLocalStore";
 
 const table = "cmdkit_lab";
@@ -118,9 +119,9 @@ export function describePublishContract(
             ] as const)
                 draft = moveButton(draft, draftBar(view, base, draft), buttonOf(key), { beside, side: "after" }, surroundings);
             draft = deleteButton(draft, buttonOf("F4"), surroundings);
-            for (const [bar, passes, rule, beside, demand] of [
-                [form, "PrimaryControl", "Mscrm.CanWritePrimary", buttonOf("R1").id, FORM_STATE_DEMANDS.saved],
-                [view, "SelectedControlSelectedItemIds", "Mscrm.SelectionCountExactlyOne", buttonOf("V3").id, { kind: "selection", minimum: 1, maximum: null }],
+            for (const [bar, parameters, rule, beside, demand] of [
+                [form, [filledIn("PrimaryControl")], "Mscrm.CanWritePrimary", buttonOf("R1").id, FORM_STATE_DEMANDS.saved],
+                [view, EVERY_KIND, "Mscrm.SelectionCountExactlyOne", buttonOf("V3").id, { kind: "selection", minimum: 1, maximum: null }],
             ] as const) {
                 const { location } = bar;
                 const { ribbon, button: added } = addButton(
@@ -130,13 +131,13 @@ export function describePublishContract(
                     surroundings,
                 );
                 draft = moveButton(ribbon, draftBar(bar, base, ribbon), added, { beside, side: "after" }, surroundings);
-                draft = setFunction(draft, added, { library: "cmdkit_/lab.js", functionName: "cmdkit.hello", passes }, surroundings);
+                draft = setFunction(draft, added, { library: "cmdkit_/lab.js", functionName: "cmdkit.hello", parameters: [...parameters] }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: rule }, surroundings);
                 const more: Demand[] = [
                     { kind: "privilege", privilege: "Append", table },
                     { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false },
-                    { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.canRun", parameters: [passes], orUnknown: false },
+                    { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.canRun", parameters: [...parameters], orUnknown: false },
                 ];
                 for (const each of [demand, ...more]) draft = makeCondition(draft, added, each, "cmdkit", surroundings)!.ribbon;
             }

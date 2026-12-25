@@ -174,6 +174,9 @@ export function placeIn(bar: AppBar, id: string, { table, situation, answeredNo 
 
 const RULE_ELEMENTS = { display: "DisplayRule", enable: "EnableRule" };
 
+/** What is wrong with a condition. */
+export const findingsOn = ({ type, id }: Condition, findings: Finding[]) => findings.filter(({ part }) => part.kind === RULE_ELEMENTS[type] && part.id === id);
+
 /** What is wrong with the parts a button is made of: its action, its command and its rules. */
 export function findingsOf({ button, conditions }: Chain, findings: Finding[]): Finding[] {
     const parts = [

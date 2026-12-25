@@ -1,21 +1,23 @@
 /** Lets the user choose a function: the file, the function in it, and what the function gets. */
 import { useEffect } from "react";
 import type { RibbonState } from "../../app/ribbonStore";
-import type { FunctionCall, Passes } from "../../core/ribbon/commandEditing";
+import type { FunctionCall } from "../../core/ribbon/commandEditing";
 import type { BarLocation } from "../../core/ribbon/location";
+import { filledIn, type FilledIn, type Parameter } from "../../core/ribbon/parameters";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 import { useFollowing } from "../useFollowing";
 import { LoadState } from "./LoadState";
 import { NewText } from "./NewText";
+import { ParametersField } from "./ParametersField";
 import { PickList } from "./PickList";
 import { TextField } from "./TextField";
 
-/** What makes sense at each place, the usual one first. */
-const PASSES: Record<BarLocation, Array<Passes | null>> = {
-    form: ["PrimaryControl", null],
-    view: ["SelectedControlSelectedItemIds", "SelectedControl", null],
-    subgrid: ["SelectedControlSelectedItemIds", "SelectedControl", "PrimaryControl", null],
+/** What a new function gets. */
+const USUAL: Record<BarLocation, FilledIn> = {
+    form: "PrimaryControl",
+    view: "SelectedControlSelectedItemIds",
+    subgrid: "SelectedControlSelectedItemIds",
 };
 
 export interface Scripts extends Pick<RibbonState, "scripts" | "functions" | "loadScripts" | "loadFunctions"> {
@@ -26,7 +28,7 @@ export interface Scripts extends Pick<RibbonState, "scripts" | "functions" | "lo
 interface Called {
     library: string;
     functionName: string;
-    parameters: string[];
+    parameters: Parameter[];
 }
 
 interface Props {
@@ -42,9 +44,9 @@ export function FunctionField({ location, current, scripts: { scripts, functions
     const [file, setFile] = useFollowing(current?.library ?? null, [current?.library, current?.functionName]);
     useEffect(() => void (file === null ? loadScripts() : loadFunctions(file)), [file, loadScripts, loadFunctions]);
 
-    const [usual = null] = PASSES[location];
     const pick = (functionName: string) => {
-        if (file !== null && functionName.trim()) onPick({ library: file, functionName: functionName.trim(), ...(!current && { passes: usual }) });
+        if (file !== null && functionName.trim())
+            onPick({ library: file, functionName: functionName.trim(), ...(!current && { parameters: [filledIn(USUAL[location])] }) });
     };
     const isIn = (name: string) => current !== null && current.library === file && current.functionName === name;
 
@@ -105,31 +107,13 @@ export function FunctionField({ location, current, scripts: { scripts, functions
                     </div>
                 </>
             )}
-            {current && <PassesField location={location} current={current} onPick={onPick} />}
+            {current && (
+                <ParametersField
+                    location={location}
+                    parameters={current.parameters}
+                    onChange={(parameters) => onPick({ library: current.library, functionName: current.functionName, parameters })}
+                />
+            )}
         </>
-    );
-}
-
-function PassesField({ location, current, onPick }: { location: BarLocation; current: Called; onPick: Props["onPick"] }) {
-    const { functionPicker: m } = useMessages();
-    const { library, functionName, parameters } = current;
-    const isNow = (passes: Passes | null) => parameters.join() === (passes ?? "");
-    const isKnown = PASSES[location].some(isNow);
-    return (
-        <div className="editor" role="group" aria-label={m.passes}>
-            <span className="label">{m.passes}</span>
-            <div className="segments vertical">
-                {!isKnown && (
-                    <button type="button" aria-pressed="true">
-                        {parameters.join(", ")}
-                    </button>
-                )}
-                {PASSES[location].map((passes) => (
-                    <button key={passes} type="button" aria-pressed={isNow(passes)} onClick={() => onPick({ library, functionName, passes })}>
-                        {passes ? m.what[passes] : m.passesNothing}
-                    </button>
-                ))}
-            </div>
-        </div>
     );
 }

@@ -66,7 +66,7 @@ describe("a new menu", () => {
         const into = listOf(find(newMenu.id));
         const entry = state().addButton("Angebot", { into })!;
         for (const id of inBar) move(id, { into });
-        state().setFunction(nameOf(entry), { library: "cmdkit_/lab.js", functionName: "cmdkit.hello", passes: null });
+        state().setFunction(nameOf(entry), { library: "cmdkit_/lab.js", functionName: "cmdkit.hello", parameters: [] });
         state().setText(nameOf(entry), { attribute: "LabelText", language: null }, "Vertrag");
         expect(entriesOf(newMenu.id)).toEqual([entry, ...inBar]);
         expect(find(entry)?.label).toBe("Vertrag");

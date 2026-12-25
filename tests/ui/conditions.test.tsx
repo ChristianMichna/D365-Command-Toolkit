@@ -23,6 +23,11 @@ const asked = (button: string) =>
     conditions(button)
         .getAllByRole("button", { name: /Spaltenwert/ })
         .map((each) => each.textContent.replace(/Spaltenwert.*/, ""));
+/** What the function gets, in its order. */
+const passed = () =>
+    within(details().getByRole("region", { name: "Übergibt" }))
+        .queryAllByRole("listitem")
+        .map((each) => each.textContent);
 const openButton = (user: User, name: RegExp) => user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name }));
 
 describe("a new condition", () => {
@@ -205,10 +210,10 @@ describe("a new condition", () => {
         await pickRow(user, "Funktion", /^cmdkit\.canRun/);
         expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
         expect(details().getByRole("heading", { name: "canRun" })).toBeVisible();
-        expect(choice("Übergibt", "Das Formular")).toHaveAttribute("aria-pressed", "true");
-        await user.click(choice("Übergibt", "Nichts"));
+        expect(passed()).toEqual(["Das Formular"]);
+        await click(user, "„Das Formular“ entfernen");
         await pickRow(user, "Funktion", /^cmdkit\.hello/);
-        expect(choice("Übergibt", "Nichts")).toHaveAttribute("aria-pressed", "true");
+        expect(passed()).toEqual([]);
         expect(
             conditions("Zwei")
                 .getAllByRole("button", { name: /JavaScript/ })
@@ -222,7 +227,8 @@ describe("a new condition", () => {
         expect(choice("Funktion", "cmdkit.canRun")).toHaveAttribute("aria-pressed", "true");
         // What the function gets has nothing to do with the file.
         await click(user, "Andere Datei");
-        await user.click(choice("Übergibt", "Das Formular"));
+        await click(user, "Wert hinzufügen");
+        await pickRow(user, "Welcher Wert?", /^Das Formular/);
         expect(details().getByRole("region", { name: "Datei" })).toBeVisible();
 
         // One the tool does not find is there once the name is complete.
@@ -232,6 +238,7 @@ describe("a new condition", () => {
         expect(conditions("Zwei").queryByRole("button", { name: /^secret/ })).toBeNull();
         await click(user, "Hinzufügen");
         expect(conditions("Zwei").getByRole("button", { name: /^secret/ })).toBeVisible();
+        expect(await details().findByText(/Die Funktion „cmdkit\.secret“ gibt es in keinem Skript/)).toBeVisible();
     });
 
     it("can ask for a privilege of the user, for each one once", async () => {

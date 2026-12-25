@@ -4,6 +4,7 @@ import { addCondition, changeRules, commandOf, element, RULES, type ConditionNam
 import { checksOfXml, libraryReference, PRIVILEGES, type Check, type Condition, type Question } from "./conditions";
 import { RULE_TYPES } from "./ownChains";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
+import { parametersOf, withParameters, type Parameter } from "./parameters";
 import { referenceKey, referencesIn, type Reference } from "./references";
 import { mapParts, newId, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
@@ -14,8 +15,7 @@ type FormStateDemand = Extract<Check, { kind: "formState" }>;
 export type Demand =
     | FormStateDemand
     | Extract<Question, { kind: "selection" | "value" | "privilege" }>
-    /** `parameters` holds what the function gets, by the names of the ribbon. */
-    | (Extract<Question, { kind: "javascript" }> & { parameters: string[] });
+    | (Extract<Question, { kind: "javascript" }> & { parameters: Parameter[] });
 
 const inState = (state: string, inverted = false): FormStateDemand => ({ kind: "formState", state, inverted });
 /** "Existing" leaves inactive records out. So "saved" is what is not new. */
@@ -38,8 +38,6 @@ const KINDS = {
 
 /** Left out, the app takes no answer as a yes. */
 const unlessUnknown = ({ orUnknown }: { orUnknown: boolean }): Record<string, string> => (orUnknown ? {} : { Default: "false" });
-
-const parametersOf = (rule: XmlElement) => elementsOf(rule).map(({ attributes }) => attributes.Value ?? "");
 
 /** The rule for a demand: its element, what the demand says about it, and what a new one needs besides. */
 function ruleOf(demand: Demand): { element: string; says: Record<string, string | null>; needs: Record<string, string> } {
@@ -69,8 +67,8 @@ function saying(rule: XmlElement, demand: Demand): XmlElement {
         if (value === null) Reflect.deleteProperty(attributes, name);
         else attributes[name] = value;
     }
-    if (demand.kind !== "javascript" || demand.parameters.join() === parametersOf(rule).join()) return { ...rule, attributes };
-    return { ...rule, attributes, children: demand.parameters.map((Value) => element("CrmParameter", { Value })) };
+    const changed = { ...rule, attributes };
+    return demand.kind === "javascript" ? withParameters(changed, demand.parameters) : changed;
 }
 
 const isRule =

@@ -4,6 +4,7 @@ import { libraryReference, type Condition } from "./conditions";
 import { sameBar, type BarLocation } from "./location";
 import { ownButtons } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
+import { withParameters, type Parameter } from "./parameters";
 import { commandsOf, referenceKey } from "./references";
 import { attributesOf, isFree, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
@@ -90,24 +91,21 @@ const changeList = (command: XmlElement, list: string, change: (entries: XmlElem
     children: command.children.map((child) => (child.kind === "element" && child.name === list ? { ...child, children: change(elementsOf(child)) } : child)),
 });
 
-/** What a function can get from the app, by the names of the ribbon. */
-export type Passes = "PrimaryControl" | "SelectedControl" | "SelectedControlSelectedItemIds";
-
 export interface FunctionCall {
     library: string;
     functionName: string;
-    /** Null for nothing. Left out, the function gets what the one before got. */
-    passes?: Passes | null;
+    /** Left out, the function gets what the one before got. */
+    parameters?: Parameter[];
 }
 
 /** Lets a click call a function. It takes the place of the function the button called before. */
-export function setFunction(ribbon: OwnRibbon, button: ButtonName, { library, functionName, passes }: FunctionCall, surroundings: Surroundings): OwnRibbon {
+export function setFunction(ribbon: OwnRibbon, button: ButtonName, { library, functionName, parameters }: FunctionCall, surroundings: Surroundings): OwnRibbon {
     return changeCommand(ribbon, button, surroundings, (command) =>
         changeList(command, "Actions", (actions) => {
             const before = actions.find(({ name }) => name === "JavaScriptFunction");
-            const parameters = passes === undefined ? (before?.children ?? []) : passes ? [element("CrmParameter", { Value: passes })] : [];
             const says = { Library: libraryReference(library), FunctionName: functionName };
-            const call = { ...element("JavaScriptFunction", says), children: parameters };
+            const same = { ...element("JavaScriptFunction", says), children: before?.children ?? [] };
+            const call = parameters ? withParameters(same, parameters) : same;
             return before ? actions.map((action) => (action === before ? call : action)) : [...actions, call];
         }),
     );
