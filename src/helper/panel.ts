@@ -58,6 +58,8 @@ export function openPanel({ label, url, rules, getLog }: Shown, texts: Texts) {
 
     const frame = el("iframe", "");
     frame.title = label;
+    // Without a page of its own the browser would load the app anew, and lose it, when the user goes back.
+    frame.src = URL.createObjectURL(new Blob(["<!doctype html>"], { type: "text/html" }));
     // No new tabs from a script, and no way for the app to take over this page. Downloads and forms may start: a file changes nothing, and the policy stops the forms.
     frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-modals allow-forms allow-downloads");
 

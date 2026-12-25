@@ -99,11 +99,14 @@ async function startApp(app: Realm, url: string, reports: Reports): Promise<bool
         () => "",
     );
     const html = await Promise.race([loaded, new Promise<string>((resolve) => setTimeout(resolve, LOAD_MS, ""))]);
+    restrict(app.document);
     // Opening the document takes away what listens to it, so the guard has to come after.
     app.document.open();
     // The app reads from its address what it shall show.
     app.history.replaceState(null, "", appUrl);
     guard(app, reports);
+    // Not earlier: it guards the frame too as soon as anything asks for its window, and what listens to it would be gone with the opening.
+    guard(window, reports);
     // eslint-disable-next-line @typescript-eslint/no-deprecated -- Nothing else runs the scripts of a page in a window that already has its guard.
     app.document.write(html);
     app.document.close();
@@ -140,15 +143,14 @@ function watchBar({ button, label, place }: Trial, { frame, showState }: Panel, 
 
 export async function startTrial(trial: Trial, texts: Texts): Promise<void> {
     const { url, label, rules, actions } = trial;
-    // The frame takes this over from the page when it is made.
-    restrict(document);
     const panel = openPanel({ label, url, rules, getLog: () => log.text() }, texts);
     const log = clickLog(label, actions, panel, texts);
-    // The guard comes with asking a frame for its window, once this page has it. Here that would be too early.
+    await new Promise((resolve) => panel.frame.addEventListener("load", resolve, { once: true }));
+    // Not before, as the policy would stop the empty page too. From here on it keeps every other one out.
+    restrict(document);
     const app = panel.frame.contentWindow as Realm;
     const reports = reportsTo(log, app, trial, panel, texts);
     // Older scripts look for the app in the topmost window, which is this page here.
     Object.defineProperty(window, "Xrm", { get: () => (app as unknown as { Xrm: unknown }).Xrm });
-    guard(window, reports);
     watchBar(trial, panel, await startApp(app, url, reports), texts);
 }

@@ -47,23 +47,23 @@ async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = 
         runScripts: "dangerously",
         beforeParse(created) {
             const window = created as unknown as Realm;
-            const fetch = (request: Request) => {
-                fetched.push(request.url);
+            const fetch = (request: RequestInfo) => {
+                fetched.push(new PageRequest(request).url);
                 return Promise.resolve(new Response(app));
             };
             const setInterval = (tick: () => void) => ticks.push(tick);
             Object.assign(window, { open: (page: string) => void tabs.push(page), fetch, Request: PageRequest, Response, setInterval });
             Object.defineProperty(window.navigator, "language", { value: "de-DE" });
             Object.defineProperty(window.navigator, "clipboard", { value: { writeText: (text: string) => Promise.resolve(copied.push(text)) } });
-            // Unlike a browser, jsdom does not give a document the address of the page that has opened it. So it cannot change it either.
-            const replaceChildren = Object.getOwnPropertyDescriptor(window.Element.prototype, "replaceChildren")?.value as typeof document.body.replaceChildren;
-            window.Element.prototype.replaceChildren = function (...nodes) {
-                replaceChildren.apply(this, nodes);
-                const inner = this.querySelector("iframe")?.contentWindow;
-                if (!inner) return;
-                (inner as Realm).History.prototype.replaceState = (_, __, address) =>
+            // jsdom cannot load what a page has made itself. The page it loads instead is there at once. And it does not give a document the address of the page that has opened it.
+            window.URL.createObjectURL = () => "about:blank?made";
+            const showAddress = ({ target }: Event) => {
+                const inner = (target as HTMLIFrameElement).contentWindow as Realm;
+                inner.History.prototype.replaceState = (_, __, address) =>
                     Object.defineProperty(inner.document, "URL", { value: new URL(address ?? "", ORIGIN).href, configurable: true });
+                setTimeout(() => (target as Element).dispatchEvent(new window.Event("load")));
             };
+            window.document.addEventListener("load", showAddress, { capture: true, once: true });
         },
     }) as unknown as { window: Realm };
     const { document } = window;
@@ -110,9 +110,12 @@ const beacon = (realm: Realm, url: string, body = "x") => realm.navigator.sendBe
 
 describe("the page of the trial run", () => {
     it("runs the app with the record, and lets no page load in it beside the empty ones it needs", async () => {
-        const { window, fetched } = await openTrial();
+        const { window, inApp, fetched } = await openTrial();
         expect(fetched).toEqual([expect.stringMatching(`^${ORIGIN}/main.aspx\\?appid=${APP}&pagetype=entityrecord&etn=order&id=${RECORD}&`)]);
-        expect(window.document.querySelector("meta[http-equiv]")?.getAttribute("content")).toContain(`frame-src ${ORIGIN}/uclient/blank.htm;`);
+        for (const { document } of [window, inApp])
+            expect(document.querySelector("meta[http-equiv]")?.getAttribute("content")).toContain(`frame-src ${ORIGIN}/uclient/blank.htm;`);
+        // In the empty page every frame starts with, going back would load the app anew. Only a browser shows that.
+        expect(window.document.querySelector("iframe")?.getAttribute("src")).toBe("about:blank?made");
         expect(window.document.querySelector("iframe")?.getAttribute("sandbox")).toBe(
             "allow-scripts allow-same-origin allow-modals allow-forms allow-downloads",
         );

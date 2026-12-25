@@ -154,7 +154,8 @@ function refuseForm(form: HTMLFormElement, button: HTMLElement | null, realm: Re
     if (/^post$/i.test(saidBy(form, button, "method"))) blocked({ method: "POST", url, body: "" }, realm);
     else opened(url);
 }
-const opensTab = ({ target, download }: HTMLAnchorElement) => target !== "" && target !== "_self" && !download;
+type Link = HTMLAnchorElement | HTMLAreaElement;
+const opensTab = ({ target, download }: Link) => target !== "" && target !== "_self" && !download;
 
 /** The ways out that nobody waits for an answer on, and those that would open a connection nobody can look into. */
 function guardOtherWays(realm: Realm, { blocked, refused, opened }: Reports) {
@@ -164,7 +165,7 @@ function guardOtherWays(realm: Realm, { blocked, refused, opened }: Reports) {
         return true;
     };
     realm.open = (url = "") => {
-        opened(urlOf(url));
+        if (!told.has(urlOf(url))) opened(urlOf(url));
         return null;
     };
     const forms = realm.HTMLFormElement.prototype;
@@ -262,13 +263,16 @@ function isNews(url: string): boolean {
 const listeners = new WeakMap<Document, Array<[name: string, listener: (event: Event) => void, isFirst: boolean]>>();
 
 /** The path also names what is inside of a component that keeps its parts to itself. */
-const linkOf = (event: Event) => (event.composedPath()[0] as Partial<Element> | undefined)?.closest?.<HTMLAnchorElement>("a[href]");
+const linkOf = (event: Event) => event.composedPath().find((each) => (each as Partial<Element>).matches?.("a[href], area[href]")) as Link | undefined;
+/** In a drawing the address of a link is an object. */
+const addressOf = (link: Link) => new URL(link.getAttribute("href") ?? "", link.baseURI).href;
 /** With a key held down or the middle button, the browser opens a link in a new tab, whatever the sandbox says. There the app would run without the guard. */
 function stopNewTab(event: MouseEvent, reports: Reports) {
     const link = linkOf(event);
     if (!link || !(event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1)) return;
     event.preventDefault();
-    reports.keptTab(link.href);
+    // The app may answer the click with a new tab itself.
+    if (isNews(addressOf(link))) reports.keptTab(addressOf(link));
 }
 
 /** Looks on what happens in a page. Doing it twice changes nothing. */
@@ -317,7 +321,7 @@ function listen(document: Document, realm: Realm, reports: Reports) {
                 // This page itself is in no sandbox that would stop the tab.
                 if (realm === window) event.preventDefault();
                 const isStopped = event.defaultPrevented;
-                setTimeout(() => (event.defaultPrevented && !isStopped) || reports.opened(link.href));
+                setTimeout(() => (event.defaultPrevented && !isStopped) || reports.opened(addressOf(link)));
             },
             true,
         ],

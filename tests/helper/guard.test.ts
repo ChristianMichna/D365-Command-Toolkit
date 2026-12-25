@@ -206,19 +206,29 @@ describe("the guard of the trial run", () => {
         ["Cmd", "click", { metaKey: true }],
         ["Shift", "click", { shiftKey: true }],
         ["the middle button", "auxclick", { button: 1 }],
-    ])("keeps the user from opening the unguarded app in a new tab with %s", (_, type, how) => {
+    ])("keeps the user from opening the unguarded app in a new tab with %s", (key, type, how) => {
         const { realm, opened, kept } = appWindow();
-        const LINK = '<a href="https://contoso.example/order"><span>Order</span></a>';
-        const component = realm.document.createElement("div");
-        component.attachShadow({ mode: "open" }).innerHTML = LINK;
-        realm.document.body.innerHTML = LINK;
-        realm.document.body.append(component);
-        for (const root of [realm.document, component.shadowRoot!]) {
+        const component = (inside: string) => {
+            const element = realm.document.createElement("div");
+            element.attachShadow({ mode: "open" }).innerHTML = inside;
+            return element;
+        };
+        const page = (name: string) => `https://contoso.example/${encodeURIComponent(key)}/${name}`;
+        const linkTo = (name: string, inside: string) => `<a href="${page(name)}">${inside}</a>`;
+        realm.document.body.innerHTML = `${linkTo("plain", "<span></span>")}<svg><a href="${page("drawing")}"><g></g></a></svg><map><area href="${page("area")}"></map>`;
+        const inside = component(linkTo("inside", "<span></span>"));
+        const around = component(linkTo("around", "<slot></slot>"));
+        around.append(realm.document.createElement("span"));
+        realm.document.body.append(inside, around);
+        const parts = [...realm.document.querySelectorAll("a > span, g, area, div > span"), inside.shadowRoot!.querySelector("span")!];
+        for (const part of parts) {
             const event = new realm.MouseEvent(type, { bubbles: true, cancelable: true, composed: true, ...how });
-            root.querySelector("span")!.dispatchEvent(event);
+            part.dispatchEvent(event);
             expect(event.defaultPrevented).toBe(true);
         }
-        expect(kept).toEqual(Array(2).fill("https://contoso.example/order"));
+        expect(kept).toEqual(["plain", "drawing", "area", "around", "inside"].map(page));
+        // Some apps open the tab themselves then.
+        realm.open(page("inside"));
         // The user did that, no script.
         expect(opened).toEqual([]);
     });
