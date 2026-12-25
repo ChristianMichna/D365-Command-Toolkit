@@ -70,6 +70,10 @@ export function clickLog(label: string, functions: readonly string[], panel: Pan
                 settle();
             }, SILENT_AFTER_MS);
         },
+        /** The user does something in the app. Early on, that may still be about the button. */
+        busy: () => {
+            if (click?.isOverdue && !click.running) click.isOver = true;
+        },
         /** The user has gone on to something else in the bar. */
         clickedOther: (text: string) => {
             if (!click) return;

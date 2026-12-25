@@ -62,7 +62,7 @@ function Search({
                 onChange={(event) => setText(event.target.value)}
             />
             <LoadState of={found} onRetry={() => onFind(text)} />
-            {(first ?? found.status === "ready") && (
+            {((first && !text) || found.status === "ready") && (
                 <div className="pick-list">
                     {found.status === "ready" && !found.value.length && <p className="hint">{pickList.nothingFound}</p>}
                     {first && !text && (

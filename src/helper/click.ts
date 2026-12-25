@@ -7,7 +7,7 @@ export interface Click {
     running: number;
     /** The functions have had the time they usually need to start. */
     isOverdue: boolean;
-    /** The user has clicked on another command since. What happens from there on is not about the button. */
+    /** The user has gone on to something else since. What happens from there on is not about the button. */
     isOver: boolean;
     hasFailed: boolean;
     /** The trial run had stepped in before the error, so the error may be about that. */

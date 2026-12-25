@@ -423,6 +423,25 @@ describe("the page of the trial run", () => {
         expect(result()).toBe("Ohne Fehler durchgelaufen");
     });
 
+    it("does not count what is saved while the user goes on in the form, unless it answers a question of the button", async () => {
+        const { inApp, scripts, click, rows, result } = await openTrial({
+            asked: { ...ASKED, actions: "Contoso.approve,Contoso.late" },
+            app: `${BAR}<main><button>Phase</button></main><div role="dialog"><button>Ja</button></div>`,
+            functions: { approve: () => 1 },
+        });
+        const press = (part: string) => inApp.document.querySelector(`${part} button`)!.dispatchEvent(new inApp.Event("pointerdown", { bubbles: true }));
+        click();
+        press("main");
+        await vi.waitFor(() => expect(result()).toMatch(/^Noch nicht alles gestartet/), { timeout: 4000 });
+        press("[role=dialog]");
+        beacon(scripts, "/api/data/v9.2/orders");
+        expect(result()).toContain("würde in Produktion aber passieren: Datensatz anlegen");
+        press("main");
+        beacon(scripts, "/api/data/v9.2/$batch");
+        expect(rows().at(-1)).toEqual(["Mehrere Anfragen auf einmal", "x", "abgefangen"]);
+        expect(result()).not.toContain("Mehrere Anfragen");
+    });
+
     it("names what goes to other addresses, also when the script did the same before the click", async () => {
         const trial = await openTrial({
             functions: {

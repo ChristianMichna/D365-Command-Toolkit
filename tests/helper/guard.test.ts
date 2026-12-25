@@ -192,13 +192,14 @@ describe("the guard of the trial run", () => {
         const { realm, opened } = appWindow();
         const page = (name: string) => `https://contoso.example/${name}`;
         link(realm, { href: page("detached"), target: "_blank" }).click();
+        link(realm, { href: page("dispatched"), target: "_blank" }).dispatchEvent(new realm.MouseEvent("click"));
         const attached = link(realm, { href: page("attached"), target: "_blank" });
         const handled = link(realm, { href: page("handled"), target: "_blank", onclick: () => false });
         const file = link(realm, { href: page("file"), target: "_blank", download: "orders.csv" });
         realm.document.body.append(attached, handled, file);
         for (const each of [attached, handled, file]) each.click();
         sendForm(realm, "get", page("search"));
-        await vi.waitFor(() => expect(opened).toEqual([page("detached"), page("search"), page("attached")]));
+        await vi.waitFor(() => expect(opened).toEqual([page("detached"), page("dispatched"), page("search"), page("attached")]));
     });
 
     it.each([

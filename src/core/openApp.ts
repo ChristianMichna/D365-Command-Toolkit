@@ -37,7 +37,7 @@ export interface Trial {
 }
 
 /** To be raised with every change of the page. An environment with a newer one keeps it. */
-const VERSION = 2;
+const VERSION = 3;
 const SOLUTION = "cmdkit_open";
 const PAGE = "cmdkit_/open.html";
 const PAGE_ID = "5f0b3c0e-6a0f-4c0d-9a52-3f3a5f6f7a10";

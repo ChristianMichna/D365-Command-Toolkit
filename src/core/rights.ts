@@ -44,7 +44,7 @@ export function privilegesIn(checks: Check[], table: string): AskedPrivileges {
     return { tables: [...new Set(tables)].sort(), others: [...new Set(others)].sort() };
 }
 
-/** People who sign in, not the accounts of programs. */
+/** People who open the app: no accounts of programs, and nobody whose access is only for reading or for administration. */
 const PERSON = "accessmode eq 0 and isdisabled eq false";
 
 export async function findUsers(client: DataverseClient, text: string): Promise<RecordName[]> {

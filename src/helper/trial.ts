@@ -42,6 +42,10 @@ function reportsTo(log: ClickLog, app: Realm, { button, rules, actions }: Trial,
         if (lastPart(command) === button) log.clicked();
         else log.clickedOther(command.textContent.trim());
     };
+    const busy = ({ target }: Event) => {
+        // The function may have asked the user something, and goes on with the answer.
+        if (!(target as Partial<Element>).closest?.("[role=dialog], [role=alertdialog]")) log.busy();
+    };
     const started = (call: Call): Ended => {
         const ended = actions.includes(call.name) && log.started(call);
         return (outcome, ms) => {
@@ -71,6 +75,7 @@ function reportsTo(log: ClickLog, app: Realm, { button, rules, actions }: Trial,
             if (realm === window) return;
             if (realm === app) {
                 realm.document.addEventListener("click", clicked, true);
+                for (const input of ["pointerdown", "keydown"]) realm.document.addEventListener(input, busy, true);
                 return;
             }
             // The scripts of the customer run in the inner frames of the app. The app itself logs a lot in its own window.
