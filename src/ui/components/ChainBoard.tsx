@@ -182,15 +182,17 @@ function ActionCard({
 /** The entries the app has in a menu of its own, each with a switch that hides it for everybody. */
 function AppEntries({
     entries,
+    hidden,
     selection,
     onSelect,
     onHide,
     onShowAgain,
-}: { entries: BarControl[] } & Pick<Props, "selection" | "onSelect" | "onHide" | "onShowAgain">) {
+}: { entries: BarControl[] } & Pick<Props, "hidden" | "selection" | "onSelect" | "onHide" | "onShowAgain">) {
     const m = useMessages();
     return (
         <div className="card app-entries" role="group" aria-label={m.chain.otherEntries}>
-            {entries.map(({ id, label, isHidden }) => {
+            {entries.map(({ id, label }) => {
+                const isHidden = hidden.has(id);
                 const toggle = isHidden ? m.details.showThisAgain(label) : m.details.hideThis(label);
                 return (
                     <div key={id} className={isHidden ? "app-entry off" : "app-entry"}>
@@ -226,6 +228,8 @@ interface Props {
     onAddEntry: (list: string) => void;
     /** Takes a button into a menu. */
     onTakeIn: (button: OwnButton, list: string) => void;
+    /** What the draft hides for everybody. */
+    hidden: ReadonlySet<string>;
     onHide: (id: string) => void;
     onShowAgain: (id: string) => void;
 }
@@ -311,6 +315,7 @@ export function ChainBoard({
     onTake,
     onAddEntry,
     onTakeIn,
+    hidden,
     onHide,
     onShowAgain,
 }: Props) {
@@ -375,7 +380,14 @@ export function ChainBoard({
                         return (
                             <div key={`entries ${row.menu.id}`} tabIndex={-1} className={className} style={style}>
                                 <Branch rails={rails} />
-                                <AppEntries entries={row.entries} selection={selection} onSelect={onSelect} onHide={onHide} onShowAgain={onShowAgain} />
+                                <AppEntries
+                                    entries={row.entries}
+                                    hidden={hidden}
+                                    selection={selection}
+                                    onSelect={onSelect}
+                                    onHide={onHide}
+                                    onShowAgain={onShowAgain}
+                                />
                             </div>
                         );
                     if (row.kind === "menu")
@@ -392,7 +404,7 @@ export function ChainBoard({
                                         <ButtonIcon icon={row.menu.icon} />
                                         <span className="row-text wrap">{row.menu.label}</span>
                                     </span>
-                                    <span className="pill">{row.menu.isHidden ? m.chain.hiddenForAll : m.chain.otherMenu}</span>
+                                    <span className="pill">{hidden.has(row.menu.id) ? m.chain.hiddenForAll : m.chain.otherMenu}</span>
                                 </button>
                                 {row.isOpen && <p className="hint">{entriesIn(row.menu).length ? m.chain.otherMenuHint : m.chain.filledByApp}</p>}
                             </article>

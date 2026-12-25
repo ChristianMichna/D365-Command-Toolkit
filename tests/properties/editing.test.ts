@@ -1,11 +1,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { everyControl, everyList, loadAppBar, type AppBar } from "../../src/core/ribbon/appBar";
+import { everyControl, everyList, loadAppBar, loadOriginals, type AppBar } from "../../src/core/ribbon/appBar";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import { addButton } from "../../src/core/ribbon/commandEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setText, textsOf } from "../../src/core/ribbon/editing";
+import { hide, showAgain } from "../../src/core/ribbon/hiding";
 import { sameBar } from "../../src/core/ribbon/location";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
@@ -28,6 +29,7 @@ const step = fc.oneof(
     { weight: 3, arbitrary: fc.record({ kind: fc.constant("into" as const), button: pick, list: pick }) },
     { weight: 2, arbitrary: fc.record({ kind: fc.constant("rename" as const), button: pick, text: fc.stringMatching(/^[A-Za-z<&"' ]{0,6}x$/) }) },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant("delete" as const), button: pick }) },
+    { weight: 3, arbitrary: fc.record({ kind: fc.constant("toggle" as const), button: pick }) },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant("add" as const), button: pick, what: fc.constantFrom("button" as const, "menu" as const) }) },
 );
 
@@ -69,7 +71,8 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
             const published = await loadAppBar(client, LAB, location);
             world.tables.ribbontabtocommandmaps!.push(...everyList(published).map(({ id }) => ({ ismanaged: true, entity: null, controlid: id })));
             const surroundings = await loadSurroundings(client, base);
-            const shown = (draft: OwnRibbon) => draftBar(published, base, draft);
+            const originals = await loadOriginals(client, LAB, location);
+            const shown = (draft: OwnRibbon) => draftBar(published, base, draft, originals);
 
             function moved(draft: OwnRibbon, button: ReturnType<typeof ownButtons>[number], place: Place): OwnRibbon {
                 const before = shown(draft);
@@ -102,7 +105,11 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                         if (each.kind === "add")
                             draft = addButton(draft, base, { kind: each.what, location, prefix: "cmdkit", label: "New" }, surroundings).ribbon;
                         else if (each.kind === "delete") draft = deleteButton(draft, button, surroundings);
-                        else if (each.kind === "rename") {
+                        else if (each.kind === "toggle") {
+                            const others = everyControl(shown(draft)).filter(({ id }) => id.startsWith("Mscrm."));
+                            const { id, isHidden } = others[each.button % others.length]!;
+                            draft = isHidden ? showAgain(draft, id) : hide(draft, id, "cmdkit", surroundings);
+                        } else if (each.kind === "rename") {
                             const { language } = textsOf(draft, button, "LabelText")[0]!;
                             draft = setText(draft, button, { attribute: "LabelText", language }, each.text, surroundings);
                         } else if (each.kind === "into") {

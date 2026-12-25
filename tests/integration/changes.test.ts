@@ -3,7 +3,7 @@ import { groupChanges, type ChangeGroup } from "../../src/core/ribbon/changeGrou
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ribbonDiff } from "../../src/core/ribbon/ribbonDiff";
 import { carryOver, changesBetween } from "../../src/core/ribbon/ribbonChanges";
-import { edited, hiddenGroup, menu, ownGroup, withParts, without } from "../support/drafts";
+import { edited, hiddenGroup, menu, moved, ownGroup, withParts, without } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
 
 const LABEL = { attribute: "LabelText", language: "1033" } as const;
@@ -63,6 +63,15 @@ describe("the changes of a draft by button", () => {
         expect(first!.facts.sort()).toEqual(["C: moved", "Drei: moved", "entryOrder"]);
         // Its old place is part of the same news.
         expect(first!.parts).toEqual(expect.arrayContaining(["own.First.CustomAction", "cmdkit.lab.R3.CustomAction"]));
+    });
+
+    it("keep a moved button of Microsoft together, which is not hidden", async () => {
+        const { own } = await openLab();
+        const assign = "Mscrm.Form.cmdkit_lab.Assign";
+        const after = withParts(own(), ...moved(assign));
+        expect(groupChanges(own(), after).map(inShort)).toEqual([
+            { about: "Moved", facts: ["added"], parts: expect.arrayContaining([`${assign}.Hide`, `${assign}.CustomAction`]) as unknown },
+        ]);
     });
 
     it("leave nothing out, also what belongs to no button", async () => {

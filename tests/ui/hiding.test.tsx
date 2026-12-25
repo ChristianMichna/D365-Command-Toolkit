@@ -75,6 +75,18 @@ describe("a menu of Microsoft", () => {
         expect(opened("Export to Excel")).toEqual(before);
     });
 
+    it("lets the user show an entry again that the app has not dropped yet", async () => {
+        const { user } = await openWindow(/^Hauptansicht/, (world) => {
+            const row = world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.HideFlow")!;
+            row.rdx = String(row.rdx).replace("Mscrm.Form.cmdkit_lab.SaveAndClose", "Mscrm.HomepageGrid.cmdkit_lab.StaticWorksheetAll");
+        });
+        await user.click(others().getByRole("button", { name: /^Export to Excel\s*Menü/ }));
+        const [again] = appEntries().getAllByRole("button", { name: /wieder einblenden$/ });
+        await user.click(again!);
+        expect(appEntries().queryByRole("button", { name: /wieder einblenden$/ })).toBeNull();
+        expect(screen.getByRole("button", { name: /^Veröffentlichen/ })).toBeEnabled();
+    });
+
     it("shows an entry of its own next to the ones of the app", async () => {
         const { user } = await openWindow(/^Hauptansicht/);
         await user.click(others().getByRole("button", { name: /^Export to Excel\s*Menü/ }));

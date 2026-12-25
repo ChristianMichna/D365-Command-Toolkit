@@ -11,9 +11,9 @@ import { addButton, addCondition, removeCondition, setFunction, type FunctionCal
 import type { Condition } from "../core/ribbon/conditions";
 import { draftBar } from "../core/ribbon/draftBar";
 import { imageOf, setImage, setText, type TextField } from "../core/ribbon/editing";
-import { hiddenPlaces, hide, showAgain } from "../core/ribbon/hiding";
+import { hiddenPlaces, hide, placesOfHides, showAgain } from "../core/ribbon/hiding";
 import { webResourceImage } from "../core/ribbon/icon";
-import { BAR_LOCATIONS, locationOf, sameBar, type BarLocation } from "../core/ribbon/location";
+import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../core/ribbon/placing";
@@ -191,8 +191,10 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         async function showOriginals(): Promise<void> {
             const { table, own, bar, location } = get();
             if (!table || own.status !== "ready" || bar.status !== "ready" || originalsAsked.has(location)) return;
-            const inBar = new Set(everyControl(bar.value).map(({ id }) => id));
-            if (![...hiddenPlaces(own.value)].some((id) => sameBar(locationOf(id), location) && !inBar.has(id))) return;
+            const known = new Set(everyControl(bar.value).map(({ id }) => id));
+            // Of a button that has only been moved the app has the own one. The other one is needed once the user deletes that.
+            for (const { id } of ownButtons(own.value)) known.delete(id);
+            if (placesOfHides(own.value).every((id) => known.has(id))) return;
             const opening = originalsAsked;
             opening.add(location);
             try {

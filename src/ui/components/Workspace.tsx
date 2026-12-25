@@ -263,6 +263,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                         onTake={take}
                         onAddEntry={addEntry}
                         onTakeIn={(button, into) => state.moveButton(button, { into })}
+                        hidden={hidden}
                         onHide={state.hide}
                         onShowAgain={state.showAgain}
                     />

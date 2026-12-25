@@ -206,10 +206,14 @@ export function describePublishContract(
                 return previews.map((preview) => everyControl(preview).map(({ id }) => id));
             };
             const entries: string[] = [];
-            const buttons = ["Mscrm.Form.cmdkit_lab.Close", "Mscrm.Form.cmdkit_lab.Deactivate"];
+            const inView = (key: string) => `Mscrm.HomepageGrid.cmdkit_lab.${key}`;
+            const buttons = ["Mscrm.Form.cmdkit_lab.Close", "Mscrm.Form.cmdkit_lab.Deactivate", inView("OpenActiveStage"), inView("DeleteMenu")];
+            const own = { id: "cmdkit.lab.V1.Button", action: "cmdkit.lab.V1.CustomAction" };
             const before = await arrives((draft, [, view]) => {
                 entries.push(...entriesIn(everyControl(view!).find(({ id }) => id === EXPORT)!).flatMap(({ id }) => (id.startsWith("Mscrm.") ? [id] : [])));
-                const hidden = [...buttons, entries[0]!].reduce((ribbon, id) => hide(ribbon, id, "cmdkit", null), draft);
+                // The one behind the hidden ones has a smaller number than they. The own one must stay before it all the same.
+                const placed = moveButton(draft, view!, own, { beside: inView("Deactivate"), side: "after" }, null);
+                const hidden = [...buttons, entries[0]!].reduce((ribbon, id) => hide(ribbon, id, "cmdkit", null), placed);
                 return showAgain(hidden, "Mscrm.Form.cmdkit_lab.SaveAndClose");
             });
             const after = await arrives((draft) => [...buttons, entries[0]!].reduce(showAgain, draft));

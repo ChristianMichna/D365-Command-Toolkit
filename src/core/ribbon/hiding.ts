@@ -10,12 +10,15 @@ import type { Surroundings } from "./surroundings";
 export const hiddenPlace = ({ xml }: Pick<RibbonPart, "xml">, table: string): string | null =>
     xml.name === "HideCustomAction" ? placeOf(xml).replaceAll(TABLE_NAME, table) : null;
 
+/** Every place the parts of a ribbon hide, also those of buttons that have only been moved. */
+export const placesOfHides = (ribbon: OwnRibbon): string[] => ribbon.parts.flatMap((part) => hiddenPlace(part, ribbon.table) ?? []);
+
 /**
  * What a ribbon hides. Hiding an own button has no effect: a button of Microsoft that is hidden and added again with the same id has only
  * been moved.
  */
 export function hiddenPlaces(ribbon: OwnRibbon): Set<string> {
-    const places = new Set(ribbon.parts.flatMap((part) => hiddenPlace(part, ribbon.table) ?? []));
+    const places = new Set(placesOfHides(ribbon));
     for (const { id } of ownButtons(ribbon)) places.delete(id);
     return places;
 }

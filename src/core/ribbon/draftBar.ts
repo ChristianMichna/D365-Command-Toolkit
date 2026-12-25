@@ -1,9 +1,9 @@
 /** The bar as the app will show it once a draft is published. */
 import { conditionKey, isOldClientRule, type Condition } from "./conditions";
 import { everyControl, everyList, type AppBar, type BarControl, type BarList } from "./appBar";
-import { placeFor, sortedIn } from "./barOrder";
+import { sortedIn } from "./barOrder";
 import { textsOf } from "./editing";
-import { hiddenPlaces } from "./hiding";
+import { hiddenPlaces, placesOfHides } from "./hiding";
 import { sameBar } from "./location";
 import { ownButtons, type OwnButton } from "./ownButtons";
 import { ownCommands } from "./ownChains";
@@ -19,49 +19,94 @@ const CONDITION_TYPES = ["display", "enable"] as const;
  * @param originals How the buttons look that the app does not have because the published ribbon hides them.
  */
 export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, originals?: AppBar): AppBar {
-    return withHidden(changesBetween(base, draft).length ? changedBar(bar, base, draft) : bar, base, draft, originals);
+    const hides = { before: new Set(placesOfHides(base)), now: new Set(placesOfHides(draft)) };
+    if (!hides.before.size && !hides.now.size) return isSame(base, draft) ? bar : changedBar(bar, bar, base, draft);
+    const complete = withOriginals(bar, hides, base, originals);
+    const inApp = new Set(everyList(bar).map(({ id }) => id));
+    const restored = new Set(everyList(complete).flatMap(({ id }) => (inApp.has(id) ? [] : [id])));
+    // Hidden buttons count for the order of the others, so they must be there before the own ones move.
+    const isDrawn = isSame(base, draft) && !ownButtons(base).some(({ list }) => list !== null && restored.has(list));
+    return marked(isDrawn ? complete : withOriginals(changedBar(complete, bar, base, draft), hides, draft, originals), bar, base, draft);
 }
 
-function withHidden(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, originals: AppBar | undefined): AppBar {
+const isSame = (base: OwnRibbon, draft: OwnRibbon) => !changesBetween(base, draft).length;
+
+function marked(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
     const [before, now] = [hiddenPlaces(base), hiddenPlaces(draft)];
-    if (!before.size && !now.size) return bar;
-    const inBar = new Set(everyControl(bar).map(({ id }) => id));
-    const own = new Set(ownButtons(draft).map(({ id }) => id));
-    const isLeftOut = ({ id }: BarControl) => (before.has(id) || now.has(id)) && !inBar.has(id) && !own.has(id);
-    const leftOut = new Map(originals && everyList(originals).map(({ id, controls }) => [id, controls.filter(isLeftOut)] as const));
-    const marked = (control: BarControl): BarControl => ({
-        ...control,
-        // What the app shows although the published ribbon hides it, it will go on showing.
-        ...(now.has(control.id) && !(before.has(control.id) && inBar.has(control.id)) && { isHidden: true }),
-        menu: control.menu?.map(completed) ?? null,
+    // What the app shows although the published ribbon hides it, it will go on showing.
+    for (const { id } of everyControl(inApp)) if (before.has(id)) now.delete(id);
+    const inList = ({ id, controls }: BarList): BarList => ({
+        id,
+        controls: controls.map((control) => ({
+            ...control,
+            ...(now.has(control.id) && { isHidden: true }),
+            menu: control.menu?.map(inList) ?? null,
+        })),
     });
-    const completed = ({ id, controls }: BarList): BarList => {
-        // A menu that is left out itself has its entries already.
-        const missing = leftOut.get(id)?.filter((control) => !controls.some((each) => each.id === control.id)) ?? [];
-        const all = [...controls];
-        for (const control of missing) {
-            let at = placeFor(
-                control.sequence ?? Infinity,
-                all.map(({ sequence }) => sequence),
-            );
-            // Own ones stand behind it when they have the same number.
-            while (own.has(all[at - 1]?.id ?? "") && all[at - 1]?.sequence === control.sequence) at--;
-            all.splice(at, 0, control);
-        }
-        return { id, controls: all.map(marked) };
-    };
+    return { ...bar, groups: bar.groups.map((group) => ({ ...group, list: inList(group.list) })) };
+}
+
+/**
+ * A bar with the buttons it lacks because they are hidden, where the original has them.
+ * @param hides What the published ribbon hides, and what the draft does.
+ * @param ribbon The one the bar was drawn from.
+ */
+function withOriginals(bar: AppBar, hides: { before: Set<string>; now: Set<string> }, ribbon: OwnRibbon, originals: AppBar | undefined): AppBar {
+    if (!originals) return bar;
+    const own = ownButtons(ribbon).filter(({ location }) => sameBar(location, bar.location));
+    const ownLists = new Set(own.flatMap(({ menu }) => menu ?? []));
+    const known = new Set([...everyControl(bar), ...own].map(({ id }) => id));
+    const isLeftOut = ({ id }: BarControl) => (hides.before.has(id) || hides.now.has(id)) && !known.has(id);
+    const lists = new Map(everyList(originals).map(({ id, controls }) => [id, controls]));
+
+    /** A button comes back with its entries, but not with those that stand somewhere else now. */
+    const returning = (control: BarControl): BarControl => ({ ...control, menu: control.menu?.map(allOf) ?? null });
+    const allOf = ({ id, controls }: BarList): BarList => ({ id, controls: controls.filter((control) => !known.has(control.id)).map(returning) });
+
+    function inList({ id, controls }: BarList): BarList {
+        const original = lists.get(id) ?? [];
+        const missing = ownLists.has(id) ? [] : original.filter((control) => isLeftOut(control) && !controls.some((each) => each.id === control.id));
+        const added = new Set(own.flatMap((button) => (button.list === id && !button.isInline ? [button.id] : [])));
+        const others = controls.filter((control) => !added.has(control.id));
+        for (const control of missing) others.splice(placeLike(original, others, control), 0, returning(control));
+        const all = missing.length
+            ? sortedIn(
+                  others,
+                  controls.filter((control) => added.has(control.id)),
+              )
+            : controls;
+        return { id, controls: all.map((control) => ({ ...control, menu: control.menu?.map(inList) ?? null })) };
+    }
+
     const groups = [...bar.groups];
     let at = 0;
-    for (const group of originals?.groups ?? []) {
+    for (const group of originals.groups) {
         const index = groups.findIndex(({ id }) => id === group.id);
         if (index >= 0) at = index + 1;
+        else if (hides.now.has(group.id)) continue;
+        else if (hides.before.has(group.id)) groups.splice(at++, 0, { ...group, list: allOf(group.list) });
         // The app has no group without buttons.
-        else if (leftOut.get(group.list.id)?.length) groups.splice(at++, 0, { ...group, list: { id: group.list.id, controls: [] } });
+        else if (group.list.controls.some(isLeftOut)) groups.splice(at++, 0, { ...group, list: { id: group.list.id, controls: [] } });
     }
-    return { ...bar, groups: groups.map((group) => ({ ...group, list: completed(group.list) })) };
+    return { ...bar, groups: groups.map((group) => ({ ...group, list: inList(group.list) })) };
 }
 
-function changedBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
+/** Where a control goes that the others lack: behind the one it follows in the original, among those only this table has by its number. */
+function placeLike(original: BarControl[], others: BarControl[], control: BarControl): number {
+    const ids = original.map(({ id }) => id);
+    const before = ids.slice(0, ids.indexOf(control.id)).reverse();
+    const places = before.map((id) => others.findIndex((other) => other.id === id));
+    let at = (places.find((place) => place >= 0) ?? -1) + 1;
+    const isSmaller = ({ id, sequence }: BarControl) => !ids.includes(id) && (sequence ?? Infinity) <= (control.sequence ?? Infinity);
+    for (let next = others[at]; next && isSmaller(next); next = others[at]) at++;
+    return at;
+}
+
+/**
+ * @param bar What the app has, with the hidden buttons.
+ * @param inApp Only what the app has.
+ */
+function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
     // Another bar may have a button with the same id.
     const buttonsOf = (ribbon: OwnRibbon) => ownButtons(ribbon).filter(({ location }) => sameBar(location, bar.location));
     const buttons = buttonsOf(draft);
@@ -97,12 +142,13 @@ function changedBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
         return CONDITION_TYPES.flatMap((type) => all.filter((condition) => condition.type === type));
     }
 
-    const inApp = new Map(everyControl(bar).map((control) => [control.id, control]));
+    const controls = new Map(everyControl(bar).map((control) => [control.id, control]));
+    const listsInApp = new Set(everyList(inApp).map(({ id }) => id));
 
     /** What the app will have of an own button. Null when it will not have it at all. */
     function controlOf(button: OwnButton, isMenuNew: boolean): BarControl | null {
         const { id, label, icon, command, sequence, list } = button;
-        const [was, shown] = [old.get(id), inApp.get(id)];
+        const [was, shown] = [old.get(id), controls.get(id)];
         if (newConditions(button).some(isOldClientRule)) return null;
         if (shown && was) {
             const own = { label: labelFor(shown.label, was, button), command, conditions: conditionsFor(shown, was, button) };
@@ -131,7 +177,8 @@ function changedBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
             if (button) return button.list === null ? (controlOf(button, false) ?? []) : [];
             return old.has(control.id) ? [] : { ...control, menu: control.menu?.map(changed) ?? null };
         });
-        return filled(id, others, false);
+        // The app has nothing of what stands in a hidden menu.
+        return filled(id, others, !listsInApp.has(id));
     }
     return { ...bar, groups: bar.groups.map((group) => ({ ...group, list: changed(group.list) })) };
 }

@@ -1,13 +1,13 @@
 /** Hiding buttons of Microsoft for everybody and showing them again, from the window to the app. */
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { entriesIn, everyControl, loadAppBar, type AppBar, type AppMetadata } from "../../src/core/ribbon/appBar";
 import type { BarLocation } from "../../src/core/ribbon/location";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { previewBar } from "../../src/core/ribbon/preview";
 import { asInApp } from "../support/bars";
-import { moved, withParts, without } from "../support/drafts";
+import { hiddenGroup, moved, withParts, without } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
 import { EXPORT_MENU, inExportMenu, LAB, PROVEN } from "../support/publishing";
 
@@ -17,6 +17,9 @@ const SAVE_AND_CLOSE = `${FORM}.SaveAndClose`;
 const CLEAN = { status: "ready", value: [] };
 
 const hiding = (id: string) => `<HideCustomAction HideActionId="own.${id}.Hide" Location="${id}" />`;
+
+const inView = (xml: string) =>
+    xml.replace("Mscrm.Form.cmdkit_lab.MainTab.Save", "Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management").replaceAll("cmdkit.lab.R1", "cmdkit.lab.V1");
 
 const keysOf = (bar: AppBar, group: string) =>
     bar.groups.find(({ id }) => id.endsWith(`.${group}`))!.list.controls.map(({ id }) => id.replace(/^Mscrm\.\w+\.cmdkit_lab\.|^cmdkit\.lab\.|\.Button$/g, ""));
@@ -85,8 +88,53 @@ describe("a button of Microsoft", () => {
         expect(placesIn("Save").slice(2, 4)).toEqual(["SaveAndClose", "R1"]);
     });
 
+    it.each(["form", "view", "subgrid"] as const)(
+        "keeps its place in the %s, whatever its number is",
+        async (location) => {
+            const { state, shown, publishDraft } = await open((ribbon) => without(ribbon, "cmdkit.lab.HideFlow"), location);
+            const order = () => everyControl(shown()).map(({ id }) => id);
+            const before = order();
+            for (const id of before.filter((each) => each.startsWith("Mscrm."))) {
+                state().hide(id);
+                await publishDraft();
+                expect(order()).toEqual(before);
+                // It goes out together with the next one.
+                state().showAgain(id);
+                expect(order()).toEqual(before);
+            }
+            await publishDraft();
+        },
+        20_000,
+    );
+
+    it("has a button of the user beside it where the app will have it", async () => {
+        const { state, placesIn, publishDraft } = await open(undefined, "view");
+        for (const [group, key] of [
+            ["Management", "ChangeDataSetControlButton"],
+            ["ExportData", "ImportDataFromExcel"],
+        ] as const) {
+            const id = `Mscrm.HomepageGrid.cmdkit_lab.${key}`;
+            state().hide(id);
+            await publishDraft();
+            state().showAgain(id);
+            state().moveButton(buttonOf("V1"), { beside: id, side: "after" });
+            const order = placesIn(group);
+            expect(order[order.indexOf(key) + 1]).toBe("V1");
+            await publishDraft();
+        }
+    });
+
+    it("counts for the order of the others while it is hidden", async () => {
+        const { state, inApp, publishDraft } = await open(undefined, "view");
+        const inView = (key: string) => `Mscrm.HomepageGrid.cmdkit_lab.${key}`;
+        state().moveButton(buttonOf("V1"), { beside: inView("Deactivate"), side: "after" });
+        for (const key of ["OpenActiveStage", "DeleteMenu"]) state().hide(inView(key));
+        await publishDraft();
+        expect((await inApp("Management")).slice(4, 7)).toEqual(["Deactivate", "V1", "ChangeDataSetControlButton"]);
+    });
+
     it("comes back with its group, which the app does not have while it is empty", async () => {
-        const { state, shown, placesIn, publishDraft, world } = await open();
+        const { state, shown, placesIn, publishDraft, world, own, run, draft: draftNow } = await open();
         const groups = shown().groups.map(({ id }) => id);
         const group = shown().groups.find(({ id }) => id.endsWith(".Collaborate"))!;
         const places = placesIn("Collaborate");
@@ -99,16 +147,41 @@ describe("a button of Microsoft", () => {
         await state().openTable(LAB, "form");
         expect(shown().groups.map(({ id }) => id)).toEqual(groups);
         expect(placesIn("Collaborate")).toEqual(places);
+        // A button of the user can go in there at once.
+        state().showAgain(`${FORM}.Assign`);
+        state().moveButton(buttonOf("R1"), { beside: `${FORM}.Assign`, side: "after" });
+        const [preview, draft] = [shown(), draftNow()];
+        expect(placesIn("Collaborate").slice(2, 4)).toEqual(["Assign", "R1"]);
+        expect(await run(own(), draft)).toEqual(PROVEN);
+        expect(asInApp(await loadAppBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
+    });
+
+    it("comes back with a group that was hidden as a whole", async () => {
+        const { state, placesIn, shown, publishDraft } = await open((ribbon) => withParts(ribbon, hiddenGroup("Collaborate"), hiding(`${FORM}.Assign`)));
+        const hasGroup = () => shown().groups.some(({ id }) => id.endsWith(".Collaborate"));
+        state().showAgain(`${FORM}.Assign`);
+        expect(hasGroup()).toBe(false);
+        await publishDraft();
+        state().showAgain(`${FORM}.MainTab.Collaborate`);
+        expect(placesIn("Collaborate").slice(1, 4)).toEqual(["QueueItemDetail", "Assign", "ViewHierarchy"]);
+        await publishDraft();
+        expect(hasGroup()).toBe(true);
     });
 
     it("that has only been moved is not hidden", async () => {
-        const { find, state, changes } = await open((ribbon) => withParts(ribbon, ...moved(`${FORM}.Assign`)));
+        const { find, state, changes, placesIn, publishDraft } = await open((ribbon) =>
+            withParts(without(ribbon, "cmdkit.lab.HideFlow"), ...moved(`${FORM}.Assign`)),
+        );
         expect(find(`${FORM}.Assign`)).toMatchObject({ label: "Moved" });
         expect(find(`${FORM}.Assign`)).not.toHaveProperty("isHidden");
         // Without the own one, the hidden one is left.
         state().deleteButton({ id: `${FORM}.Assign`, action: `${FORM}.Assign.CustomAction` });
         expect(changes()).toHaveLength(1);
         expect(find(`${FORM}.Assign`)).toMatchObject({ label: "Assign", isHidden: true });
+        state().showAgain(`${FORM}.Assign`);
+        expect(find(`${FORM}.Assign`)).toMatchObject({ label: "Assign" });
+        expect(placesIn("Collaborate").slice(1, 4)).toEqual(["QueueItemDetail", "Assign", "ViewHierarchy"]);
+        await publishDraft();
     });
 
     it("stays when the app goes on showing it although the published ribbon hides it", async () => {
@@ -170,23 +243,46 @@ describe("a menu of Microsoft", () => {
     });
 
     it("takes own entries along when it is hidden", async () => {
-        const { state, visibilityOf, find } = await open((ribbon) => withParts(ribbon, inExportMenu), "view");
+        const { state, visibilityOf, find, publishDraft } = await open((ribbon) => withParts(ribbon, inExportMenu), "view");
+        const entries = () => entriesIn(find(EXPORT)!).map(({ id }) => id);
+        const before = entries();
+        expect(before).toContain("own.Export.Button");
         state().hide(EXPORT);
         expect(visibilityOf(EXPORT)).toEqual({ visible: false, reason: { kind: "hiddenForAll" } });
-        expect(entriesIn(find(EXPORT)!).map(({ id }) => id)).toContain("own.Export.Button");
+        expect(entries()).toEqual(before);
+        await publishDraft();
+        expect(entries()).toEqual(before);
+        state().showAgain(EXPORT);
+        expect(entries()).toEqual(before);
+        await publishDraft();
+        expect(entries()).toEqual(before);
+    });
+
+    it("comes back without the entry that stands somewhere else now", async () => {
+        const entry = `${EXPORT}.All`;
+        const { state, shown, publishDraft } = await open((ribbon) => withParts(ribbon, hiding(EXPORT), ...moved(entry).map(inView)), "view");
+        const labels = () => everyControl(shown()).flatMap(({ id, label }) => (id === entry ? [label] : []));
+        expect(labels()).toEqual(["Moved"]);
+        state().showAgain(EXPORT);
+        expect(labels()).toEqual(["Moved"]);
+        await publishDraft();
     });
 });
 
 describe("what the hidden buttons look like", () => {
     const asksContact = (url: string) => decodeURIComponent(url).includes('"contact"');
 
-    it("is only looked up where something is hidden, and once", async () => {
+    it("is only looked up where something is hidden, and once for every bar", async () => {
+        const untouched = await openLab((ribbon) => without(ribbon, "cmdkit.lab.HideFlow"));
+        expect(untouched.requests.filter(asksContact)).toEqual([]);
         const { state, requests } = await openLab();
         const asked = () => requests.filter(asksContact).length;
         expect(asked()).toBe(1);
+        // The id does not tell the bar: the subgrid has entries whose ids look like the view.
         await state().selectLocation("view");
         await state().selectLocation("form");
-        expect(asked()).toBe(1);
+        await state().selectLocation("view");
+        expect(asked()).toBe(2);
     });
 
     it("is tried again when it did not load, and holds nothing up", async () => {
@@ -205,9 +301,12 @@ describe("what the hidden buttons look like", () => {
     });
 
     it("counts only for the table that is open", async () => {
-        const { state, hold } = await openLab((ribbon) => without(ribbon, "own."));
+        const { state, hold, requests } = await openLab();
+        const asked = () => requests.filter(asksContact).length;
+        const before = asked();
         const release = hold('"contact"');
         const first = state().openTable(LAB, "form");
+        await vi.waitFor(() => expect(asked()).toBe(before + 1));
         const second = state().openTable({ ...LAB, name: "account" }, "form");
         release();
         await Promise.all([first, second]);
