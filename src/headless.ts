@@ -23,7 +23,8 @@ function connect(): AgentHost {
         /** The one the window has left in the settings of the tool. */
         async loadDraft(table) {
             const environment = await pptbEnvironment(toolboxAPI.connections);
-            return environment && createDrafts(createPptbLocalStore(toolboxAPI.settings), environment.url).load(table);
+            if (!environment) throw new Error("It is not known which environment this is.");
+            return createDrafts(createPptbLocalStore(toolboxAPI.settings), environment.url).load(table);
         },
     };
 }

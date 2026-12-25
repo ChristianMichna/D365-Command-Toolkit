@@ -142,7 +142,7 @@ export interface AgentHost {
 }
 
 /** The state of a ribbon a plan builds on. */
-interface RibbonState {
+interface PlanState {
     shown: PublishedBar;
     /** The ribbon as the user has it: the published one with their draft. */
     ribbon: OwnRibbon;
@@ -151,7 +151,7 @@ interface RibbonState {
 }
 
 /** The draft of the user, on top of what is published now, as the window has it. */
-async function loadDraftOnto({ loadDraft }: AgentHost, published: OwnRibbon): Promise<Pick<RibbonState, "ribbon" | "draft">> {
+async function loadDraftOnto({ loadDraft }: AgentHost, published: OwnRibbon): Promise<Pick<PlanState, "ribbon" | "draft">> {
     const without = (problem: string) => ({ ribbon: published, draft: { problem } });
     let kept: KeptDraft | null;
     try {
@@ -168,7 +168,7 @@ async function loadDraftOnto({ loadDraft }: AgentHost, published: OwnRibbon): Pr
     return changesBetween(published, ribbon).length ? { ribbon, draft: { savedAt: kept.savedAt } } : { ribbon: published, draft: null };
 }
 
-export async function loadState(host: AgentHost, table: Table, location: BarLocation): Promise<RibbonState> {
+export async function loadState(host: AgentHost, table: Table, location: BarLocation): Promise<PlanState> {
     const loadOwn = async () => {
         const published = await loadOwnRibbon(host.client, table.name);
         return { published, ...(await loadDraftOnto(host, published)) };
@@ -183,8 +183,7 @@ export async function loadState(host: AgentHost, table: Table, location: BarLoca
 }
 
 /** It changes with every change of the own ribbon, whichever bar that is in, and with every one of the draft. */
-export const versionOfState = ({ shown: { published }, ribbon }: RibbonState) =>
-    [published, ...(ribbon === published ? [] : [ribbon])].map(versionOf).join(".");
+export const versionOfState = ({ shown: { published }, ribbon }: PlanState) => [published, ...(ribbon === published ? [] : [ribbon])].map(versionOf).join(".");
 
 interface DraftReport {
     savedAt: string;

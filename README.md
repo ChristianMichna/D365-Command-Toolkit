@@ -25,10 +25,11 @@ Steps 1 and 2 of 6 are done: a window that reads and explains, and publishes saf
   of the ribbon, or one that such a script depends on, contains its name.
 - changes to own buttons (`src/core/ribbon/editing.ts`, `placing.ts`): label and tooltips in each language they have, the icon (an SVG web resource, also one uploaded here, or
   one of Microsoft's), the place in the bar, and deleting a button with
-  everything only it used. Each change can be undone, and all of them stay as a draft until the window is closed. The preview shows the bar the way the app
-  will have it, which the contract suite compares with a real environment. The bar is ordered by the numbers of the buttons (`barOrder.ts`). Where two of
-  Microsoft's buttons leave no number between them, a button goes on to the next free place. The preview cannot show a button of Microsoft that comes back
-  because the own one in its place is deleted.
+  everything only it used. Each change can be undone. What is not published stays as a draft on the user's computer, for each environment and table
+  (`src/core/ribbon/drafts.ts`), and the next window goes on with it. Two open windows do not see each other's drafts; the last change wins. The preview
+  shows the bar the way the app will have it, which the contract suite compares with a real environment. The bar is ordered by the numbers of the buttons
+  (`barOrder.ts`). Where two of Microsoft's buttons leave no number between them, a button goes on to the next free place. The preview cannot show a button
+  of Microsoft that comes back because the own one in its place is deleted.
 - new buttons (`src/core/ribbon/commandEditing.ts`): label, the script function a click calls and what it gets (`parameters.ts`: values the app fills in and fixed ones, in any order), and conditions taken over from other
   buttons of the same bar. A command other buttons run too is copied first, so they keep theirs. The functions to pick from are read from the script itself
   (`src/core/scriptFunctions.ts`). The ones it declares at the top with `const`, `let` or `class` are left out, because the app does not find them. A name can
@@ -104,10 +105,10 @@ PPTB offers the tool to an AI through its MCP server (`pptb.config.json`). The A
 and gets plain data, never XML. It can read the buttons, and have a plan checked:
 
 - `{ "action": "read" }` lists the solutions, and with `"solution"` the tables of one,
-- `{ "action": "read", "table": "account", "bar": "form" }` names the own buttons with their texts, icons, conditions and what a click does, the classic buttons of
-  the bar in its order, and for the whole table the hidden buttons, other changes such as an own version of a command of Microsoft, and what is wrong with the
-  ribbon. What the user has changed and not published is part of it, and
-  `draft` tells it apart; `"published": true` leaves it out. `version` names the state of the ribbon with this draft and changes with it. Modern commands are not included, nor what the ribbon for all tables or an
+- `{ "action": "read", "table": "account", "bar": "form" }` names the own buttons with their texts, icons, conditions and what a click does, the classic
+  buttons of the bar in its order, and for the whole table the hidden buttons, other changes such as an own version of a command of Microsoft, and what is
+  wrong with the ribbon. All of it as the user has it in the window: `draft` names what they have not published yet, and `"published": true` leaves that out.
+  `version` names the state of the ribbon with this draft and changes with it. Modern commands are not included, nor what the ribbon for all tables or an
   installed solution hides or changes,
 - `{ "action": "check", "solution": "…", "table": "account", "bar": "form", "version": "…", "changes": [ … ] }` makes the changes of a plan one after the other on a
   copy, with the same steps and checks as the window. The answer is the ribbon and its bar as they would be, or everything that is wrong with the plan. A

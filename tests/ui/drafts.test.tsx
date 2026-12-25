@@ -34,3 +34,17 @@ it("warns when the changes would be lost with the window, until they are kept", 
     await expect.poll(() => screen.queryByRole("alert")).toBeNull();
     expect(field("Beschriftung")).toHaveValue("Uno");
 });
+
+it("does not touch a draft it cannot read, until the user goes on without it", async () => {
+    const { user, host, openTable } = await openWindow(/^Formular/);
+    await type(user, "Beschriftung", "Uno{Enter}");
+    await new Promise((resolve) => setTimeout(resolve));
+    cleanup();
+    Object.assign(host.localStore, { get: () => Promise.reject(new Error("Locked.")) });
+    render(<App host={host} locale="de" />);
+    await openTable();
+    expect(await screen.findByText(/^Dein Entwurf zu dieser Tabelle lässt sich gerade nicht lesen\./)).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "Beschriftung" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Ohne den Entwurf weiter" }));
+    await expect.poll(() => field("Beschriftung")).toHaveValue("Eins & <Zwei>");
+});
