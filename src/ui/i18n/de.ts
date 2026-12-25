@@ -348,6 +348,14 @@ export const de: Messages = {
         emptyMenu: "die App hat keinen Eintrag darin",
         hiddenForAll: "für alle ausgeblendet",
     },
+    drafts: {
+        title: "Entwurf",
+        restored: (when) => `Hier geht es mit deinem Entwurf vom ${when} weiter. Er ist noch nicht veröffentlicht.`,
+        isBehind: "Inzwischen hat jemand etwas veröffentlicht, das nicht dazu passt. Beim Veröffentlichen entscheidest du, was gilt.",
+        goOnWithout: "Ohne den Entwurf weiter",
+        notKept: "Das Tool kann sich deine letzten Änderungen gerade nicht merken. Schließt du das Fenster jetzt, sind sie weg.",
+        noEnvironment: "Es weiß nicht, mit welcher Umgebung es verbunden ist. Öffne es neu, damit es wieder geht.",
+    },
     findings: {
         count: (count) => (count === 1 ? "1 Problem" : `${count} Probleme`),
         checking: "Wird geprüft …",
@@ -551,6 +559,8 @@ export const de: Messages = {
         problems: {
             timeLimit: "Keine Antwort innerhalb von 30 Sekunden.",
             unreadable: "Ein Teil dieses Ribbons ist nicht lesbar. Das Tool zeigt deshalb nichts davon, damit nichts unbemerkt fehlt.",
+            draftUnread:
+                "Dein Entwurf zu dieser Tabelle lässt sich gerade nicht lesen. Machst du ohne ihn weiter, geht er mit deiner nächsten Änderung verloren.",
             incomplete: "Die Antwort von Dataverse ist unvollständig.",
             otherEnvironment:
                 "Das Tool ist nicht mehr mit der Umgebung verbunden, für die dieses Fenster geöffnet wurde. Verbinde es wieder, oder öffne das Tool neu.",

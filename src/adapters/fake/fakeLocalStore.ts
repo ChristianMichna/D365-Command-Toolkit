@@ -1,10 +1,17 @@
 import type { LocalStore } from "../../core/ports";
 
-/** Forgets everything with the window. Keeps what it gets as text, like the host does. */
-export function createFakeLocalStore(): LocalStore {
+type Texts = Pick<Storage, "getItem" | "setItem">;
+
+function inMemory(): Texts {
     const kept = new Map<string, string>();
-    return {
-        get: (key) => Promise.resolve().then((): unknown => JSON.parse(kept.get(key) ?? "null")),
-        set: (key, value) => Promise.resolve().then(() => void kept.set(key, JSON.stringify(value))),
-    };
+    return { getItem: (key) => kept.get(key) ?? null, setItem: (key, text) => void kept.set(key, text) };
 }
+
+/**
+ * Keeps what it gets as text, like the host does.
+ * @param texts Where to. Without it, everything is forgotten with the window.
+ */
+export const createFakeLocalStore = (texts = inMemory()): LocalStore => ({
+    get: (key) => Promise.resolve().then((): unknown => JSON.parse(texts.getItem(key) ?? "null")),
+    set: (key, value) => Promise.resolve().then(() => texts.setItem(key, JSON.stringify(value))),
+});

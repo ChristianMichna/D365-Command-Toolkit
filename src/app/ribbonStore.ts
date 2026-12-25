@@ -38,6 +38,7 @@ import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon
 import { loadFunctions, loadScripts } from "../core/scripts";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
 import { loadIconNames, loadPictures, PICTURES_AT_ONCE, type Pictures } from "../core/webResources";
+import type { DraftState } from "./draftStore";
 import { TIME_LIMIT_MS, within } from "./within";
 
 export type Loadable<T> =
@@ -84,12 +85,16 @@ export interface RibbonState extends Slots {
     pictures: Pictures;
     /** What the user has changed at the own ribbon, or null. The oldest state comes first; the published one is `own`. */
     edits: { draft: OwnRibbon; past: OwnRibbon[] } | null;
+    /** The draft an earlier window has left, until the user goes on with it. `isBehind`: others have published something that contradicts it. */
+    restored: { /** ISO 8601. */ savedAt: string; isBehind: boolean } | null;
     /** What is around the ribbon of the open table. Null until it is known; before that, a command cannot change. */
     surroundings: Surroundings | null;
     loadSolutions(): Promise<unknown>;
     selectSolution(solution: Solution): Promise<unknown>;
     /** Opening the open table again reads it afresh. */
     openTable(table: Table, location: BarLocation): Promise<void>;
+    /** The kept draft of the open table cannot be read, and the user goes on without it. */
+    openWithoutDraft: () => Promise<void>;
     /** The solution has other tables now. */
     takeTables: (solution: Solution, tables: Table[]) => void;
     selectLocation: (location: BarLocation) => Promise<void>;
@@ -174,7 +179,14 @@ export const draftOf = ({ own, edits }: Pick<RibbonState, "own" | "edits">) => e
 const IDLE = { status: "idle" } as const;
 const LOADING = { status: "loading" } as const;
 
-export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { client: DataverseClient; timeLimitMs?: number }): StoreApi<RibbonState> {
+interface RibbonHost {
+    client: DataverseClient;
+    /** Without one, the drafts end with the window. */
+    drafts?: Pick<DraftState, "load" | "giveUp" | "keep">;
+    timeLimitMs?: number;
+}
+
+export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS }: RibbonHost): StoreApi<RibbonState> {
     /**
      * Bars seen before, shown at once while the current one loads. They are always read again: nothing Dataverse
      * offers tells whether the app has a newer bar (its version number also rises while the content stays old).
@@ -272,9 +284,49 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         /** The tables with changes nobody has published yet. They stay on the state they were made from; publishing compares it with the current one. */
         const open = new Map<string, OpenRibbon>();
 
+        /** What was published when a kept draft was taken over that stays on an older state. It counts as soon as nothing is left of the draft. */
+        const newer = new Map<string, OwnRibbon>();
+
+        function setOpen(table: string, ribbon: OpenRibbon | null) {
+            if (ribbon) open.set(table, ribbon);
+            else open.delete(table);
+            const { own: base, edits } = ribbon ?? {};
+            drafts?.keep(table, base && edits && changesBetween(base, edits.draft).length ? { base, draft: edits.draft } : null);
+        }
+
+        /** What an earlier window has left, on top of what is published now. Where that does not fit it stays on its old state, and publishing asks. */
+        async function restore(
+            published: OwnRibbon,
+        ): Promise<{ own: OwnRibbon; draft: OwnRibbon; from: NonNullable<RibbonState["restored"]>; newer?: OwnRibbon } | null> {
+            const kept = await drafts?.load(published.table);
+            if (!kept) return null;
+            const { base, savedAt } = kept;
+            const draft = carryOver(base, kept.draft, published);
+            if (!draft) return { own: base, draft: kept.draft, from: { savedAt, isBehind: true }, newer: published };
+            return { own: published, draft, from: { savedAt, isBehind: false } };
+        }
+
         const fillOwn = async (table: Table) => {
             const kept = open.get(table.name);
-            if (!(await fill("own", () => (kept ? Promise.resolve(kept.own) : loadOwnRibbon(client, table.name))))) return;
+            let left = null as Awaited<ReturnType<typeof restore>>;
+            async function loadOwn() {
+                const published = await loadOwnRibbon(client, table.name);
+                left = await restore(published);
+                return left?.own ?? published;
+            }
+            if (!(await fill("own", () => (kept ? Promise.resolve(kept.own) : loadOwn())))) return;
+            if (left) {
+                const { own, draft, from } = left;
+                const edits = { draft, past: [own] };
+                if (changesBetween(own, draft).length) {
+                    open.set(table.name, { own, edits });
+                    if (left.newer) newer.set(table.name, left.newer);
+                    set({ edits, restored: from });
+                } else {
+                    // All of it has been published since.
+                    setOpen(table.name, null);
+                }
+            }
             await Promise.all([showPictures(), showOriginals(), checkOwn()]);
         };
 
@@ -303,12 +355,17 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             set({ surroundings: loaded });
         }
 
-        function showDraft(edits: RibbonState["edits"]) {
+        function showDraft(edits: RibbonState["edits"], isTyping = false) {
             const { table, own, findings, surroundings } = get();
             if (!table || own.status !== "ready") return;
-            if (edits) open.set(table.name, { own: own.value, edits });
-            else open.delete(table.name);
-            set({ edits });
+            const current = newer.get(table.name);
+            // A text on its way may look like the old one for a moment.
+            if (current && !isTyping && !(edits && changesBetween(own.value, edits.draft).length)) {
+                takeStored(table, current, () => null);
+                return;
+            }
+            setOpen(table.name, edits && { own: own.value, edits });
+            set({ edits, restored: null });
             // The check that is on its way will look at this draft.
             if (!surroundings || findings.status !== "ready") return;
             const ribbon = edits?.draft ?? own.value;
@@ -350,7 +407,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             // Without its last text a tooltip is taken away. The user who empties the field mostly wants to write another one.
             const draft = isTyping && !textFrom(value) ? from : setText(from, button, target, value, surroundings, languages);
             const after = changesBetween(from, draft).length ? { draft, past: [...(before?.past ?? []), from] } : before;
-            if (after !== edits) showDraft(after);
+            if (after !== edits) showDraft(after, isTyping);
             typing = isTyping ? { field: name, before, after } : null;
         }
 
@@ -367,13 +424,13 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             const kept = isOpen && own.status === "ready" ? { own: own.value, edits } : open.get(table.name);
             const left = kept ? next(kept) : null;
             if (left === "stop") return false;
-            if (left) open.set(table.name, { own: stored, edits: left });
-            else open.delete(table.name);
+            newer.delete(table.name);
+            setOpen(table.name, left && { own: stored, edits: left });
             // The bars of the app belong to the old state.
             for (const place of BAR_LOCATIONS) seenBars.delete(`${table.name}|${place}`);
             if (!isOpen) return true;
             asked = new Set();
-            set({ own: { status: "ready", value: stored }, edits: left, bar: LOADING });
+            set({ own: { status: "ready", value: stored }, edits: left, restored: null, bar: LOADING });
             latest.delete("own");
             void Promise.all([checkOwn(), fillBar(opened, location)]);
             return true;
@@ -408,6 +465,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             functions: IDLE,
             columns: IDLE,
             edits: null,
+            restored: null,
             surroundings: null,
             loadSolutions() {
                 set({ solutions: LOADING });
@@ -419,7 +477,8 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 latest.delete("findings");
                 latest.delete("bar");
                 latest.delete("columns");
-                set({ solution, tables: LOADING, table: null, own: IDLE, findings: IDLE, bar: IDLE, columns: IDLE, edits: null, surroundings: null });
+                const closed = { table: null, own: IDLE, findings: IDLE, bar: IDLE, columns: IDLE, edits: null, restored: null, surroundings: null };
+                set({ solution, tables: LOADING, ...closed });
                 return fill("tables", () => loadTables(client, solution.id));
             },
             takeTables(solution, tables) {
@@ -436,7 +495,8 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 // Somebody who has taken every change back starts afresh.
                 if (kept?.edits && !changesBetween(kept.own, kept.edits.draft).length) open.delete(table.name);
                 const edits = open.get(table.name)?.edits ?? null;
-                set({ table, location, own: LOADING, findings: IDLE, columns: IDLE, bar: seenBar(table, location), originals: {}, edits, surroundings: null });
+                const fresh = { own: LOADING, findings: IDLE, columns: IDLE, originals: {}, restored: null, surroundings: null };
+                set({ table, location, bar: seenBar(table, location), edits, ...fresh });
                 await Promise.all([fillOwn(table), fillBar(table, location)]);
             },
             async selectLocation(location) {
@@ -525,6 +585,12 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             loadFunctions(script) {
                 set({ functions: LOADING });
                 return fill("functions", () => loadFunctions(client, script));
+            },
+            async openWithoutDraft() {
+                const { table, location } = get();
+                if (!table) return;
+                drafts?.giveUp(table.name);
+                await get().openTable(table, location);
             },
             undo() {
                 const past = get().edits?.past ?? [];

@@ -1,6 +1,6 @@
 /** Makes a ribbon out of a plan, with the same steps the window takes for the user. */
 import { elementsOf } from "../xml/xml";
-import { everyControl, everyList, type AppBar, type BarContent, type BarControl } from "../ribbon/appBar";
+import { everyControl, everyList, type AppBar, type BarControl } from "../ribbon/appBar";
 import { withIcon } from "../ribbon/buttonIcons";
 import {
     addButton,
@@ -14,30 +14,25 @@ import {
     type NewButton,
 } from "../ribbon/commandEditing";
 import { alternativesIn, changeCondition, demandIn, isOthersToo, makeCondition, typeFor, type Demand, type SingleDemand } from "../ribbon/conditionEditing";
-import { draftBar } from "../ribbon/draftBar";
-import { setText, textsOf, type TextAttribute } from "../ribbon/editing";
+import { replacesAnother, setText, textsOf, type TextAttribute } from "../ribbon/editing";
 import { coveredPlaces, hiddenPlaces, hide, showAgain } from "../ribbon/hiding";
-import { locationOf, sameBar, type BarLocation } from "../ribbon/location";
-import { entriesOf, ownButtons, type OwnButton } from "../ribbon/ownButtons";
+import { locationOf, sameBar } from "../ribbon/location";
+import { entriesOf, type OwnButton } from "../ribbon/ownButtons";
 import { RULE_TYPES } from "../ribbon/ownChains";
 import type { OwnRibbon } from "../ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../ribbon/placing";
 import { referenceKey } from "../ribbon/references";
-import { givenImage, isRestyledIn, type IconOwner } from "../ribbon/restyling";
+import { givenImage, type IconOwner } from "../ribbon/restyling";
 import { changesBetween } from "../ribbon/ribbonChanges";
 import type { ButtonName } from "../ribbon/ribbonEdits";
 import type { Surroundings } from "../ribbon/surroundings";
 import { PlanError, type PlannedChange, type PlannedPlace } from "./planLanguage";
+import { barWith, gapsIn, ownIn, type PublishedBar } from "./shownBar";
 
 /** What a plan is made for. */
-export interface PlanBase {
-    published: OwnRibbon;
-    location: BarLocation;
-    bar: AppBar | null;
-    /** How the buttons look that the published ribbon hides, as far as they are known. */
-    originals: BarContent | undefined;
-    /** Why there is no bar, or what is missing in it. */
-    barProblem: string | null;
+export interface PlanBase extends PublishedBar {
+    /** What the plan starts from: the published ribbon, or the draft of the user. */
+    ribbon: OwnRibbon;
     /** The one of the publisher of the solution. */
     prefix: string;
     surroundings: Surroundings;
@@ -78,38 +73,26 @@ const TEXTS: Record<"label" | "tooltipTitle" | "tooltip", TextAttribute> = {
  * Makes the changes one after the other. One that does not work is left out, and the others go on without it.
  */
 export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusable>): PlanOutcome {
-    const { published, location, bar, originals, barProblem, prefix, surroundings, languages } = base;
+    const { published, location, bar, barProblem, prefix, surroundings, languages } = base;
     const newButtons = new Map<string, string>();
-    /** The names of buttons that could not be added, each with the number of its change. */
-    const failed = new Map<string, number>();
+    /** The names of new buttons that are not there, and why. */
+    const missing = new Map<string, string>();
 
-    const barWith = (draft: OwnRibbon) => bar && draftBar(bar, published, draft, originals);
-    function ownIn(draft: OwnRibbon): OwnButton[] {
-        const isRestyled = isRestyledIn(draft);
-        return ownButtons(draft).filter((button) => sameBar(button.location, location) && !isRestyled(button));
-    }
-
-    /** What is not known about the bar. Only the app can tell how a button looks that comes back and that not every table has. */
-    function gapsIn(draft: OwnRibbon): string | null {
-        const shown = barWith(draft);
-        if (barProblem !== null || !shown) return barProblem;
-        const [before, now] = [coveredPlaces(published), coveredPlaces(draft)];
-        const known = new Set([...everyControl(shown), ...shown.groups, ...ownIn(draft)].map(({ id }) => id));
-        const missing = [...before].filter((id) => !now.has(id) && !known.has(id) && sameBar(locationOf(id), location));
-        return missing.length ? `Missing in it, because only the app knows how they look: ${missing.join(", ")}` : null;
-    }
+    const barOf = (draft: OwnRibbon) => barWith(base, draft);
+    const ownOf = (draft: OwnRibbon) => ownIn(draft, location);
 
     /** The own button of this name, or null for one of Microsoft or an installed solution. */
     function findOwn(draft: OwnRibbon, name: string): { own: OwnButton } | { own: null; control: BarControl } {
         const id = newButtons.get(name) ?? name;
-        const [own, ...others] = ownIn(draft).filter((button) => button.id === id);
+        const [own, ...others] = ownOf(draft).filter((button) => button.id === id);
         if (others.length) throw new PlanError(`There is more than one button "${id}" in this bar.`);
         if (own) return { own };
-        const shown = barWith(draft);
+        const shown = barOf(draft);
         const control = shown && everyControl(shown).find((each) => each.id === id);
         if (control) return { own: null, control };
-        if (failed.has(name)) throw new PlanError(`There is no button "${name}", because change ${failed.get(name)} does not work.`);
-        const gaps = gapsIn(draft);
+        const reason = missing.get(name);
+        if (reason) throw new PlanError(`There is no button "${name}", because ${reason}.`);
+        const gaps = gapsIn(base, draft);
         throw new PlanError(`There is no button "${id}" in this bar${gaps ? `, as far as is known (${gaps})` : ""}.`);
     }
 
@@ -144,15 +127,16 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
     }
 
     function move(draft: OwnRibbon, button: ButtonName, planned: PlannedPlace): OwnRibbon {
+        if (replacesAnother(draft, button)) throw new PlanError(`"${button.id}" stands in the place of another button and cannot be moved.`);
         const place = placeIn(draft, planned);
-        const moved = moveButton(draft, barWith(draft), button, place, surroundings);
+        const moved = moveButton(draft, barOf(draft), button, place, surroundings);
         if (moved === draft)
             throw new PlanError(
                 bar ? "It cannot stand there, or it does already." : `The places in the bar are not known: the app did not tell its bar (${barProblem}).`,
             );
-        const all = ownIn(moved);
+        const all = ownOf(moved);
         const { canBeEntry, list } = all.find(({ id }) => id === button.id) ?? {};
-        const shown = barWith(moved);
+        const shown = barOf(moved);
         if ("beside" in place) checkNeighbour(shown, all, button.id, place);
         const menus = [...all.flatMap(({ menu }) => menu ?? []), ...(shown ? everyControl(shown) : []).flatMap(({ menu }) => menu?.map(({ id }) => id) ?? [])];
         if (!canBeEntry && menus.some((id) => id === list)) throw new PlanError("Only plain buttons and menus can stand in a menu.");
@@ -160,14 +144,14 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
     }
 
     function add(draft: OwnRibbon, { name, label, menu, place }: Extract<PlannedChange, { do: "addButton" }>): OwnRibbon {
-        const shown = barWith(draft);
-        const isTaken = [...ownIn(draft), ...(shown ? everyControl(shown) : [])].some(({ id }) => id === name || id === newButtons.get(name));
-        if (isTaken) throw new PlanError(`There is a button "${name}" already. Choose another name.`);
+        const shown = barOf(draft);
+        const isTaken = [...ownOf(draft), ...(shown ? everyControl(shown) : [])].some(({ id }) => id === name);
+        if (isTaken || newButtons.has(name)) throw new PlanError(`There is a button "${name}" already. Choose another name.`);
         const wanted: NewButton = { kind: menu ? "menu" : "button", location, prefix, label };
         const { ribbon, button } = addButton(draft, published, wanted, surroundings);
         const placed = place ? move(ribbon, button, place) : ribbon;
         newButtons.set(name, button.id);
-        failed.delete(name);
+        missing.delete(name);
         return placed;
     }
 
@@ -319,7 +303,7 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
     }
 
     const steps: PlanStep[] = [];
-    let ribbon = published;
+    let { ribbon } = base;
     function problemOf(change: PlannedChange | Unusable): Unusable | null {
         if (!("do" in change)) return change;
         try {
@@ -335,10 +319,16 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
     }
     for (const [index, change] of planned.entries()) {
         const unusable = problemOf(change);
-        if (unusable && unusable.adds !== null && !newButtons.has(unusable.adds)) failed.set(unusable.adds, index);
+        if (unusable && unusable.adds !== null && !newButtons.has(unusable.adds)) missing.set(unusable.adds, `change ${index} does not work`);
+        // Another new button may get the id, but not the name.
+        const left = new Set(ownOf(ribbon).map(({ id }) => id));
+        for (const [name, id] of newButtons) {
+            if (left.has(id)) continue;
+            newButtons.delete(name);
+            missing.set(name, `change ${index} deletes it`);
+        }
         steps.push({ ribbon, problem: unusable?.problem ?? null });
     }
-    const left = new Set(ownIn(ribbon).map(({ id }) => id));
-    const shown = { bar: barWith(ribbon), barProblem: gapsIn(ribbon) };
-    return { steps, ...shown, newButtons: Object.fromEntries([...newButtons].filter(([, id]) => left.has(id))) };
+    const shown = { bar: barOf(ribbon), barProblem: gapsIn(base, ribbon) };
+    return { steps, ...shown, newButtons: Object.fromEntries(newButtons) };
 }

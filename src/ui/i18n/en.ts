@@ -309,6 +309,16 @@ export interface Messages {
         replacesHint: string;
     };
     reasons: { unmet: (condition: string) => string; ignoresSelection: string; menu: (label: string) => string; emptyMenu: string; hiddenForAll: string };
+    /** The changes nobody has published yet. */
+    drafts: {
+        title: string;
+        restored: (when: string) => string;
+        /** Others have published something that contradicts it. */
+        isBehind: string;
+        goOnWithout: string;
+        notKept: string;
+        noEnvironment: string;
+    };
     findings: {
         count: (count: number) => string;
         checking: string;
@@ -838,6 +848,14 @@ export const en: Messages = {
         emptyMenu: "the app has no entry in it",
         hiddenForAll: "hidden for everybody",
     },
+    drafts: {
+        title: "Draft",
+        restored: (when) => `This goes on with your draft from ${when}. It has not been published yet.`,
+        isBehind: "Somebody has published something since that does not fit. When you publish, you decide what counts.",
+        goOnWithout: "Go on without the draft",
+        noEnvironment: "It does not know which environment it is connected with. Open it anew to change that.",
+        notKept: "The tool cannot keep your latest changes right now. If you close the window now, they are gone.",
+    },
     findings: {
         count: (count) => (count === 1 ? "1 problem" : `${count} problems`),
         checking: "Checking …",
@@ -1040,6 +1058,7 @@ export const en: Messages = {
         problems: {
             timeLimit: "No answer within 30 seconds.",
             unreadable: "A part of this ribbon cannot be read. The tool shows none of it, so that nothing goes missing unnoticed.",
+            draftUnread: "Your draft for this table cannot be read right now. If you go on without it, your next change replaces it.",
             incomplete: "The answer of Dataverse is incomplete.",
             otherEnvironment: "The tool is no longer connected with the environment this window was opened for. Connect it again, or open the tool anew.",
             noSvg: "This is no SVG the app can draw.",

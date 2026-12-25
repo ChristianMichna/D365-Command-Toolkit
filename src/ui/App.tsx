@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
+import { createDraftStore } from "../app/draftStore";
 import { createOpenAppStore, type OpenAppHost } from "../app/openAppStore";
 import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
@@ -33,7 +34,8 @@ interface Props {
 }
 
 export function App({ host, locale }: Props) {
-    const [store] = useState(() => createRibbonStore({ client: host.client }));
+    const [draftStore] = useState(() => createDraftStore(host));
+    const [store] = useState(() => createRibbonStore({ client: host.client, drafts: draftStore.getState() }));
     const [publishStore] = useState(() => createPublishStore(host, store));
     const [uploadStore] = useState(() => createUploadStore(host, store));
     const [tableStore] = useState(() => createTableStore(host, store));
@@ -41,6 +43,7 @@ export function App({ host, locale }: Props) {
     const [settingsStore] = useState(() => createSettingsStore(host.localStore));
     const state = useStore(store);
     const settings = useStore(settingsStore);
+    const drafts = useStore(draftStore);
     const openApp = useStore(openAppStore);
     const uploads = useStore(uploadStore);
     const tables = useStore(tableStore);
@@ -168,7 +171,7 @@ export function App({ host, locale }: Props) {
                 />
             );
         if (table && page !== "start")
-            return <Workspace key={`${table.name}|${location}`} state={state} table={table} uploads={uploads} environment={environment} />;
+            return <Workspace key={`${table.name}|${location}`} state={state} table={table} drafts={drafts} uploads={uploads} environment={environment} />;
         return (
             <StartScreen
                 state={state}

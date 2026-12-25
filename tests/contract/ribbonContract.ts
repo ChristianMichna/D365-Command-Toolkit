@@ -67,11 +67,14 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             expect(buttons).toHaveLength(27);
         });
 
+        /** Nobody has changed anything in the window. */
+        const host = { client, loadDraft: () => Promise.resolve(null) };
+
         it("finds a table by its name and tells an AI about it", async () => {
             expect(await findTable(client, "cmdkit_nothing")).toBeNull();
             const table = await findTable(client, lab.name);
             expect(table).toEqual(lab);
-            const [form, view] = await Promise.all([readRibbon(client, lab, "form"), readRibbon(client, lab, "view")]);
+            const [form, view] = await Promise.all([readRibbon(host, lab, "form"), readRibbon(host, lab, "view")]);
             expect(form.version).toBe(view.version);
             expect(form.ownButtons.map(({ id }) => id)).toEqual(expect.arrayContaining(["cmdkit.lab.R1.Button", "cmdkit.lab.R3.Button"]));
             expect(form.bar!.filter(({ isOwn }) => isOwn).length).toBeGreaterThan(3);
@@ -79,9 +82,9 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
         });
 
         it("tells an AI what its plan would lead to, or what the environment does not have", async () => {
-            const { version } = await readRibbon(client, lab, "form");
+            const { version } = await readRibbon(host, lab, "form");
             const ask = (...changes: unknown[]) =>
-                checkPlan(client, {
+                checkPlan(host, {
                     solution: { id: "", name: "cmdkit_lab", displayName: "", prefix: "cmdkit" },
                     table: lab,
                     location: "form",

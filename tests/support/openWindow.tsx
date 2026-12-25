@@ -27,21 +27,18 @@ export async function openWindow(place: RegExp, change: (world: FakeWorld, hold:
     const user = userEvent.setup();
     /** The addresses the window has opened in the browser. */
     const opened: string[] = [];
-    let asked = false;
+    let isOpening = true;
     /** What stands behind the window. A test may put something else in the place of a part. */
     const host = {
         ...fake,
         client: gated.client,
-        loadEnvironment: () => {
-            const isFirst = !asked;
-            asked = true;
-            if (firstEnvironment && isFirst) return firstEnvironment();
-            return Promise.resolve({ name: "Contoso", url: "https://contoso.example", stage: "Dev" });
-        },
+        loadEnvironment: () =>
+            firstEnvironment && isOpening ? firstEnvironment() : Promise.resolve({ name: "Contoso", url: "https://contoso.example", stage: "Dev" }),
         openPage: (url: string) => Promise.resolve(opened.push(url)),
         wait: () => Promise.resolve(),
     };
     render(<App host={host} locale="de" />);
+    isOpening = false;
     const openTable = async () => {
         await user.click(await screen.findByRole("button", { name: /^cmdkit_lab/ }));
         await user.click(await screen.findByRole("button", { name: /^Command Lab/ }));

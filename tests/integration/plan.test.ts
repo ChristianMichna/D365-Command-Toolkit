@@ -231,6 +231,19 @@ describe("a plan of an AI", () => {
         const add = (label: string) => ({ do: "addButton", name: "new", label });
         const { find, newButtons } = await after([add("First"), { do: "deleteButton", button: "new" }, add("Second")]);
         expect(find(newButtons.new)).toMatchObject({ label: "Second" });
+        // The next one may get its id, but it is not the one the plan means.
+        const other = { do: "addButton", name: "other", label: "Other" };
+        const change = { do: "setText", button: "new", text: "label", value: "Third" };
+        expect(await problemsOf([add("First"), { do: "deleteButton", button: "new" }, other, change])).toEqual([
+            { change: 3, problem: 'There is no button "new", because change 1 deletes it.' },
+        ]);
+    });
+
+    it("cannot move a button that stands in the place of another one", async () => {
+        connect((world) => store(world, placedIn("", "own.Instead", 10).replace("._children", ACTIVATE)));
+        expect(await problemsOf([{ do: "moveButton", button: "own.Instead", place: { after: R1 } }])).toEqual([
+            { change: 0, problem: '"own.Instead" stands in the place of another button and cannot be moved.' },
+        ]);
     });
 
     it.each([
@@ -343,7 +356,7 @@ describe("a plan that does not work", () => {
         store(world, menu("own.M", "A"));
         expect(await call({ action: "check", ...TARGET, version, changes: [{ do: "deleteButton", button: R1 }] })).toEqual({
             status: "error",
-            error: "The ribbon of this table is not the one the plan builds on. Call read again and make the plan from there.",
+            error: "The ribbon of this table, or the draft of the user, is not the one the plan builds on. Call read again and make the plan from there.",
         });
     });
 

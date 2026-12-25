@@ -1,5 +1,6 @@
 /** One place of a table: the list, the chains, the details and the preview. */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import type { DraftState } from "../../app/draftStore";
 import { draftOf, type RibbonState } from "../../app/ribbonStore";
 import type { UploadState } from "../../app/uploadStore";
 import type { Environment } from "../../core/ports";
@@ -48,11 +49,12 @@ function subjectOf(demand: Demand): string | null {
 interface Props {
     state: RibbonState;
     table: Table;
+    drafts: DraftState;
     uploads: UploadState;
     environment: Environment | null | undefined;
 }
 
-export function Workspace({ state, table, uploads, environment }: Props) {
+export function Workspace({ state, table, drafts, uploads, environment }: Props) {
     const m = useMessages();
     const { own, bar: published, location } = state;
     const [situation, setSituation] = useState<Situation>(situationsAt(location)[0]);
@@ -344,6 +346,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         );
     };
     const panel = details();
+    const notKept = drafts.failures.get(table.name);
     const failed = uploads.upload?.result.status === "failed" ? uploads.upload : null;
 
     return (
@@ -363,8 +366,30 @@ export function Workspace({ state, table, uploads, environment }: Props) {
             />
             <div className="center" tabIndex={-1}>
                 <LoadState of={own} onRetry={() => void state.openTable(table, location)} />
+                {own.status === "failed" && own.reason === "draftUnread" && (
+                    <button type="button" className="button" onClick={() => void state.openWithoutDraft()}>
+                        {m.drafts.goOnWithout}
+                    </button>
+                )}
                 {state.findings.status === "failed" && (
                     <LoadState of={state.findings} what={m.findings.failed} onRetry={() => void state.openTable(table, location)} />
+                )}
+                {notKept !== undefined && (
+                    <div className="failure" role="alert">
+                        <span>
+                            {m.drafts.notKept} {drafts.canRetry ? notKept : m.drafts.noEnvironment}
+                        </span>
+                        {drafts.canRetry && (
+                            <button type="button" className="button" onClick={drafts.retry}>
+                                {m.load.retry}
+                            </button>
+                        )}
+                    </div>
+                )}
+                {state.restored && (
+                    <p className="hint" role="status" aria-label={m.drafts.title}>
+                        {m.drafts.restored(m.history.when(state.restored.savedAt))} {state.restored.isBehind && m.drafts.isBehind}
+                    </p>
                 )}
                 {failed && (
                     <LoadState

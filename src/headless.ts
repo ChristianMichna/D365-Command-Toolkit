@@ -2,10 +2,11 @@
  * The entry for AI agents (agents.headlessEntry in pptb.config.json, built to dist/headless.cjs). PPTB calls `invokeHeadless` without a
  * window, with the objects of the host on globalThis for the connection the agent has chosen.
  */
-import { createPptbDataverseClient } from "./adapters/pptb/pptbHost";
+import { createPptbDataverseClient, createPptbLocalStore, pptbEnvironment } from "./adapters/pptb/pptbHost";
 import { TIME_LIMIT_MS, within } from "./app/within";
 import { actionIn, runAgentTool, type AgentAnswer } from "./core/agent/agentTool";
-import type { DataverseClient } from "./core/ports";
+import type { AgentHost } from "./core/agent/readRibbon";
+import { createDrafts } from "./core/ribbon/drafts";
 
 /** What PPTB hands over besides the input. The token of the caller is deliberately not used. */
 interface HeadlessContext {
@@ -13,11 +14,19 @@ interface HeadlessContext {
     logger: { info: (message: string) => void };
 }
 
-function connect(): DataverseClient {
-    const { dataverseAPI } = globalThis as { dataverseAPI?: DataverseAPI.API };
-    if (!dataverseAPI) throw new Error("There is no connection. Choose one in Power Platform ToolBox first.");
+function connect(): AgentHost {
+    const { dataverseAPI, toolboxAPI } = globalThis as { dataverseAPI?: DataverseAPI.API; toolboxAPI?: ToolBoxAPI.API };
+    if (!dataverseAPI || !toolboxAPI) throw new Error("There is no connection. Choose one in Power Platform ToolBox first.");
     const client = createPptbDataverseClient(dataverseAPI);
-    return { getJson: (url) => within(TIME_LIMIT_MS, client.getJson(url)) };
+    return {
+        client: { getJson: (url) => within(TIME_LIMIT_MS, client.getJson(url)) },
+        /** The one the window has left in the settings of the tool. */
+        async loadDraft(table) {
+            const environment = await pptbEnvironment(toolboxAPI.connections);
+            if (!environment) throw new Error("It is not known which environment this is.");
+            return createDrafts(createPptbLocalStore(toolboxAPI.settings), environment.url).load(table);
+        },
+    };
 }
 
 export async function invokeHeadless(input: unknown, { updateProgress, logger }: HeadlessContext): Promise<AgentAnswer> {

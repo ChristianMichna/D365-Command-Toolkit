@@ -4,10 +4,10 @@ import { createFakeDataverseClient, demoWorld } from "./fakeDataverseClient";
 import { createFakeLocalStore } from "./fakeLocalStore";
 
 /** Everything the window needs, on one in-memory environment. */
-export const createFakeHost = (world = demoWorld()) => ({
+export const createFakeHost = (world = demoWorld(), localStore = createFakeLocalStore()) => ({
     client: createFakeDataverseClient(world),
     actions: createFakeDataverseActions(world),
-    localStore: createFakeLocalStore(),
+    localStore,
     /** As a download of the browser. */
     saveFile: (name: string, content: string) => {
         const link = document.createElement("a");
