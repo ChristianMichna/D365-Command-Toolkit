@@ -1,62 +1,28 @@
 /** What an AI gets: the entry PPTB calls, with the objects of the host on globalThis, and the contract declared for it (pptb.config.json). */
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
-import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
-import type { RibbonReport } from "../../src/core/agent/readRibbon";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
+import type { PlanReport } from "../../src/core/agent/checkPlan";
 import { loadAppBar } from "../../src/core/ribbon/appBar";
-import { partOf } from "../../src/core/ribbon/ownRibbon";
-import { parseXml } from "../../src/core/xml/xml";
-import { invokeHeadless } from "../../src/headless";
+import { call, connect, disconnect, logs, read, resultOf, store, withoutBar } from "../support/agent";
 import { button, menu, placedIn } from "../support/drafts";
 import { LAB } from "../support/publishing";
 
 const { invocation, agents } = JSON.parse(readFileSync("pptb.config.json", "utf8")) as {
-    invocation: Record<"prefill" | "returnTopic", { properties: Record<string, { enum?: string[] }> }>;
+    invocation: Record<"prefill" | "returnTopic", { properties: Record<string, { enum?: string[]; description: string }> }>;
     agents: { headlessEntry: string; executionModes: string[] };
 };
 
-const logs: string[] = [];
-const context = { updateProgress: () => {}, logger: { info: (message: string) => logs.push(message) } };
-
-function connect(change: (world: FakeWorld) => void = () => {}, wrap = (getJson: (url: string) => Promise<unknown>) => getJson) {
-    const world = demoWorld();
-    change(world);
-    const { getJson } = { getJson: (url: string) => createFakeDataverseClient(world).getJson(url) };
-    Object.assign(globalThis, { dataverseAPI: { queryData: wrap(getJson) }, toolboxAPI: {} });
-    return world;
-}
-const withoutBar = (getJson: (url: string) => Promise<unknown>) => (url: string) =>
-    url.startsWith("GetClientMetadata") ? Promise.reject(new Error("Gone.")) : getJson(url);
-
-function store(world: FakeWorld, ...parts: string[]) {
-    for (const text of parts) {
-        const { id, xml } = partOf(parseXml(text));
-        const row = { ismanaged: false, entity: LAB.name };
-        if (xml.name === "CommandDefinition") world.tables.ribboncommands!.push({ ...row, command: id, commanddefinition: text });
-        else world.tables.ribbondiffs!.push({ ...row, diffid: id, rdx: text });
-    }
-}
-
-async function read(input: Record<string, unknown>): Promise<RibbonReport> {
-    const answer = await invokeHeadless({ action: "read", ...input }, context);
-    if (answer.status !== "success") throw new Error(answer.error);
-    return answer.result as RibbonReport;
-}
-
-afterEach(() => {
-    Reflect.deleteProperty(globalThis, "dataverseAPI");
-    Reflect.deleteProperty(globalThis, "toolboxAPI");
-    logs.length = 0;
-});
+afterEach(disconnect);
 
 describe("an AI that reads", () => {
     it("finds its way from the solutions over their tables", async () => {
         connect();
-        expect(await invokeHeadless({ action: "read" }, context)).toMatchObject({
+        expect(await call({ action: "read" })).toMatchObject({
             status: "success",
             result: { solutions: [{ name: "cmdkit_lab", displayName: "cmdkit_lab" }, { name: "Default" }] },
         });
-        const answer = await invokeHeadless({ action: "read", solution: "cmdkit_lab" }, context);
+        const answer = await call({ action: "read", solution: "cmdkit_lab" });
         expect(answer).toEqual({ status: "success", result: { solution: "cmdkit_lab", tables: [{ name: "cmdkit_lab", displayName: "Command Lab" }] } });
     });
 
@@ -89,6 +55,14 @@ describe("an AI that reads", () => {
                             orUnknown: false,
                         },
                     ],
+                    demand: {
+                        functionName: "cmdkit.canRun",
+                        inverted: false,
+                        kind: "javascript",
+                        library: "cmdkit_/lab.js",
+                        orUnknown: false,
+                        parameters: [{ element: "CrmParameter", value: "PrimaryControl" }],
+                    },
                     id: "cmdkit.lab.R3.Enable",
                     sharedWith: [],
                     type: "enable",
@@ -100,6 +74,7 @@ describe("an AI that reads", () => {
             list: "Mscrm.Form.cmdkit_lab.MainTab.Save.Controls",
             inMenus: [],
             isMenu: false,
+            isMoved: false,
             label: "Drei",
             command: { id: "cmdkit.lab.R3.Command", isOwn: true },
             texts: {
@@ -153,6 +128,17 @@ describe("an AI that reads", () => {
         ]);
     });
 
+    it("tells a button of Microsoft that only stands somewhere else from a new one", async () => {
+        const id = "Mscrm.Form.cmdkit_lab.Delete";
+        connect((world) => {
+            const list = "Mscrm.Form.cmdkit_lab.MainTab.Save.Controls";
+            store(world, placedIn(list, id, 5), placedIn(list, "own.New", 6), `<HideCustomAction HideActionId="own.Hide" Location="${id}" />`);
+        });
+        const { ownButtons, hidden } = await read({ table: "cmdkit_lab" });
+        expect(ownButtons.flatMap((button) => (button.isMoved ? [button.id] : []))).toEqual([id]);
+        expect(hidden).not.toContain(id);
+    });
+
     it("does not take a button for one of the bar when the app does not have it", async () => {
         const list = "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel.Controls";
         const place = async (wrap?: typeof withoutBar) => {
@@ -198,10 +184,22 @@ describe("an AI that reads", () => {
     });
 });
 
+describe("an environment that does not answer", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it("keeps nobody waiting longer than 30 seconds", async () => {
+        vi.useFakeTimers();
+        connect(undefined, (getJson) => (url) => (url.startsWith("GetClientMetadata") ? new Promise(() => {}) : getJson(url)));
+        const reading = read({ table: "cmdkit_lab" });
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(await reading).toMatchObject({ bar: null, barProblem: expect.stringContaining("30") as string });
+    });
+});
+
 describe("the answer to a call that does not work", () => {
     it.each([
-        ["an unknown action", { action: "publish" }, 'The action must be "read".'],
-        ["no input", null, 'The action must be "read".'],
+        ["an unknown action", { action: "publish" }, 'The action must be "read" or "check".'],
+        ["no input", null, 'The action must be "read" or "check".'],
         [
             "an unknown solution",
             { action: "read", solution: "nope" },
@@ -212,23 +210,32 @@ describe("the answer to a call that does not work", () => {
         ["something else than a name", { action: "read", table: 5 }, "table must be a text."],
     ])("says what to change: %s", async (_name, input, error) => {
         connect();
-        expect(await invokeHeadless(input, context)).toEqual({ status: "error", error });
+        expect(await call(input)).toEqual({ status: "error", error });
     });
 
     it("says that a connection is missing", async () => {
-        expect(await invokeHeadless({ action: "read" }, context)).toEqual({ status: "error", error: expect.stringContaining("connection") as string });
+        expect(await call({ action: "read" })).toEqual({ status: "error", error: expect.stringContaining("connection") as string });
+    });
+
+    it("describes every change a plan can hold", async () => {
+        connect();
+        const { version } = await read({ table: "cmdkit_lab" });
+        const report = (await resultOf({ action: "check", solution: "cmdkit_lab", table: "cmdkit_lab", version, changes: [{}] })) as PlanReport;
+        const known = report.valid ? [] : [...report.problems[0]!.problem.matchAll(/"(\w+)"/g)].map(([, name]) => name!);
+        expect(known.length).toBeGreaterThan(10);
+        for (const name of known) expect(invocation.prefill.properties.changes!.description).toMatch(new RegExp(`\\b${name} \\{`));
     });
 
     it("keeps to the declared contract, and the log names no input", async () => {
         connect();
         const { properties } = invocation.returnTopic;
         for (const input of [{ action: "read" }, { action: "secret words" }]) {
-            const answer = await invokeHeadless(input, context);
+            const answer = await call(input);
             expect(Object.keys(answer).every((key) => key in properties)).toBe(true);
             expect(properties.status!.enum).toContain(answer.status);
         }
-        expect(invocation.prefill.properties.action!.enum).toEqual(["read"]);
-        expect(Object.keys(invocation.prefill.properties)).toEqual(["action", "solution", "table", "bar"]);
+        expect(invocation.prefill.properties.action!.enum).toEqual(["read", "check"]);
+        expect(Object.keys(invocation.prefill.properties)).toEqual(["action", "solution", "table", "bar", "version", "changes"]);
         expect(agents).toMatchObject({ headlessEntry: "dist/headless.cjs", executionModes: ["headless"] });
         expect(logs.join("\n")).not.toContain("secret");
     });

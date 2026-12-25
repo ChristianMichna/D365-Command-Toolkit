@@ -9,6 +9,7 @@ import { loadLanguages } from "../core/languages";
 import type { DataverseClient } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
 import { everyControl, loadAppBar, loadOriginals, type AppBar, type BarContent } from "../core/ribbon/appBar";
+import { withIcon } from "../core/ribbon/buttonIcons";
 import {
     addButton,
     addCondition,
@@ -21,17 +22,17 @@ import {
     type NewButton,
 } from "../core/ribbon/commandEditing";
 import { changeCondition, makeCondition, type ConditionChange, type Demand } from "../core/ribbon/conditionEditing";
-import { draftBar } from "../core/ribbon/draftBar";
-import { setImage, setText, textFrom, textsOf, type TextField } from "../core/ribbon/editing";
-import { hiddenPlaces, hide, placesOfHides, showAgain } from "../core/ribbon/hiding";
+import { draftBar, lacksOriginals } from "../core/ribbon/draftBar";
+import { setText, textFrom, textsOf, type TextField } from "../core/ribbon/editing";
+import { hide, showAgain } from "../core/ribbon/hiding";
 import { webResourceImage } from "../core/ribbon/icon";
-import { BAR_LOCATIONS, sameBar, type BarLocation } from "../core/ribbon/location";
+import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import { referenceKey } from "../core/ribbon/references";
-import { givenImage, restyle, withoutRestyling, type IconOwner } from "../core/ribbon/restyling";
+import { givenImage, type IconOwner } from "../core/ribbon/restyling";
 import type { ButtonName } from "../core/ribbon/ribbonEdits";
 import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../core/scripts";
@@ -226,13 +227,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         async function showOriginals(): Promise<void> {
             const { table, own, bar, location } = get();
             if (!table || own.status !== "ready" || bar.status !== "ready" || originalsAsked.has(location)) return;
-            const known = new Set(everyControl(bar.value).map(({ id }) => id));
-            // Of a button that has only been moved the app has the own one. The other one is needed once the user deletes that.
-            const buttons = ownButtons(own.value);
-            for (const { id } of buttons) known.delete(id);
-            // So is the one an own button, or another icon, has taken the place of.
-            const isReplacing = buttons.some(({ list, location: place }) => list === null && sameBar(place, location));
-            if (!isReplacing && placesOfHides(own.value).every((id) => known.has(id))) return;
+            if (!lacksOriginals(bar.value, own.value)) return;
             const opening = originalsAsked;
             opening.add(location);
             try {
@@ -330,13 +325,9 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             void showPictures();
         }
 
-        function withImage(draft: OwnRibbon, { id, action, written }: IconOwner, image: string | null): OwnRibbon {
-            if (action !== null) return setImage(draft, { id, action }, image);
-            if (image === null) return withoutRestyling(draft, id);
+        function withImage(draft: OwnRibbon, button: IconOwner, image: string | null): OwnRibbon {
             const { own, solution, surroundings } = get();
-            // The user may have hidden it while the picture was on its way.
-            if (own.status !== "ready" || hiddenPlaces(draft).has(id)) return draft;
-            return restyle(draft, own.value, { id, written }, image, solution?.prefix ?? "", surroundings);
+            return own.status === "ready" ? withIcon(draft, own.value, button, image, solution?.prefix ?? "", surroundings) : draft;
         }
 
         /** The text the user is typing, with the edits from before and those of the last letter. */
