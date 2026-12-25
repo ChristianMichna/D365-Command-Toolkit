@@ -1,7 +1,7 @@
 /** Writes changes of a ribbon into the recorded data of the app, the way Dataverse does it. */
 import { ribbonId, type AppMetadata, type RawCommand, type RawControl, type RawControls, type RawParameter } from "../../core/ribbon/appBar";
 import { placeFor } from "../../core/ribbon/barOrder";
-import { labelIdOf, type RawRule } from "../../core/ribbon/conditions";
+import { FORM_STATES, labelIdOf, PRIVILEGES, type RawRule } from "../../core/ribbon/conditions";
 import { APP_CONTEXT, locationOf } from "../../core/ribbon/location";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
@@ -34,11 +34,16 @@ const rawCommand = (command: XmlElement): RawCommand => ({
 });
 
 function rawRule(rule: XmlElement): RawRule {
-    const { InvertResult, Field, Value, FunctionName, Library, Minimum = -1, Maximum = -1 } = rule.attributes;
+    const { InvertResult, Field, Value, FunctionName, Library, Minimum = -1, Maximum = -1, State = "" } = rule.attributes;
     const inverted = { InvertResult: InvertResult === "true" };
     if (rule.name === "ValueRule") return { __type: "ValueRulePart", ...inverted, Field, Value };
     if (rule.name === "CustomRule") return { __type: "JavaScriptRulePart", ...inverted, FunctionName, Library, Parameters: elementsOf(rule).map(rawParameter) };
     if (rule.name === "SelectionCountRule") return { __type: "SelectionCountRulePart", ...inverted, Minimum: Number(Minimum), Maximum: Number(Maximum) };
+    if (rule.name === "FormStateRule") return { __type: "FormStateRulePart", ...inverted, FormState: FORM_STATES.indexOf(State) + 1 };
+    if (rule.name === "EntityPrivilegeRule") {
+        const { PrivilegeType = "", EntityName = "" } = rule.attributes;
+        return { __type: "PrivilegeRulePart", ...inverted, PrivilegeType: 2 ** PRIVILEGES.indexOf(PrivilegeType), EntityLogicalName: EntityName };
+    }
     throw new Error(`The fake does not know how the app writes a ${rule.name}.`);
 }
 

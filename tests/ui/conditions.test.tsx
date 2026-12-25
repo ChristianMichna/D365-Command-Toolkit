@@ -1,0 +1,113 @@
+import { screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { bar, details, field, openWindow, type, undo } from "../support/openWindow";
+
+type User = Awaited<ReturnType<typeof openWindow>>["user"];
+const chain = (name: string) => within(screen.getByRole("article", { name }));
+const conditions = (name: string) => within(chain(name).getByRole("group", { name: "Erscheint, wenn" }));
+const choice = (group: string, name: string) => within(details().getByRole("group", { name: group })).getByRole("button", { name });
+const situation = (name: string) => screen.getByRole("button", { name });
+const click = (user: User, name: string | RegExp) => user.click(details().getByRole("button", { name }));
+
+async function addCondition(user: User, button: string, kind: RegExp) {
+    await user.click(conditions(button).getByRole("button", { name: "Bedingung hinzufügen" }));
+    await user.click(within(details().getByRole("region", { name: "Neu" })).getByRole("button", { name: kind }));
+}
+
+describe("a new condition", () => {
+    it("is not mixed up with those of other buttons, which only wait to be taken over", async () => {
+        const { user } = await openWindow(/^Hauptansicht/);
+        const offers = conditions("V1").getByRole("group", { name: "Von anderen Buttons übernehmen:" });
+        await user.click(within(offers).getByRole("button", { name: /^canRun/ }));
+        expect(conditions("V1").queryByRole("group", { name: "Von anderen Buttons übernehmen:" })).toBeNull();
+        expect(within(conditions("V1").getByRole("group", { name: "Gerade möglich" })).getByRole("button", { name: /^canRun/ })).toBeVisible();
+    });
+
+    it("on a form asks for the state of the record, and the preview goes by it at once", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await addCondition(user, "Eins & <Zwei>", /^Formularstatus/);
+        expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
+        // Also an inactive record is saved.
+        expect(choice("Formularstatus", "Datensatz ist gespeichert")).toHaveAttribute("aria-pressed", "true");
+        await user.click(situation("Inaktiver Datensatz"));
+        expect(bar()).toContain("Eins & <Zwei>");
+        await user.click(choice("Formularstatus", "Datensatz ist neu"));
+        expect(details().getByRole("heading", { name: "Datensatz ist neu" })).toBeVisible();
+        expect(conditions("Eins & <Zwei>").getByRole("button", { name: /^Datensatz ist neu/ })).toHaveAttribute("aria-pressed", "true");
+        expect(bar()).not.toContain("Eins & <Zwei>");
+        await user.click(situation("Neuer Datensatz"));
+        expect(bar()).toContain("Eins & <Zwei>");
+        // Another one about the same thing would only contradict it.
+        await addCondition(user, "Eins & <Zwei>", /^Formularstatus/);
+        expect(conditions("Eins & <Zwei>").getAllByRole("button", { name: /^Datensatz ist/ })).toHaveLength(1);
+        expect(choice("Formularstatus", "Datensatz ist neu")).toHaveAttribute("aria-pressed", "true");
+        await user.click(undo());
+        await user.click(undo());
+        expect(conditions("Eins & <Zwei>").queryByRole("button", { name: /^Datensatz ist/ })).toBeNull();
+    });
+
+    it("in a view asks how many rows are selected, also in numbers of the user's own", async () => {
+        const { user } = await openWindow(/^Hauptansicht/);
+        await user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name: /^V1/ }));
+        await addCondition(user, "V1", /^Auswahl/);
+        expect(details().getByRole("heading", { name: "Genau 1 Zeile ausgewählt" })).toBeVisible();
+        await user.click(choice("Ausgewählte Zeilen", "Mindestens 1 Zeile ausgewählt"));
+        expect(field("Höchstens")).toHaveValue("");
+        await type(user, "Höchstens", "3{Enter}");
+        expect(details().getByRole("heading", { name: "1 bis 3 Zeilen ausgewählt" })).toBeVisible();
+        // The least never stands above the most, and what is no number is not taken over.
+        await type(user, "Mindestens", "5{Enter}");
+        expect(details().getByRole("heading", { name: "Genau 5 Zeilen ausgewählt" })).toBeVisible();
+        await type(user, "Höchstens", "2{Enter}");
+        expect(details().getByRole("heading", { name: "Genau 2 Zeilen ausgewählt" })).toBeVisible();
+        await type(user, "Höchstens", "viele{Enter}");
+        expect(field("Höchstens")).toHaveValue("2");
+    });
+
+    it("can ask for a privilege of the user, for each one once", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name: /^Zwei/ }));
+        await addCondition(user, "Zwei", /^Recht/);
+        await user.click(choice("Benutzer darf", "löschen"));
+        await addCondition(user, "Zwei", /^Recht/);
+        expect(conditions("Zwei").getByRole("button", { name: /^Benutzer darf löschen.*Recht auf cmdkit_lab/ })).toBeVisible();
+        await addCondition(user, "Zwei", /^Recht/);
+        expect(conditions("Zwei").getAllByRole("button", { name: /^Benutzer darf ändern.*Recht auf cmdkit_lab/ })).toHaveLength(1);
+    });
+});
+
+describe("a condition other buttons have too", () => {
+    const share = async (user: User) => {
+        await addCondition(user, "Eins & <Zwei>", /^Formularstatus/);
+        await user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name: /^Zwei/ }));
+        await user.click(conditions("Zwei").getByRole("button", { name: "Bedingung hinzufügen" }));
+        await user.click(
+            within(details().getByRole("region", { name: "Von deinen Buttons" })).getByRole("button", { name: /^Datensatz ist gespeichert\s*Formularstatus/ }),
+        );
+        await user.click(conditions("Zwei").getByRole("button", { name: /^Datensatz ist gespeichert\s*Formularstatus/ }));
+        expect(details().getByText("Wird auch von Eins & <Zwei> benutzt.")).toBeVisible();
+    };
+    const openFirst = async (user: User) => {
+        await user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name: /^Eins/ }));
+        return conditions("Eins & <Zwei>");
+    };
+
+    it("only changes for this one", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await share(user);
+        expect(choice("Änderung gilt für", "Nur diesen Button")).toHaveAttribute("aria-pressed", "true");
+        await click(user, "Datensatz ist neu");
+        expect(details().getByRole("heading", { name: "Datensatz ist neu" })).toBeVisible();
+        expect(details().queryByRole("group", { name: "Änderung gilt für" })).toBeNull();
+        expect((await openFirst(user)).getByRole("button", { name: /^Datensatz ist gespeichert\s*Formularstatus/ })).toBeVisible();
+    });
+
+    it("changes for all when the user says so", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await share(user);
+        await click(user, "Alle 2 Buttons");
+        await click(user, "Datensatz ist neu");
+        await click(user, "Datensatz ist inaktiv");
+        expect((await openFirst(user)).getByRole("button", { name: /^Datensatz ist inaktiv/ })).toBeVisible();
+    });
+});

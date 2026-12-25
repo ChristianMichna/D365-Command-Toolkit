@@ -115,10 +115,14 @@ function Conditions({
             {canTake && (
                 <>
                     {/* The usual ones are one click away. */}
-                    {!conditions.length &&
-                        offers
-                            .slice(0, 2)
-                            .map((offer) => <OfferButton key={conditionKey(offer.condition)} offer={offer} onTake={() => onTake(offer.condition)} />)}
+                    {!conditions.length && offers.length > 0 && (
+                        <div className="condition-group" role="group" aria-label={m.chain.takeOver}>
+                            <span className="secondary">{m.chain.takeOver}</span>
+                            {offers.slice(0, 2).map((offer) => (
+                                <OfferButton key={conditionKey(offer.condition)} offer={offer} onTake={() => onTake(offer.condition)} />
+                            ))}
+                        </div>
+                    )}
                     <button
                         type="button"
                         className="button dashed"
@@ -126,7 +130,7 @@ function Conditions({
                         onClick={() => onSelect({ button: id, choosing: "condition" })}
                     >
                         <Icon name="plus" />
-                        {m.chain.takeCondition}
+                        {m.chain.addCondition}
                     </button>
                 </>
             )}

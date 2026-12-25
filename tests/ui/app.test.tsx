@@ -493,7 +493,7 @@ describe("a condition made of several rules", () => {
         ["an either-or among others", either(form("Create"), name) + form("Disabled"), "(Datensatz ist neu oder x ist „1“) und Datensatz ist inaktiv"],
         ["several inside an either-or", either(form("Create"), name + form("Disabled")), "Datensatz ist neu oder (x ist „1“ und Datensatz ist inaktiv)"],
         ["the opposite of an either-or", nested, "Nicht: (Datensatz ist neu oder x ist „1“)"],
-        ["the opposite among others", '<FormStateRule State="Create" InvertResult="true" />' + name, "(Nicht: Datensatz ist neu) und x ist „1“"],
+        ["the opposite among others", '<FormStateRule State="Disabled" InvertResult="true" />' + name, "(Nicht: Datensatz ist inaktiv) und x ist „1“"],
         ["an either-or without a choice", "<OrRule />", "Trifft nie zu"],
     ])("reads without doubt: %s", async (_what, rules, text) => {
         const client = world(({ tables }) => {

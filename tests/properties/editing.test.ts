@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyControl, everyList, loadAppBar, loadOriginals, type AppBar } from "../../src/core/ribbon/appBar";
 import { checkRibbon } from "../../src/core/ribbon/check";
+import { demandIn, FORM_STATE_DEMANDS, setCondition } from "../../src/core/ribbon/conditionEditing";
 import { addButton } from "../../src/core/ribbon/commandEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setText, textsOf } from "../../src/core/ribbon/editing";
@@ -10,7 +11,7 @@ import { hide, showAgain } from "../../src/core/ribbon/hiding";
 import { iconOf } from "../../src/core/ribbon/icon";
 import { locationOf, sameBar } from "../../src/core/ribbon/location";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
-import { ownChains } from "../../src/core/ribbon/ownChains";
+import { ownChains, type Chain } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/placing";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
@@ -34,6 +35,16 @@ const step = fc.oneof(
     { weight: 1, arbitrary: fc.record({ kind: fc.constant("delete" as const), button: pick }) },
     { weight: 3, arbitrary: fc.record({ kind: fc.constant("toggle" as const), button: pick }) },
     { weight: 3, arbitrary: fc.record({ kind: fc.constant("icon" as const), button: pick, image: fc.constantFrom("Add", "Delete", null) }) },
+    {
+        weight: 4,
+        arbitrary: fc.record({
+            kind: fc.constant("condition" as const),
+            button: pick,
+            condition: pick,
+            forAll: fc.boolean(),
+            demand: fc.constantFrom(...Object.values(FORM_STATE_DEMANDS)),
+        }),
+    },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant("add" as const), button: pick, what: fc.constantFrom("button" as const, "menu" as const) }) },
 );
 
@@ -135,6 +146,25 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                             expect(everyControl(shown(draft)).find(({ id }) => id === control.id)!.icon).toEqual(
                                 iconOf(each.image ?? written.get(control.id)!.ModernImage),
                             );
+                        } else if (each.kind === "condition") {
+                            const before = draft;
+                            const chainsBefore = ownChains(before, null);
+                            const isIt = (chain: Chain) => chain.button.id === button.id && chain.button.action === button.action;
+                            const mine = chainsBefore.find(isIt)!.conditions.filter((condition) => demandIn(before, condition)?.kind === "formState");
+                            const name = each.condition % 2 ? mine[each.condition % mine.length] : undefined;
+                            const { demand } = each;
+                            const result = setCondition(draft, button, demand, "cmdkit", surroundings, name && { name, forAll: each.forAll });
+                            if (!result) continue;
+                            draft = result.ribbon;
+                            // The button asks for it now, and the others for the same as before.
+                            const chains = ownChains(draft, null);
+                            const asked = chains.find(isIt)!.conditions.find(({ type, id }) => type === result.name.type && id === result.name.id)!;
+                            expect(demandIn(draft, asked)).toEqual(demand);
+                            const checksOf = (all: Chain[]) =>
+                                all
+                                    .filter((chain) => !isIt(chain))
+                                    .map(({ conditions }) => conditions.map(({ id, checks }) => (each.forAll && id === name?.id ? id : checks)));
+                            expect(checksOf(chains)).toEqual(checksOf(chainsBefore));
                         } else if (each.kind === "rename") {
                             const { language } = textsOf(draft, button, "LabelText")[0]!;
                             draft = setText(draft, button, { attribute: "LabelText", language }, each.text, surroundings);

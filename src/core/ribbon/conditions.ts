@@ -44,7 +44,7 @@ export type Check = { inverted: boolean } & (
     /** A rule that is only named; what it asks for is not known here. */
     | { kind: "unexplained"; name: string }
 );
-type Question = Check extends infer Each ? (Each extends Check ? Omit<Each, "inverted"> : never) : never;
+export type Question = Check extends infer Each ? (Each extends Check ? Omit<Each, "inverted"> : never) : never;
 
 /** The name behind "$webresource:". */
 export const webResourceName = (reference: string) => reference.replace(/^\$webresource:/i, "");
@@ -120,8 +120,9 @@ export interface RawRule {
 const HIDE_ON_TABLETS = 27;
 
 /** The app data has numbers where the ribbon has names. The meanings were read off Microsoft's own rules. */
-const FORM_STATES = [undefined, "Create", "Existing", "ReadOnly", "Disabled"];
-const PRIVILEGES: Record<number, string> = { 1: "Create", 2: "Read", 4: "Write", 8: "Delete", 16: "Assign", 32: "Share", 64: "Append", 128: "AppendTo" };
+export const FORM_STATES = ["Create", "Existing", "ReadOnly", "Disabled"];
+/** Each has the number 2 to the power of its place. */
+export const PRIVILEGES = ["Create", "Read", "Write", "Delete", "Assign", "Share", "Append", "AppendTo"];
 const RELATIONSHIPS = ["NoRelationship", "OneToMany", "ManyToMany"];
 const TABLE_PROPERTIES: Record<number, string> = {
     2: "WorksWithQueue",
@@ -156,7 +157,7 @@ function questionOfApp(rule: RawRule): Question {
         case "OrBlock":
             return { kind: "anyOf", groups: (rule.OrGroups ?? []).map((group) => checksOfApp(group.Rules)) };
         case "FormState": {
-            const state = FORM_STATES[number("FormState")];
+            const state = FORM_STATES[number("FormState") - 1];
             return state ? { kind: "formState", state } : other;
         }
         case "SelectionCount":
@@ -172,7 +173,7 @@ function questionOfApp(rule: RawRule): Question {
         case "Entity":
             return text("EntityLogicalName") && !text("EntityContextName") ? { kind: "tableName", of, name: text("EntityLogicalName") } : other;
         case "Privilege": {
-            const privilege = PRIVILEGES[number("PrivilegeType")];
+            const privilege = PRIVILEGES[Math.log2(number("PrivilegeType"))];
             return privilege ? { kind: "privilege", privilege, table: text("EntityLogicalName") || null } : other;
         }
         case "MiscellaneousPrivilege":

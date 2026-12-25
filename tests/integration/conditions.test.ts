@@ -1,0 +1,142 @@
+/** Conditions the user makes with the tool: which rule comes of them, and what a change does to the other buttons. */
+import { describe, expect, it } from "vitest";
+import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
+import { loadAppBar } from "../../src/core/ribbon/appBar";
+import { demandIn, FORM_STATE_DEMANDS, type Demand } from "../../src/core/ribbon/conditionEditing";
+import { groupChanges } from "../../src/core/ribbon/changeGroups";
+import { ownChains } from "../../src/core/ribbon/ownChains";
+import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import { asInApp } from "../support/bars";
+import { edited, withParts } from "../support/drafts";
+import { buttonOf, openLab } from "../support/openLab";
+import { LAB, PROVEN } from "../support/publishing";
+
+type Lab = Awaited<ReturnType<typeof openLab>>;
+const [R1, R2, R3, V1] = [buttonOf("R1"), buttonOf("R2"), buttonOf("R3"), buttonOf("V1")];
+const CLEAN = { status: "ready", value: [] };
+const { new: NEW, saved: SAVED, editable: EDITABLE } = FORM_STATE_DEMANDS;
+const ONE: Demand = { kind: "selection", minimum: 1, maximum: 1 };
+const MAY_WRITE: Demand = { kind: "privilege", privilege: "Write", table: LAB.name };
+
+const conditionsOf = ({ draft }: Lab, { id }: { id: string }) => ownChains(draft(), null).find((chain) => chain.button.id === id)!.conditions;
+/** What a button asks for, as far as the user can change it. */
+const demandsOf = (lab: Lab, button: { id: string }) => conditionsOf(lab, button).flatMap((condition) => demandIn(lab.draft(), condition) ?? []);
+
+/** R2 and R3 only show for a saved record, by the same rule. */
+const RULE = { type: "display", id: "own.Saved" } as const;
+const withRule = (ribbon: OwnRibbon, key: string) =>
+    edited(ribbon, `cmdkit.lab.${key}.Command`, "<DisplayRules */>", `<DisplayRules><DisplayRule Id="${RULE.id}" /></DisplayRules>`);
+const sharing = (rule = '<FormStateRule State="Existing" Default="false" />') =>
+    openLab((ribbon) => withParts(["R2", "R3"].reduce(withRule, ribbon), `<DisplayRule Id="${RULE.id}">${rule}</DisplayRule>`));
+
+describe("a new condition", () => {
+    it.each([
+        ["form", R3, [SAVED, MAY_WRITE]],
+        ["view", V1, [ONE, { kind: "selection", minimum: 2, maximum: null }, { kind: "privilege", privilege: "AppendTo", table: "account" }]],
+    ] as const)("on the %s arrives in the app the way the preview has shown it", async (location, button, demands) => {
+        const lab = await openLab(undefined, location);
+        const before = conditionsOf(lab, button).length;
+        const names = demands.map((demand) => lab.state().setCondition(button, demand));
+        expect(conditionsOf(lab, button)).toHaveLength(before + demands.length);
+        expect(conditionsOf(lab, button)).toEqual(expect.arrayContaining(names.map((name): unknown => expect.objectContaining(name!))));
+        expect(demandsOf(lab, button)).toEqual(expect.arrayContaining([...demands]));
+        expect(lab.state().findings).toEqual(CLEAN);
+        const preview = lab.shown();
+        expect(await lab.run(lab.own(), lab.draft())).toEqual(PROVEN);
+        expect(asInApp(await loadAppBar(createFakeDataverseClient(lab.world), LAB, location))).toEqual(asInApp(preview));
+    });
+
+    it("is one step, and its rule goes with it", async () => {
+        const lab = await openLab();
+        const name = lab.state().setCondition(R1, SAVED)!;
+        expect(lab.changes()).toEqual([
+            { kind: "CommandDefinition", id: "cmdkit.lab.R1.Command" },
+            { kind: "DisplayRule", id: name.id },
+        ]);
+        lab.state().removeCondition(R1, name);
+        expect(lab.changes()).toEqual([]);
+        lab.state().undo();
+        lab.state().undo();
+        expect(lab.state().edits).toBeNull();
+    });
+
+    it("gets an id that neither this ribbon nor an installed solution has", async () => {
+        const lab = await openLab((ribbon) =>
+            withParts(ribbon, '<DisplayRule Id="cmdkit.cmdkit_lab.FormState.DisplayRule"><FormStateRule State="Create" /></DisplayRule>'),
+        );
+        lab.world.tables.ribbonrules!.push({ entity: LAB.name, ismanaged: true, ruleid: "cmdkit.cmdkit_lab.FormState.DisplayRule.2", ruletype: 2 });
+        await lab.state().openTable(LAB, "form");
+        expect(lab.state().setCondition(R1, SAVED)).toEqual({ type: "display", id: "cmdkit.cmdkit_lab.FormState.DisplayRule.3" });
+    });
+
+    it("cannot be added to a command that is defined elsewhere", async () => {
+        const lab = await openLab((ribbon) => edited(ribbon, R2.action, 'Command="[^"]*"', 'Command="Mscrm.SavePrimary"'));
+        expect(lab.state().setCondition(R2, SAVED)).toBeNull();
+        expect(lab.changes()).toEqual([]);
+    });
+});
+
+describe("changing a condition", () => {
+    it("changes the rule itself when only this button has it, and keeps what else it says", async () => {
+        const lab = await sharing();
+        lab.state().removeCondition(R3, RULE);
+        expect(lab.state().setCondition(R2, NEW, { name: RULE })).toEqual(RULE);
+        expect(lab.xmlOf(RULE.id)).toBe('<DisplayRule Id="own.Saved"><FormStateRule State="Create" Default="false" /></DisplayRule>');
+        expect(lab.state().findings).toEqual(CLEAN);
+    });
+
+    it("can take a limit away", async () => {
+        const lab = await openLab(undefined, "view");
+        const name = lab.state().setCondition(V1, ONE)!;
+        lab.state().setCondition(V1, { ...ONE, maximum: null }, { name });
+        expect(lab.xmlOf(name.id)).toBe(`<EnableRule Id="${name.id}"><SelectionCountRule AppliesTo="SelectedEntity" Minimum="1" /></EnableRule>`);
+    });
+
+    it("leaves the other buttons with the same condition alone, unless the user wants it for all", async () => {
+        const lab = await sharing();
+        const position = conditionsOf(lab, R2).findIndex(({ id }) => id === RULE.id);
+        const copy = lab.state().setCondition(R2, NEW, { name: RULE })!;
+        expect(conditionsOf(lab, R2)[position]).toMatchObject(copy);
+        expect([demandsOf(lab, R2), demandsOf(lab, R3)]).toEqual([[NEW], [EDITABLE]]);
+        expect(lab.xmlOf(copy.id)).toContain('Default="false"');
+        lab.state().undo();
+        expect(lab.state().setCondition(R2, NEW, { name: RULE, forAll: true })).toEqual(RULE);
+        expect([demandsOf(lab, R2), demandsOf(lab, R3)]).toEqual([[NEW], [NEW]]);
+        expect(lab.changes()).toEqual([{ kind: "DisplayRule", id: RULE.id }]);
+        const facts = groupChanges(lab.own(), lab.draft()).flatMap((group) => group.facts.map(({ button, kind }) => [button.id, kind]));
+        expect(facts).toContainEqual([R2.id, "conditionChanged"]);
+    });
+
+    it("leaves a button alone that runs the same command", async () => {
+        const lab = await openLab((ribbon) => {
+            const same = edited(withRule(ribbon, "R2"), R3.action, 'Command="[^"]*"', 'Command="cmdkit.lab.R2.Command"');
+            return withParts(same, `<DisplayRule Id="${RULE.id}"><FormStateRule State="Existing" /></DisplayRule>`);
+        });
+        lab.state().setCondition(R2, NEW, { name: RULE });
+        expect([demandsOf(lab, R2), demandsOf(lab, R3)]).toEqual([[NEW], [EDITABLE]]);
+        expect(lab.state().findings).toEqual(CLEAN);
+    });
+
+    it("never touches an own version of a rule of Microsoft, because its buttons go by it", async () => {
+        const name = { type: "enable", id: "Mscrm.FormStateNotNew" } as const;
+        const lab = await openLab((ribbon) => withParts(ribbon, `<EnableRule Id="${name.id}"><FormStateRule State="Existing" /></EnableRule>`));
+        lab.state().addCondition(R2, name);
+        const before = lab.xmlOf(name.id);
+        const copy = lab.state().setCondition(R2, NEW, { name, forAll: true })!;
+        expect(copy.id).toMatch(/^cmdkit\./);
+        expect(lab.xmlOf(name.id)).toBe(before);
+        expect(demandsOf(lab, R2)).toEqual([NEW]);
+    });
+
+    it("is not offered for what the tool would have to simplify, nor for a rule of Microsoft", async () => {
+        for (const rule of ['<FormStateRule State="Existing" InvertResult="true" />', '<FormStateRule State="Create" /><FormStateRule State="Existing" />'])
+            expect(demandsOf(await sharing(rule), R2)).toEqual([]);
+        const lab = await openLab(undefined, "view");
+        lab.state().addCondition(V1, { type: "enable", id: "Mscrm.SelectionCountExactlyOne" });
+        const [condition] = ownChains(lab.draft(), lab.shown())
+            .find(({ button }) => button.id === V1.id)!
+            .conditions.slice(-1);
+        expect(condition).toMatchObject({ checks: [ONE] });
+        expect(demandIn(lab.draft(), condition!)).toBeNull();
+    });
+});

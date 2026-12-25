@@ -56,12 +56,14 @@ interface ConditionProps {
     state: ConditionState;
     /** The labels of the other own buttons with this condition. */
     sharedWith: string[];
+    /** What the user can change. */
+    children: ReactNode;
     onAnswer: (met: boolean) => void;
     /** Null while it cannot be taken away. */
     onRemove: (() => void) | null;
 }
 
-export function ConditionDetails({ button, state: { condition, answer, assumed }, sharedWith, onAnswer, onRemove }: ConditionProps) {
+export function ConditionDetails({ button, state: { condition, answer, assumed }, sharedWith, onAnswer, onRemove, children }: ConditionProps) {
     const m = useMessages();
     const group = m.conditionGroups[condition.type];
     return (
@@ -72,6 +74,8 @@ export function ConditionDetails({ button, state: { condition, answer, assumed }
                 </strong>
                 <span>{group.hint}</span>
             </div>
+            {sharedWith.length > 0 && <p className="hint">{m.details.sharedWith(sharedWith.join(", "))}</p>}
+            {children}
             {assumed && (
                 <div className="assume">
                     <span className="label">{m.details.assume}</span>
@@ -86,7 +90,6 @@ export function ConditionDetails({ button, state: { condition, answer, assumed }
                     <p className="hint">{condition.checks.some((check) => check.kind === "unexplained") ? m.details.unexplainedHint : m.details.assumeHint}</p>
                 </div>
             )}
-            {sharedWith.length > 0 && <p className="hint">{m.details.sharedWith(sharedWith.join(", "))}</p>}
             <dl>
                 {scriptsIn(condition.checks).map((script, index) => (
                     <div key={index}>

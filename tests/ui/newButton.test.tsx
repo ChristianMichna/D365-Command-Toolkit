@@ -24,7 +24,7 @@ describe("a new button", () => {
 
         const conditions = within(chain("Freigeben").getByRole("group", { name: "Erscheint, wenn" }));
         expect(conditions.getByText("Immer zu sehen")).toBeVisible();
-        await user.click(conditions.getByRole("button", { name: "Bedingung übernehmen" }));
+        await user.click(conditions.getByRole("button", { name: "Bedingung hinzufügen" }));
         await user.click(details().getByRole("button", { name: /^canRun.*benutzt von 3 Buttons/ }));
         expect(conditions.getByRole("button", { name: /^canRun/ })).toBeVisible();
 
@@ -50,7 +50,7 @@ describe("a new button", () => {
         expect(panel()).toHaveFocus();
         await click("Fertig");
         expect(panel()).toHaveFocus();
-        await user.click(chain("Eins & <Zwei>").getByRole("button", { name: "Bedingung übernehmen" }));
+        await user.click(chain("Eins & <Zwei>").getByRole("button", { name: "Bedingung hinzufügen" }));
         await click("Fertig");
         expect(panel()).toHaveFocus();
         await user.click(chain("Eins & <Zwei>").getByRole("button", { name: /^canRun/ }));
@@ -81,7 +81,7 @@ describe("the conditions a button can take over", () => {
     it("come from the buttons of the same bar, the user's own first, and none is offered twice", async () => {
         const { user } = await openWindow(/^Hauptansicht/);
         await addButton(user);
-        await user.click(chain("Freigeben").getByRole("button", { name: "Bedingung übernehmen" }));
+        await user.click(chain("Freigeben").getByRole("button", { name: "Bedingung hinzufügen" }));
         const offered = (name: string) =>
             within(details().getByRole("region", { name }))
                 .getAllByRole("button")
@@ -145,6 +145,6 @@ describe("the function of a button", () => {
             row.rdx = String(row.rdx).replace(/Command="[^"]*"/, 'Command="Mscrm.SavePrimary"');
         });
         expect(await chain("Eins & <Zwei>").findByText("Befehl von außerhalb")).toBeVisible();
-        expect(chain("Eins & <Zwei>").queryByRole("button", { name: /Befehl von außerhalb|Bedingung übernehmen/ })).toBeNull();
+        expect(chain("Eins & <Zwei>").queryByRole("button", { name: /Befehl von außerhalb|Bedingung hinzufügen/ })).toBeNull();
     });
 });

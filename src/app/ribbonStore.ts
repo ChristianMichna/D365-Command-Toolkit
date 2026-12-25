@@ -7,8 +7,8 @@ import { messageOf, ProblemError, type Problem } from "../core/errors";
 import type { DataverseClient } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
 import { everyControl, loadAppBar, loadOriginals, type AppBar } from "../core/ribbon/appBar";
-import { addButton, addCondition, removeCondition, setFunction, type FunctionCall, type NewButton } from "../core/ribbon/commandEditing";
-import type { Condition } from "../core/ribbon/conditions";
+import { addButton, addCondition, removeCondition, setFunction, type ConditionName, type FunctionCall, type NewButton } from "../core/ribbon/commandEditing";
+import { setCondition, type ConditionChange, type Demand } from "../core/ribbon/conditionEditing";
 import { draftBar } from "../core/ribbon/draftBar";
 import { setImage, setText, type TextField } from "../core/ribbon/editing";
 import { hiddenPlaces, hide, placesOfHides, showAgain } from "../core/ribbon/hiding";
@@ -95,8 +95,14 @@ export interface RibbonState extends Slots {
      */
     addButton(label: string, place: Place | null, kind?: NewButton["kind"]): string | null;
     setFunction(button: ButtonName, call: FunctionCall): void;
-    addCondition(button: ButtonName, condition: Pick<Condition, "type" | "id">): void;
-    removeCondition(button: ButtonName, condition: Pick<Condition, "type" | "id">): void;
+    /** Gives a button a condition that is there already. */
+    addCondition(button: ButtonName, condition: ConditionName): void;
+    /**
+     * Gives a button a new condition, or changes one it has.
+     * @returns The condition the button has now, or null when nothing can change.
+     */
+    setCondition(button: ButtonName, demand: Demand, change?: ConditionChange): ConditionName | null;
+    removeCondition(button: ButtonName, condition: ConditionName): void;
     loadScripts: () => Promise<unknown>;
     loadFunctions: (script: string) => Promise<unknown>;
     loadIcons: () => Promise<unknown>;
@@ -441,6 +447,14 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
             },
             setFunction: (button, call) => editKnowing((draft, surroundings) => setFunction(draft, button, call, surroundings)),
             addCondition: (button, condition) => editKnowing((draft, surroundings) => addCondition(draft, button, condition, surroundings)),
+            setCondition(button, demand, change) {
+                const { solution, surroundings } = get();
+                const draft = draftOf(get());
+                const result = draft && surroundings && setCondition(draft, button, demand, solution?.prefix ?? "", surroundings, change);
+                if (!result) return null;
+                edit(() => result.ribbon);
+                return result.name;
+            },
             removeCondition: (button, condition) => editKnowing((draft, surroundings) => removeCondition(draft, button, condition, surroundings)),
             loadScripts() {
                 const { scripts } = get();
