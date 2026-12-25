@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { bar, openWindow, type, undo } from "../support/openWindow";
+import { BUSY } from "../support/publishing";
 
 type Window = Awaited<ReturnType<typeof openWindow>>;
 const click = async ({ user }: Window, name: string | RegExp) => user.click(await screen.findByRole("button", { name }));
@@ -149,6 +150,11 @@ describe("after the publish", () => {
         const window = await renamed();
         window.world.tables.solutions!.push({ solutionid: "helper", uniquename: "cmdkit_transport", ismanaged: false });
         const { actions } = window.fake;
+        vi.spyOn(actions, "remove").mockRejectedValueOnce(new Error(BUSY));
+        await click(window, "Einstellungen");
+        await click(window, "Hilfs-Solution entfernen");
+        expect(await screen.findByRole("button", { name: "Nochmal versuchen" })).toBeVisible();
+        await click(window, "Fertig");
         const execute = actions.execute.bind(actions);
         let release = () => {};
         const held = new Promise<void>((resolve) => (release = resolve));
@@ -161,11 +167,22 @@ describe("after the publish", () => {
         // The publish needs its helper solution.
         await click(window, "Einstellungen");
         expect(await screen.findByRole("button", { name: "Hilfs-Solution entfernen" })).toBeDisabled();
+        expect(screen.queryByRole("button", { name: "Nochmal versuchen" })).toBeNull();
         release();
         await click(window, "Ergebnis ansehen");
         expect(await heading(/^Angekommen/)).toBeVisible();
         await click(window, "Weiterarbeiten");
         expect(await screen.findByRole("button", { name: "Veröffentlichen 1" })).toBeEnabled();
+    });
+
+    it("says so when Dataverse is busy with another solution", async () => {
+        const window = await renamed();
+        vi.spyOn(window.fake.actions, "execute").mockRejectedValue(new Error(BUSY));
+        await send(window);
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+            `Dataverse installiert oder entfernt gerade eine andere Solution und nimmt solange keine zweite an. Versuch es in einer Minute nochmal.${BUSY}`,
+        );
+        expect(screen.getByRole("button", { name: "Nochmal versuchen" })).toBeVisible();
     });
 });
 

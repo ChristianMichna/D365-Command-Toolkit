@@ -3,7 +3,7 @@
  * changes the app never gets to see, so nothing it reports counts here: "published" means found in the environment and in the app. That the
  * table belongs to the solution is checked before anything is sent.
  */
-import { messageOf } from "../errors";
+import { messageOf, ProblemError } from "../errors";
 import type { DataverseActions, DataverseClient } from "../ports";
 import { importSolution } from "../solutionPackage";
 import { loadTables } from "../solutions";
@@ -57,8 +57,8 @@ export type PublishResult =
      * of the own drafts that has arrived, so the rest of the difference comes from somebody else.
      */
     | { kind: "conflict"; current: OwnRibbon; base: OwnRibbon }
-    /** Before the import nothing has changed. After it, the environment may hold a part of the way. */
-    | { kind: "failed"; step: PublishStep; message: string }
+    /** Before the import nothing has changed. After it, the environment may hold a part of the way. `isBusy`: Dataverse was at work on another solution. */
+    | { kind: "failed"; step: PublishStep; message: string; isBusy: boolean }
     | { kind: "written"; proof: PublishProof };
 
 interface Tools {
@@ -170,6 +170,6 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
             await history.finish(table, number, verdict).catch(() => undefined);
         return { kind: "written", proof };
     } catch (error) {
-        return { kind: "failed", step, message: messageOf(error) };
+        return { kind: "failed", step, message: messageOf(error), isBusy: error instanceof ProblemError && error.problem === "busy" };
     }
 }

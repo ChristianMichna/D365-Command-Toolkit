@@ -638,7 +638,7 @@ export const en: Messages = {
         remove: (name) => `Remove ${name.toLowerCase()}`,
         removeShort: "Remove",
         removing: "Removing …",
-        takesTime: "This can take a minute or two. You can go on meanwhile, only publishing has to wait.",
+        takesTime: "This can take a minute or two. You can go on meanwhile. Publishing and trial runs work again afterwards.",
     },
     places: {
         form: { name: "Form", hint: "Bar above a record" },
@@ -1217,6 +1217,7 @@ export const en: Messages = {
             noSvg: "This is no SVG the app can draw.",
             nameTaken: "Another web resource already has this name. Rename your file. Taken is:",
             notInSolution: "The web resource exists now, but is not in the solution yet. Upload the same file again.",
+            busy: "Dataverse is installing or removing another solution and takes no second one meanwhile. Try again in a minute.",
             noBar: "The app has no bar for this place.",
         },
         retry: "Try again",

@@ -1,6 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../../src/ui/App";
+import { BUSY } from "../support/publishing";
 import { details, openWindow, type } from "../support/openWindow";
 
 type Opened = Awaited<ReturnType<typeof openWindow>>;
@@ -166,7 +167,7 @@ describe("what the tool has added to the environment", () => {
 
         await toggle(user);
         const again = within(screen.getByRole("region", { name: "Vom Tool in Contoso angelegt" }));
-        expect(await again.findByRole("status")).toHaveTextContent("nur das Veröffentlichen muss warten");
+        expect(await again.findByRole("status")).toHaveTextContent("Veröffentlichen und Probeläufe gehen erst danach wieder");
         expect(again.getByRole("button", { name: "Hilfs-Solution entfernen" })).toBeDisabled();
         go();
         await vi.waitFor(() => expect(again.queryByText("cmdkit_open")).toBeNull());
@@ -175,9 +176,11 @@ describe("what the tool has added to the environment", () => {
 
     it("stays when Dataverse refuses, and says why", async () => {
         const { user, added, fake } = await open(PAGE);
-        vi.spyOn(fake.actions, "remove").mockRejectedValue(new Error("Another solution is being installed."));
+        vi.spyOn(fake.actions, "remove").mockRejectedValue(new Error(BUSY));
         await user.click(await added.findByRole("button", { name: "Hilfsseite entfernen" }));
-        expect(await added.findByRole("alert")).toHaveTextContent("Another solution is being installed.");
+        expect(await added.findByRole("alert")).toHaveTextContent(
+            `Dataverse installiert oder entfernt gerade eine andere Solution und nimmt solange keine zweite an. Versuch es in einer Minute nochmal.${BUSY}`,
+        );
         expect(added.getByRole("button", { name: "Hilfsseite entfernen" })).toBeEnabled();
     });
 

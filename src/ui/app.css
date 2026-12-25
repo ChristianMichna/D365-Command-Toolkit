@@ -1970,7 +1970,8 @@ button.version:hover {
     color: var(--text-strong);
 }
 
-.feature-groups h2 {
+.feature-groups h2,
+.added h2 {
     padding-bottom: 10px;
     font-size: 14px;
 }
@@ -2012,11 +2013,6 @@ button.version:hover {
 
 .added {
     width: 100%;
-}
-
-.added h2 {
-    padding-bottom: 10px;
-    font-size: 14px;
 }
 
 /* What an AI proposes */

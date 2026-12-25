@@ -141,7 +141,7 @@ describe("publishing a ribbon", () => {
     it("says which step failed, and changes nothing when the import is refused", async () => {
         const refusing = () => ({ execute: () => Promise.reject(new Error("The import was refused.")) });
         const { result, base, stored } = await publish((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "Eins", "Uno"), { wrapActions: refusing });
-        expect(result).toEqual({ kind: "failed", step: "import", message: "The import was refused." });
+        expect(result).toMatchObject({ kind: "failed", step: "import", message: "The import was refused." });
         expect(changesBetween(base, await stored())).toEqual([]);
     });
 });

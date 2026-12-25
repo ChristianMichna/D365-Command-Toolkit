@@ -65,9 +65,16 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseWriter & 
             if (!ImportJobId) throw new Error("The missing parameters are: ImportJobId.");
             const texts = withDescendants(readPackage(String(CustomizationFile)).manifest);
             const [name, version, isManaged] = ["UniqueName", "Version", "Managed"].map((tag) => textOf(texts.find((element) => element.name === tag)));
-            const others = rowsOf("solutions").filter(({ uniquename }) => uniquename !== name);
-            const solution = { solutionid: crypto.randomUUID(), uniquename: name, friendlyname: name, version, ismanaged: isManaged === "1", isvisible: true };
-            world.tables.solutions = [...others, solution];
+            const earlier = rowsOf("solutions").find(({ uniquename }) => uniquename === name);
+            const solution = {
+                solutionid: earlier?.solutionid ?? crypto.randomUUID(),
+                uniquename: name,
+                friendlyname: name,
+                version,
+                ismanaged: isManaged === "1",
+                isvisible: true,
+            };
+            world.tables.solutions = [...rowsOf("solutions").filter((row) => row !== earlier), solution];
             if (solution.ismanaged) return;
             const { table, ribbon } = readFile(String(CustomizationFile));
             const published = publishedRibbon(table);

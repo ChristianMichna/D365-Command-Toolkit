@@ -62,7 +62,7 @@ export const de: Messages = {
         remove: (name) => `${name} entfernen`,
         removeShort: "Entfernen",
         removing: "Wird entfernt …",
-        takesTime: "Das kann ein bis zwei Minuten dauern. Du kannst solange weiterarbeiten, nur das Veröffentlichen muss warten.",
+        takesTime: "Das kann ein bis zwei Minuten dauern. Du kannst solange weiterarbeiten. Veröffentlichen und Probeläufe gehen erst danach wieder.",
     },
     places: {
         form: { name: "Formular", hint: "Leiste über dem Datensatz" },
@@ -646,6 +646,7 @@ export const de: Messages = {
             noSvg: "Das ist kein SVG, das die App zeichnen kann.",
             nameTaken: "Eine andere Webressource heißt schon so. Benenne deine Datei um. Vergeben ist:",
             notInSolution: "Die Webressource ist angelegt, aber noch nicht in der Solution. Lade dieselbe Datei nochmal hoch.",
+            busy: "Dataverse installiert oder entfernt gerade eine andere Solution und nimmt solange keine zweite an. Versuch es in einer Minute nochmal.",
             noBar: "Die App hat für diesen Ort keine Leiste.",
         },
         retry: "Nochmal versuchen",

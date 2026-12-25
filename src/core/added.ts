@@ -1,6 +1,6 @@
 /** What the tool itself has brought into an environment, and the way out again. */
 import type { DataverseClient, DataverseRemover } from "./ports";
-import { OWN_SOLUTIONS } from "./solutionPackage";
+import { OWN_SOLUTIONS, removeSolution } from "./solutionPackage";
 import { collectionUrl, getRows, textLiteral } from "./webApi";
 
 export interface Added {
@@ -26,4 +26,4 @@ export async function loadAdded(client: DataverseClient): Promise<Added[]> {
 }
 
 /** Dataverse takes a good minute for the page, and a few seconds for the other one. */
-export const removeAdded = (remover: DataverseRemover, { id }: Added): Promise<unknown> => remover.remove("solution", id);
+export const removeAdded = (remover: DataverseRemover, { id }: Added): Promise<unknown> => removeSolution(remover, id);

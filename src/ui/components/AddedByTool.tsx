@@ -15,14 +15,18 @@ interface Props extends AddedState {
 
 export function AddedByTool({ added, load, removing, remove, environment, isPublishing }: Props) {
     const { added: m } = useMessages();
-    useEffect(() => void load(), [load]);
+    useEffect(() => void load(environment), [load, environment]);
     const isBusy = isPublishing || removing?.state.status === "loading";
     const title = m.title(environment.name);
     return (
         <section className="added" aria-label={title} tabIndex={-1}>
             <h2>{title}</h2>
-            {added.status !== "ready" && <LoadState of={added} onRetry={() => void load()} />}
-            {added.status === "ready" && !added.value.length && <p className="hint">{m.none}</p>}
+            {added.status !== "ready" && <LoadState of={added} onRetry={() => void load(environment)} />}
+            {added.status === "ready" && !added.value.length && (
+                <p className="hint" role="status">
+                    {m.none}
+                </p>
+            )}
             {added.status === "ready" &&
                 added.value.map((each) => {
                     const { name, hint } = m.kinds[each.what];
@@ -54,7 +58,7 @@ export function AddedByTool({ added, load, removing, remove, environment, isPubl
                                     {state?.status === "loading" ? m.removing : m.removeShort}
                                 </button>
                             </div>
-                            {state?.status === "failed" && <LoadState of={state} onRetry={take} />}
+                            {state?.status === "failed" && <LoadState of={state} onRetry={isBusy ? null : take} />}
                         </div>
                     );
                 })}

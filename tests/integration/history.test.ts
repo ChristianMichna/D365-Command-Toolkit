@@ -98,7 +98,7 @@ describe("the history of a ribbon", () => {
     it("sends nothing when the current state cannot be kept", async () => {
         const full: LocalStore = { ...createFakeLocalStore(), set: () => Promise.reject(new Error("The disk is full.")) };
         const { result, sent } = await publish(titled("Uno"), { store: full });
-        expect(result).toEqual({ kind: "failed", step: "backup", message: "The disk is full." });
+        expect(result).toMatchObject({ kind: "failed", step: "backup", message: "The disk is full." });
         expect(sent).toEqual([]);
     });
 
@@ -107,7 +107,7 @@ describe("the history of a ribbon", () => {
         async (stored) => {
             const store = { get: () => Promise.resolve(stored), set: () => Promise.reject(new Error("Overwritten")) };
             const { result, sent } = await publish(titled("Uno"), { store });
-            expect(result).toEqual({ kind: "failed", step: "backup", message: "The history of cmdkit_lab cannot be read." });
+            expect(result).toMatchObject({ kind: "failed", step: "backup", message: "The history of cmdkit_lab cannot be read." });
             expect(sent).toEqual([]);
         },
     );
@@ -422,7 +422,7 @@ describe("what other ribbons do is not taken for a change that did not arrive", 
     it("but a part of the ribbon for all tables that cannot be read stops the publish before anything is sent", async () => {
         const { result, sent } = await publish(titled("Uno"), { meddle: ({ tables }) => void tables.ribbondiffs!.push(inShared("odd", '<Odd Id="odd" />')) });
         const message = 'The ribbon part "odd" of all tables cannot be read: <Odd> is not known.';
-        expect(result).toEqual({ kind: "failed", step: "check", message });
+        expect(result).toMatchObject({ kind: "failed", step: "check", message });
         expect(sent).toEqual([]);
     });
 
