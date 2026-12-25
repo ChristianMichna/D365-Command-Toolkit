@@ -118,7 +118,7 @@ export interface Shown {
     location: BarLocation;
     ribbon: OwnRibbon;
     bar: AppBar | null;
-    /** Why there is no bar. */
+    /** Why there is no bar, or what is missing in it. */
     barProblem: string | null;
 }
 

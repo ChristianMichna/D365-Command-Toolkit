@@ -32,6 +32,17 @@ export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, ofMicro
     return marked(isDrawn ? complete : withOriginals(changedBar(complete, bar, base, draft, originals), hides, draft, originals), bar, base, draft);
 }
 
+/** Whether a ribbon hides something the bar does not have, so that only `loadOriginals` can tell how it looks. */
+export function lacksOriginals(bar: AppBar, ribbon: OwnRibbon): boolean {
+    const known = new Set(everyControl(bar).map(({ id }) => id));
+    // Of a button that has only been moved the app has the own one. The other one is needed once the user deletes that.
+    const buttons = ownButtons(ribbon);
+    for (const { id } of buttons) known.delete(id);
+    // So is the one an own button, or another icon, has taken the place of.
+    const isReplacing = buttons.some(({ list, location }) => list === null && sameBar(location, bar.location));
+    return isReplacing || placesOfHides(ribbon).some((id) => !known.has(id));
+}
+
 /** The originals as the app would have them with the commands and rules of the draft. */
 function withOwnCommands(originals: BarContent, bar: AppBar, draft: OwnRibbon): BarContent {
     const conditionsOf = conditionsWith(draft, [...everyControl(originals), ...everyControl(bar)]);

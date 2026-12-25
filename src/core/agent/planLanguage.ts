@@ -9,6 +9,9 @@ import { textFrom } from "../ribbon/editing";
 import { isMicrosoftIcon, MICROSOFT_ICONS } from "../ribbon/icon";
 import { FILLED_IN, parameterInApp, type Parameter } from "../ribbon/parameters";
 
+/** What is wrong with a plan, for the one who has written it. Everything else that fails is no fault of the plan. */
+export class PlanError extends Error {}
+
 /** Reads one value, or fails with what is wrong about it. A missing one is undefined. */
 type Reader<T> = (value: unknown, path: string) => T;
 type Readers = Record<string, Reader<unknown>>;
@@ -22,17 +25,17 @@ export const listed = (names: readonly string[], most = 500): string => names.sl
 const quoted = (names: readonly string[]) => names.map((name) => `"${name}"`).join(", ");
 
 export const text: Reader<string> = (value, path) => {
-    if (typeof value !== "string" || !value.trim()) throw new Error(`${path} must be a text.`);
+    if (typeof value !== "string" || !value.trim()) throw new PlanError(`${path} must be a text.`);
     return value;
 };
 /** Nothing in it means that there is no such text. */
 const anyText: Reader<string> = (value, path) => (value === "" ? value : text(value, path));
 const flag: Reader<boolean> = (value = false, path) => {
-    if (typeof value !== "boolean") throw new Error(`${path} must be true or false.`);
+    if (typeof value !== "boolean") throw new PlanError(`${path} must be true or false.`);
     return value;
 };
 const count: Reader<number> = (value, path) => {
-    if (typeof value !== "number" || !Number.isInteger(value) || value < 0) throw new Error(`${path} must be a whole number from 0.`);
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 0) throw new PlanError(`${path} must be a whole number from 0.`);
     return value;
 };
 const optional =
@@ -43,24 +46,24 @@ const oneOf =
     <T extends string>(...values: T[]): Reader<T> =>
     (value, path) => {
         const found = values.find((each) => each === value);
-        if (!found) throw new Error(`${path} must be one of ${quoted(values)}.`);
+        if (!found) throw new PlanError(`${path} must be one of ${quoted(values)}.`);
         return found;
     };
 const listOf =
     <T>(reader: Reader<T>, least = 0): Reader<T[]> =>
     (value, path) => {
-        if (!Array.isArray(value) || value.length < least) throw new Error(`${path} must be a list${least ? ` with at least ${least} entries` : ""}.`);
+        if (!Array.isArray(value) || value.length < least) throw new PlanError(`${path} must be a list${least ? ` with at least ${least} entries` : ""}.`);
         return value.map((each, index) => reader(each, `${path}[${index}]`));
     };
 
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+export const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
 const fields =
     <R extends Readers>(readers: R): Reader<ValuesOf<R>> =>
     (value, path) => {
-        if (!isObject(value)) throw new Error(`${path || "A change"} must be an object.`);
+        if (!isObject(value)) throw new PlanError(`${path || "A change"} must be an object.`);
         const unknown = Object.keys(value).find((name) => !Object.hasOwn(readers, name));
-        if (unknown !== undefined) throw new Error(`There is no "${unknown}" here. Known are: ${listed(Object.keys(readers))}.`);
+        if (unknown !== undefined) throw new PlanError(`There is no "${unknown}" here. Known are: ${listed(Object.keys(readers))}.`);
         return Object.fromEntries(Object.entries(readers).map(([name, reader]) => [name, reader(value[name], path ? `${path}.${name}` : name)])) as ValuesOf<R>;
     };
 
@@ -68,7 +71,7 @@ const fields =
 const variants =
     <Word extends string, Variants extends Record<string, Readers>>(word: Word, readers: Variants): Reader<OneOf<Word, Variants>> =>
     (value, path) => {
-        if (!isObject(value)) throw new Error(`${path || "A change"} must be an object.`);
+        if (!isObject(value)) throw new PlanError(`${path || "A change"} must be an object.`);
         const name = oneOf(...Object.keys(readers))(value[word], path ? `${path}.${word}` : word);
         return fields({ [word]: () => name, ...readers[name] })(value, path) as OneOf<Word, Variants>;
     };
@@ -78,7 +81,7 @@ const parameter: Reader<Parameter> = (value, path) => {
     if (!parameterInApp(read, true)) {
         const filled = Object.keys(FILLED_IN);
         const fixed = 'or "StringParameter", "BoolParameter", "IntParameter" or "DecimalParameter" with a value of your own';
-        throw new Error(`${path} is nothing the app knows. element must be "CrmParameter" with one of ${quoted(filled)} as its value, ${fixed}.`);
+        throw new PlanError(`${path} is nothing the app knows. element must be "CrmParameter" with one of ${quoted(filled)} as its value, ${fixed}.`);
     }
     return read;
 };
@@ -99,7 +102,7 @@ const DEMANDS = {
 const singleDemand: Reader<SingleDemand> = (value, path) => {
     const demand = variants("kind", DEMANDS)(value, path);
     if (demand.kind === "selection" && demand.maximum !== null && demand.maximum < demand.minimum)
-        throw new Error(`${path}.maximum must not be smaller than minimum.`);
+        throw new PlanError(`${path}.maximum must not be smaller than minimum.`);
     return demand;
 };
 const demand: Reader<Demand> = (value, path) => {
@@ -116,7 +119,7 @@ const ACTIONS = {
     url: {
         address: (value: unknown, path: string) => {
             const address = addressIn(text(value, path));
-            if (!address) throw new Error(`${path} must begin with https://, http:// or / and hold no spaces.`);
+            if (!address) throw new PlanError(`${path} must begin with https://, http:// or / and hold no spaces.`);
             return address;
         },
     },
@@ -127,7 +130,7 @@ export type PlannedPlace = { before: string } | { after: string } | { into: stri
 const place: Reader<PlannedPlace> = (value, path) => {
     const all = fields({ before: optional(text), after: optional(text), into: optional(text) })(value, path);
     const given = Object.entries(all).filter(([, button]) => button !== null);
-    if (given.length !== 1) throw new Error(`${path} must have exactly one of ${listed(Object.keys(all))}.`);
+    if (given.length !== 1) throw new PlanError(`${path} must have exactly one of ${listed(Object.keys(all))}.`);
     return Object.fromEntries(given) as PlannedPlace;
 };
 
@@ -135,7 +138,7 @@ const icon: Reader<string | null> = (value, path) => {
     if (value === null) return null;
     const name = text(value, path);
     if (!name.startsWith("$webresource:") && !isMicrosoftIcon(name))
-        throw new Error(
+        throw new PlanError(
             `There is no icon "${name}". Microsoft's are: ${listed(MICROSOFT_ICONS)}. A picture of the environment is "$webresource:" and its name.`,
         );
     return name;

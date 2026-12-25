@@ -22,11 +22,11 @@ import {
     type NewButton,
 } from "../core/ribbon/commandEditing";
 import { changeCondition, makeCondition, type ConditionChange, type Demand } from "../core/ribbon/conditionEditing";
-import { draftBar } from "../core/ribbon/draftBar";
+import { draftBar, lacksOriginals } from "../core/ribbon/draftBar";
 import { setText, textFrom, textsOf, type TextField } from "../core/ribbon/editing";
-import { hide, placesOfHides, showAgain } from "../core/ribbon/hiding";
+import { hide, showAgain } from "../core/ribbon/hiding";
 import { webResourceImage } from "../core/ribbon/icon";
-import { BAR_LOCATIONS, sameBar, type BarLocation } from "../core/ribbon/location";
+import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../core/ribbon/placing";
@@ -227,13 +227,7 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
         async function showOriginals(): Promise<void> {
             const { table, own, bar, location } = get();
             if (!table || own.status !== "ready" || bar.status !== "ready" || originalsAsked.has(location)) return;
-            const known = new Set(everyControl(bar.value).map(({ id }) => id));
-            // Of a button that has only been moved the app has the own one. The other one is needed once the user deletes that.
-            const buttons = ownButtons(own.value);
-            for (const { id } of buttons) known.delete(id);
-            // So is the one an own button, or another icon, has taken the place of.
-            const isReplacing = buttons.some(({ list, location: place }) => list === null && sameBar(place, location));
-            if (!isReplacing && placesOfHides(own.value).every((id) => known.has(id))) return;
+            if (!lacksOriginals(bar.value, own.value)) return;
             const opening = originalsAsked;
             opening.add(location);
             try {
