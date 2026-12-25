@@ -159,6 +159,34 @@ describe("a draft", () => {
         expect((await openWindow()).state()).toMatchObject({ edits: null, restored: null });
     });
 
+    it("stays on its old state while somebody types through the text of that state", async () => {
+        const { openWindow, meddle } = computer();
+        const first = await openWindow();
+        first.rename("R3", "Drei neu");
+        await first.written();
+        meddle("R3", "Trois");
+        const { state, label, open } = await openWindow();
+        const type = (text: string, isTyping = true) => state().setText(buttonOf("R3"), LABEL, text, isTyping);
+        const before = published(state());
+        type("Drei n");
+        type("Drei");
+        type("Drei alt");
+        type("Drei alt", false);
+        expect(published(state())).toBe(before);
+        expect(label("R3")).toEqual(["Drei alt"]);
+        // Escape brings back the text from before the first letter.
+        type("Drei");
+        type("Drei alt", false);
+        state().undo();
+        expect(label("R3")).toEqual(["Drei neu"]);
+        // Another table in between changes nothing about it. Whoever discards everything sees what the others have published.
+        await open(ACCOUNT);
+        await open();
+        expect(label("R3")).toEqual(["Drei neu"]);
+        state().replaceDraft(published(state()));
+        expect(label("R3")).toEqual(["Trois"]);
+    });
+
     it("belongs to one environment", async () => {
         const { openWindow } = computer();
         const first = await openWindow();

@@ -355,11 +355,12 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             set({ surroundings: loaded });
         }
 
-        function showDraft(edits: RibbonState["edits"]) {
+        function showDraft(edits: RibbonState["edits"], isTyping = false) {
             const { table, own, findings, surroundings } = get();
             if (!table || own.status !== "ready") return;
             const current = newer.get(table.name);
-            if (current && !(edits && changesBetween(own.value, edits.draft).length)) {
+            // A text on its way may look like the old one for a moment.
+            if (current && !isTyping && !(edits && changesBetween(own.value, edits.draft).length)) {
                 takeStored(table, current, () => null);
                 return;
             }
@@ -406,7 +407,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             // Without its last text a tooltip is taken away. The user who empties the field mostly wants to write another one.
             const draft = isTyping && !textFrom(value) ? from : setText(from, button, target, value, surroundings, languages);
             const after = changesBetween(from, draft).length ? { draft, past: [...(before?.past ?? []), from] } : before;
-            if (after !== edits) showDraft(after);
+            if (after !== edits) showDraft(after, isTyping);
             typing = isTyping ? { field: name, before, after } : null;
         }
 
