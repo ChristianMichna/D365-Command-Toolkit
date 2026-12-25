@@ -4,6 +4,7 @@
  * R1 to R3 on the form, a hidden "Save & Close", and one button per kind of rule on the form (F…) and in the view (V…).
  */
 import { beforeAll, describe, expect, it } from "vitest";
+import { checkPlan } from "../../src/core/agent/checkPlan";
 import { readRibbon } from "../../src/core/agent/readRibbon";
 import { entriesIn, everyControl, loadAppBar, loadOriginals, type BarControl } from "../../src/core/ribbon/appBar";
 import { loadColumns } from "../../src/core/columns";
@@ -75,6 +76,36 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             expect(form.ownButtons.map(({ id }) => id)).toEqual(expect.arrayContaining(["cmdkit.lab.R1.Button", "cmdkit.lab.R3.Button"]));
             expect(form.bar!.filter(({ isOwn }) => isOwn).length).toBeGreaterThan(3);
             expect(form).toMatchObject({ hidden: ["Mscrm.Form.cmdkit_lab.SaveAndClose"], problems: [] });
+        });
+
+        it("tells an AI what its plan would lead to, or what the environment does not have", async () => {
+            const { version } = await readRibbon(client, lab, "form");
+            const ask = (...changes: unknown[]) =>
+                checkPlan(client, {
+                    solution: { id: "", name: "cmdkit_lab", displayName: "", prefix: "cmdkit" },
+                    table: lab,
+                    location: "form",
+                    version,
+                    changes,
+                });
+            const hello = { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.hello" };
+            const report = await ask(
+                { do: "addButton", name: "new", label: "New", place: { after: "cmdkit.lab.R1.Button" } },
+                { do: "setIcon", button: "new", icon: "$webresource:cmdkit_/star.svg" },
+                { do: "setAction", button: "new", action: hello },
+                { do: "addCondition", button: "new", condition: { kind: "value", column: "cmdkit_kind", value: "1" } },
+                { do: "addCondition", button: "new", condition: { kind: "privilege", privilege: "Read", table: "cmdkit_lab" } },
+                { do: "setText", button: "new", text: "label", value: "Neu", language: "1033" },
+            );
+            expect(report).toMatchObject({ valid: true, after: { problems: [] } });
+            const labels = report.valid ? report.after.bar!.map(({ label }) => label) : [];
+            expect(labels[labels.indexOf("Neu") - 1]).toBe("Eins & <Zwei>");
+            const problems = await ask(
+                { do: "setAction", button: "cmdkit.lab.R1.Button", action: { ...hello, functionName: "cmdkit.nothing" } },
+                { do: "setAction", button: "cmdkit.lab.R1.Button", action: { ...hello, library: "cmdkit_/nothing.js" } },
+                { do: "setIcon", button: "cmdkit.lab.R1.Button", icon: "$webresource:cmdkit_/nothing.svg" },
+            );
+            expect(problems).toMatchObject({ valid: false, problems: [{ change: 0 }, { change: 1 }, { change: 2 }] });
         });
 
         it("knows the languages of the environment, first the one it was made in", async () => {

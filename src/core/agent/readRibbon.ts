@@ -1,16 +1,17 @@
 /** The buttons of a table the way an AI gets them. */
 import { messageOf } from "../errors";
 import type { DataverseClient } from "../ports";
-import { entriesIn, loadAppBar, type AppBar, type BarControl } from "../ribbon/appBar";
+import { loadAppBar, shownIn, type AppBar, type BarControl } from "../ribbon/appBar";
 import { checkRibbon, type Finding } from "../ribbon/check";
+import { demandIn, type Demand } from "../ribbon/conditionEditing";
 import type { Condition } from "../ribbon/conditions";
 import { imageOf, textsOf, type ButtonText } from "../ribbon/editing";
-import { hiddenPlaces } from "../ribbon/hiding";
+import { hiddenPlaces, placesOfHides } from "../ribbon/hiding";
 import { sameBar, type BarLocation } from "../ribbon/location";
 import { otherChanges, ownChains, ownMenusOf, type Action, type Chain } from "../ribbon/ownChains";
 import { loadOwnRibbon, type OwnRibbon } from "../ribbon/ownRibbon";
 import { versionOf, type PartName } from "../ribbon/ribbonChanges";
-import { loadSurroundings } from "../ribbon/surroundings";
+import { loadSurroundings, type Surroundings } from "../ribbon/surroundings";
 import type { Table } from "../solutions";
 
 interface OwnButtonReport {
@@ -21,6 +22,8 @@ interface OwnButtonReport {
     texts: { label: ButtonText[]; tooltipTitle: ButtonText[]; tooltip: ButtonText[] };
     /** The way the ribbon names it: "$webresource:name" or a name of Microsoft. */
     icon: string | null;
+    /** A button of Microsoft or an installed solution that this ribbon only shows in another place. */
+    isMoved: boolean;
     /** Null when its place does not tell the bar. */
     bar: BarLocation | null;
     isMenu: boolean;
@@ -36,10 +39,10 @@ interface OwnButtonReport {
      */
     command: { id: string; isOwn: boolean } | null;
     /**
-     * All of them must hold for the button to appear. `sharedWith` holds the ids of other own buttons with the same one. Null when nobody here knows
-     * what the command asks for.
+     * All of them must hold for the button to appear. `sharedWith` holds the ids of other own buttons with the same one. `demand` is what a plan
+     * can change, in the words of a plan; null for a condition it can only add or take away. Null when nobody here knows what the command asks for.
      */
-    conditions: Array<Condition & { sharedWith: string[] }> | null;
+    conditions: Array<Condition & { sharedWith: string[]; demand: Demand | null }> | null;
     /** What a click does, one after the other. Null when the command is not an own one: it does something, but nobody here knows what. */
     click: Action[] | null;
 }
@@ -54,8 +57,6 @@ interface BarButton {
 
 export interface RibbonReport {
     table: string;
-    /** Changes with every change of the own ribbon, whichever bar it is in. */
-    version: string;
     ownButtons: OwnButtonReport[];
     /**
      * Every classic button the app has for this bar, whether its conditions hold or not. Modern commands are missing. Null when the app did not tell;
@@ -82,6 +83,7 @@ function ownButtonReport(ribbon: OwnRibbon, chain: Chain, chains: Chain[], bar: 
             tooltip: textsOf(ribbon, button, "ToolTipDescription"),
         },
         icon: imageOf(ribbon, button),
+        isMoved: placesOfHides(ribbon).includes(button.id),
         bar: button.location,
         isMenu: button.menu !== null,
         inApp: bar && chain.control !== null,
@@ -91,7 +93,11 @@ function ownButtonReport(ribbon: OwnRibbon, chain: Chain, chains: Chain[], bar: 
         conditions:
             foreignCommand && !explained && !conditions.length
                 ? null
-                : conditions.map(({ usedBy, ...condition }) => ({ ...condition, sharedWith: usedBy.map(({ id }) => id) })),
+                : conditions.map(({ usedBy, ...condition }) => ({
+                      ...condition,
+                      sharedWith: usedBy.map(({ id }) => id),
+                      demand: demandIn(ribbon, condition),
+                  })),
         click: foreignCommand ? null : chain.actions,
     };
 }
@@ -101,28 +107,46 @@ function barReport({ groups }: AppBar, own: Set<string>): BarButton[] {
         id: control.id,
         label: control.label,
         isOwn: own.has(control.id),
-        ...(control.menu && { entries: entriesIn(control).map(report) }),
+        ...(control.menu && { entries: shownIn(control).map(report) }),
     });
-    return groups.flatMap(({ list }) => list.controls).map(report);
+    return groups.flatMap(({ list }) => shownIn({ menu: [list] })).map(report);
 }
 
-export async function readRibbon(client: DataverseClient, table: Table, location: BarLocation): Promise<RibbonReport> {
+/** A ribbon with the bar it makes. */
+export interface Shown {
+    table: Table;
+    location: BarLocation;
+    ribbon: OwnRibbon;
+    bar: AppBar | null;
+    /** Why there is no bar. */
+    barProblem: string | null;
+}
+
+export async function loadShown(client: DataverseClient, table: Table, location: BarLocation): Promise<Shown> {
     const [ribbon, bar] = await Promise.all([
         loadOwnRibbon(client, table.name),
         // Microsoft does not document this one, so the own buttons must come without it, too.
         loadAppBar(client, table, location).catch((error: unknown) => messageOf(error)),
     ]);
-    const appBar = typeof bar === "string" ? null : bar;
-    const chains = ownChains(ribbon, appBar);
+    return { table, location, ribbon, ...(typeof bar === "string" ? { bar: null, barProblem: bar } : { bar, barProblem: null }) };
+}
+
+export function reportOf({ table, location, ribbon, bar, barProblem }: Shown, surroundings: Surroundings): RibbonReport {
+    const chains = ownChains(ribbon, bar);
     const inThisBar = chains.filter(({ button }) => sameBar(button.location, location));
     return {
         table: table.name,
-        version: versionOf(ribbon),
-        ownButtons: inThisBar.map((chain) => ownButtonReport(ribbon, chain, inThisBar, appBar)),
-        bar: appBar && barReport(appBar, new Set(inThisBar.map(({ button }) => button.id))),
-        ...(typeof bar === "string" && { barProblem: bar }),
+        ownButtons: inThisBar.map((chain) => ownButtonReport(ribbon, chain, inThisBar, bar)),
+        bar: bar && barReport(bar, new Set(inThisBar.map(({ button }) => button.id))),
+        ...(barProblem !== null && { barProblem }),
         hidden: [...hiddenPlaces(ribbon)],
         otherChanges: otherChanges(ribbon, chains).flatMap(({ id, xml }) => (xml.name === "HideCustomAction" ? [] : [{ kind: xml.name, id }])),
-        problems: checkRibbon(ribbon, await loadSurroundings(client, ribbon)),
+        problems: checkRibbon(ribbon, surroundings),
     };
+}
+
+/** @returns The version with it: it changes with every change of the own ribbon, whichever bar that is in. */
+export async function readRibbon(client: DataverseClient, table: Table, location: BarLocation): Promise<RibbonReport & { version: string }> {
+    const shown = await loadShown(client, table, location);
+    return { version: versionOf(shown.ribbon), ...reportOf(shown, await loadSurroundings(client, shown.ribbon)) };
 }

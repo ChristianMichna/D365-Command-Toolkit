@@ -30,6 +30,8 @@ export function iconOf(modernImage = ""): ButtonIcon {
     return character ? { kind: "glyph", character } : PUZZLE_PIECE;
 }
 
+export const isMicrosoftIcon = (name: string): boolean => IMAGES.has(name) || GLYPHS.has(name);
+
 /** The app knows these names, but its font lacks the characters. Whether they show anything depends on the fonts of the computer. */
 const NOT_IN_FONT = ["AddFriend", "Chat", "Find", "GlobalFilterCollapse", "Import", "OfficeWaffle", "ScrollLeft", "ScrollRight"];
 /** These are white or have no fill, so nobody sees them in the bar. */

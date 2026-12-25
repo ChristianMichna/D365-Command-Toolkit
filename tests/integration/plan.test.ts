@@ -1,0 +1,351 @@
+/** What an AI gets when it has a plan checked: what the ribbon would be with it, or everything that is wrong with the plan. */
+import { afterEach, describe, expect, it } from "vitest";
+import type { PlanReport } from "../../src/core/agent/checkPlan";
+import { call, connect, disconnect, read, resultOf, store, withoutBar } from "../support/agent";
+import { menu } from "../support/drafts";
+
+const TARGET = { solution: "cmdkit_lab", table: "cmdkit_lab" };
+const R1 = "cmdkit.lab.R1.Button";
+const R3 = "cmdkit.lab.R3.Button";
+const F1 = "cmdkit.lab.F1.Button";
+const SAVE = "Mscrm.Form.cmdkit_lab.Save";
+const ACTIVATE = "Mscrm.Form.cmdkit_lab.Activate";
+const EXPORT = "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel";
+const hello = { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.hello" };
+
+type Input = Record<string, unknown>;
+
+async function check(changes: Input[], more: Input = {}): Promise<PlanReport> {
+    const { version } = await read({ table: "cmdkit_lab" });
+    return (await resultOf({ action: "check", ...TARGET, version, changes, ...more })) as PlanReport;
+}
+async function after(changes: Input[], more?: Input) {
+    const report = await check(changes, more);
+    if (!report.valid) throw new Error(JSON.stringify(report.problems));
+    const { ownButtons, bar, problems, hidden } = report.after;
+    expect(problems).toEqual([]);
+    return { ...report, hidden, order: bar?.map(({ label }) => label), find: (id: string | undefined) => ownButtons.find((button) => button.id === id) };
+}
+async function problemsOf(changes: Input[], more?: Input) {
+    const report = await check(changes, more);
+    return report.valid ? [] : report.problems;
+}
+
+afterEach(disconnect);
+
+describe("a plan of an AI", () => {
+    it("builds a new button from nothing to a click", async () => {
+        connect();
+        const { order, find, newButtons } = await after([
+            { do: "addButton", name: "release", label: "Release", place: { after: ACTIVATE } },
+            { do: "setText", button: "release", text: "tooltip", value: "Releases the record" },
+            { do: "setIcon", button: "release", icon: "$webresource:cmdkit_/star.svg" },
+            { do: "setAction", button: "release", action: { ...hello, parameters: [{ element: "CrmParameter", value: "PrimaryControl" }] } },
+            { do: "setAction", button: "release", action: { kind: "url", address: "https://example.com" } },
+            { do: "addCondition", button: "release", condition: { kind: "formState", state: "Create", inverted: true } },
+            { do: "addCondition", button: "release", condition: { kind: "value", column: "cmdkit_kind", value: "2" } },
+        ]);
+        expect(order!.slice(4, 6)).toEqual(["Activate", "Release"]);
+        expect(find(newButtons.release)).toMatchObject({
+            texts: { label: [{ language: null, text: "Release" }], tooltip: [{ language: null, text: "Releases the record" }] },
+            icon: "$webresource:cmdkit_/star.svg",
+            inApp: true,
+            click: [
+                { ...hello, parameters: [{ element: "CrmParameter", value: "PrimaryControl" }] },
+                { kind: "url", address: "https://example.com" },
+            ],
+            conditions: [
+                { checks: [{ kind: "formState", state: "Create", inverted: true }] },
+                { checks: [{ kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false, inverted: false }] },
+            ],
+        });
+    });
+
+    it("fills a new menu with new and old buttons, and puts one into a menu of Microsoft", async () => {
+        connect();
+        const { order, find, newButtons } = await after([
+            { do: "addButton", name: "more", label: "More", menu: true, place: { before: SAVE } },
+            { do: "addButton", name: "inside", label: "Inside", place: { into: "more" } },
+            { do: "moveButton", button: R1, place: { into: "more" } },
+            { do: "moveButton", button: R3, place: { before: "inside" } },
+        ]);
+        expect(order![0]).toBe("More");
+        expect(order).not.toContain("Drei");
+        for (const id of [R1, R3, newButtons.inside]) expect(find(id)!.inMenus).toEqual([newButtons.more]);
+
+        const view = await after([{ do: "addButton", name: "export", label: "Mine", place: { into: EXPORT } }], { bar: "view" });
+        expect(view.find(view.newButtons.export)!.inMenus).toEqual([EXPORT]);
+    });
+
+    it("hides buttons of Microsoft, shows them again and gives them another icon", async () => {
+        connect();
+        const {
+            hidden,
+            order,
+            after: report,
+        } = await after([
+            { do: "hide", button: ACTIVATE },
+            { do: "showAgain", button: "Mscrm.Form.cmdkit_lab.SaveAndClose" },
+            { do: "setIcon", button: SAVE, icon: "Edit" },
+        ]);
+        expect(hidden).toEqual([ACTIVATE]);
+        expect(order).not.toContain("Activate");
+        expect(report.otherChanges).toEqual([{ kind: "CustomAction", id: `cmdkit.${SAVE}.Icon` }]);
+        // Its own one comes back.
+        const again = await after([
+            { do: "setIcon", button: SAVE, icon: "Edit" },
+            { do: "setIcon", button: SAVE, icon: null },
+            { do: "hide", button: ACTIVATE },
+        ]);
+        expect(again.after.otherChanges).toEqual([]);
+    });
+
+    it("changes a text in one language or in all", async () => {
+        connect((world) => (world.languages = [1033, 1031]));
+        const one = await after([{ do: "setText", button: R3, text: "label", value: "Three", language: "1031" }]);
+        expect(one.find(R3)!.texts.label).toEqual([
+            { language: "1033", text: "Drei" },
+            { language: "1031", text: "Three" },
+        ]);
+        const all = await after([
+            { do: "setText", button: R3, text: "label", value: "Three", language: "1031" },
+            { do: "setText", button: R3, text: "label", value: "3" },
+            { do: "setText", button: R3, text: "tooltip", value: "" },
+        ]);
+        expect(all.find(R3)!.texts).toMatchObject({ label: ["1033", "1031"].map((language) => ({ language, text: "3" })), tooltip: [{ text: "" }] });
+    });
+
+    it("changes, takes away and shares conditions by the names it has read", async () => {
+        connect();
+        const state = { type: "enable", id: "cmdkit.lab.F1.Enable" };
+        const { ownButtons } = await read({ table: "cmdkit_lab" });
+        // What can be changed comes in the form a plan writes it, with everything a change must repeat.
+        const demandOf = (id: string) => ownButtons.find((button) => button.id === id)!.conditions![0]!.demand;
+        expect(demandOf(F1)).toEqual({ kind: "formState", state: "Create", inverted: false });
+        expect(demandOf(R3)).toMatchObject({ kind: "javascript", parameters: [{ element: "CrmParameter", value: "PrimaryControl" }] });
+        expect(demandOf("cmdkit.lab.FA.Button")).toBeNull();
+
+        const either = {
+            kind: "anyOf",
+            of: [
+                { kind: "formState", state: "Create" },
+                { kind: "selection", minimum: 1, maximum: null },
+            ],
+        };
+        const { find } = await after([
+            { do: "addCondition", button: R3, condition: state },
+            { do: "removeCondition", button: R3, condition: { type: "enable", id: "cmdkit.lab.R3.Enable" } },
+            { do: "changeCondition", button: F1, condition: state, to: either },
+        ]);
+        expect(find(R3)!.conditions).toMatchObject([{ ...state, checks: [{ kind: "formState", state: "Create" }], sharedWith: [] }]);
+        expect(find(F1)!.conditions).toMatchObject([{ checks: [{ kind: "anyOf" }] }]);
+        const forAll = await after([
+            { do: "addCondition", button: R3, condition: state },
+            { do: "changeCondition", button: F1, condition: state, to: either, forAll: true },
+        ]);
+        expect(forAll.find(R3)!.conditions).toMatchObject([{ id: "cmdkit.lab.R3.Enable" }, { ...state, checks: [{ kind: "anyOf" }], sharedWith: [F1] }]);
+    });
+
+    it("keeps what it cannot check but the ribbon has already", async () => {
+        connect((world) => {
+            const [script] = world.tables.webresourceset!.filter(({ name }) => name === "cmdkit_/lab.js");
+            // The app does not find these.
+            script!.content = Buffer.from("const cmdkit = { hello() {}, canRun() {}, other() {} };").toString("base64");
+        });
+        const column = { kind: "value", column: "createdon", value: "x", orUnknown: true, inverted: false };
+        await after([
+            { do: "setAction", button: R1, at: 0, action: { ...hello, parameters: [] } },
+            { do: "changeCondition", button: F1, condition: { type: "enable", id: "cmdkit.lab.F1.Enable" }, to: column },
+            { do: "addCondition", button: F1, condition: { kind: "value", column: "cmdkit_kind", value: "" } },
+        ]);
+        const other = { do: "setAction", button: R1, action: { ...hello, functionName: "cmdkit.other" } };
+        expect(await problemsOf([other])).toMatchObject([{ problem: expect.stringMatching(/finds no function "cmdkit.other"/) as string }]);
+    });
+
+    it("changes what a click does, and deletes a button", async () => {
+        connect();
+        const { find } = await after([
+            { do: "setAction", button: R3, at: 0, action: { kind: "url", address: "/main.aspx" } },
+            { do: "setAction", button: R1, action: hello },
+            { do: "removeAction", button: R1, at: 0 },
+            { do: "deleteButton", button: F1 },
+        ]);
+        expect(find(R3)!.click).toEqual([{ kind: "url", address: "/main.aspx" }]);
+        expect(find(R1)!.click).toEqual([{ ...hello, parameters: [] }]);
+        expect(find(F1)).toBeUndefined();
+    });
+
+    it("still works for the own buttons when the app does not tell its bar", async () => {
+        connect((world) => store(world, menu("own.M", "A")), withoutBar);
+        const { find, after: report } = await after([
+            { do: "addButton", name: "new", label: "New", place: { into: "own.M.Menu" } },
+            { do: "addButton", name: "loose", label: "Loose" },
+        ]);
+        expect(report).toMatchObject({ bar: null, barProblem: "Gone." });
+        expect(find("cmdkit.cmdkit_lab.Button1.Button")!.inMenus).toEqual(["own.M.Menu"]);
+        const problems = await problemsOf([
+            { do: "hide", button: SAVE },
+            { do: "addButton", name: "new", label: "New", place: { after: SAVE } },
+            { do: "moveButton", button: R1, place: { after: R3 } },
+        ]);
+        const problem = `There is no button "${SAVE}" in this bar, as far as is known: the app did not tell its bar (Gone.).`;
+        expect(problems.map((each) => each.problem)).toEqual([problem, problem, "The places in the bar are not known: the app did not tell its bar (Gone.)."]);
+    });
+});
+
+describe("a plan that does not work", () => {
+    it("is refused when the ribbon is not the one it builds on", async () => {
+        const world = connect();
+        const { version } = await read({ table: "cmdkit_lab" });
+        store(world, menu("own.M", "A"));
+        expect(await call({ action: "check", ...TARGET, version, changes: [{ do: "deleteButton", button: R1 }] })).toEqual({
+            status: "error",
+            error: "The ribbon of this table is not the one the plan builds on. Call read again and make the plan from there.",
+        });
+    });
+
+    it("tells what would break the ribbon, and who has broken it", async () => {
+        connect((world) => {
+            // Somebody has broken it before.
+            store(world, menu("own.M", "A").replaceAll("cmdkit.lab.R1.Command", "own.Nothing"));
+        });
+        const number = (value: string) => ({ do: "setAction", button: R1, action: { ...hello, parameters: [{ element: "IntParameter", value }] } });
+        expect(await problemsOf([number("5"), number("x")])).toEqual([
+            { change: 1, problem: expect.stringMatching(/^This would break the ribbon: .*badValue/) as string },
+        ]);
+        expect(await problemsOf([number("5")])).toEqual([]);
+    });
+
+    it("tells everything that is wrong at once", async () => {
+        connect();
+        const broken = { ...hello, functionName: "cmdkit.nothing" };
+        expect(
+            await problemsOf([
+                { do: "addButton", name: "new", label: "New", place: { after: "nope" } },
+                { do: "setAction", button: "new", action: hello },
+                { do: "setText", button: R1, text: "label", value: "" },
+                { do: "setAction", button: R1, action: broken },
+                { do: "setIcon", button: R1, icon: "Edit" },
+            ]),
+        ).toEqual([
+            { change: 0, problem: 'There is no button "nope" in this bar.' },
+            { change: 1, problem: 'There is no button "new", because change 0 does not work.' },
+            { change: 2, problem: "The label must not be empty." },
+            { change: 3, problem: expect.stringContaining('no function "cmdkit.nothing"') as string },
+        ]);
+    });
+
+    const demand = (condition: Input) => ({ do: "addCondition", button: R1, condition });
+    it.each<[string, Input, string | RegExp]>([
+        ["no change of the language", { do: "publish" }, /^do must be one of "addButton", "moveButton"/],
+        ["a word it does not know", { do: "hide", button: SAVE, forever: true }, 'There is no "forever" here. Known are: do, button.'],
+        ["something missing", { do: "deleteButton" }, "button must be a text."],
+        ["a place in two ways", { do: "moveButton", button: R1, place: { before: R3, after: R3 } }, "place must have exactly one of before, after, into."],
+        ["a button of another bar", { do: "deleteButton", button: "cmdkit.lab.V1.Button" }, 'There is no button "cmdkit.lab.V1.Button" in this bar.'],
+        ["deleting a button of Microsoft", { do: "deleteButton", button: SAVE }, /belongs to Microsoft or an installed solution/],
+        ["hiding an own button", { do: "hide", button: R1 }, /is an own button\. Use deleteButton/],
+        ["hiding what is hidden", { do: "hide", button: "Mscrm.Form.cmdkit_lab.SaveAndClose" }, "This changes nothing."],
+        ["showing what is not hidden", { do: "showAgain", button: SAVE }, `This ribbon does not hide "${SAVE}".`],
+        ["a menu that is none", { do: "moveButton", button: R1, place: { into: R3 } }, `"${R3}" is not a menu.`],
+        ["a button beside itself", { do: "moveButton", button: R1, place: { after: R1 } }, "It cannot stand there, or it does already."],
+        ["a name that is taken", { do: "addButton", name: R1, label: "x" }, `There is a button "${R1}" already. Choose another name.`],
+        ["an icon nobody has", { do: "setIcon", button: R1, icon: "Nope" }, /^There is no icon "Nope"\. Microsoft's are: .*Add, /],
+        [
+            "a picture nobody has",
+            { do: "setIcon", button: R1, icon: "$webresource:nope.svg" },
+            'There is no picture "nope.svg". Only SVG web resources can be icons.',
+        ],
+        ["a script as a picture", { do: "setIcon", button: R1, icon: "$webresource:cmdkit_/lab.js" }, /^There is no picture/],
+        [
+            "a language nobody has",
+            { do: "setText", button: R1, text: "label", value: "x", language: "1036" },
+            'The environment does not have the language "1036", only 1033, 1031.',
+        ],
+        ["an action that is not there", { do: "removeAction", button: F1, at: 0 }, "A click on this button does nothing at place 0."],
+        [
+            "an address the app cannot open",
+            { do: "setAction", button: R1, action: { kind: "url", address: "javascript:x" } },
+            /^action.address must begin with https:/,
+        ],
+        [
+            "a value for no function",
+            { do: "setAction", button: R1, action: { ...hello, parameters: [{ element: "CrmParameter", value: "Nope" }] } },
+            /^action.parameters\[0\] /,
+        ],
+        [
+            "a condition that is not there",
+            { do: "removeCondition", button: R1, condition: { type: "enable", id: "nope" } },
+            'This button has no enable condition "nope".',
+        ],
+        ["a condition nobody defines", demand({ type: "enable", id: "nope" }), 'There is no enable condition "nope".'],
+        ["a state no form has", demand({ kind: "formState", state: "Open" }), 'condition.state must be one of "Create", "Existing", "ReadOnly", "Disabled".'],
+        [
+            "a column the table does not have",
+            demand({ kind: "value", column: "nope", value: "1" }),
+            /^condition: a condition cannot ask for the column "nope"\. It can for: .*cmdkit_kind/,
+        ],
+        [
+            "a value the column does not have",
+            demand({ kind: "value", column: "cmdkit_kind", value: "Big" }),
+            'condition: "cmdkit_kind" has no value "Big". It has: 1 (Small), 2 (Big).',
+        ],
+        ["a table nobody has", demand({ kind: "privilege", privilege: "Read", table: "nope" }), 'condition: there is no table "nope".'],
+        [
+            "a rule no command can hold",
+            demand({
+                kind: "anyOf",
+                of: [
+                    { kind: "selection", minimum: 1 },
+                    { kind: "privilege", privilege: "Read" },
+                ],
+            }),
+            "One condition cannot ask for all of this. Use several, all of them must hold.",
+        ],
+        ["numbers the wrong way round", demand({ kind: "selection", minimum: 2, maximum: 1 }), "condition.maximum must not be smaller than minimum."],
+    ])("says what to change: %s", async (_name, change, problem) => {
+        connect();
+        const expected = typeof problem === "string" ? problem : (expect.stringMatching(problem) as string);
+        expect(await problemsOf([change])).toEqual([{ change: 0, problem: expected }]);
+    });
+
+    it("cannot change conditions and clicks nobody here knows", async () => {
+        connect((world) => {
+            store(world, menu("own.M", "A").replaceAll("cmdkit.lab.R1.Command", "Mscrm.SavePrimary"));
+        });
+        const [action, condition, other, shorter] = await problemsOf([
+            { do: "setAction", button: "own.M.Menu", action: hello },
+            demand({ kind: "formState", state: "Create" }),
+            {
+                do: "changeCondition",
+                button: "cmdkit.lab.FA.Button",
+                condition: { type: "display", id: "cmdkit.lab.FA.Display" },
+                to: { kind: "formState", state: "Create" },
+            },
+            {
+                do: "changeCondition",
+                button: "cmdkit.lab.F6.Button",
+                condition: { type: "enable", id: "cmdkit.lab.F6.Enable" },
+                to: { kind: "formState", state: "Create" },
+            },
+            { ...demand({ kind: "formState", state: "Create" }), button: "own.M.Menu" },
+        ]);
+        expect(action!.problem).toMatch(/runs a command of Microsoft/);
+        expect(condition).toMatchObject({ change: 2, problem: expect.stringMatching(/cannot be changed/) as string });
+        expect(other).toMatchObject({ change: 3, problem: expect.stringMatching(/leaves out/) as string });
+        expect(shorter).toMatchObject({ change: 4, problem: action!.problem });
+    });
+
+    it.each<[string, Input, string]>([
+        ["no solution", { solution: undefined }, "solution must be a text."],
+        [
+            "a table that is not in the solution",
+            { table: "contact" },
+            'There is no table "contact" in the solution "cmdkit_lab". Call read with the solution to list its tables.',
+        ],
+        ["no version", { version: undefined }, "version must be a text."],
+        ["no changes", { changes: [] }, "changes must be a list with at least one change."],
+    ])("cannot be read: %s", async (_name, more, error) => {
+        connect();
+        expect(await call({ action: "check", ...TARGET, version: "x", changes: [{}], ...more })).toEqual({ status: "error", error });
+    });
+});

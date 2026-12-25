@@ -18,7 +18,7 @@ type Row = Record<string, string | number | null> & { entity: string | null; ism
 export type Surroundings = ReadonlySet<string>;
 
 /** What every browser offers. Calling one of these is the usual way to load a script without doing anything else. */
-const BUILT_IN = ["isNaN", "isFinite", "parseInt", "parseFloat"];
+export const BUILT_IN = ["isNaN", "isFinite", "parseInt", "parseFloat"];
 
 interface WebResource {
     name: string;

@@ -2,7 +2,9 @@
 import { messageOf } from "../errors";
 import type { DataverseClient } from "../ports";
 import { BAR_LOCATIONS, type BarLocation } from "../ribbon/location";
-import { findTable, loadSolutions, loadTables, type Table } from "../solutions";
+import { findTable, loadSolutions, loadTables, type Solution, type Table } from "../solutions";
+import { checkPlan } from "./checkPlan";
+import { text } from "./planLanguage";
 import { readRibbon } from "./readRibbon";
 
 export type AgentAnswer = { status: "success"; result: unknown } | { status: "error"; error: string };
@@ -26,6 +28,12 @@ function barOf(input: Input): BarLocation {
 /** The names an AI needs to go on. */
 const named = ({ name, displayName }: Pick<Table, "name" | "displayName">) => ({ name, displayName });
 
+function pick(solutions: Solution[], wanted: string): Solution {
+    const solution = solutions.find(({ name }) => name === wanted);
+    if (!solution) throw new Error(`There is no unmanaged solution "${wanted}". Call read without solution and table to list them.`);
+    return solution;
+}
+
 /** The way to a ribbon in steps: all solutions, the tables of one, the buttons of a table. */
 async function read(client: DataverseClient, input: Input): Promise<unknown> {
     const tableName = textOf(input, "table");
@@ -38,12 +46,24 @@ async function read(client: DataverseClient, input: Input): Promise<unknown> {
     }
     const solutions = await loadSolutions(client);
     if (!solutionName) return { solutions: solutions.map(named) };
-    const solution = solutions.find(({ name }) => name === solutionName);
-    if (!solution) throw new Error(`There is no unmanaged solution "${solutionName}". Call read without solution and table to list them.`);
+    const solution = pick(solutions, solutionName);
     return { solution: solution.name, tables: (await loadTables(client, solution.id)).map(named) };
 }
 
-const ACTIONS: Record<string, (client: DataverseClient, input: Input) => Promise<unknown>> = { read };
+async function check(client: DataverseClient, input: Input): Promise<unknown> {
+    const solutionName = text(input.solution, "solution");
+    const tableName = text(input.table, "table");
+    const version = text(input.version, "version");
+    const { changes } = input;
+    if (!Array.isArray(changes) || !changes.length) throw new Error("changes must be a list with at least one change.");
+    const location = barOf(input);
+    const solution = pick(await loadSolutions(client), solutionName);
+    const table = (await loadTables(client, solution.id)).find(({ name }) => name === tableName);
+    if (!table) throw new Error(`There is no table "${tableName}" in the solution "${solutionName}". Call read with the solution to list its tables.`);
+    return checkPlan(client, { solution, table, location, version, changes });
+}
+
+const ACTIONS: Record<string, (client: DataverseClient, input: Input) => Promise<unknown>> = { read, check };
 
 /** The name of the wanted action, or null when there is no such thing. */
 export function actionIn(input: unknown): string | null {
