@@ -30,7 +30,8 @@ type WhichTable = "primary" | "selected";
 export type Check = { inverted: boolean } & (
     | { kind: "formState"; state: string }
     | { kind: "selection"; minimum: number; maximum: number | null }
-    | { kind: "value"; column: string; value: string }
+    /** `orUnknown`: it also holds while the app does not know the value, because the column is empty or not on the form. */
+    | { kind: "value"; column: string; value: string; orUnknown: boolean }
     | { kind: "javascript"; library: string; functionName: string }
     | { kind: "tableProperty"; of: WhichTable; property: string; expected: boolean }
     | { kind: "tableName"; of: WhichTable; name: string }
@@ -71,7 +72,7 @@ function questionOfXml(rule: XmlElement): Question {
         case "SelectionCountRule":
             return { kind: "selection", minimum: Number(a.Minimum ?? 0), maximum: a.Maximum === undefined ? null : Number(a.Maximum) };
         case "ValueRule":
-            return { kind: "value", column: a.Field ?? "", value: a.Value ?? "" };
+            return { kind: "value", column: a.Field ?? "", value: a.Value ?? "", orUnknown: isOn(a.Default, true) };
         case "CustomRule":
             return { kind: "javascript", library: webResourceName(a.Library ?? ""), functionName: a.FunctionName ?? "" };
         case "EntityPropertyRule":
@@ -163,7 +164,7 @@ function questionOfApp(rule: RawRule): Question {
         case "SelectionCount":
             return { kind: "selection", minimum: number("Minimum"), maximum: number("Maximum") < 0 ? null : number("Maximum") };
         case "Value":
-            return { kind: "value", column: text("Field"), value: text("Value") };
+            return { kind: "value", column: text("Field"), value: text("Value"), orUnknown: rule.DefaultValue !== false };
         case "JavaScript":
             return { kind: "javascript", library: webResourceName(text("Library")), functionName: text("FunctionName") };
         case "EntityProperty": {

@@ -40,9 +40,10 @@ function ruleOf(demand: Demand): { element: string; says: Record<string, string 
             const says = { Minimum: String(demand.minimum), Maximum: demand.maximum === null ? null : String(demand.maximum) };
             return { element: "SelectionCountRule", says, needs: { AppliesTo: "SelectedEntity" } };
         }
-        case "value":
-            // Without the default, the app takes an empty column and one that is not on the form as a yes.
-            return { element: "ValueRule", says: { Field: demand.column, Value: demand.value }, needs: { Default: "false" } };
+        case "value": {
+            const says = { Field: demand.column, Value: demand.value, ...(!demand.orUnknown && { Default: "false" }) };
+            return { element: "ValueRule", says, needs: {} };
+        }
         case "privilege":
             return { element: "EntityPrivilegeRule", says: { PrivilegeType: demand.privilege, EntityName: demand.table }, needs: { PrivilegeDepth: "Basic" } };
     }

@@ -5,7 +5,7 @@ import type { UploadState } from "../../app/uploadStore";
 import type { Environment } from "../../core/ports";
 import type { NewButton } from "../../core/ribbon/commandEditing";
 import { demandIn, isOthersToo, type ConditionChange, type Demand } from "../../core/ribbon/conditionEditing";
-import { conditionKey, type Condition } from "../../core/ribbon/conditions";
+import { conditionKey, type Check, type Condition } from "../../core/ribbon/conditions";
 import { draftBar } from "../../core/ribbon/draftBar";
 import { imageOf, replacesAnother, textsOf } from "../../core/ribbon/editing";
 import { hiddenPlace, hiddenPlaces } from "../../core/ribbon/hiding";
@@ -32,6 +32,15 @@ import { PreviewDock, situationsAt } from "./PreviewDock";
 import { SideList } from "./SideList";
 
 const NONE: ReadonlySet<string> = new Set();
+
+const asksForValue = (checks: Check[]): boolean =>
+    checks.some((check) => check.kind === "value" || (check.kind === "anyOf" && check.groups.some(asksForValue)));
+
+/** What a condition is about. Different privileges and columns add up. */
+function subjectOf(demand: Demand): string {
+    if (demand.kind === "privilege") return `${demand.kind} ${demand.privilege} ${demand.table}`;
+    return demand.kind === "value" ? `${demand.kind} ${demand.column}` : demand.kind;
+}
 
 interface Props {
     state: RibbonState;
@@ -92,11 +101,14 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         return new Set(buttons?.map(({ id }) => id).filter((id) => !old.has(id)));
     }, [base, buttons]);
 
-    const asksForColumns = everyChain.some((chain) => chain.conditions.some(({ checks }) => checks.some(({ kind }) => kind === "value")));
     const { loadColumns } = state;
+    const columns = { of: state.columns, load: loadColumns };
+    const looksAt = appBar ? everyControl(appBar).filter(({ id }) => id === selection?.button) : [];
+    const needsColumns =
+        state.columns.status === "idle" && [...everyChain, ...looksAt].some(({ conditions }) => conditions.some(({ checks }) => asksForValue(checks)));
     useEffect(() => {
-        if (asksForColumns) void loadColumns();
-    }, [asksForColumns, loadColumns]);
+        if (needsColumns) void loadColumns();
+    }, [needsColumns, loadColumns]);
 
     const selected = chains.find((each) => each.chain.button.id === selection?.button);
     const offers = selected && ribbon ? offersFor(selected.chain, everyChain, ribbon, appBar) : { own: [], microsofts: [] };
@@ -106,14 +118,12 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         const name = state.setCondition(button, demand, change);
         if (name) setPicked({ button: button.id, condition: conditionKey(name) });
     };
-    /**
-     * Two conditions about the same thing only get into each other's way, so the user goes on at the one that is there. Different privileges
-     * and columns add up.
-     */
+    /** Two conditions about the same thing only get into each other's way, so the user goes on at the one that is there. */
     const addNew = ({ button, conditions }: Chain, demand: Demand) => {
-        const aboutOf = (each: Demand) => (each.kind === "privilege" ? JSON.stringify(each) : each.kind === "value" ? `value ${each.column}` : each.kind);
-        const same =
-            ribbon && conditions.map((each) => ({ each, has: demandIn(ribbon, each) })).find(({ has }) => has && aboutOf(has) === aboutOf(demand))?.each;
+        const same = conditions.find((each) => {
+            const has = ribbon && demandIn(ribbon, each);
+            return has && subjectOf(has) === subjectOf(demand);
+        });
         // The user has chosen the value, while the others only begin with a usual one.
         if (same && demand.kind === "value") setCondition(button, demand, { name: same });
         else if (same) setPicked({ button: button.id, condition: conditionKey(same) });
@@ -268,7 +278,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                     location={location}
                     table={table.name}
                     offers={offers}
-                    columns={state}
+                    columns={columns}
                     onNew={(demand) => addNew(chain.chain, demand)}
                     onTake={take}
                     onDone={() => setPicked({ button: button.id })}
@@ -304,7 +314,7 @@ export function Workspace({ state, table, uploads, environment }: Props) {
                         // The copy for one button takes the place of the shared one.
                         key={`${button.id}|${chain.conditions.indexOf(condition)}`}
                         demand={demand}
-                        columns={state}
+                        columns={columns}
                         others={isOthersToo(ribbon, name, state.surroundings) ? 0 : usedBy.length}
                         onChange={(next, change) => setCondition(button, next, { name, ...change })}
                     />

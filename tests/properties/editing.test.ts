@@ -24,7 +24,7 @@ import { asInApp } from "../support/bars";
 import { edited, menu, mixedMenu, ownGroup, withParts } from "../support/drafts";
 import { inExportMenu, LAB, publish } from "../support/publishing";
 
-const kindIs = (value: string) => ({ kind: "value" as const, column: "cmdkit_kind", value });
+const kindIs = (value: string) => ({ kind: "value" as const, column: "cmdkit_kind", value, orUnknown: false });
 const pick = fc.nat({ max: 1000 });
 const step = fc.oneof(
     {

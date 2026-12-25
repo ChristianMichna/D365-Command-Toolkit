@@ -105,7 +105,11 @@ export const de: Messages = {
         findColumn: "Spalte suchen",
         otherColumn: "Andere Spalte",
         value: "ist gleich",
-        mustBeLoaded: "Die Spalte muss auf dem Formular oder in der Ansicht sein. Sonst erscheint der Button nie.",
+        add: "Hinzufügen",
+        ifUnknown: {
+            no: "Die Spalte muss auf dem Formular oder in der Ansicht sein. Sonst erscheint der Button nie.",
+            yes: "Ist die Spalte leer oder nicht auf dem Formular oder in der Ansicht, trifft die Bedingung auch zu.",
+        },
         followsLater: "Ändert jemand den Wert, folgt die Leiste erst nach dem Speichern.",
         goesFor: "Änderung gilt für",
         onlyThis: "Nur diesen Button",

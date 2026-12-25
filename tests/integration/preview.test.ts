@@ -192,7 +192,10 @@ describe("the chain of an own button", () => {
     it("keeps the parts of an either-or condition together", async () => {
         const { chain } = await open(NEW);
         expect(chain("F6").conditions[0]!.checks).toMatchObject([
-            { kind: "anyOf", groups: [[{ kind: "formState", state: "Create" }], [{ kind: "value", column: "cmdkit_name", value: "Vorschau 2" }]] },
+            {
+                kind: "anyOf",
+                groups: [[{ kind: "formState", state: "Create" }], [{ kind: "value", column: "cmdkit_name", value: "Vorschau 2", orUnknown: true }]],
+            },
         ]);
     });
 

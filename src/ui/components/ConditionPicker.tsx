@@ -77,7 +77,7 @@ export function ConditionPicker({ button, location, table, offers, columns, onNe
     if (isAskingForValue)
         return (
             <Panel kicker={m.kicker(button)} title={m.kinds.value.title}>
-                <ValueField demand={null} columns={columns.columns} loadColumns={columns.loadColumns} onChange={onNew} />
+                <ValueField demand={null} columns={columns} onChange={onNew} />
                 <DoneButton onDone={onDone} />
             </Panel>
         );

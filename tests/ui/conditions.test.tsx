@@ -14,6 +14,16 @@ async function addCondition(user: User, button: string, kind: RegExp) {
     await user.click(within(details().getByRole("region", { name: "Neu" })).getByRole("button", { name: kind }));
 }
 
+const pickRow = async (user: User, list: string, name: RegExp) => {
+    const shown = details().queryByRole("region", { name: list }) ?? details().getByRole("group", { name: list });
+    await user.click(await within(shown).findByRole("button", { name }));
+};
+const asked = (button: string) =>
+    conditions(button)
+        .getAllByRole("button", { name: /Spaltenwert/ })
+        .map((each) => each.textContent.replace(/Spaltenwert.*/, ""));
+const openButton = (user: User, name: RegExp) => user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name }));
+
 describe("a new condition", () => {
     it("is not mixed up with those of other buttons, which only wait to be taken over", async () => {
         const { user } = await openWindow(/^Hauptansicht/);
@@ -66,42 +76,74 @@ describe("a new condition", () => {
 
     it("can ask for the value of a column, by the names of the environment", async () => {
         const { user } = await openWindow(/^Formular/);
-        const pickRow = async (list: string, name: RegExp) => {
-            const shown = details().queryByRole("region", { name: list }) ?? details().getByRole("group", { name: list });
-            await user.click(await within(shown).findByRole("button", { name }));
-        };
         await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
         // Nothing is there before the user has chosen both.
-        await pickRow("Spalte", /^Kind/);
+        await pickRow(user, "Spalte", /^Kind/);
         expect(conditions("Eins & <Zwei>").queryByRole("button", { name: /^Kind/ })).toBeNull();
-        await pickRow("ist gleich", /^Big/);
+        await pickRow(user, "ist gleich", /^Big/);
+        expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
         expect(details().getByRole("heading", { name: "Kind ist „Big“" })).toBeVisible();
         expect(conditions("Eins & <Zwei>").getByRole("button", { name: /^Kind ist „Big“\s*Spaltenwert/ })).toBeVisible();
-        await pickRow("ist gleich", /^Small/);
+        await pickRow(user, "ist gleich", /^Small/);
         expect(details().getByRole("heading", { name: "Kind ist „Small“" })).toBeVisible();
 
         // Another value of the same column would contradict it, another column adds up.
         await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
-        await pickRow("Spalte", /^Kind/);
-        await pickRow("ist gleich", /^Big/);
+        await pickRow(user, "Spalte", /^Kind/);
+        await pickRow(user, "ist gleich", /^Big/);
         await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
-        await pickRow("Spalte", /^Name/);
-        await type(user, "ist gleich", "Contoso{Enter}");
-        const asked = conditions("Eins & <Zwei>").getAllByRole("button", { name: /Spaltenwert/ });
-        expect(asked.map((each) => each.textContent)).toEqual([expect.stringMatching(/^Kind ist „Big“/), expect.stringMatching(/^Name ist „Contoso“/)]);
+        await pickRow(user, "Spalte", /^Name/);
+        await type(user, "ist gleich", "Conto");
+        // Nothing is there before the text is complete.
+        expect(asked("Eins & <Zwei>")).toEqual(["Kind ist „Big“"]);
+        await user.keyboard("so{Enter}");
+        expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
+        expect(asked("Eins & <Zwei>")).toEqual(["Kind ist „Big“", "Name ist „Contoso“"]);
+        await type(user, "ist gleich", "Fabrikam{Enter}");
+        expect(asked("Eins & <Zwei>")).toEqual(["Kind ist „Big“", "Name ist „Fabrikam“"]);
+    });
 
+    it("goes to another column, and back with an undo", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
+        await pickRow(user, "Spalte", /^Kind/);
+        await pickRow(user, "ist gleich", /^Big/);
         await click(user, "Andere Spalte");
-        await pickRow("Spalte", /^Status\s*statecode/);
-        await pickRow("ist gleich", /^Active/);
+        await pickRow(user, "Spalte", /^Status\s*statecode/);
+        await pickRow(user, "ist gleich", /^Active/);
         expect(details().getByRole("heading", { name: "Status ist „Active“" })).toBeVisible();
+        await user.click(undo());
+        expect(details().getByRole("heading", { name: "Kind ist „Big“" })).toBeVisible();
+        expect(choice("ist gleich", "Big")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("tells what happens while the app does not know the value, which a rule of another tool may have different", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await openButton(user, /^F4/);
+        // The names come without asking for them.
+        await user.click(await conditions("F4").findByRole("button", { name: /^Name ist „Vorschau 1“/ }));
+        expect(details().getByText(/trifft die Bedingung auch zu/)).toBeVisible();
+        await addCondition(user, "F4", /^Spaltenwert/);
+        await pickRow(user, "Spalte", /^Name/);
+        expect(details().getByText(/Sonst erscheint der Button nie/)).toBeVisible();
+        await type(user, "ist gleich", "Contoso{Enter}");
+        expect(asked("F4")).toEqual(["Name ist „Contoso“"]);
+        expect(details().getByText(/Sonst erscheint der Button nie/)).toBeVisible();
     });
 
     it("says when the columns do not load, and tries again", async () => {
-        const { user } = await openWindow(/^Formular/, (world) => {
-            for (const path of Object.keys(world.tables)) if (path.includes("Picklist")) Reflect.deleteProperty(world.tables, path);
+        const PATH = "EntityDefinitions(LogicalName='cmdkit_lab')/Attributes/Microsoft.Dynamics.CRM.PicklistAttributeMetadata";
+        let rows: Array<Record<string, unknown>> = [];
+        const { user, world } = await openWindow(/^Formular/, ({ tables }) => {
+            rows = tables[PATH] ?? [];
+            Reflect.deleteProperty(tables, PATH);
         });
         await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
-        expect(within(await details().findByRole("alert")).getByRole("button", { name: "Nochmal versuchen" })).toBeVisible();
+        const retry = within(await details().findByRole("alert")).getByRole("button", { name: "Nochmal versuchen" });
+        world.tables[PATH] = rows;
+        await user.click(retry);
+        await pickRow(user, "Spalte", /^Kind/);
+        expect(choice("ist gleich", "Big")).toBeVisible();
     });
 
     it("can ask for a privilege of the user, for each one once", async () => {

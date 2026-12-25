@@ -16,7 +16,7 @@ const [R1, R2, R3, V1] = [buttonOf("R1"), buttonOf("R2"), buttonOf("R3"), button
 const CLEAN = { status: "ready", value: [] };
 const { new: NEW, saved: SAVED, editable: EDITABLE } = FORM_STATE_DEMANDS;
 const ONE: Demand = { kind: "selection", minimum: 1, maximum: 1 };
-const BIG: Demand = { kind: "value", column: "cmdkit_kind", value: "2" };
+const BIG: Demand = { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false };
 const MAY_WRITE: Demand = { kind: "privilege", privilege: "Write", table: LAB.name };
 
 const conditionsOf = ({ draft }: Lab, { id }: { id: string }) => ownChains(draft(), null).find((chain) => chain.button.id === id)!.conditions;
@@ -140,7 +140,8 @@ describe("changing a condition", () => {
         const name = lab.state().setCondition(R1, BIG)!;
         expect(lab.xmlOf(name.id)).toContain('Default="false"');
         const other = await sharing('<ValueRule Field="cmdkit_kind" Value="1" />');
-        other.state().setCondition(R2, BIG, { name: RULE, forAll: true });
+        expect(demandsOf(other, R2)).toEqual([{ ...BIG, value: "1", orUnknown: true }]);
+        other.state().setCondition(R2, { ...BIG, orUnknown: true }, { name: RULE, forAll: true });
         expect(other.xmlOf(RULE.id)).toBe(`<DisplayRule Id="${RULE.id}"><ValueRule Field="cmdkit_kind" Value="2" /></DisplayRule>`);
     });
 

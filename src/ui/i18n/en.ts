@@ -113,7 +113,9 @@ export interface Messages {
         findColumn: string;
         otherColumn: string;
         value: string;
-        mustBeLoaded: string;
+        add: string;
+        /** What the condition says while the app does not know the value. */
+        ifUnknown: Record<"yes" | "no", string>;
         followsLater: string;
         /** Which buttons a change is for. */
         goesFor: string;
@@ -509,7 +511,11 @@ export const en: Messages = {
         findColumn: "Find a column",
         otherColumn: "Another column",
         value: "equals",
-        mustBeLoaded: "The column must be on the form or in the view. Otherwise the button never shows.",
+        add: "Add",
+        ifUnknown: {
+            no: "The column must be on the form or in the view. Otherwise the button never shows.",
+            yes: "The condition is also met while the column is empty, or not on the form or in the view.",
+        },
         followsLater: "When somebody changes the value, the bar only follows after saving.",
         goesFor: "Change applies to",
         onlyThis: "Only this button",

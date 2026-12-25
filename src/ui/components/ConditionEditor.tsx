@@ -93,7 +93,7 @@ function DemandField({ demand, columns, onChange }: { demand: Demand; columns: C
         case "selection":
             return <SelectionField demand={demand} onChange={onChange} />;
         case "value":
-            return <ValueField demand={demand} columns={columns.columns} loadColumns={columns.loadColumns} onChange={onChange} />;
+            return <ValueField demand={demand} columns={columns} onChange={onChange} />;
         case "privilege":
             return (
                 <Choices

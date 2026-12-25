@@ -135,7 +135,7 @@ export function describePublishContract(
                 draft = addCondition(draft, added, { type: "enable", id: rule }, surroundings);
                 const more = [
                     { kind: "privilege", privilege: "Append", table },
-                    { kind: "value", column: "cmdkit_kind", value: "2" },
+                    { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false },
                 ] as const;
                 for (const each of [demand, ...more]) draft = makeCondition(draft, added, each, "cmdkit", surroundings)!.ribbon;
             }
