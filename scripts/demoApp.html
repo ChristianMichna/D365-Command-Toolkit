@@ -1,0 +1,86 @@
+<!doctype html>
+<!-- Stands in for the real app in the trial run of `npm run dev`: one record, its bar, and the script behind the buttons in a frame of its own. -->
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <title>Command Lab App</title>
+        <style>
+            body {
+                margin: 0;
+                background: #fafafa;
+                font:
+                    14px "Segoe UI",
+                    sans-serif;
+            }
+            header {
+                padding: 14px 20px;
+                background: #742774;
+                color: #fff;
+                font-weight: 600;
+            }
+            [role="menubar"],
+            main {
+                margin: 10px;
+                padding: 8px;
+                border-radius: 8px;
+                background: #fff;
+                box-shadow: 0 1px 4px rgb(0 0 0 / 20%);
+            }
+            main {
+                padding: 20px;
+            }
+            button {
+                margin-right: 4px;
+                padding: 8px 12px;
+                border: 0;
+                border-radius: 4px;
+                background: none;
+                font: inherit;
+                cursor: pointer;
+            }
+            button:hover {
+                background: #eee;
+            }
+        </style>
+    </head>
+    <body>
+        <header>Command Lab App</header>
+        <div role="menubar"></div>
+        <main>
+            <h2>Vorschau 1</h2>
+            <p>Command Lab</p>
+        </main>
+        <script>
+            const SCRIPT = `
+                window.cmdkit = {
+                    canRun: () => new Promise((resolve) => setTimeout(() => resolve(true), 1200)),
+                    async hello(form) {
+                        console.log("cmdkit.hello", form.getAttribute("cmdkit_name"));
+                        await fetch("/api/data/v9.2/cmdkit_labs", { method: "POST", body: JSON.stringify({ cmdkit_name: "written by button" }) });
+                    },
+                };`;
+            const FORM = { getAttribute: () => "Vorschau 1" };
+            const frame = document.createElement("iframe");
+            frame.hidden = true;
+            frame.src = "/uclient/blank.htm";
+            const add = (id, label, run) => {
+                const button = document.createElement("button");
+                button.dataset.id = `cmdkit_lab|NoRelationship|Form|${id}`;
+                button.textContent = label;
+                button.addEventListener("click", run);
+                document.querySelector("[role=menubar]").append(button);
+            };
+            frame.addEventListener("load", () => {
+                const inner = frame.contentWindow;
+                const script = inner.document.createElement("script");
+                script.src = `data:text/javascript,${encodeURIComponent(SCRIPT)}`;
+                script.addEventListener("load", async () => {
+                    add("Mscrm.Form.cmdkit_lab.Save", "Save", () => fetch("/api/data/v9.2/cmdkit_labs(1)", { method: "PATCH", body: "{}" }));
+                    if (await inner.cmdkit.canRun(FORM)) add("cmdkit.lab.R1.Button", "Eins & <Zwei>", () => inner.cmdkit.hello(FORM));
+                });
+                inner.document.head.append(script);
+            });
+            document.body.append(frame);
+        </script>
+    </body>
+</html>

@@ -1776,6 +1776,13 @@ button.version:hover {
     overflow: hidden;
 }
 
+.trial-run {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
 .open-app {
     display: flex;
     flex-direction: column;

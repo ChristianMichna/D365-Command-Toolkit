@@ -1,8 +1,9 @@
 /**
  * The way from the tool to the real app. A used browser keeps showing the old command bar of an app, even after several reloads. So the tool
- * can bring a small page into the environment (openApp.html) that empties the store of the app in the browser and then opens the app.
+ * can bring a small page into the environment (src/helper) that empties the store of the app in the browser and then opens the app. The same page
+ * lets the user try a button in the real app without saving anything.
  */
-import page from "./openApp.html?raw";
+import page from "virtual:helper-page";
 import type { DataverseActions, DataverseClient } from "./ports";
 import { importSolution, packageFile } from "./solutionPackage";
 import type { Table } from "./solutions";
@@ -21,8 +22,19 @@ export interface AppAccess {
     hasPage: boolean;
 }
 
+/** A button to try in the app, as it is published. */
+export interface Trial {
+    button: string;
+    label: string;
+    /** Null for the list of the table. */
+    record: string | null;
+    /** The functions its conditions ask, and those its click runs. */
+    rules: string[];
+    actions: string[];
+}
+
 /** To be raised with every change of the page. An environment with a newer one keeps it. */
-const VERSION = 1;
+const VERSION = 2;
 const SOLUTION = "cmdkit_open";
 const PAGE = "cmdkit_/open.html";
 const PAGE_ID = "5f0b3c0e-6a0f-4c0d-9a52-3f3a5f6f7a10";
@@ -64,7 +76,7 @@ export function installPage(actions: DataverseActions): Promise<unknown> {
         actions,
         packageFile({
             name: SOLUTION,
-            title: "Command Toolkit (opens apps with their current command bar)",
+            title: "Command Toolkit (opens apps with their current command bar, and tries buttons without saving)",
             version: VERSION,
             isManaged: true,
             component: `<RootComponent type="61" schemaName="${PAGE}" behavior="0" />`,
@@ -91,6 +103,15 @@ export function installPage(actions: DataverseActions): Promise<unknown> {
 /** The address of the list of a table in an app, by way of the page when the environment has it. */
 export function appUrl(environmentUrl: string, app: App, table: Pick<Table, "name">, byPage: boolean): string {
     if (!byPage) return `${environmentUrl}/main.aspx?appid=${app.id}&pagetype=entitylist&etn=${table.name}`;
-    // Dataverse lets a page have no parameter but this one.
-    return `${environmentUrl}/WebResources/${PAGE}?data=${encodeURIComponent(`app=${app.id}&table=${table.name}`)}`;
+    return pageUrl(environmentUrl, { app: app.id, table: table.name });
 }
+
+/** The address at which the page runs the app for a trial. */
+export function trialUrl(environmentUrl: string, app: App, table: Pick<Table, "name">, { button, label, record, rules, actions }: Trial): string {
+    const lists = { rules: rules.join(","), actions: actions.join(",") };
+    return pageUrl(environmentUrl, { app: app.id, table: table.name, ...(record !== null && { record }), button, label, ...lists });
+}
+
+/** Dataverse lets a page have no parameter but this one. */
+const pageUrl = (environmentUrl: string, data: Record<string, string>) =>
+    `${environmentUrl}/WebResources/${PAGE}?data=${encodeURIComponent(new URLSearchParams(data).toString())}`;

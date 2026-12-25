@@ -73,9 +73,15 @@ it has always shown. The exception is an entry of a menu that has been replaced:
 
 "See it in the app" after a publish opens the list of the table in the browser of the connection (`src/core/openApp.ts`). A used browser keeps showing the old bar:
 on CDX it was still there after two reloads. Only without both the service worker and the local storage of the app is the new one there at once. So
-the tool offers to bring a small page into the environment (`openApp.html`), which empties the store of the app in this browser and then opens the app.
+the tool offers to bring a small page into the environment (`src/helper`), which empties the store of the app in this browser and then opens the app.
 It comes as a managed solution of its own (`cmdkit_open`), only into environments of the stage "Dev" and only after the user has agreed. Deleting the solution
 removes it. The page takes nothing but the id of an app and the name of a table, so nobody can use it to lead a user elsewhere.
+
+The trial run (a feature the user switches on) uses the same page: it runs the real app inside itself and shows beside it what a button does when the user
+clicks it there. It tries what is published, not the draft. Nothing is saved. Every window of the app is guarded before its first script runs
+(`src/helper/guard.ts`): requests that only read go through, everything else gets a made-up answer. That covers `fetch`, `XMLHttpRequest`, batches,
+beacons, forms, workers, sockets and frames. A content security policy keeps the app from loading anew without the guard. This holds against scripts that save the
+usual ways, not against one that is made to get past it. Pages that somebody has embedded in a form stay empty meanwhile, and a plug-in that writes when something is read still runs.
 
 Before anything is sent, the current state and the draft go into the history of the table (`src/core/ribbon/history.ts`), which stays on the user's
 computer: the original from before the first change on this computer for good, and the newest hundred versions. The window names each by what it has

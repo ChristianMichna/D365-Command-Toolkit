@@ -50,11 +50,13 @@ export function App({ host, locale }: Props) {
     const [rightsStore] = useState(() => createRightsStore(host));
     const [tableStore] = useState(() => createTableStore(host, store));
     const [openAppStore] = useState(() => createOpenAppStore(host));
+    const [trialStore] = useState(() => createOpenAppStore(host));
     const [settingsStore] = useState(() => createSettingsStore(host.localStore));
     const state = useStore(store);
     const settings = useStore(settingsStore);
     const drafts = useStore(draftStore);
     const openApp = useStore(openAppStore);
+    const trial = useStore(trialStore);
     const proposals = useStore(proposalStore);
     const uploads = useStore(uploadStore);
     const records = useStore(recordStore);
@@ -236,6 +238,7 @@ export function App({ host, locale }: Props) {
                     uploads={uploads}
                     records={records}
                     rights={rights}
+                    openApp={trial}
                     environment={environment}
                 />
             );

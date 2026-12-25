@@ -1,6 +1,6 @@
-/** "See it in the app": which app, and whether the environment gets the page that keeps the browser from showing the old command bar. */
+/** "See it in the app" and the trial run: which app, and whether the environment gets the page that keeps the browser from showing the old command bar. */
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { appUrl, installPage, loadAppAccess, type App, type AppAccess } from "../core/openApp";
+import { appUrl, installPage, loadAppAccess, trialUrl, type App, type AppAccess, type Trial } from "../core/openApp";
 import type { DataverseActions, DataverseClient, Environment, OpenPage } from "../core/ports";
 import type { Table } from "../core/solutions";
 import { checkConnection } from "./connection";
@@ -15,8 +15,10 @@ interface Question {
     isAsked: boolean;
     table: Table;
     environment: Environment;
+    /** The button to try. Null when the user only wants to see the app. */
+    trial: Trial | null;
     access: Loadable<AppAccess>;
-    /** "ask": the environment does not have the page yet, and the user decides whether it gets it. "direct": it goes without. */
+    /** "ask": the environment does not have the page yet, and the user decides whether it gets it. "direct": it goes without, which a trial run cannot. */
     way: "ask" | "installing" | "page" | "direct";
     /** Whether the browser is being asked to open the app. */
     isOpening: boolean;
@@ -27,7 +29,7 @@ interface Question {
 export interface OpenAppState {
     question: Question | null;
     /** Opens the app at once when there is nothing to ask. */
-    look: (table: Table, environment: Environment) => Promise<void>;
+    look: (table: Table, environment: Environment, trial?: Trial | null) => Promise<void>;
     install: () => Promise<void>;
     skipPage: () => Promise<void>;
     open: (app: App) => Promise<void>;
@@ -43,7 +45,7 @@ export interface OpenAppHost {
 }
 
 /** The owner's rule: the tool brings nothing of its own into other environments. */
-const mayInstall = ({ stage }: Environment) => stage === "Dev";
+export const mayInstall = ({ stage }: Environment) => stage === "Dev";
 
 export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
     const { timeLimitMs = TIME_LIMIT_MS } = host;
@@ -66,12 +68,13 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
 
         return {
             question: null,
-            async look(table, environment) {
+            async look(table, environment, trial = null) {
                 const question: Question = {
                     isAsked: false,
                     isOpening: false,
                     table: { ...table },
                     environment,
+                    trial,
                     access: { status: "loading" },
                     way: "ask",
                     failure: null,
@@ -109,10 +112,11 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
             async open(app) {
                 const { question } = get();
                 if (!question || question.isOpening) return;
-                const { environment, table, way } = question;
+                const { environment, table, way, trial } = question;
+                if (trial && way !== "page") return;
                 change(question, { isOpening: true, failure: null });
                 try {
-                    await host.openPage(appUrl(environment.url, app, table, way === "page"));
+                    await host.openPage(trial ? trialUrl(environment.url, app, table, trial) : appUrl(environment.url, app, table, way === "page"));
                     if (get().question?.table === table) set({ question: null });
                 } catch (error) {
                     change(question, { isAsked: true, isOpening: false, failure: failureOf(error) });

@@ -1,10 +1,12 @@
 /** One place of a table: the list, the chains, the details and the preview. */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { DraftState } from "../../app/draftStore";
+import type { OpenAppState } from "../../app/openAppStore";
 import { draftOf, type RibbonState } from "../../app/ribbonStore";
 import type { RecordState } from "../../app/recordStore";
 import type { RightsState } from "../../app/rightsStore";
 import type { UploadState } from "../../app/uploadStore";
+import type { Trial } from "../../core/openApp";
 import type { Environment } from "../../core/ports";
 import type { NewButton } from "../../core/ribbon/commandEditing";
 import { demandIn, isOthersToo, type ConditionChange, type Demand, type SingleDemand } from "../../core/ribbon/conditionEditing";
@@ -18,6 +20,7 @@ import { entriesIn, everyControl, type BarControl } from "../../core/ribbon/appB
 import { otherChanges, ownChains, ownMenusOf, type Chain } from "../../core/ribbon/ownChains";
 import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
+import { changesBetween } from "../../core/ribbon/ribbonChanges";
 import { previewBar, previewOf, situationWith, type PreviewButton, type Situation } from "../../core/ribbon/preview";
 import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyling";
 import { valuesIn } from "../../core/records";
@@ -51,6 +54,7 @@ import { IconPicker } from "./IconPicker";
 import { LoadState } from "./LoadState";
 import { PreviewDock, situationsAt } from "./PreviewDock";
 import { SideList } from "./SideList";
+import { TrialRun } from "./TrialRun";
 
 const NONE: ReadonlySet<string> = new Set();
 
@@ -68,10 +72,11 @@ interface Props {
     uploads: UploadState;
     records: RecordState;
     rights: RightsState;
+    openApp: OpenAppState;
     environment: Environment | null | undefined;
 }
 
-export function Workspace({ state, table, drafts, uploads, records, rights, environment }: Props) {
+export function Workspace({ state, table, drafts, uploads, records, rights, openApp, environment }: Props) {
     const m = useMessages();
     const { own, bar: published, location } = state;
     const [chosenSituation, setChosenSituation] = useState<Situation>(situationsAt(location)[0]);
@@ -98,6 +103,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, envi
     );
     const [answeredNo, setAnsweredNo] = useState(NONE);
     const canCombine = useFeature("combining");
+    const canTry = useFeature("trial");
     const [picked, setPicked] = useState<Selection | null>(null);
     const isNarrow = useIsNarrow();
     /** Whether the user wants to see the details where they lie over the chains. */
@@ -150,6 +156,25 @@ export function Workspace({ state, table, drafts, uploads, records, rights, envi
         const old = new Set(base && ownButtons(base).map(({ id }) => id));
         return new Set(buttons?.map(({ id }) => id).filter((id) => !old.has(id)));
     }, [base, buttons]);
+
+    /** The buttons as the app has them, without the draft. */
+    const publishedChains = useMemo(
+        () => (canTry && base ? ownChains(base, published.status === "ready" ? published.value : null) : []),
+        [canTry, base, published],
+    );
+    const trialOf = (id: string): Trial | null => {
+        const chain = publishedChains.find(({ button }) => button.id === id);
+        if (!chain) return null;
+        const { button, conditions, actions } = chain;
+        const names = (functions: Array<{ functionName: string }>) => [...new Set(functions.map(({ functionName }) => functionName))];
+        return {
+            button: button.id,
+            label: button.label,
+            record: location === "form" && record ? record.name.id : null,
+            rules: names(conditions.flatMap(({ checks }) => scriptsIn(checks))),
+            actions: names(actions.filter((action) => action.kind === "javascript")),
+        };
+    };
 
     const { loadColumns, loadLanguages } = state;
     useEffect(() => void loadLanguages(), [loadLanguages]);
@@ -392,6 +417,16 @@ export function Workspace({ state, table, drafts, uploads, records, rights, envi
             return (
                 <OwnButtonDetails state={chain} findings={findingsOf(chain.chain, findings)}>
                     {ribbon && editor(ribbon, button)}
+                    {canTry && environment && base && !button.menu && (
+                        <TrialRun
+                            key={button.id}
+                            table={table}
+                            environment={environment}
+                            trial={trialOf(button.id)}
+                            isChanged={ribbon !== null && changesBetween(base, ribbon).length > 0}
+                            openApp={openApp}
+                        />
+                    )}
                 </OwnButtonDetails>
             );
         const name = condition.condition;

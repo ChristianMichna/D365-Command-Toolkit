@@ -4,6 +4,7 @@ export default defineConfig({
     test: {
         projects: [
             {
+                extends: "./vite.config.ts",
                 test: {
                     name: "core",
                     include: ["tests/integration/**/*.test.ts", "tests/properties/**/*.test.ts", "tests/contract/fake.contract.test.ts"],
@@ -12,9 +13,15 @@ export default defineConfig({
             },
             {
                 extends: "./vite.config.ts",
-                test: { name: "ui", include: ["tests/ui/**/*.test.tsx"], environment: "jsdom", setupFiles: ["tests/support/uiSetup.ts"] },
+                test: {
+                    name: "ui",
+                    include: ["tests/ui/**/*.test.tsx", "tests/helper/**/*.test.ts"],
+                    environment: "jsdom",
+                    setupFiles: ["tests/support/uiSetup.ts"],
+                },
             },
             {
+                extends: "./vite.config.ts",
                 test: { name: "live", include: ["tests/contract/live.contract.test.ts"], environment: "node", testTimeout: 60_000 },
             },
         ],

@@ -496,6 +496,17 @@ export interface Messages {
         goBack: string;
         goOn: string;
     };
+    /** The real click in the real app, without saving. */
+    trial: {
+        title: string;
+        start: string;
+        starting: string;
+        hint: string;
+        withoutDraft: string;
+        publishFirst: string;
+        onlyDev: string;
+        page: string;
+    };
     openApp: {
         open: string;
         opening: string;
@@ -593,6 +604,7 @@ export const en: Messages = {
             languages: { name: "Texts in several languages", hint: "Label and tooltip for each language", term: "LocLabels" },
             combining: { name: "“Or” and “not” in conditions", hint: "At least one of them is met, or exactly not", term: "OrRule, InvertResult" },
             actions: { name: "Several actions per button", hint: "A click can also open addresses", term: "Actions, Url" },
+            trial: { name: "Trial run", hint: "Click the real button in the app without saving anything", term: "Debug" },
             technicalNames: { name: "Show technical names", hint: "Ids and sequence numbers next to the button", term: "Id, Sequence" },
             noAnswer: { name: "Behaviour on errors", hint: "What counts when a condition gets no answer", term: "Default" },
         },
@@ -1130,6 +1142,16 @@ export const en: Messages = {
         retry: "Try again",
         goBack: "Back to the state before",
         goOn: "Keep working",
+    },
+    trial: {
+        title: "Trial run",
+        start: "Try it in the real app",
+        starting: "Opening …",
+        hint: "The app opens in your browser. You click the button there and see what it does. Nothing is saved.",
+        withoutDraft: "You try what is published, without the changes in your draft.",
+        publishFirst: "The app does not have this button yet. Publish it first, then you can try it here.",
+        onlyDev: "You can only do this in a development environment, because it needs a helper page there.",
+        page: "The app runs inside this page. It blocks everything that would save something, and shows you step by step what the button does.",
     },
     openApp: {
         open: "See it in the app",
