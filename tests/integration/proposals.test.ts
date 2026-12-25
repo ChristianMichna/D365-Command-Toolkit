@@ -1,11 +1,12 @@
 /** A plan on its way from an AI, over the user who decides, into the draft, and what the AI learns about it. */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { createDraftStore } from "../../src/app/draftStore";
 import { createProposalStore } from "../../src/app/proposalStore";
 import { createRibbonStore, draftOf } from "../../src/app/ribbonStore";
+import { textsOf } from "../../src/core/ribbon/editing";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
-import { call, connect, disconnect, read, resultOf, windowHost } from "../support/agent";
+import { call, connect, disconnect, hangSettings, read, resultOf, windowHost } from "../support/agent";
 import { buttonOf } from "../support/openLab";
 import { LAB } from "../support/publishing";
 
@@ -117,9 +118,10 @@ describe("a plan an AI proposes", () => {
     it("is gone when the user discards it, and the AI learns that", async () => {
         const world = connect();
         await propose();
-        const { ribbons, proposals, look } = openWindow(world);
+        const { ribbons, proposals, look, written } = openWindow(world);
         await look();
-        await proposals().discard();
+        proposals().discard();
+        await written();
         await proposals().refresh();
         expect(proposals()).toMatchObject({ waiting: [], review: null });
         expect(ribbons().edits).toBeNull();
@@ -146,6 +148,56 @@ describe("a plan an AI proposes", () => {
         expect(await wasProposal()).toMatchObject({ status: "outdated" });
     });
 
+    it("never brings along what the user has not seen: a change that does nothing beside the others", async () => {
+        const world = connect();
+        await propose([
+            { do: "setText", button: R3, text: "label", value: "Three" },
+            // The tooltip says the same as the label, so it has changed already.
+            { do: "setText", button: R3, text: "tooltipTitle", value: "Three" },
+            { do: "deleteButton", button: "cmdkit.lab.R2.Button" },
+        ]);
+        const { ribbons, proposals, look, written } = openWindow(world);
+        await look();
+        proposals().toggle(0);
+        await proposals().accept();
+        expect(textsOf(draftOf(ribbons())!, buttonOf("R3"), "ToolTipTitle")).toMatchObject([{ text: "Drei" }]);
+        await written();
+        expect(await wasProposal()).toMatchObject({ accepted: [2] });
+    });
+
+    it.each([
+        ["stays out when the user leaves while it is on its way", true],
+        ["is refused when the user goes on with the table while it is on its way", false],
+    ])("%s", async (_name, leaves) => {
+        const world = connect();
+        await propose();
+        const { ribbons, proposals, labels, look } = openWindow(world);
+        await look();
+        const accepting = proposals().accept();
+        if (leaves) proposals().close();
+        ribbons().setText(buttonOf("R1"), LABEL, "One");
+        expect(await accepting).toBe(false);
+        expect(labels()).toContain("One");
+        expect(labels()).not.toContain("Fresh");
+        if (!leaves) expect(proposals().review?.plan).toMatchObject({ status: "failed", reason: "outdatedPlan" });
+        expect(proposals().waiting).toHaveLength(1);
+    });
+
+    it("does not wait for a computer that does not answer", async () => {
+        const world = connect();
+        await propose();
+        const { labels, proposals, look } = openWindow(world);
+        await look();
+        hangSettings();
+        expect(await proposals().accept()).toBe(true);
+        expect(labels()).toContain("Fresh");
+        vi.useFakeTimers();
+        const reading = read({ table: LAB.name });
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(await reading).toMatchObject({ proposal: { problem: expect.stringMatching(/did not answer within 30 seconds/) as string } });
+        vi.useRealTimers();
+    });
+
     it("takes the place of the last one for the table", async () => {
         const world = connect();
         await propose();
@@ -153,7 +205,7 @@ describe("a plan an AI proposes", () => {
         await look();
         await propose([CHANGES[2]], "Only a text");
         // The user decides on the one they see, and the new one still waits.
-        await proposals().discard();
+        proposals().discard();
         await proposals().refresh();
         expect(proposals().waiting).toMatchObject([{ summary: "Only a text" }]);
         expect(await wasProposal()).toMatchObject({ status: "open", summary: "Only a text" });

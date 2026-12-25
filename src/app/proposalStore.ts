@@ -1,8 +1,9 @@
 /** The plans an AI has left for the user. The window finds them on the user's computer, shows what they would lead to and takes them into the draft. */
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { findTarget } from "../core/agent/agentTool";
-import { carryOutWhatWorks, preparePlan, type ReadyPlan } from "../core/agent/checkPlan";
+import { carryOutWhatWorks, placesWithEffect, preparePlan, type ReadyPlan } from "../core/agent/checkPlan";
 import { createProposals, type Outcome, type Proposal } from "../core/agent/proposals";
+import { ProblemError } from "../core/errors";
 import type { DataverseClient, Environment, LocalStore } from "../core/ports";
 import { connectionOf } from "./connection";
 import type { DraftState } from "./draftStore";
@@ -29,7 +30,9 @@ export interface ProposalState {
     toggle: (change: number) => void;
     /** @returns Whether the draft has the wanted changes now. */
     accept: () => Promise<boolean>;
-    discard: () => Promise<void>;
+    discard: () => void;
+    /** The user looks at something else. What is not in the draft by then stays out of it. */
+    close: () => void;
 }
 
 interface Host {
@@ -39,10 +42,15 @@ interface Host {
     timeLimitMs?: number;
 }
 
-const wantedOf = ({ proposal, unwanted }: Review) => [...proposal.changes.keys()].filter((change) => !unwanted.has(change));
+/** The user cannot decide on a change without an effect, because the page does not show it. So it never comes along. */
+const wantedOf = (plan: ReadyPlan, { unwanted }: Review) => placesWithEffect(plan).filter((change) => !unwanted.has(change));
 
 export function createProposalStore(host: Host, drafts: Pick<DraftState, "load">, ribbons: Pick<StoreApi<RibbonState>, "getState">): StoreApi<ProposalState> {
-    const { client, localStore, timeLimitMs = TIME_LIMIT_MS } = host;
+    const { client, timeLimitMs = TIME_LIMIT_MS } = host;
+    const localStore: LocalStore = {
+        get: (key) => within(timeLimitMs, host.localStore.get(key)),
+        set: (key, value) => within(timeLimitMs, host.localStore.set(key, value)),
+    };
     const connection = connectionOf(host, timeLimitMs);
     async function proposals() {
         const environment = await connection();
@@ -60,10 +68,10 @@ export function createProposalStore(host: Host, drafts: Pick<DraftState, "load">
         const decided = new Set<string>();
         const keyOf = ({ table, proposedAt }: Proposal) => `${table}|${proposedAt}`;
 
-        async function settle(proposal: Proposal, outcome: Outcome) {
+        function settle(proposal: Proposal, outcome: Outcome) {
             decided.add(keyOf(proposal));
             set(({ waiting }) => ({ waiting: waiting.filter((each) => each.proposedAt !== proposal.proposedAt), review: null }));
-            await proposals()
+            void proposals()
                 .then((kept) => kept?.settle(proposal, outcome))
                 .catch(() => undefined);
         }
@@ -93,8 +101,9 @@ export function createProposalStore(host: Host, drafts: Pick<DraftState, "load">
                     if (get().review?.proposal !== proposal) return;
                     // The user goes on with this table, whether they take anything or not.
                     const ribbon = ribbons.getState();
-                    const isOpen = ribbon.table?.name === plan.table.name && ribbon.own.status === "ready";
-                    if (!isOpen && ribbon.solution?.id !== solution.id) void ribbon.selectSolution(solution);
+                    const isThere = ribbon.solution?.id === solution.id;
+                    const isOpen = isThere && ribbon.table?.name === plan.table.name && ribbon.own.status === "ready";
+                    if (!isThere) void ribbon.selectSolution(solution);
                     if (!isOpen) void ribbon.openTable(plan.table, proposal.location);
                     else if (ribbon.location !== proposal.location) void ribbon.selectLocation(proposal.location);
                     change(proposal, { plan: { status: "ready", value: plan } });
@@ -117,21 +126,23 @@ export function createProposalStore(host: Host, drafts: Pick<DraftState, "load">
                 try {
                     // The environment and the draft may have changed while the user was reading.
                     const { plan } = await within(timeLimitMs, prepare(proposal));
-                    const wanted = wantedOf(review);
+                    const current = get().review;
+                    if (current?.proposal !== proposal || !current.isTaking) return false;
+                    const wanted = wantedOf(plan, current);
                     const { ribbon, blocked } = carryOutWhatWorks(plan, wanted);
-                    if (get().review?.proposal !== proposal) return false;
-                    if (!ribbons.getState().takePlan(plan.base, ribbon)) throw new Error("The table is not open.");
-                    await settle(proposal, { status: "accepted", accepted: wanted.filter((place) => !blocked.includes(place)) });
+                    if (!ribbons.getState().takePlan(plan.base, ribbon)) throw new ProblemError("outdatedPlan", "The table has changed meanwhile.");
+                    settle(proposal, { status: "accepted", accepted: wanted.filter((place) => !blocked.includes(place)) });
                     return true;
                 } catch (error) {
                     change(proposal, { plan: failureOf(error), isTaking: false });
                     return false;
                 }
             },
-            async discard() {
+            discard() {
                 const { review } = get();
-                if (review) await settle(review.proposal, { status: "discarded" });
+                if (review) settle(review.proposal, { status: "discarded" });
             },
+            close: () => set({ review: null }),
         };
     });
 }

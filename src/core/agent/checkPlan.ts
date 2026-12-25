@@ -8,8 +8,9 @@ import { alternativesIn, demandIn, type SingleDemand } from "../ribbon/condition
 import { webResourceName } from "../ribbon/conditions";
 import type { BarLocation } from "../ribbon/location";
 import { RULE_TYPES } from "../ribbon/ownChains";
+import { changesBetween } from "../ribbon/ribbonChanges";
 import type { OwnRibbon, RibbonPart } from "../ribbon/ownRibbon";
-import { BUILT_IN, loadSurroundings, type Surroundings } from "../ribbon/surroundings";
+import { BUILT_IN, loadSurroundings, loadSurroundingsOfAll, type Surroundings } from "../ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../scripts";
 import { findTable, type Solution, type Table } from "../solutions";
 import { loadIconNames } from "../webResources";
@@ -126,8 +127,8 @@ export interface ReadyPlan {
     table: Table;
     base: PlanBase;
     changes: Array<PlannedChange | Unusable>;
-    /** What is around the ribbon with all its changes. */
-    around: Surroundings;
+    /** What is around the ribbon with all or some of the changes. */
+    aroundOf: (ribbon: OwnRibbon) => Surroundings;
 }
 
 export async function preparePlan(host: AgentHost, { solution, table, location, version, changes }: Plan): Promise<ReadyPlan> {
@@ -162,8 +163,8 @@ export async function preparePlan(host: AgentHost, { solution, table, location, 
     const languages = namesLanguage ? await lookUp.languages() : [];
     const base = { ...withOriginals, ribbon: start, prefix: solution.prefix, surroundings, languages };
     // The changes may name something new, and without one of them something may stay that it would have taken away.
-    const parts = new Set([start, ...applyPlan(base, planned).steps.map(({ ribbon }) => ribbon)].flatMap((ribbon) => ribbon.parts));
-    return { table, base, changes: planned, around: await loadSurroundings(client, { table: table.name, parts: [...parts] }) };
+    const states = [start, ...applyPlan(base, planned).steps.map(({ ribbon }) => ribbon)];
+    return { table, base, changes: planned, aroundOf: await loadSurroundingsOfAll(client, table.name, states) };
 }
 
 /** What comes out of a plan, or of some of its changes. */
@@ -176,14 +177,14 @@ export interface PlanResult extends Omit<PlanOutcome, "steps"> {
 }
 
 /** @param wanted The places of the changes to make. */
-export function carryOut({ base, changes, around }: ReadyPlan, wanted = [...changes.keys()]): PlanResult {
+export function carryOut({ base, changes, aroundOf }: ReadyPlan, wanted = [...changes.keys()]): PlanResult {
     const made = [...changes.entries()].filter(([place]) => wanted.includes(place));
     const { steps, ...outcome } = applyPlan(
         base,
         made.map(([, change]) => change),
     );
     const ribbon = steps.at(-1)?.ribbon ?? base.ribbon;
-    const blocking = (of: OwnRibbon) => checkRibbon(of, around).flatMap((finding) => (finding.blocks ? [JSON.stringify(finding)] : []));
+    const blocking = (of: OwnRibbon) => checkRibbon(of, aroundOf(of)).flatMap((finding) => (finding.blocks ? [JSON.stringify(finding)] : []));
     const before = new Set(blocking(base.ribbon));
     const broken = blocking(ribbon).filter((finding) => !before.has(finding));
     const found = steps.map((step) => new Set(broken.length ? blocking(step.ribbon) : []));
@@ -198,6 +199,12 @@ export function carryOut({ base, changes, around }: ReadyPlan, wanted = [...chan
         steps: steps.map((step, index) => ({ change: placeOf(index), ribbon: step.ribbon })),
         problems: problems.map(({ step, problem }) => ({ change: placeOf(step), problem })),
     };
+}
+
+/** The places of the changes that do something. A plan may also say what is so already. */
+export function placesWithEffect(plan: ReadyPlan): number[] {
+    const { steps } = carryOut(plan);
+    return steps.flatMap(({ change, ribbon }, index) => (changesBetween(steps[index - 1]?.ribbon ?? plan.base.ribbon, ribbon).length ? [change] : []));
 }
 
 /** The wanted changes as far as they work without the others. `blocked` holds the places of those that do not. */
@@ -218,5 +225,5 @@ export async function checkPlan(host: AgentHost, plan: Plan): Promise<PlanReport
     const { ribbon, bar, barProblem, newButtons, problems } = carryOut(ready);
     if (problems.length) return { valid: false, problems };
     const { table, location } = plan;
-    return { valid: true, newButtons, after: reportOf({ table, location, ribbon, bar, barProblem }, ready.around) };
+    return { valid: true, newButtons, after: reportOf({ table, location, ribbon, bar, barProblem }, ready.aroundOf(ribbon)) };
 }

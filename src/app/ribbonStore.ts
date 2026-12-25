@@ -153,7 +153,7 @@ export interface RibbonState extends Slots {
     /**
      * Takes the plan of an AI into the draft of the open table, as one step the user can undo.
      * @param from What the environment holds now, and the ribbon the plan starts from.
-     * @returns False when the table is not there.
+     * @returns False when the table is not there, or when the user has gone on from that ribbon meanwhile.
      */
     takePlan: (from: { published: OwnRibbon; ribbon: OwnRibbon }, draft: OwnRibbon) => boolean;
     /**
@@ -612,6 +612,8 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 const { table } = get();
                 if (table?.name !== published.table || get().own.status !== "ready") return false;
                 return takeStored(table, published, ({ own, edits }) => {
+                    const now = carryOver(own, edits?.draft ?? own, published);
+                    if (!now || changesBetween(now, start).length) return "stop";
                     const isSame = !changesBetween(own, published).length;
                     const past = isSame
                         ? [...(edits?.past ?? []), edits?.draft ?? own]

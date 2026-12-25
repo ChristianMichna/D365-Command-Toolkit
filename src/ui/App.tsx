@@ -85,6 +85,10 @@ export function App({ host, locale }: Props) {
         return () => clearInterval(timer);
     }, [proposalStore]);
 
+    useEffect(() => {
+        if (page === "proposal") return () => proposalStore.getState().close();
+    }, [page, proposalStore]);
+
     // Every publish adds to the history.
     const isSent = publishing !== null && publishing.table.name === table?.name && publishing.steps.some(({ step }) => step === "import");
     const result = publishing?.result;

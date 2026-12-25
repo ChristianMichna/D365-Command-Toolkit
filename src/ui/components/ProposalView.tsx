@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ProposalState, Review } from "../../app/proposalStore";
 import type { RibbonState } from "../../app/ribbonStore";
 import { barWith } from "../../core/agent/shownBar";
-import { carryOut, carryOutWhatWorks, type ReadyPlan } from "../../core/agent/checkPlan";
+import { carryOut, carryOutWhatWorks, placesWithEffect, type PlanResult, type ReadyPlan } from "../../core/agent/checkPlan";
 import { groupChanges } from "../../core/ribbon/changeGroups";
 import { ownButtons } from "../../core/ribbon/ownButtons";
 import { ownChains } from "../../core/ribbon/ownChains";
@@ -20,41 +20,45 @@ import { RibbonDiff } from "./RibbonDiff";
 
 const NONE: ReadonlySet<string> = new Set();
 
-/** The changes of a plan in the words of the user, under the button they are about. */
-function describe(plan: ReadyPlan, m: Messages): Array<{ title: string; changes: Array<{ place: number; facts: string[] }> }> {
-    const { steps } = carryOut(plan);
-    const all = steps.flatMap(({ change, ribbon }, index) =>
-        groupChanges(steps[index - 1]?.ribbon ?? plan.base.ribbon, ribbon).map((group) => ({ place: change, ...groupText(group, m) })),
+/** What each change of a plan does, by its place. */
+function effects(plan: ReadyPlan, { steps }: PlanResult, m: Messages) {
+    return steps.flatMap(({ change, ribbon }, index) =>
+        groupChanges(steps[index - 1]?.ribbon ?? plan.base.ribbon, ribbon).map((group) => ({ place: change, key: group.button?.id, ...groupText(group, m) })),
     );
-    const titles = [...new Set(all.map(({ title }) => title))];
-    return titles.map((title) => {
-        const about = all.filter((each) => each.title === title);
-        const places = [...new Set(about.map(({ place }) => place))];
-        return { title, changes: places.map((place) => ({ place, facts: about.flatMap((each) => (each.place === place ? each.facts : [])) })) };
+}
+
+interface About {
+    key: string;
+    title: string;
+    changes: Array<{ place: number; facts: string[] }>;
+}
+
+/** The changes in the words of the user, under the button they are about. Without the others a change may do something else than with them. */
+function describe(plan: ReadyPlan, result: PlanResult, m: Messages): About[] {
+    const [all, taken] = [effects(plan, carryOut(plan), m), effects(plan, result, m)];
+    const factsOf = (place: number, key: string) => {
+        const [now, before] = [taken, all].map((each) => each.filter((effect) => effect.place === place && (effect.key ?? effect.title) === key));
+        return (now?.length ? now : (before ?? [])).flatMap(({ facts }) => facts);
+    };
+    return [...new Map(all.map(({ key, title }) => [key ?? title, title]))].map(([key, title]) => {
+        const places = new Set(all.flatMap((each) => ((each.key ?? each.title) === key ? [each.place] : [])));
+        return { key, title, changes: [...places].map((place) => ({ place, facts: factsOf(place, key) })) };
     });
 }
 
 interface ContentProps {
     state: RibbonState;
     plan: ReadyPlan;
-    unwanted: ReadonlySet<number>;
+    result: PlanResult;
 }
 
 /** The changed buttons and the bar before and after. */
-function Outcome({ state, plan, unwanted }: ContentProps) {
+function Outcome({ state, plan, result: { ribbon, bar } }: ContentProps) {
     const m = useMessages();
-    const { base, changes, table } = plan;
+    const { base, table } = plan;
     const { location } = base;
     const [selection, setSelection] = useState<Selection | null>(null);
     const [situation] = situationsAt(location);
-    const { ribbon, bar } = useMemo(
-        () =>
-            carryOutWhatWorks(
-                plan,
-                [...changes.keys()].filter((place) => !unwanted.has(place)),
-            ),
-        [plan, changes, unwanted],
-    );
     const { loadPicturesOf, loadColumns, columns } = state;
     useEffect(() => void loadPicturesOf(ribbon), [loadPicturesOf, ribbon, state.bar.status]);
 
@@ -131,13 +135,15 @@ export function ProposalView({ state, review, proposals, onLeave }: Props) {
     const { proposal, plan, unwanted, isTaking } = review;
     const [isXmlShown, setIsXmlShown] = useState(false);
     const ready = plan.status === "ready" ? plan.value : null;
-    const groups = useMemo(() => (ready ? describe(ready, m) : []), [ready, m]);
-    const wanted = useMemo(() => ready && [...ready.changes.keys()].filter((place) => !unwanted.has(place)), [ready, unwanted]);
-    const result = useMemo(() => ready && wanted && carryOutWhatWorks(ready, wanted), [ready, wanted]);
-    const places = groups.flatMap(({ changes }) => changes.map(({ place }) => place));
+    const places = useMemo(() => (ready ? placesWithEffect(ready) : []), [ready]);
+    const result = useMemo(() => {
+        const wanted = places.filter((place) => !unwanted.has(place));
+        return ready && carryOutWhatWorks(ready, wanted);
+    }, [ready, places, unwanted]);
+    const groups = useMemo(() => (ready && result ? describe(ready, result, m) : []), [ready, result, m]);
     const isBlocked = (place: number) => result?.blocked.includes(place) ?? false;
     const isTaken = (place: number) => !unwanted.has(place) && !isBlocked(place);
-    const taken = new Set(places.filter(isTaken)).size;
+    const taken = places.filter(isTaken).length;
     const draftChanges = ready ? groupChanges(ready.base.published, ready.base.ribbon).length : 0;
     const accept = async () => {
         if (await proposals.accept()) onLeave();
@@ -172,12 +178,13 @@ export function ProposalView({ state, review, proposals, onLeave }: Props) {
             <div className="center" tabIndex={-1}>
                 <LoadState of={plan} what={m.proposal.failed} onRetry={() => void proposals.look(proposal)} />
                 {ready &&
-                    (isXmlShown && result ? (
+                    result &&
+                    (isXmlShown ? (
                         <div className="panel diff-panel">
                             <RibbonDiff before={ready.base.ribbon} after={result.ribbon} names={{ before: m.proposal.now, after: m.proposal.then }} />
                         </div>
                     ) : (
-                        <Outcome state={state} plan={ready} unwanted={unwanted} />
+                        <Outcome state={state} plan={ready} result={result} />
                     ))}
             </div>
             <aside className="panel details proposed" tabIndex={-1} aria-label={m.proposal.pick}>
@@ -185,10 +192,10 @@ export function ProposalView({ state, review, proposals, onLeave }: Props) {
                     <>
                         <div>
                             <span className="kicker">{m.proposal.pick}</span>
-                            <h2>{m.changes.count(new Set(places).size)}</h2>
+                            <h2>{m.changes.count(places.length)}</h2>
                         </div>
-                        {groups.map(({ title, changes }) => (
-                            <fieldset key={title}>
+                        {groups.map(({ key, title, changes }) => (
+                            <fieldset key={key}>
                                 <legend>{title}</legend>
                                 {changes.map(({ place, facts }) => (
                                     <label key={place}>
@@ -227,7 +234,15 @@ export function ProposalView({ state, review, proposals, onLeave }: Props) {
                             </button>
                         </>
                     )}
-                    <button type="button" className="button" disabled={isTaking} onClick={() => void proposals.discard().then(onLeave)}>
+                    <button
+                        type="button"
+                        className="button"
+                        disabled={isTaking}
+                        onClick={() => {
+                            proposals.discard();
+                            onLeave();
+                        }}
+                    >
                         {m.proposal.discard}
                     </button>
                     <button type="button" className="button" onClick={onLeave}>

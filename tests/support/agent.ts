@@ -51,6 +51,11 @@ export async function leaveDraft(world: FakeWorld, change: Change) {
     const base = await loadOwnRibbon(createFakeDataverseClient(world), LAB.name);
     await createDrafts(settings, "https://lab.example").save(LAB.name, { base, draft: change(base), savedAt: new Date().toISOString() });
 }
+/** PPTB does not answer any more for what an AI has proposed. */
+export function hangSettings() {
+    const get = settings.get.bind(settings);
+    settings.get = (key) => (key.startsWith("proposals|") ? new Promise(() => {}) : get(key));
+}
 export const breakDraft = () => settings.set("draft|https://lab.example|cmdkit_lab", { base: "?" });
 
 /** The app does not tell its bar. */

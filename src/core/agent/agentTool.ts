@@ -43,15 +43,16 @@ export interface ToolHost extends AgentHost {
 /** What became of the last plan the AI has left. An open one is outdated as soon as the ribbon or the draft is another one. */
 type ProposalReport = { proposedAt: string; summary: string } & (Outcome | { status: "open" | "outdated" });
 
-async function proposalFor({ proposals }: ToolHost, table: string, version: string): Promise<ProposalReport | null> {
-    // The buttons are worth more than this, so they come also when the computer does not tell.
-    const all = await proposals()
-        .then((kept) => kept.all())
-        .catch(() => []);
-    const last = all.find((each) => each.table === table);
-    if (!last) return null;
-    const { proposedAt, summary, outcome } = last;
-    return { proposedAt, summary, ...(outcome ?? { status: last.version === version ? "open" : "outdated" }) };
+async function proposalFor({ proposals }: ToolHost, table: string, version: string): Promise<ProposalReport | { problem: string } | null> {
+    try {
+        const last = (await (await proposals()).all()).find((each) => each.table === table);
+        if (!last) return null;
+        const { proposedAt, summary, outcome } = last;
+        return { proposedAt, summary, ...(outcome ?? { status: last.version === version ? "open" : "outdated" }) };
+    } catch (error) {
+        // The buttons are worth more than this, so they come anyway.
+        return { problem: `It is not known what became of the last one (${messageOf(error)}).` };
+    }
 }
 
 /** The way to a ribbon in steps: all solutions, the tables of one, the buttons of a table. */

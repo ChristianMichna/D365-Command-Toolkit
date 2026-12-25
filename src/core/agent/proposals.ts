@@ -1,6 +1,6 @@
 /** Plans an AI has left for the user to decide on. They are kept on the user's computer, where the window finds them and the AI reads what became of them. */
 import type { LocalStore } from "../ports";
-import type { BarLocation } from "../ribbon/location";
+import { BAR_LOCATIONS, type BarLocation } from "../ribbon/location";
 import { isObject } from "./planLanguage";
 
 /** `accepted` holds the places of the changes the user has taken into the draft, counted from 0. */
@@ -25,6 +25,7 @@ export interface Proposal {
 const isProposal = (value: unknown): value is Proposal =>
     isObject(value) &&
     [value.solution, value.table, value.version, value.summary, value.proposedAt].every((each) => typeof each === "string") &&
+    BAR_LOCATIONS.some((each) => each === value.location) &&
     Array.isArray(value.changes);
 
 /** @param environment The address of the environment. Each one has its own proposals. */
