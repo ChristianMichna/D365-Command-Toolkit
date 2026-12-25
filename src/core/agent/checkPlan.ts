@@ -7,7 +7,7 @@ import { loadOriginals } from "../ribbon/appBar";
 import { checkRibbon } from "../ribbon/check";
 import { alternativesIn, demandIn, type SingleDemand } from "../ribbon/conditionEditing";
 import { webResourceName } from "../ribbon/conditions";
-import { draftBar, lacksOriginals } from "../ribbon/draftBar";
+import { lacksOriginals } from "../ribbon/draftBar";
 import type { BarLocation } from "../ribbon/location";
 import { RULE_TYPES } from "../ribbon/ownChains";
 import type { OwnRibbon, RibbonPart } from "../ribbon/ownRibbon";
@@ -156,9 +156,9 @@ export async function checkPlan(client: DataverseClient, { solution, table, loca
             }),
         ),
     ]);
-    const namesLanguage = planned.some((change) => "do" in change && change.do === "setText" && change.language !== null);
-    const languages = namesLanguage ? await lookUp.languages() : [];
-    const { steps, newButtons } = applyPlan({ published, location, bar, originals, barProblem, prefix: solution.prefix, surroundings, languages }, planned);
+    const languages = planned.some((change) => "do" in change && change.do === "setText") ? await lookUp.languages() : [];
+    const base = { published, location, bar, originals, barProblem, prefix: solution.prefix, surroundings, languages };
+    const { steps, newButtons, ...after } = applyPlan(base, planned);
     const draft = steps.at(-1)?.ribbon ?? published;
 
     // The changes may have named something new.
@@ -172,9 +172,5 @@ export async function checkPlan(client: DataverseClient, { solution, table, loca
         ...broken.map((finding) => ({ change: found.findIndex((each) => each.has(finding)), problem: `This would break the ribbon: ${finding}` })),
     ].sort((a, b) => a.change - b.change);
     if (problems.length) return { valid: false, problems };
-    return {
-        valid: true,
-        newButtons,
-        after: reportOf({ ...shown, barProblem, ribbon: draft, bar: bar && draftBar(bar, published, draft, originals) }, around),
-    };
+    return { valid: true, newButtons, after: reportOf({ ...shown, ...after, ribbon: draft }, around) };
 }

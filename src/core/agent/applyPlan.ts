@@ -41,7 +41,7 @@ export interface PlanBase {
     /** The one of the publisher of the solution. */
     prefix: string;
     surroundings: Surroundings;
-    /** The languages of the environment. Only a plan that names a language needs them. */
+    /** The languages of the environment. Only a plan that sets a text needs them. */
     languages: string[];
 }
 
@@ -52,10 +52,20 @@ export interface Unusable {
     adds: string | null;
 }
 
-export interface PlanStep {
+interface PlanStep {
     /** The ribbon after this change, or as it was before when the change does not work. */
     ribbon: OwnRibbon;
     problem: string | null;
+}
+
+export interface PlanOutcome {
+    /** One for each change. */
+    steps: PlanStep[];
+    /** The ids of the new buttons by the names the plan gives them. */
+    newButtons: Record<string, string>;
+    /** The bar as it would be, and what is not known about it. */
+    bar: AppBar | null;
+    barProblem: string | null;
 }
 
 const TEXTS: Record<"label" | "tooltipTitle" | "tooltip", TextAttribute> = {
@@ -66,9 +76,8 @@ const TEXTS: Record<"label" | "tooltipTitle" | "tooltip", TextAttribute> = {
 
 /**
  * Makes the changes one after the other. One that does not work is left out, and the others go on without it.
- * @returns The steps, one for each change, and the ids of the new buttons by the names the plan gives them.
  */
-export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusable>): { steps: PlanStep[]; newButtons: Record<string, string> } {
+export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusable>): PlanOutcome {
     const { published, location, bar, originals, barProblem, prefix, surroundings, languages } = base;
     const newButtons = new Map<string, string>();
     /** The names of buttons that could not be added, each with the number of its change. */
@@ -80,9 +89,18 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         return ownButtons(draft).filter((button) => sameBar(button.location, location) && !isRestyled(button));
     }
 
+    /** What is not known about the bar. Only the app can tell how a button looks that this ribbon has hidden and that not every table has. */
+    function gapsIn(draft: OwnRibbon): string | null {
+        const shown = barWith(draft);
+        if (barProblem !== null || !shown) return barProblem;
+        const [before, now] = [hiddenPlaces(published), hiddenPlaces(draft)];
+        const known = new Set([...everyControl(shown), ...shown.groups, ...ownIn(draft)].map(({ id }) => id));
+        const missing = [...before].filter((id) => !now.has(id) && !known.has(id) && sameBar(locationOf(id), location));
+        return missing.length ? `Missing in it, because only the app knows how they look: ${missing.join(", ")}` : null;
+    }
+
     /** The own button of this name, or null for one of Microsoft or an installed solution. */
     function findOwn(draft: OwnRibbon, name: string): { own: OwnButton } | { own: null; control: BarControl } {
-        if (failed.has(name)) throw new PlanError(`There is no button "${name}", because change ${failed.get(name)} does not work.`);
         const id = newButtons.get(name) ?? name;
         const [own, ...others] = ownIn(draft).filter((button) => button.id === id);
         if (others.length) throw new PlanError(`There is more than one button "${id}" in this bar.`);
@@ -90,7 +108,9 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         const shown = barWith(draft);
         const control = shown && everyControl(shown).find((each) => each.id === id);
         if (control) return { own: null, control };
-        throw new PlanError(`There is no button "${id}" in this bar${barProblem ? `, as far as is known (${barProblem})` : ""}.`);
+        if (failed.has(name)) throw new PlanError(`There is no button "${name}", because change ${failed.get(name)} does not work.`);
+        const gaps = gapsIn(draft);
+        throw new PlanError(`There is no button "${id}" in this bar${gaps ? `, as far as is known (${gaps})` : ""}.`);
     }
 
     function own(draft: OwnRibbon, name: string): OwnButton {
@@ -114,7 +134,9 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
     function checkNeighbour(shown: AppBar | null, all: OwnButton[], id: string, { beside, side }: Extract<Place, { beside: string }>) {
         const inMenus = all.flatMap(({ menu }) => menu ?? []).map((list) => entriesOf(all, list));
         const lists = [...(shown ? everyList(shown).map(({ controls }) => controls) : []), ...inMenus];
-        const ids = lists.map((controls) => controls.map((control) => control.id)).find((each) => each.includes(id)) ?? [];
+        const ids = lists.map((controls) => controls.map((control) => control.id)).find((each) => each.includes(id));
+        // The app does not have every button, and then its place shows nowhere.
+        if (!ids) return;
         const neighbour = ids[ids.indexOf(id) + (side === "before" ? 1 : -1)];
         if (neighbour === beside) return;
         const free = neighbour === undefined ? "" : ` The next free place is ${side} "${neighbour}".`;
@@ -216,8 +238,8 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         const attribute = TEXTS[text];
         const wanted = language === null ? textsOf(draft, button, attribute).map((each) => each.language) : [language];
         const next = wanted.reduce((texts, each) => setText(texts, button, { attribute, language: each }, value, surroundings, languages), draft);
-        const isForAll = textsOf(next, button, attribute).some((each) => each.language === null);
-        if (language !== null && value && languages.length > 1 && isForAll)
+        const forAll = textsOf(next, button, attribute).find((each) => each.language === null);
+        if (language !== null && value && languages.length > 1 && forAll && next !== draft)
             throw new PlanError(
                 "This text is not there yet or belongs to Microsoft, so every language would get it. Set it without language first, then it can differ.",
             );
@@ -233,7 +255,11 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         if (!sameBar(home, location)) throw new PlanError(`The icon of "${id}" cannot change here, because the button belongs to the ${home}.`);
         if (written) return { ...owner, written };
         if ([draft, published].some((each) => givenImage(each, owner) !== null)) return owner;
-        throw new PlanError(`The icon of "${id}" can only change once this plan has been published and the button is back.`);
+        throw new PlanError(
+            hiddenPlaces(published).has(id)
+                ? `The icon of "${id}" can only change once this plan has been published and the button is back.`
+                : `The icon of "${id}" cannot change, because only the app knows how this button is written.`,
+        );
     }
 
     function apply(draft: OwnRibbon, change: PlannedChange): OwnRibbon {
@@ -284,7 +310,8 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         if (!("do" in change)) return change;
         try {
             const next = apply(ribbon, change);
-            if (!changesBetween(ribbon, next).length) throw new PlanError("This changes nothing.");
+            // A plan may name the text of every language, also where it stays.
+            if (change.do !== "setText" && !changesBetween(ribbon, next).length) throw new PlanError("This changes nothing.");
             ribbon = next;
             return null;
         } catch (error) {
@@ -298,5 +325,6 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         steps.push({ ribbon, problem: unusable?.problem ?? null });
     }
     const left = new Set(ownIn(ribbon).map(({ id }) => id));
-    return { steps, newButtons: Object.fromEntries([...newButtons].filter(([, id]) => left.has(id))) };
+    const shown = { bar: barWith(ribbon), barProblem: gapsIn(ribbon) };
+    return { steps, ...shown, newButtons: Object.fromEntries([...newButtons].filter(([, id]) => left.has(id))) };
 }

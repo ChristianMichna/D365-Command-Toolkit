@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { PlanReport } from "../../src/core/agent/checkPlan";
 import { call, connect, disconnect, read, resultOf, store, withoutBar } from "../support/agent";
-import { menu } from "../support/drafts";
+import { menu, placedIn } from "../support/drafts";
 
 const TARGET = { solution: "cmdkit_lab", table: "cmdkit_lab" };
 const R1 = "cmdkit.lab.R1.Button";
@@ -148,22 +148,56 @@ describe("a plan of an AI", () => {
         expect(find(newButtons.new)!.texts).toMatchObject({ tooltip: texts("In English"), label: texts("New") });
     });
 
-    it("stands where the plan says, or tells the next place that is free", async () => {
+    it("takes a text for every language, also where it says that already", async () => {
+        connect((world) => (world.languages = [1033, 1031]));
+        const label = (value: string, language: string) => ({ do: "setText", button: "new", text: "label", value, language });
+        const { find, newButtons } = await after([{ do: "addButton", name: "new", label: "Release" }, label("Release", "1033"), label("Freigeben", "1031")]);
+        expect(find(newButtons.new)!.texts.label).toEqual([
+            { language: "1033", text: "Release" },
+            { language: "1031", text: "Freigeben" },
+        ]);
+    });
+
+    it("moves a button the app does not have", async () => {
+        connect((world) => store(world, placedIn("Mscrm.Form.cmdkit_lab.MainTab.Save.Controls", "own.New", 100)));
+        const { find } = await after([{ do: "moveButton", button: "own.New", place: { after: R1 } }]);
+        expect(find("own.New")).toMatchObject({ inApp: false });
+    });
+
+    it("names a button that comes back without the tool knowing how it looks", async () => {
+        const id = "Mscrm.Form.cmdkit_lab.OnlyHere";
+        connect((world) => {
+            world.tables.ribbontabtocommandmaps!.push({ ismanaged: true, entity: "cmdkit_lab", controlid: id });
+            store(world, `<HideCustomAction HideActionId="own.Hide" Location="${id}" />`);
+        });
+        const show = { do: "showAgain", button: id };
+        const missing = `Missing in it, because only the app knows how they look: ${id}`;
+        expect((await after([show])).after.barProblem).toBe(missing);
+        expect(await problemsOf([show, { do: "addButton", name: "new", label: "New", place: { after: id } }])).toEqual([
+            { change: 1, problem: `There is no button "${id}" in this bar, as far as is known (${missing}).` },
+        ]);
+        // The one the tool knows is no gap.
+        expect((await after([{ do: "showAgain", button: SAVE_AND_CLOSE }])).after.barProblem).toBeUndefined();
+    });
+
+    it.each([
+        ["after", -1],
+        ["before", 1],
+    ])("stands right %s the button the plan says, or tells the next place that is free", async (side, step) => {
         connect();
         const { bar } = await read({ table: "cmdkit_lab", bar: "view" });
-        const others = bar!.filter(({ isOwn }) => !isOwn).map(({ id }) => id);
-        const added = (id: string) => check([{ do: "addButton", name: "new", label: "New", place: { after: id } }], { bar: "view" });
+        const moved = (id: string) => check([{ do: "moveButton", button: "cmdkit.lab.V5.Button", place: { [side]: id } }], { bar: "view" });
         let full = 0;
-        for (const id of others) {
-            const report = await added(id);
+        for (const { id } of bar!.filter(({ isOwn }) => !isOwn)) {
+            const report = await moved(id);
             if (report.valid) {
                 const ids = report.after.bar!.map((button) => button.id);
-                expect(ids[ids.indexOf(report.newButtons.new!) - 1]).toBe(id);
+                expect(ids[ids.indexOf("cmdkit.lab.V5.Button") + step]).toBe(id);
                 continue;
             }
             full++;
-            const [, free] = /^Microsoft's numbers leave no room right after .* The next free place is after "(.+)"\.$/.exec(report.problems[0]!.problem)!;
-            expect((await added(free!)).valid).toBe(true);
+            const [, free] = /^Microsoft's numbers leave no room right .* The next free place is \w+ "(.+)"\.$/.exec(report.problems[0]!.problem)!;
+            expect((await moved(free!)).valid).toBe(true);
         }
         expect(full).toBeGreaterThan(0);
     });
@@ -337,6 +371,10 @@ describe("a plan that does not work", () => {
             { change: 2, problem: "The icon of a menu of Microsoft cannot change." },
             { change: 4, problem: `The icon of "${SAVE_AND_CLOSE}" can only change once this plan has been published and the button is back.` },
         ]);
+        const unknown = "Mscrm.SubGrid.cmdkit_lab.ChangeLayout.LeftRight";
+        expect(await problemsOf([icon(unknown)], { bar: "subgrid" })).toEqual([
+            { change: 0, problem: `The icon of "${unknown}" cannot change, because only the app knows how this button is written.` },
+        ]);
     });
 
     const demand = (condition: Input) => ({ do: "addCondition", button: R1, condition });
@@ -350,6 +388,11 @@ describe("a plan that does not work", () => {
         ["hiding an own button", { do: "hide", button: R1 }, /is an own button\. Use deleteButton/],
         ["hiding what is hidden", { do: "hide", button: "Mscrm.Form.cmdkit_lab.SaveAndClose" }, "This changes nothing."],
         ["showing what is not hidden", { do: "showAgain", button: SAVE }, `This ribbon does not hide "${SAVE}".`],
+        [
+            "a character no ribbon can hold",
+            { do: "setText", button: R1, text: "label", value: "a\u0001" },
+            "value holds a character that is not allowed in XML.",
+        ],
         ["a menu that is none", { do: "moveButton", button: R1, place: { into: R3 } }, `"${R3}" is not a menu.`],
         ["a button beside itself", { do: "moveButton", button: R1, place: { after: R1 } }, "It cannot stand there, or it does already."],
         ["a name that is taken", { do: "addButton", name: R1, label: "x" }, `There is a button "${R1}" already. Choose another name.`],

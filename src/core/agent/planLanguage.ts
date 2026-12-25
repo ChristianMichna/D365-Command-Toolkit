@@ -26,6 +26,7 @@ const quoted = (names: readonly string[]) => names.map((name) => `"${name}"`).jo
 
 export const text: Reader<string> = (value, path) => {
     if (typeof value !== "string" || !value.trim()) throw new PlanError(`${path} must be a text.`);
+    if (textFrom(value) !== value) throw new PlanError(`${path} holds a character that is not allowed in XML.`);
     return value;
 };
 /** Nothing in it means that there is no such text. */
@@ -149,7 +150,7 @@ const CHANGES = {
     /** `name` is what the other changes call the new button. The tool makes the id. */
     addButton: {
         name: text,
-        label: (value: unknown, path: string) => textFrom(text(value, path)),
+        label: text,
         menu: flag,
         place: optional(place),
     },
