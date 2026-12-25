@@ -894,7 +894,7 @@ export const en: Messages = {
         now: "Now",
         then: "Then",
         noBar: "The app does not tell its bar right now, so there is no preview. The changes can be accepted anyway.",
-        gaps: "“Then” lacks what comes back. How that looks only the app knows.",
+        gaps: "“Then” does not show everything that comes back. How the rest looks only the app knows.",
         marks: { new: "New", changed: "Changed" },
         pick: "Choose",
         blocked: "Needs a change you have deselected.",

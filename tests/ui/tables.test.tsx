@@ -122,8 +122,11 @@ describe("a table the solution does not have", () => {
         const release = hold("LogicalName eq 'contact'");
         await user.click(button("In die Solution aufnehmen"));
         await user.click(button(/^Default Solution/));
+        await user.click(button(/^cmdkit_lab/));
+        await screen.findByRole("button", { name: "Weitere Tabelle aufnehmen" });
         release();
         await settled();
+        // Only the list of the tables was in sight when it failed.
         await user.click(button(/^cmdkit_lab/));
         await user.click(await screen.findByRole("button", { name: "Weitere Tabelle aufnehmen" }));
         expect(await screen.findByRole("alert")).toHaveTextContent("No rights.");
@@ -158,6 +161,22 @@ describe("a table the solution does not have", () => {
             await publish(user);
             expect(await screen.findByRole("heading", { name: "Nichts gesendet: Die Tabelle ist nicht in der Solution" })).toBeVisible();
             expect(screen.queryByText(/No rights/)).toBeNull();
+        });
+
+        it("still tells afterwards that another table could not be added meanwhile", async () => {
+            const { user, host, hold } = await publishWithoutTable();
+            const { actions } = host;
+            host.actions = { ...actions, execute: () => Promise.reject(new Error("No rights.")) };
+            await openAdding(user);
+            await pick(user, /^Contact/);
+            const release = hold("LogicalName eq 'contact'");
+            await user.click(button("In die Solution aufnehmen"));
+            await user.click(button("Ergebnis ansehen"));
+            release();
+            await settled();
+            await user.click(button("Zurück zum Entwurf"));
+            await openAdding(user);
+            expect(await screen.findByRole("alert")).toHaveTextContent("Nicht bestätigt, dass Contact in der Solution ist.No rights.");
         });
 
         it("publishes nothing any more once the user has gone back to the draft", async () => {

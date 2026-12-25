@@ -113,16 +113,18 @@ it("keeps two new buttons apart when the user leaves one of them out", async () 
 
 it("says when a button that comes back cannot be shown, because only the app knows how it looks", async () => {
     const id = "Mscrm.Form.cmdkit_lab.OnlyHere";
+    const known = "Mscrm.Form.cmdkit_lab.SaveAndClose";
     const window = await openWindow(/^Formular/, ({ tables }) => {
         tables.ribbontabtocommandmaps!.push({ ismanaged: true, entity: "cmdkit_lab", controlid: id });
         const rdx = `<HideCustomAction HideActionId="own.Hide" Location="${id}" />`;
         tables.ribbondiffs!.push({ ismanaged: false, entity: "cmdkit_lab", diffid: "own.Hide", rdx });
     });
     const { user } = window;
-    await propose(window, [CHANGES[2]!, { do: "showAgain", button: id }]);
+    await propose(window, [CHANGES[2]!, { do: "showAgain", button: id }, { do: "showAgain", button: known }]);
     await user.click(await tile());
-    const notice = /^In „Danach“ fehlt, was wieder erscheint/;
+    const notice = /^„Danach“ zeigt nicht alles, was wieder erscheint/;
     expect(await screen.findByText(notice)).toBeVisible();
+    expect(labelsIn("Danach")).toContain("Save & Close");
     await user.click(within(choices().getByRole("group", { name: /OnlyHere/ })).getByRole("checkbox"));
     expect(screen.queryByText(notice)).toBeNull();
 });
@@ -137,7 +139,7 @@ it("does not speak of buttons that come back when none does and only the look of
     await user.click(await tile());
     await screen.findByRole("button", { name: "1 Änderung übernehmen" });
     expect(labelsIn("Danach")).toContain("Three");
-    expect(screen.queryByText(/fehlt, was wieder erscheint/)).toBeNull();
+    expect(screen.queryByText(/was wieder erscheint/)).toBeNull();
 });
 
 it("leaves everything as it is when the user decides later or against it", async () => {

@@ -107,10 +107,16 @@ export function App({ host, locale }: Props) {
         if (page === "history") return () => publishStore.getState().closeHistory();
     }, [page, publishStore]);
 
-    // That a table could not be added is told there, and not again.
+    // That this table could not be added is told there, and not again.
+    const sentTable = publishing?.table.name;
+    const sentSolution = publishing?.solution.id;
     useEffect(() => {
-        if (page === "publish") return () => tableStore.getState().dismiss();
-    }, [page, tableStore]);
+        if (page !== "publish") return;
+        return () => {
+            const { adding, dismiss } = tableStore.getState();
+            if (adding?.table.name === sentTable && adding?.solution === sentSolution) dismiss();
+        };
+    }, [page, sentTable, sentSolution, tableStore]);
 
     const openedFor = async () => {
         if (!environment) await publisher.loadEnvironment();
