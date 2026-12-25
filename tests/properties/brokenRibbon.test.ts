@@ -19,9 +19,17 @@ const OLD_TAB = "Mscrm.BasicHomeTab.Tools.Controls";
 const LISTS = ["own.L1", "own.L2", BAR, null];
 
 /** A button, or a menu with its entries. */
-type Control = { list?: string | null; entries?: Control[] };
+type Control = { list?: string | null; second?: string; entries?: Control[] };
 const { control } = fc.letrec<{ control: Control }>((tie) => ({
-    control: fc.oneof({ maxDepth: 2 }, fc.constant({}), fc.record({ list: fc.constantFrom(...LISTS), entries: fc.array(tie("control"), { maxLength: 2 }) })),
+    control: fc.oneof(
+        { maxDepth: 2 },
+        fc.constant({}),
+        fc.record({
+            list: fc.constantFrom(...LISTS),
+            second: fc.option(fc.constantFrom("own.L1", "own.L2"), { nil: undefined }),
+            entries: fc.array(tie("control"), { maxLength: 2 }),
+        }),
+    ),
 }));
 const action = fc.record({ place: fc.constantFrom(BAR, OLD_TAB, "own.L1", "own.L2"), sequence: fc.integer({ min: 1, max: 4 }), control });
 const pick = fc.nat({ max: 1000 });
@@ -29,12 +37,13 @@ const edit = fc.record({ kind: fc.constantFrom("into" as const, "beside" as cons
 
 function xmlOf(actions: Array<{ place: string; sequence: number; control: Control }>): string[] {
     let count = 0;
-    const write = ({ list, entries = [] }: Control): string => {
+    const write = ({ list, second, entries = [] }: Control): string => {
         const id = `own.${++count}`;
         const attributes = `Id="${id}" Command="cmdkit.lab.R1.Command" LabelText="${id}" Sequence="${count}"`;
         if (list === undefined) return `<Button ${attributes} />`;
         const controls = `<Controls${list === null ? "" : ` Id="${list}"`}>${entries.map(write).join("")}</Controls>`;
-        return `<FlyoutAnchor ${attributes}><Menu Id="${id}.Menu"><MenuSection Id="${id}.Section">${controls}</MenuSection></Menu></FlyoutAnchor>`;
+        const section = second === undefined ? "" : `<MenuSection Id="${id}.Section2"><Controls Id="${second}" /></MenuSection>`;
+        return `<FlyoutAnchor ${attributes}><Menu Id="${id}.Menu"><MenuSection Id="${id}.Section">${controls}</MenuSection>${section}</Menu></FlyoutAnchor>`;
     };
     return actions.map(
         ({ place, sequence, control }, index) =>
@@ -79,7 +88,20 @@ describe("a broken ribbon", () => {
                 const bar = isLoading ? null : draftBar(app, base, base);
                 const draft = kind === "delete" ? deleteButton(base, any, new Set()) : moveButton(base, bar, any, place, new Set());
                 expect(shown(base, draft, isLoading)).toEqual(controlsOf(draft));
-                if (kind !== "delete") expect(controlsOf(draft)).toEqual(controlsOf(base));
+                const left = new Set(controlsOf(draft));
+                const gone = controlsOf(base).filter((id) => !left.has(id));
+                if (kind !== "delete") expect(gone).toEqual([]);
+                else expect(gone).toContain(any.id);
+                // Only what stands in the menus of the button goes with it.
+                const inside = new Set([any.id]);
+                for (let size = 0; size !== inside.size;) {
+                    size = inside.size;
+                    for (const { id, list } of buttons)
+                        if (buttons.some((menu) => list !== null && inside.has(menu.id) && menu.menu?.includes(list))) inside.add(id);
+                    for (const element of base.parts.flatMap(({ xml }) => withDescendants(xml)))
+                        if (inside.has(element.attributes.Id ?? "")) for (const { attributes } of withDescendants(element)) inside.add(attributes.Id ?? "");
+                }
+                expect(gone.filter((id) => !inside.has(id))).toEqual([]);
             }),
             { numRuns: 500 },
         );

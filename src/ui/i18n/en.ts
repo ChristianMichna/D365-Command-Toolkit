@@ -320,7 +320,7 @@ export const en: Messages = {
         title: "Preview",
         situation: "Situation",
         bar: "Bar",
-        hint: "Without modern commands. Click a button to select it, or a menu to open it.",
+        hint: "Without modern commands. Click a button to select it, or a menu to open it. Drag your own buttons to their place.",
         records: { existing: "Existing record", new: "New record", inactive: "Inactive record" },
         rows: (count) => (count === 0 ? "Nothing selected" : count === 1 ? "1 row" : `${count} rows`),
         more: (count) => `${count} more`,
@@ -378,7 +378,7 @@ export const en: Messages = {
         unmet: (condition) => `not met: ${condition}`,
         ignoresSelection: "no rule about the selection",
         menu: (label) => `the menu “${label}” is not visible`,
-        emptyMenu: "it has no entries yet",
+        emptyMenu: "the app has no entry in it",
     },
     findings: {
         count: (count) => (count === 1 ? "1 problem" : `${count} problems`),

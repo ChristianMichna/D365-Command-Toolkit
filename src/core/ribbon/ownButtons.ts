@@ -98,7 +98,7 @@ function withoutCircles(buttons: OwnButton[]): OwnButton[] {
     const all: OwnButton[] = [];
     const menusWith = (list: string | null, { location }: OwnButton) =>
         all.filter(({ menu, location: other }) => list !== null && menu?.includes(list) && sameBar(other, location));
-    for (const button of buttons) all.push({ ...button, menu: button.menu?.filter((list) => !menusWith(list, button).length) ?? null });
+    for (const button of buttons) all.push({ ...button, menu: button.menu && [...new Set(button.menu)].filter((list) => !menusWith(list, button).length) });
     const isInCircle = (button: OwnButton, inside: OwnButton[] = []): boolean =>
         inside.includes(button) || menusWith(button.list, button).some((menu) => isInCircle(menu, [...inside, button]));
     return all.map((button) => (isInCircle(button) ? { ...button, list: null } : button));

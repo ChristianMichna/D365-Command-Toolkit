@@ -295,7 +295,7 @@ export function ChainBoard({ chains, barLoading, selection, onSelect, onUndo, ca
                     {m.chain.onlySelected}
                 </button>
                 {selected.some(({ chain }) => canCall(chain) && !chain.actions.length) && <span className="chip">{m.chain.incomplete}</span>}
-                {selected.some(({ visibility }) => !visibility.visible && visibility.reason.kind === "emptyMenu") && (
+                {rows.some((row) => row.kind === "chain" && selected.includes(row.chain) && row.chain.chain.button.menu?.length && !row.entries) && (
                     <span className="chip">{m.chain.emptyMenu}</span>
                 )}
             </div>

@@ -220,6 +220,10 @@ export function Workspace({ state, table }: { state: RibbonState; table: Table }
                     selection={selection}
                     onSituation={setSituation}
                     onSelect={setPicked}
+                    onMove={(button, place) => {
+                        state.moveButton(button, place);
+                        setPicked({ button: button.id });
+                    }}
                     onRetry={() => void state.selectLocation(location)}
                 />
             </div>

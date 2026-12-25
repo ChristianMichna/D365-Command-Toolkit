@@ -27,9 +27,10 @@ describe("a new menu", () => {
         const { user } = await withMenu();
         expect(screen.getByText("Noch leer: Eintrag fehlt")).toBeVisible();
         expect(chain("Dokumente").getByText("noch ohne Einträge")).toBeVisible();
+        expect(chain("Dokumente").getByText("die App hat keinen Eintrag darin")).toBeVisible();
         // The app shows no menu without entries.
         expect(bar()).not.toContain("Dokumente");
-        expect(screen.getByRole("button", { name: "Dokumente es hat noch keine Einträge" })).toBeVisible();
+        expect(screen.getByRole("button", { name: "Dokumente die App hat keinen Eintrag darin" })).toBeVisible();
         expect(takeIn().queryByRole("button", { name: "Dokumente" })).toBeNull();
 
         await click(user, takeIn(), "Zwei");
@@ -142,6 +143,21 @@ describe("the board", () => {
     });
 });
 
+describe("a menu whose entries the app does not have", () => {
+    it("is not called empty", async () => {
+        const old = [
+            '<CommandDefinition Id="own.Old"><EnableRules /><DisplayRules><DisplayRule Id="Mscrm.HideOnModern" /></DisplayRules><Actions /></CommandDefinition>',
+            menu("own.Flyout", "A").replace('Id="own.Flyout.A" Command="cmdkit.lab.R1.Command"', 'Id="own.Flyout.A" Command="own.Old"'),
+        ];
+        const { world, result } = await publish((ribbon) => withParts(ribbon, ...old));
+        expect(result.kind).toBe("written");
+        const { user } = await openWindow(/^Formular/, (demo) => Object.assign(demo, world));
+        await click(user, list(), /^Menu/);
+        expect(chain("Menu").getByText("die App hat keinen Eintrag darin")).toBeVisible();
+        expect(screen.queryByText("Noch leer: Eintrag fehlt")).toBeNull();
+    });
+});
+
 describe("a broken ribbon", () => {
     /** Dataverse stores it all the same. */
     const stored = (action: string) => (world: FakeWorld) => {
@@ -202,6 +218,21 @@ describe("a menu of Microsoft", () => {
 });
 
 describe("a new button", () => {
+    it("goes beside the menu of this bar, also when another bar has a list with the same id", async () => {
+        const inView = menu("own.View", "B", "C")
+            .replace("Mscrm.Form.cmdkit_lab.MainTab.Save", "Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management")
+            .replaceAll("cmdkit.lab.R1.Command", "cmdkit.lab.V1.Command")
+            .replace('Id="own.View.B" Command="cmdkit.lab.V1.Command"', 'Id="own.View.B"')
+            .replace("own.View.Controls", "own.Form.Controls")
+            .replaceAll('"90"', '"102"');
+        const { world, result } = await publish((ribbon) => withParts(ribbon, menu("own.Form", "A"), inView));
+        expect(result.kind).toBe("written");
+        const { user } = await openWindow(/^Hauptansicht/, (demo) => Object.assign(demo, world));
+        await click(user, list(), /^B/);
+        await click(user, list(), "Neuer Button");
+        expect(bar()[bar().indexOf("Menu") + 1]).toBe("Neuer Button");
+    });
+
     it("goes into the bar also when the bar is not there yet", async () => {
         const { user, hold } = await openWindow(/^Formular/);
         hold("GetClientMetadata");
