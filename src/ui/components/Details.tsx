@@ -1,7 +1,7 @@
 /** Everything about the selected button or condition, with the technical names. */
 import type { ReactNode } from "react";
 import type { Finding } from "../../core/ribbon/check";
-import { conditionKey, type Check } from "../../core/ribbon/conditions";
+import { conditionKey, scriptsIn } from "../../core/ribbon/conditions";
 import type { ButtonIcon as IconReference } from "../../core/ribbon/icon";
 import type { PreviewButton, Visibility } from "../../core/ribbon/preview";
 import { conditionText, problemText, reasonText } from "../ribbonText";
@@ -46,10 +46,6 @@ export function DoneButton({ onDone }: { onDone: () => void }) {
         </button>
     );
 }
-
-/** The scripts a condition calls, also inside an either-or. */
-const scriptsIn = (checks: Check[]): Array<Extract<Check, { kind: "javascript" }>> =>
-    checks.flatMap((check) => (check.kind === "javascript" ? [check] : check.kind === "anyOf" ? check.groups.flatMap(scriptsIn) : []));
 
 interface ConditionProps {
     button: string;

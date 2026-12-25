@@ -1,12 +1,16 @@
 import { useState } from "react";
 
-/** A choice of the user that begins with what the draft has, and goes back to that whenever the draft changes, also by an undo. */
-export function useFollowing<T extends string | null>(current: T) {
-    const [seen, setSeen] = useState(current);
+/**
+ * A choice of the user that begins with what the draft has. Any change of `edited`, the part of the draft it belongs to, brings it back
+ * to that, also an undo.
+ */
+export function useFollowing<T>(current: T, edited: unknown) {
+    const now = JSON.stringify(edited);
+    const [seen, setSeen] = useState(now);
     const [choice, setChoice] = useState(current);
-    if (seen !== current) {
-        setSeen(current);
+    if (seen !== now) {
+        setSeen(now);
         setChoice(current);
     }
-    return [seen === current ? choice : current, setChoice] as const;
+    return [choice, setChoice] as const;
 }

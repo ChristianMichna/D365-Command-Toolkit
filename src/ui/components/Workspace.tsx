@@ -5,7 +5,7 @@ import type { UploadState } from "../../app/uploadStore";
 import type { Environment } from "../../core/ports";
 import type { NewButton } from "../../core/ribbon/commandEditing";
 import { demandIn, isOthersToo, type ConditionChange, type Demand } from "../../core/ribbon/conditionEditing";
-import { conditionKey, type Check, type Condition } from "../../core/ribbon/conditions";
+import { conditionKey, scriptsIn, type Check, type Condition } from "../../core/ribbon/conditions";
 import { draftBar } from "../../core/ribbon/draftBar";
 import { imageOf, replacesAnother, textsOf } from "../../core/ribbon/editing";
 import { hiddenPlace, hiddenPlaces } from "../../core/ribbon/hiding";
@@ -180,7 +180,11 @@ export function Workspace({ state, table, uploads, environment }: Props) {
         );
     };
 
-    const usedScripts = new Set(everyChain.flatMap((chain) => chain.actions.flatMap((action) => (action.kind === "javascript" ? [action.library] : []))));
+    const calls = everyChain.flatMap(({ actions, conditions }) => [
+        ...actions.filter((action) => action.kind === "javascript"),
+        ...conditions.flatMap(({ checks }) => scriptsIn(checks)),
+    ]);
+    const usedScripts = new Set(calls.map(({ library }) => library));
     const scripts = { ...state, isLikely: (script: string) => usedScripts.has(script) || script.startsWith(`${state.solution?.prefix}_`) };
     const sources = { location, columns: { of: state.columns, load: loadColumns }, scripts };
     const functionPicker = ({ button, actions }: Chain, problems: ReactNode) => {

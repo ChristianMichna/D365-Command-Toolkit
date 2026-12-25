@@ -116,6 +116,17 @@ describe("a new condition", () => {
         await user.click(undo());
         expect(details().getByRole("heading", { name: "Kind ist „Big“" })).toBeVisible();
         expect(choice("ist gleich", "Big")).toHaveAttribute("aria-pressed", "true");
+        // Also when the list of columns is open, and only the value goes back.
+        await pickRow(user, "ist gleich", /^Small/);
+        await click(user, "Andere Spalte");
+        await user.click(undo());
+        expect(choice("ist gleich", "Big")).toHaveAttribute("aria-pressed", "true");
+        // What has been typed goes away, the keyboard stays.
+        await click(user, "Andere Spalte");
+        await pickRow(user, "Spalte", /^Name/);
+        await user.type(details().getByRole("textbox", { name: "ist gleich" }), "Contoso{Enter}");
+        expect(details().getByRole("heading", { name: "Name ist „Contoso“" })).toBeVisible();
+        expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
     });
 
     it("tells what happens while the app does not know the value, which a rule of another tool may have different", async () => {
@@ -203,6 +214,10 @@ describe("a new condition", () => {
                 .getAllByRole("button", { name: /JavaScript/ })
                 .map((each) => each.textContent),
         ).toEqual([expect.stringMatching(/^hello/)]);
+        await user.click(undo());
+        expect(choice("Funktion", "cmdkit.canRun")).toHaveAttribute("aria-pressed", "true");
+        await pickRow(user, "Funktion", /^cmdkit\.hello/);
+        await click(user, "Andere Datei");
         await user.click(undo());
         expect(choice("Funktion", "cmdkit.canRun")).toHaveAttribute("aria-pressed", "true");
 

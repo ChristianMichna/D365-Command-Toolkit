@@ -31,7 +31,7 @@ const ALWAYS_KNOWN = "statecode";
 export function ValueField({ demand, columns: { of: columns, load }, onChange }: Props) {
     const { conditionEditor: m } = useMessages();
     /** Null for the list of them. */
-    const [name, setName] = useFollowing(demand?.column ?? null);
+    const [name, setName] = useFollowing(demand?.column ?? null, demand);
     const isIdle = columns.status === "idle";
     useEffect(() => {
         if (isIdle) void load();

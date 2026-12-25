@@ -39,7 +39,7 @@ interface Props {
 
 export function FunctionField({ location, current, scripts: { scripts, functions, loadScripts, loadFunctions, isLikely }, onPick }: Props) {
     const { functionPicker: m } = useMessages();
-    const [file, setFile] = useFollowing(current?.library ?? null);
+    const [file, setFile] = useFollowing(current?.library ?? null, current);
     useEffect(() => void (file === null ? loadScripts() : loadFunctions(file)), [file, loadScripts, loadFunctions]);
 
     const [usual = null] = PASSES[location];

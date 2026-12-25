@@ -1116,12 +1116,12 @@ summary {
     justify-content: center;
 }
 
-.offers,
 /* Only there to be found; its fields stand in the panel like all others. */
 .fields {
     display: contents;
 }
 
+.offers,
 .picked-file {
     display: flex;
     flex-direction: column;

@@ -1,6 +1,6 @@
 /** What a click on a button does and when the button appears. Both belong to its command. */
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
-import type { Condition } from "./conditions";
+import { libraryReference, type Condition } from "./conditions";
 import { sameBar, type BarLocation } from "./location";
 import { ownButtons } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
@@ -106,7 +106,8 @@ export function setFunction(ribbon: OwnRibbon, button: ButtonName, { library, fu
         changeList(command, "Actions", (actions) => {
             const before = actions.find(({ name }) => name === "JavaScriptFunction");
             const parameters = passes === undefined ? (before?.children ?? []) : passes ? [element("CrmParameter", { Value: passes })] : [];
-            const call = { ...element("JavaScriptFunction", { Library: `$webresource:${library}`, FunctionName: functionName }), children: parameters };
+            const says = { Library: libraryReference(library, before?.attributes.Library), FunctionName: functionName };
+            const call = { ...element("JavaScriptFunction", says), children: parameters };
             return before ? actions.map((action) => (action === before ? call : action)) : [...actions, call];
         }),
     );

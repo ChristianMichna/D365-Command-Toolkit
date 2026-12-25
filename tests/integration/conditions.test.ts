@@ -174,6 +174,20 @@ describe("changing a condition", () => {
         expect(now()).toEqual({ ...hello, parameters: ["SelectedControl"] });
     });
 
+    it("keeps the way a file is written that is no web resource", async () => {
+        const name = { type: "enable", id: "cmdkit.lab.R1.Enable" } as const;
+        const file = "/_static/_common/scripts/RibbonActions.js";
+        const lab = await openLab((ribbon) => edited(ribbon, name.id, 'Library="[^"]*"', `Library="${file}"`));
+        const now = demandIn(
+            lab.draft(),
+            conditionsOf(lab, R1).find(({ id }) => id === name.id)!,
+        );
+        expect(now).toMatchObject({ library: file });
+        const before = lab.xmlOf(name.id)!;
+        lab.state().setCondition(R1, { ...now, functionName: "XrmCore.other" } as Demand, { name });
+        expect(lab.xmlOf(name.id)).toBe(before.replace("cmdkit.canRun", "XrmCore.other"));
+    });
+
     it("stays shared when the change asks for what is there already", async () => {
         const lab = await sharing();
         expect(lab.state().setCondition(R2, EDITABLE, { name: RULE })).toEqual(RULE);

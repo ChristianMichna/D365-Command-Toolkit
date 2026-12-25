@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { focusOutside } from "../focusAround";
 import { useMessages } from "../i18n";
 
-/** A text something new begins with. It waits until the user says that it is complete, because the panel changes with it. */
+/** A text something new begins with. It waits until the user says that it is complete, because the panel changes with it and this field goes away. */
 export function NewText({ name, onAdd }: { name: string; onAdd: (text: string) => void }) {
     const m = useMessages();
     const [text, setText] = useState("");
@@ -10,6 +11,7 @@ export function NewText({ name, onAdd }: { name: string; onAdd: (text: string) =
             className="editor"
             onSubmit={(event) => {
                 event.preventDefault();
+                focusOutside(event.currentTarget);
                 onAdd(text);
             }}
         >

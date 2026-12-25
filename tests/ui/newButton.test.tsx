@@ -56,6 +56,12 @@ describe("a new button", () => {
         await user.click(chain("Eins & <Zwei>").getByRole("button", { name: /^canRun/ }));
         await click("Bedingung entfernen");
         expect(panel()).toHaveFocus();
+        await addButton(user);
+        await user.click(chain("Freigeben").getByRole("button", { name: /Funktion wählen/ }));
+        await click("cmdkit_/lab.js");
+        await user.type(details().getByRole("textbox", { name: "Name der Funktion" }), "app.approve{Enter}");
+        expect(chain("Freigeben").getByRole("button", { name: /^approve/ })).toBeVisible();
+        expect(panel()).toHaveFocus();
     });
 
     it("can be the first one of a place", async () => {

@@ -1,7 +1,7 @@
 /** Conditions the user makes with the tool. They say what must hold, the tool picks the rule for it. */
 import { elementsOf, type XmlElement } from "../xml/xml";
 import { addCondition, changeRules, commandOf, element, RULES, type ConditionName } from "./commandEditing";
-import { checksOfXml, PRIVILEGES, type Check, type Condition, type Question } from "./conditions";
+import { checksOfXml, libraryReference, PRIVILEGES, type Check, type Condition, type Question } from "./conditions";
 import { RULE_TYPES } from "./ownChains";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { referenceKey, referencesIn, type Reference } from "./references";
@@ -41,8 +41,11 @@ const unlessUnknown = ({ orUnknown }: { orUnknown: boolean }): Record<string, st
 
 const parametersOf = (rule: XmlElement) => elementsOf(rule).map(({ attributes }) => attributes.Value ?? "");
 
-/** The rule for a demand: its element, what the demand says about it, and what a new one needs besides. */
-function ruleOf(demand: Demand): { element: string; says: Record<string, string | null>; needs: Record<string, string> } {
+/** The rule for a demand: its element, what the demand says about it, and what a new one needs besides. `written` is what a rule says already. */
+function ruleOf(
+    demand: Demand,
+    written: XmlElement["attributes"] = {},
+): { element: string; says: Record<string, string | null>; needs: Record<string, string> } {
     switch (demand.kind) {
         case "formState":
             return { element: "FormStateRule", says: { State: demand.state, InvertResult: demand.inverted ? "true" : null }, needs: {} };
@@ -53,8 +56,8 @@ function ruleOf(demand: Demand): { element: string; says: Record<string, string 
         case "value":
             return { element: "ValueRule", says: { Field: demand.column, Value: demand.value, ...unlessUnknown(demand) }, needs: {} };
         case "javascript": {
-            const { library, functionName } = demand;
-            return { element: "CustomRule", says: { Library: `$webresource:${library}`, FunctionName: functionName, ...unlessUnknown(demand) }, needs: {} };
+            const says = { Library: libraryReference(demand.library, written.Library), FunctionName: demand.functionName, ...unlessUnknown(demand) };
+            return { element: "CustomRule", says, needs: {} };
         }
         case "privilege":
             return { element: "EntityPrivilegeRule", says: { PrivilegeType: demand.privilege, EntityName: demand.table }, needs: { PrivilegeDepth: "Basic" } };
@@ -63,7 +66,7 @@ function ruleOf(demand: Demand): { element: string; says: Record<string, string 
 
 /** Changes what a rule asks for. Everything else it says stays. */
 function saying(rule: XmlElement, demand: Demand): XmlElement {
-    const { says } = ruleOf(demand);
+    const { says } = ruleOf(demand, rule.attributes);
     const attributes = { ...rule.attributes };
     for (const [name, value] of Object.entries(says)) {
         if (value === null) Reflect.deleteProperty(attributes, name);
