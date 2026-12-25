@@ -35,29 +35,46 @@ async function readWebResources(client: DataverseClient, names: string[]): Promi
 
 /** The web resources a script names as its dependencies. The app loads its scripts along with it. Translated texts (.resx) are none, so there is no need to fetch them. */
 const dependenciesOf = ({ dependencyxml }: WebResource) =>
-    [...(dependencyxml ?? "").matchAll(/<Library\s[^>]*?\bname="([^"]+)"/g)].map(([, name = ""]) => name).filter((name) => !/\.resx$/i.test(name));
+    [...(dependencyxml ?? "").matchAll(/<Library\s[^>]*?\bname="([^"]+)"/g)]
+        .map(([, name = ""]) => name.toLowerCase())
+        .filter((name) => !/\.resx$/i.test(name));
 
-async function loadWebResources(client: DataverseClient, wanted: Reference[]): Promise<Reference[]> {
-    const names = [...new Set(wanted.flatMap((reference) => (reference.what === "webResource" ? [reference.id] : [])))];
+const webResourcesIn = (references: Reference[]) => [...new Set(references.flatMap(({ what, id }) => (what === "webResource" ? [id] : [])))];
+
+/** Tells which web resources and functions of a ribbon are there. It must not name any that is not wanted. */
+async function loadWebResources(client: DataverseClient, wanted: Reference[]): Promise<(references: Reference[]) => Reference[]> {
+    const names = webResourcesIn(wanted);
     const named = await readWebResources(client, names);
     const isScript = ({ webresourcetype }: WebResource) => webresourcetype === SCRIPT;
     const scripts = named.filter(isScript);
     const alongWith = await readWebResources(client, [...new Set(scripts.flatMap(dependenciesOf))]);
-    // A function may come from any script of the ribbon, because the app keeps them all loaded. A script that does not
-    // contain the name cannot offer it.
-    const words = new Set([...BUILT_IN, ...[...scripts, ...alongWith.filter(isScript)].flatMap(({ content }) => atob(content ?? "").split(/[^\w$]+/))]);
-    const functions = wanted.filter((each) => each.what === "function" && words.has(each.id.split(".").at(-1) ?? ""));
-    return [...named.map(({ name }) => ({ what: "webResource" as const, id: name })), ...functions];
+    // The app finds a script whatever the case of its name.
+    const wordsOf = new Map(
+        [...alongWith.filter(isScript), ...scripts].map(({ name, content }) => [name.toLowerCase(), new Set(atob(content ?? "").split(/[^\w$]+/))]),
+    );
+    const found = named.map(({ name }) => ({ what: "webResource" as const, id: name }));
+    return (references) => {
+        // A function may come from any script of the ribbon, because the app keeps them all loaded. A script that does not
+        // contain the name cannot offer it.
+        const inRibbon = new Set(webResourcesIn(references).map((name) => name.toLowerCase()));
+        const loaded = scripts
+            .filter(({ name }) => inRibbon.has(name.toLowerCase()))
+            .flatMap((script) => [script.name.toLowerCase(), ...dependenciesOf(script)]);
+        const isOffered = (name: string) => BUILT_IN.includes(name) || loaded.some((script) => wordsOf.get(script)?.has(name));
+        return [...found, ...references.filter(({ what, id }) => what === "function" && isOffered(id.split(".").at(-1) ?? ""))];
+    };
 }
 
+const referencesOf = ({ parts }: OwnRibbon) => parts.flatMap(({ xml }) => referencesIn(xml));
+
 /** What a ribbon points to that is looked up by its name. The surroundings of another ribbon do not tell whether it is there. */
-export const lookedUpFor = ({ parts }: OwnRibbon): string[] =>
-    parts
-        .flatMap(({ xml }) => referencesIn(xml))
+export const lookedUpFor = (ribbon: OwnRibbon): string[] =>
+    referencesOf(ribbon)
         .filter(({ what }) => what === "webResource" || what === "function")
         .map(referenceKey);
 
-export async function loadSurroundings(client: DataverseClient, { table, parts }: OwnRibbon): Promise<Surroundings> {
+/** For several states of the ribbon of one table at once. The answer tells what is around one of them. */
+export async function loadSurroundingsOfAll(client: DataverseClient, table: string, ribbons: OwnRibbon[]): Promise<(ribbon: OwnRibbon) => Surroundings> {
     const read = async (set: string, idColumn: string, kindsOf: (row: Row) => Array<Reference["what"]>, more: string[] = []) => {
         const filter = `entity eq null or entity eq ${textLiteral(table)}`;
         const rows = await getRows<Row>(client, collectionUrl(set, { select: [idColumn, ...more, "entity", "ismanaged"], filter }));
@@ -65,14 +82,18 @@ export async function loadSurroundings(client: DataverseClient, { table, parts }
         const others = rows.filter((row) => row.entity === null || row.ismanaged);
         return others.flatMap((row) => kindsOf(row).map((what) => ({ what, id: String(row[idColumn]).replaceAll(TABLE_NAME, table) })));
     };
-    const wanted = parts.flatMap((part) => referencesIn(part.xml));
-    const found = await Promise.all([
+    const parts = [...new Set(ribbons.flatMap((ribbon) => ribbon.parts))];
+    const [webResources, ...found] = await Promise.all([
+        loadWebResources(client, referencesOf({ table, parts })),
         read("ribboncommands", "command", () => ["command"]),
         read("ribbonrules", "ruleid", (row) => RULE_KINDS[Number(row.ruletype)] ?? [], ["ruletype"]),
         // The id does not tell whether it is a text or a template.
         read("ribbondiffs", "diffid", () => ["label", "template"]),
         read("ribbontabtocommandmaps", "controlid", () => ["place"]),
-        loadWebResources(client, wanted),
     ]);
-    return new Set([...found.flat(), ...ROOTS.map((id) => ({ what: "place" as const, id }))].map(referenceKey));
+    const always = [...found.flat(), ...ROOTS.map((id) => ({ what: "place" as const, id }))].map(referenceKey);
+    return (ribbon) => new Set([...always, ...webResources(referencesOf(ribbon)).map(referenceKey)]);
 }
+
+export const loadSurroundings = async (client: DataverseClient, ribbon: OwnRibbon): Promise<Surroundings> =>
+    (await loadSurroundingsOfAll(client, ribbon.table, [ribbon]))(ribbon);

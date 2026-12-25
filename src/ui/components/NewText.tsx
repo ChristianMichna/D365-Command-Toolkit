@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { fitForXml } from "../../core/xml/xml";
 import { focusOutside } from "../focusAround";
 import { useMessages } from "../i18n";
 import { Problem } from "./Problem";
@@ -41,7 +42,7 @@ export function NewText({
                     aria-invalid={problem !== null}
                     aria-describedby={problemWith && problemId}
                     value={text}
-                    onChange={({ target }) => setText(target.value)}
+                    onChange={({ target }) => setText(fitForXml(target.value))}
                 />
             </label>
             {problemWith && <Problem id={problemId} text={problem} />}

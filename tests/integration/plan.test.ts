@@ -372,6 +372,25 @@ describe("a plan that does not work", () => {
         expect(await problemsOf([number("5")])).toEqual([]);
     });
 
+    it("tells when a button goes whose script another one needs", async () => {
+        connect((world) => {
+            world.tables.webresourceset!.push({ name: "other.js", webresourcetype: 3, content: btoa("other.only = 1;"), dependencyxml: null });
+            for (const row of world.tables.ribboncommands!) {
+                const calls = (library: string) => {
+                    const action = `<Actions><JavaScriptFunction Library="$webresource:${library}" FunctionName="other.only" /></Actions>`;
+                    row.commanddefinition = String(row.commanddefinition).replace(/<Actions>.*<\/Actions>/s, action);
+                };
+                if (row.command === "cmdkit.lab.R2.Command") calls("other.js");
+                if (row.command === "cmdkit.lab.R3.Command") calls("cmdkit_/lab.js");
+            }
+        });
+        const rename = { do: "setText", button: R3, text: "label", value: "Three" };
+        expect(await problemsOf([rename])).toEqual([]);
+        expect(await problemsOf([rename, { do: "deleteButton", button: "cmdkit.lab.R2.Button" }])).toEqual([
+            { change: 1, problem: expect.stringMatching(/^This would break the ribbon: .*other\.only/) as string },
+        ]);
+    });
+
     it("tells everything that is wrong at once", async () => {
         connect();
         const broken = { ...hello, functionName: "cmdkit.nothing" };

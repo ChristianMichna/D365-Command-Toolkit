@@ -214,8 +214,15 @@ function AppEntries({
     );
 }
 
+/** What a proposal does with a button. */
+export type Mark = "new" | "changed";
+
 interface Props {
     chains: ChainState[];
+    /** By the ids of the buttons. */
+    marks?: ReadonlyMap<string, Mark>;
+    /** Only to look at, without the tools above. */
+    isReadOnly?: boolean;
     /** The menu of the app the user is working with. */
     openMenu: BarControl | null;
     barLoading: boolean;
@@ -309,6 +316,8 @@ function AddEntry({ row, buttons, ...props }: { row: Extract<BoardRow, { kind: "
 
 export function ChainBoard({
     chains,
+    marks,
+    isReadOnly = false,
     openMenu,
     barLoading,
     selection,
@@ -342,20 +351,22 @@ export function ChainBoard({
     });
     return (
         <div className="board">
-            <div className="board-tools">
-                <button type="button" className="button" aria-disabled={!onUndo} onClick={() => onUndo?.()}>
-                    <Icon name="undo" size={16} />
-                    {m.chain.undo}
-                </button>
-                <button type="button" className="button" aria-pressed={onlySelected} onClick={() => setOnlySelected(!onlySelected)}>
-                    <Icon name="focus" size={16} />
-                    {m.chain.onlySelected}
-                </button>
-                {selected.some(({ chain }) => canAct(chain) && !chain.actions.length) && <span className="chip">{m.chain.incomplete}</span>}
-                {rows.some((row) => row.kind === "chain" && selected.includes(row.chain) && row.chain.chain.button.menu?.length && !row.entries) && (
-                    <span className="chip">{m.chain.emptyMenu}</span>
-                )}
-            </div>
+            {!isReadOnly && (
+                <div className="board-tools">
+                    <button type="button" className="button" aria-disabled={!onUndo} onClick={() => onUndo?.()}>
+                        <Icon name="undo" size={16} />
+                        {m.chain.undo}
+                    </button>
+                    <button type="button" className="button" aria-pressed={onlySelected} onClick={() => setOnlySelected(!onlySelected)}>
+                        <Icon name="focus" size={16} />
+                        {m.chain.onlySelected}
+                    </button>
+                    {selected.some(({ chain }) => canAct(chain) && !chain.actions.length) && <span className="chip">{m.chain.incomplete}</span>}
+                    {rows.some((row) => row.kind === "chain" && selected.includes(row.chain) && row.chain.chain.button.menu?.length && !row.entries) && (
+                        <span className="chip">{m.chain.emptyMenu}</span>
+                    )}
+                </div>
+            )}
             {!chains.length && <p className="hint">{m.chain.empty}</p>}
             <div className="chains">
                 <div className="chain-heads" aria-hidden="true">
@@ -418,9 +429,10 @@ export function ChainBoard({
                     const each = row.chain;
                     const { button } = each.chain;
                     const open = button.id === selection?.button;
+                    const mark = marks?.get(button.id);
                     const off = each.status === "hidden" || each.status === "missing";
                     return (
-                        <article key={button.id} tabIndex={-1} className={className} style={style} aria-label={button.label}>
+                        <article key={button.id} tabIndex={-1} className={mark ? `${className} ${mark}` : className} style={style} aria-label={button.label}>
                             {isOpener && <Trunk />}
                             {rails.length > 0 && <Branch rails={rails} />}
                             <button
@@ -434,6 +446,7 @@ export function ChainBoard({
                                     <span className="row-text wrap">{button.label}</span>
                                 </span>
                                 <span className={`pill ${each.status}`}>{statusText(each, barLoading, m.chain)}</span>
+                                {mark && <span className="pill mark">{m.proposal.marks[mark]}</span>}
                             </button>
                             <Connector broken={false} />
                             <Conditions

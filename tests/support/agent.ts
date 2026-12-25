@@ -39,10 +39,23 @@ export function disconnect() {
     settings = createFakeLocalStore();
 }
 
+/** What the tool window has on the same computer. */
+export const windowHost = (world: FakeWorld) => ({
+    client: createFakeDataverseClient(world),
+    localStore: settings,
+    loadEnvironment: () => Promise.resolve({ name: "Lab", url: "https://lab.example", stage: "Dev" }),
+});
+
 /** The user has changed the lab table in the window, and has not published it. */
 export async function leaveDraft(world: FakeWorld, change: Change) {
     const base = await loadOwnRibbon(createFakeDataverseClient(world), LAB.name);
     await createDrafts(settings, "https://lab.example").save(LAB.name, { base, draft: change(base), savedAt: new Date().toISOString() });
+}
+
+/** PPTB does not answer any more for what an AI has proposed. */
+export function hangSettings() {
+    const get = settings.get.bind(settings);
+    settings.get = (key) => (key.startsWith("proposals|") ? new Promise(() => {}) : get(key));
 }
 export const breakDraft = () => settings.set("draft|https://lab.example|cmdkit_lab", { base: "?" });
 
@@ -65,4 +78,5 @@ export async function resultOf(input: Record<string, unknown>): Promise<unknown>
     return answer.result;
 }
 
-export const read = async (input: Record<string, unknown>) => (await resultOf({ action: "read", ...input })) as Awaited<ReturnType<typeof readRibbon>>;
+export const read = async (input: Record<string, unknown>) =>
+    (await resultOf({ action: "read", ...input })) as Awaited<ReturnType<typeof readRibbon>> & { proposal?: Record<string, unknown> };

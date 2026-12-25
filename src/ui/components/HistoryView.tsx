@@ -11,7 +11,7 @@ import { changesBetween } from "../../core/ribbon/ribbonChanges";
 import type { Table } from "../../core/solutions";
 import { effectText, groupText } from "../changeText";
 import { useMessages, type Messages } from "../i18n";
-import { ButtonIcon } from "./ButtonIcon";
+import { BarStrip } from "./BarStrip";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
 import { situationsAt } from "./PreviewDock";
@@ -64,23 +64,7 @@ function OldBar({ state, table, current, ribbon, isAppBehind }: Pick<EntryProps,
             <h2>{m.history.bar(m.places[location].name)}</h2>
             <LoadState of={bar} onRetry={() => void selectLocation(location)} />
             {isAppBehind && bar.status === "ready" && <p className="notice">{m.history.appBehind}</p>}
-            {bar.status === "ready" && (
-                <div className="bar expanded">
-                    <ul className="bar-buttons" aria-label={m.preview.bar}>
-                        {buttons.flatMap(({ control: { id, icon, label, menu }, visibility }) =>
-                            visibility.visible ? (
-                                <li key={id} className={own.has(id) ? "own" : undefined}>
-                                    <ButtonIcon icon={icon} />
-                                    {label}
-                                    {menu && <Icon name="down" size={12} />}
-                                </li>
-                            ) : (
-                                []
-                            ),
-                        )}
-                    </ul>
-                </div>
-            )}
+            {bar.status === "ready" && <BarStrip buttons={buttons} markOf={(id) => (own.has(id) ? "own" : undefined)} />}
         </section>
     );
 }

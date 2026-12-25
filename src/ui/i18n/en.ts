@@ -319,6 +319,31 @@ export interface Messages {
         notKept: string;
         noEnvironment: string;
     };
+    /** What an AI proposes. */
+    proposal: {
+        title: string;
+        buildsOn: string;
+        environment: string;
+        draft: (changes: number) => string;
+        outdates: string;
+        safety: string;
+        failed: string;
+        now: string;
+        then: string;
+        noBar: string;
+        marks: Record<"new" | "changed", string>;
+        pick: string;
+        /** A change that needs one the user does not want. */
+        blocked: string;
+        /** A change that is so already without one the user does not want. */
+        idle: string;
+        accept: (count: number) => string;
+        acceptHint: string;
+        taking: string;
+        compare: string;
+        discard: string;
+        later: string;
+    };
     findings: {
         count: (count: number) => string;
         checking: string;
@@ -856,6 +881,28 @@ export const en: Messages = {
         noEnvironment: "It does not know which environment it is connected with. Open it anew to change that.",
         notKept: "The tool cannot keep your latest changes right now. If you close the window now, they are gone.",
     },
+    proposal: {
+        title: "Proposal of your AI",
+        buildsOn: "Builds on",
+        environment: "The ribbon in the environment",
+        draft: (changes) => (changes === 1 ? "Your open change" : `Your ${changes} open changes`),
+        outdates: "If one of them changes, the proposal is no longer valid and the AI has to read again.",
+        safety: "The AI cannot publish anything.",
+        failed: "This proposal cannot be shown.",
+        now: "Now",
+        then: "Then",
+        noBar: "The app does not tell its bar right now, so there is no preview. The changes can be accepted anyway.",
+        marks: { new: "New", changed: "Changed" },
+        pick: "Choose",
+        blocked: "Needs a change you have deselected.",
+        idle: "Changes nothing without the change you have deselected.",
+        accept: (count) => (count === 1 ? "Accept 1 change" : `Accept ${count} changes`),
+        acceptHint: "They go into your draft. Nothing is published yet.",
+        taking: "Accepting …",
+        compare: "Compare as XML",
+        discard: "Discard",
+        later: "Decide later",
+    },
     findings: {
         count: (count) => (count === 1 ? "1 problem" : `${count} problems`),
         checking: "Checking …",
@@ -1059,6 +1106,8 @@ export const en: Messages = {
             timeLimit: "No answer within 30 seconds.",
             unreadable: "A part of this ribbon cannot be read. The tool shows none of it, so that nothing goes missing unnoticed.",
             draftUnread: "Your draft for this table cannot be read right now. If you go on without it, your next change replaces it.",
+            outdatedPlan: "The ribbon or your draft has changed since this was proposed. Ask your AI to read again and to make a new proposal.",
+            failingPlan: "A part of the proposal does not work right now. Try again, or ask your AI for a new one.",
             incomplete: "The answer of Dataverse is incomplete.",
             otherEnvironment: "The tool is no longer connected with the environment this window was opened for. Connect it again, or open the tool anew.",
             noSvg: "This is no SVG the app can draw.",

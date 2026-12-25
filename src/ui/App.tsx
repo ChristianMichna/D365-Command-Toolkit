@@ -3,6 +3,7 @@ import { useStore } from "zustand";
 import { createDraftStore } from "../app/draftStore";
 import { createOpenAppStore, type OpenAppHost } from "../app/openAppStore";
 import { createPublishStore, sentFrom, type PublishHost } from "../app/publishStore";
+import { createProposalStore } from "../app/proposalStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
 import { createSettingsStore } from "../app/settingsStore";
 import { createTableStore } from "../app/tableStore";
@@ -15,6 +16,7 @@ import { IconSourcesContext, useAppFont } from "./components/ButtonIcon";
 import { ChangesView } from "./components/ChangesView";
 import { HistoryView } from "./components/HistoryView";
 import { Icon } from "./components/Icon";
+import { ProposalView } from "./components/ProposalView";
 import { PublishView } from "./components/PublishView";
 import { SettingsView } from "./components/SettingsView";
 import { StartScreen } from "./components/StartScreen";
@@ -28,6 +30,9 @@ export interface WindowHost extends PublishHost, OpenAppHost, UploadHost {
     saveFile: SaveFile;
 }
 
+/** How soon a proposal of an AI shows. Looking for one only asks PPTB on the same computer. */
+const LOOK_EVERY_MS = 2_000;
+
 interface Props {
     host: WindowHost;
     locale: Locale;
@@ -37,6 +42,7 @@ export function App({ host, locale }: Props) {
     const [draftStore] = useState(() => createDraftStore(host));
     const [store] = useState(() => createRibbonStore({ client: host.client, drafts: draftStore.getState() }));
     const [publishStore] = useState(() => createPublishStore(host, store));
+    const [proposalStore] = useState(() => createProposalStore(host, draftStore.getState(), store));
     const [uploadStore] = useState(() => createUploadStore(host, store));
     const [tableStore] = useState(() => createTableStore(host, store));
     const [openAppStore] = useState(() => createOpenAppStore(host));
@@ -45,10 +51,11 @@ export function App({ host, locale }: Props) {
     const settings = useStore(settingsStore);
     const drafts = useStore(draftStore);
     const openApp = useStore(openAppStore);
+    const proposals = useStore(proposalStore);
     const uploads = useStore(uploadStore);
     const tables = useStore(tableStore);
     const { environment, publishing, inDoubt, history, ...publisher } = useStore(publishStore);
-    const [page, setPage] = useState<"start" | "ribbon" | "publish" | "history">("start");
+    const [page, setPage] = useState<"start" | "ribbon" | "publish" | "history" | "proposal">("start");
     /** They lie over the page, so that the user comes back to what was open. */
     const [isInSettings, setIsInSettings] = useState(false);
     const settingsButton = useRef<HTMLButtonElement>(null);
@@ -71,6 +78,25 @@ export function App({ host, locale }: Props) {
     // Only for the header, the icons and publishing, so the window neither waits for it nor fails with it.
     useEffect(() => void publishStore.getState().loadEnvironment(), [publishStore]);
 
+    useEffect(() => {
+        const { refresh } = proposalStore.getState();
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let isOver = false;
+        const look = async () => {
+            await refresh();
+            if (!isOver) timer = setTimeout(() => void look(), LOOK_EVERY_MS);
+        };
+        void look();
+        return () => {
+            isOver = true;
+            clearTimeout(timer);
+        };
+    }, [proposalStore]);
+
+    useEffect(() => {
+        if (page === "proposal") return () => proposalStore.getState().close();
+    }, [page, proposalStore]);
+
     // Every publish adds to the history.
     const isSent = publishing !== null && publishing.table.name === table?.name && publishing.steps.some(({ step }) => step === "import");
     const result = publishing?.result;
@@ -90,7 +116,20 @@ export function App({ host, locale }: Props) {
         setPage(table ? "ribbon" : "start");
     };
 
+    const [newest] = proposals.waiting;
+    const leaveProposal = () => setPage(store.getState().table ? "ribbon" : "start");
+
     const content = () => {
+        if (page === "proposal" && proposals.review)
+            return (
+                <ProposalView
+                    key={proposals.review.proposal.proposedAt}
+                    state={state}
+                    review={proposals.review}
+                    proposals={proposals}
+                    onLeave={leaveProposal}
+                />
+            );
         if (page === "publish" && publishing)
             return (
                 <PublishView
@@ -209,6 +248,19 @@ export function App({ host, locale }: Props) {
                         </button>
                     )}
                     <span className="space" />
+                    {newest && page !== "proposal" && (
+                        <button
+                            type="button"
+                            className="tile proposal"
+                            onClick={() => {
+                                show("proposal");
+                                void proposals.look(newest);
+                            }}
+                        >
+                            <Icon name="bot" size={18} />
+                            {m.proposal.title}
+                        </button>
+                    )}
                     {environment && base && (page === "ribbon" || page === "history") && (
                         <button
                             type="button"

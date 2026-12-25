@@ -275,8 +275,8 @@ describe("an environment that does not answer", () => {
 
 describe("the answer to a call that does not work", () => {
     it.each([
-        ["an unknown action", { action: "publish" }, 'The action must be "read" or "check".'],
-        ["no input", null, 'The action must be "read" or "check".'],
+        ["an unknown action", { action: "publish" }, "The action must be one of read, check, propose."],
+        ["no input", null, "The action must be one of read, check, propose."],
         [
             "an unknown solution",
             { action: "read", solution: "nope" },
@@ -311,8 +311,8 @@ describe("the answer to a call that does not work", () => {
             expect(Object.keys(answer).every((key) => key in properties)).toBe(true);
             expect(properties.status!.enum).toContain(answer.status);
         }
-        expect(invocation.prefill.properties.action!.enum).toEqual(["read", "check"]);
-        expect(Object.keys(invocation.prefill.properties)).toEqual(["action", "solution", "table", "bar", "published", "version", "changes"]);
+        expect(invocation.prefill.properties.action!.enum).toEqual(["read", "check", "propose"]);
+        expect(Object.keys(invocation.prefill.properties)).toEqual(["action", "solution", "table", "bar", "published", "version", "summary", "changes"]);
         expect(agents).toMatchObject({ headlessEntry: "dist/headless.cjs", executionModes: ["headless"] });
         expect(logs.join("\n")).not.toContain("secret");
     });

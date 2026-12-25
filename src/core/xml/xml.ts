@@ -56,6 +56,11 @@ export function parseXml(text: string): XmlElement {
     return root;
 }
 
+const NOT_IN_XML = /[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu;
+
+/** A text without what XML cannot hold, such as a control character from a copied one. It would make the ribbon unreadable. */
+export const fitForXml = (text: string): string => text.replace(NOT_IN_XML, "");
+
 /** Line breaks and tabs are written as references: a reader would otherwise turn them into spaces or plain line feeds. */
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\r": "&#13;", "\n": "&#10;", "\t": "&#9;" };
 const escapeAll = (text: string, characters: RegExp) => text.replace(characters, (character) => ESCAPES[character] ?? character);

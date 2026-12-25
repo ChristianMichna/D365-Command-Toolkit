@@ -1,5 +1,5 @@
 /** The texts and the icon of an own button. Every function returns a new ribbon, or the same one when there is nothing to change. */
-import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
+import { elementsOf, fitForXml, withDescendants, type XmlElement } from "../xml/xml";
 import { labelIdOf } from "./conditions";
 import type { OwnRibbon } from "./ownRibbon";
 import { attributesOf, element, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
@@ -35,12 +35,9 @@ export const imageOf = (ribbon: OwnRibbon, button: ButtonName): string | null =>
 export const setImage = (ribbon: OwnRibbon, button: ButtonName, image: string | null): OwnRibbon =>
     image === imageOf(ribbon, button) ? ribbon : withAttribute(ribbon, button, "ModernImage", image);
 
-/** What XML can hold. Anything else, such as a control character from a copied text, would make the ribbon unreadable. */
-const NOT_IN_XML = /[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu;
-
 /** What the ribbon gets of an input. Nothing but spaces is no text. */
 export function textFrom(input: string): string {
-    const text = input.replace(NOT_IN_XML, "");
+    const text = fitForXml(input);
     return text.trim() ? text : "";
 }
 

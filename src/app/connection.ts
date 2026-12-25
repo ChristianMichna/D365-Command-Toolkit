@@ -16,3 +16,12 @@ export async function checkConnection(
         );
     return now;
 }
+
+/** The environment the window was opened for, as long as PPTB is connected with it. Null when nobody knew it at the start. Rejects when it is another one now. */
+export function connectionOf(host: { loadEnvironment: () => Promise<Environment | null> }, timeLimitMs: number): () => Promise<Environment | null> {
+    const opened = within(timeLimitMs, host.loadEnvironment()).catch(() => null);
+    return async () => {
+        const first = await opened;
+        return first && checkConnection(host, timeLimitMs, first);
+    };
+}
