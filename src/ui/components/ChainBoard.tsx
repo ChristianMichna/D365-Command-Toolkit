@@ -406,7 +406,9 @@ export function ChainBoard({
                                     </span>
                                     <span className="pill">{hidden.has(row.menu.id) ? m.chain.hiddenForAll : m.chain.otherMenu}</span>
                                 </button>
-                                {row.isOpen && <p className="hint">{entriesIn(row.menu).length ? m.chain.otherMenuHint : m.chain.filledByApp}</p>}
+                                {row.isOpen && !hidden.has(row.menu.id) && (
+                                    <p className="hint">{entriesIn(row.menu).length ? m.chain.otherMenuHint : m.chain.filledByApp}</p>
+                                )}
                             </article>
                         );
                     const each = row.chain;

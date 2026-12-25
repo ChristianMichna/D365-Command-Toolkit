@@ -2,7 +2,7 @@
 import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { entriesIn, everyControl, loadAppBar, type AppBar, type AppMetadata } from "../../src/core/ribbon/appBar";
+import { entriesIn, everyControl, loadAppBar, rawControls, type AppBar, type AppMetadata } from "../../src/core/ribbon/appBar";
 import type { BarLocation } from "../../src/core/ribbon/location";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { previewBar } from "../../src/core/ribbon/preview";
@@ -157,14 +157,20 @@ describe("a button of Microsoft", () => {
     });
 
     it("comes back with a group that was hidden as a whole", async () => {
-        const { state, own, placesIn, shown, publishDraft } = await open((ribbon) => withParts(ribbon, hiddenGroup("Collaborate"), hiding(`${FORM}.Assign`)));
+        const { state, own, placesIn, shown, publishDraft, requests } = await open((ribbon) =>
+            withParts(ribbon, hiddenGroup("Collaborate"), hiding(`${FORM}.Assign`)),
+        );
         const hasGroup = () => shown().groups.some(({ id }) => id.endsWith(".Collaborate"));
+        const asksForPicture = () => requests.some((url) => decodeURIComponent(url).includes("16_SSF.svg"));
+        expect(asksForPicture()).toBe(false);
         state().showAgain(`${FORM}.Assign`);
         expect(hasGroup()).toBe(false);
         await publishDraft();
         const withGroupHidden = own();
         state().showAgain(`${FORM}.MainTab.Collaborate`);
         expect(placesIn("Collaborate").slice(1, 4)).toEqual(["QueueItemDetail", "Assign", "ViewHierarchy"]);
+        // One of them has a picture of its own.
+        expect(asksForPicture()).toBe(true);
         await publishDraft();
         expect(hasGroup()).toBe(true);
         // The way back, as the history offers it.
@@ -188,6 +194,14 @@ describe("a button of Microsoft", () => {
         expect(find(`${FORM}.Assign`)).toMatchObject({ label: "Assign" });
         expect(placesIn("Collaborate").slice(1, 4)).toEqual(["QueueItemDetail", "Assign", "ViewHierarchy"]);
         await publishDraft();
+    });
+
+    it("stays with its group when the app goes on showing that although the published ribbon hides it", async () => {
+        const { world, state, shown } = await openLab();
+        const row = world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.HideFlow")!;
+        row.rdx = String(row.rdx).replace("SaveAndClose", "MainTab.Collaborate");
+        await state().openTable(LAB, "form");
+        expect(shown().groups.map(({ id }) => id)).toContain(`${FORM}.MainTab.Collaborate`);
     });
 
     it("stays when the app goes on showing it although the published ribbon hides it", async () => {
@@ -304,6 +318,34 @@ describe("what the hidden buttons look like", () => {
         isBroken = false;
         await state().selectLocation("form");
         expect(isKnown()).toBe(true);
+    });
+
+    it("leaves out what somebody has added to the other table or changed in it", async () => {
+        const lab = await open((ribbon) => withParts(ribbon, hiding(EXPORT), hiding("Mscrm.HomepageGrid.cmdkit_lab.Edit")), "view");
+        const { state, find, client } = lab;
+        const entries = () => entriesIn(find(EXPORT)!).map(({ id }) => id);
+        const before = entries();
+        const inner = client.getJson.bind(client);
+        client.getJson = async (url) => {
+            const answer = (await inner(url)) as { Metadata: string };
+            if (!asksContact(url)) return answer;
+            const metadata = JSON.parse(answer.Metadata) as AppMetadata;
+            const [ribbon] = metadata.Ribbons!;
+            const controls = rawControls(metadata, "view").map(({ control }) => control);
+            const raw = (id: string) => controls.find(({ Id }) => Id.endsWith(`.${id}`))!;
+            Object.assign(raw("Edit"), { LabelText: "Kontakt bearbeiten", SolutionUniqueName: "Active" });
+            raw("ExportToExcel").Menu!.MenuSection![0]!.Item!.Items!.push(
+                { Id: "own.contact.ToSap", LabelText: "An SAP", SolutionUniqueName: "Active" },
+                { Id: "vendor.contact.ToMail", LabelText: "An Mailverteiler", SolutionUniqueName: "Vendor" },
+            );
+            Object.assign(ribbon!.Commands!.contact![raw("ExportToExcel").Command!.split("|").at(-1)!]!, { SolutionUniqueName: "Active", EnableRules: [] });
+            return { Metadata: JSON.stringify(metadata) };
+        };
+        await state().openTable(LAB, "view");
+        expect(find("Mscrm.HomepageGrid.cmdkit_lab.Edit")).toBeUndefined();
+        expect(entries()).toEqual(before);
+        // Nobody knows what the command asks for in other tables.
+        expect(find(EXPORT)!.conditions).toMatchObject([{ checks: [{ kind: "unexplained" }] }]);
     });
 
     it("counts only for the table that is open", async () => {

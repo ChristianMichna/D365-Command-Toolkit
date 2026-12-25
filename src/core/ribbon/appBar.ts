@@ -9,9 +9,11 @@
 import { ProblemError } from "../errors";
 import type { DataverseClient } from "../ports";
 import type { Table } from "../solutions";
+import { collectionUrl, getRows } from "../webApi";
 import { checksOfApp, unknownRule, type Condition, type RawRule } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
 import { APP_CONTEXT, type BarLocation } from "./location";
+import { TABLE_NAME } from "./references";
 
 export interface AppBar {
     table: string;
@@ -117,6 +119,9 @@ export interface AppMetadata {
     ResourceStrings?: Array<Array<{ Key: string; Value: string }>>;
 }
 
+/** Whether somebody has added or changed it in this environment. */
+const isCustomized = ({ SolutionUniqueName }: { SolutionUniqueName?: string }) => SolutionUniqueName === "Active";
+
 /** Ids come as "contact|NoRelationship|Form|Mscrm.SavePrimary"; only the last piece is the ribbon id. */
 export const ribbonId = (id: string) => id.slice(id.lastIndexOf("|") + 1);
 
@@ -179,8 +184,10 @@ export function placesOf(metadata: AppMetadata, location: BarLocation): { groups
     return { groups: groups.map((group) => ribbonId(group.Id)), all: new Map(paths.map((path) => [path.at(-1) ?? "", path])) };
 }
 
-export async function loadAppBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
-    const metadata = await loadAppData(client, table.name, location);
+export const loadAppBar = async (client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> =>
+    barFrom(await loadAppData(client, table.name, location), table, location);
+
+function barFrom(metadata: AppMetadata, table: Table, location: BarLocation): AppBar {
     const ribbon = metadata.Ribbons?.[0] ?? {};
     const tabs = tabsOf(metadata, location);
     if (!tabs) throw new ProblemError("noBar", `The app data holds no ${location} command bar for ${table.name}.`);
@@ -212,15 +219,28 @@ export async function loadAppBar(client: DataverseClient, table: Table, location
 
 /**
  * The same bar of another table, with the ids it would have here. The data of the app only names the buttons a table hides. How the ones
- * look that Microsoft gives to every table, a table that does not hide them knows. Every environment has these two.
+ * look that Microsoft gives to every table, a table that does not hide them knows. Every environment has these two. What somebody has added
+ * to that table or changed in it stays out.
  */
 export async function loadOriginals(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
     const other = table.name === "contact" ? "account" : "contact";
-    const { groups } = await loadAppBar(client, { ...table, name: other }, location);
+    const ofEveryTable = collectionUrl("ribbontabtocommandmaps", { select: ["controlid"], filter: "entity eq null" });
+    const [metadata, rows] = await Promise.all([loadAppData(client, other, location), getRows<{ controlid: string }>(client, ofEveryTable)]);
+    const originals = new Set(rows.map(({ controlid }) => controlid.replaceAll(TABLE_NAME, table.name)));
+    const customized = new Set(rawControls(metadata, location).flatMap(({ control }) => (isCustomized(control) ? [ribbonId(control.Id)] : [])));
+    // The conditions of a command somebody has changed there are not known.
+    const { Commands, DisplayRules, EnableRules } = metadata.Ribbons?.[0] ?? {};
+    const definitions: Array<ByTable<object> | undefined> = [Commands, DisplayRules, EnableRules];
+    for (const byId of definitions.map((byTable) => byTable?.[other] ?? {}))
+        for (const [id, definition] of Object.entries(byId)) if (isCustomized(definition)) Reflect.deleteProperty(byId, id);
+
+    const { groups } = barFrom(metadata, { ...table, name: other }, location);
     const idHere = (id: string) => id.replaceAll(`.${other}.`, `.${table.name}.`);
     const listHere = ({ id, controls }: BarList): BarList => ({
         id: idHere(id),
-        controls: controls.map((control) => ({ ...control, id: idHere(control.id), menu: control.menu?.map(listHere) ?? null })),
+        controls: controls
+            .filter((control) => !customized.has(control.id) && originals.has(idHere(control.id)))
+            .map((control) => ({ ...control, id: idHere(control.id), menu: control.menu?.map(listHere) ?? null })),
     });
     return { table: table.name, location, groups: groups.map((group) => ({ ...group, id: idHere(group.id), list: listHere(group.list) })) };
 }

@@ -83,10 +83,15 @@ describe("a menu of Microsoft", () => {
         const { user } = await openWindow(/^Hauptansicht/);
         await user.click(others().getByRole("button", { name: /^Export to Excel\s*Menü/ }));
         const [first] = opened("Export to Excel");
+        const takesIn = () => screen.queryByRole("group", { name: "Was kommt ins Menü?" }) !== null;
+        expect(takesIn()).toBe(true);
         await user.click(details().getByRole("button", { name: "Für alle ausblenden" }));
         await user.click(appEntries().getByRole("button", { name: first! }));
         expect(details().getByText(/das Menü „Export to Excel“ ist nicht zu sehen/i)).toBeVisible();
         expect(details().queryByText(/^In dieser Situation zu sehen/)).toBeNull();
+        expect(screen.queryByText(/^Das Menü selbst bleibt, wie es ist/)).toBeNull();
+        // No button should disappear in there.
+        expect(takesIn()).toBe(false);
     });
 
     it("lets the user show an entry again that the app has not dropped yet", async () => {

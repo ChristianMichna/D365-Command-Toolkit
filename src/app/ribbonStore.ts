@@ -11,7 +11,7 @@ import { addButton, addCondition, removeCondition, setFunction, type FunctionCal
 import type { Condition } from "../core/ribbon/conditions";
 import { draftBar } from "../core/ribbon/draftBar";
 import { imageOf, setImage, setText, type TextField } from "../core/ribbon/editing";
-import { hiddenPlaces, hide, placesOfHides, showAgain } from "../core/ribbon/hiding";
+import { hide, placesOfHides, showAgain } from "../core/ribbon/hiding";
 import { webResourceImage } from "../core/ribbon/icon";
 import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
 import { ownButtons } from "../core/ribbon/ownButtons";
@@ -176,11 +176,10 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
          * may show them here.
          */
         async function showPictures(ribbon = draftOf(get())): Promise<void> {
-            const { bar, location, originals } = get();
+            const { bar, location } = get();
             const ownHere = ribbon ? ownButtons(ribbon).filter((button) => (button.location ?? location) === location) : [];
-            const inBar = bar.status === "ready" ? everyControl(bar.value) : [];
-            const hidden = ribbon && originals[location] ? everyControl(originals[location]).filter(({ id }) => hiddenPlaces(ribbon).has(id)) : [];
-            const icons = [...ownHere, ...inBar, ...hidden].map((button) => button.icon);
+            const shown = (ribbon && barWith(ribbon)) ?? (bar.status === "ready" ? bar.value : null);
+            const icons = [...ownHere, ...(shown ? everyControl(shown) : [])].map((button) => button.icon);
             await loadPicturesNamed(icons.flatMap((icon) => (icon.kind === "webResource" ? [icon.name] : [])));
         }
 
@@ -415,7 +414,11 @@ export function createRibbonStore({ client, timeLimitMs = TIME_LIMIT_MS }: { cli
                 const { own, solution, surroundings } = get();
                 if (own.status === "ready") edit((draft) => hide(draft, own.value, id, solution?.prefix ?? "", surroundings));
             },
-            showAgain: (id) => edit((draft) => showAgain(draft, id)),
+            showAgain(id) {
+                edit((draft) => showAgain(draft, id));
+                // A group brings its buttons back.
+                void showPictures();
+            },
             addButton(label, place, kind = "button") {
                 const { own, location, solution, surroundings } = get();
                 const draft = draftOf(get());

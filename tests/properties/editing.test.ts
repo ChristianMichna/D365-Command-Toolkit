@@ -106,7 +106,8 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                             draft = addButton(draft, base, { kind: each.what, location, prefix: "cmdkit", label: "New" }, surroundings).ribbon;
                         else if (each.kind === "delete") draft = deleteButton(draft, button, surroundings);
                         else if (each.kind === "toggle") {
-                            const others = everyControl(shown(draft)).filter(({ id }) => id.startsWith("Mscrm."));
+                            const own = new Set([...ownButtons(base), ...ownButtons(draft)].map(({ id }) => id));
+                            const others = everyControl(shown(draft)).filter(({ id }) => !own.has(id));
                             const { id, isHidden } = others[each.button % others.length]!;
                             draft = isHidden ? showAgain(draft, id) : hide(draft, base, id, "cmdkit", surroundings);
                         } else if (each.kind === "rename") {
