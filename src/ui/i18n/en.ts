@@ -514,7 +514,7 @@ export const en: Messages = {
         none: "This solution already has all tables that can have own buttons.",
         add: "Add to the solution",
         adding: "Adding …",
-        failed: (table) => `${table} did not get into the solution.`,
+        failed: (table) => `Not confirmed that ${table} is in the solution.`,
         back: "Back",
     },
     pickList: { nothingFound: "Nothing found.", more: (count) => `${count} more. Search by name.` },

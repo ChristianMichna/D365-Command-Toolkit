@@ -22,7 +22,7 @@ export const de: Messages = {
         none: "Diese Solution hat schon alle Tabellen, die eigene Buttons haben können.",
         add: "In die Solution aufnehmen",
         adding: "Wird aufgenommen …",
-        failed: (table) => `${table} ist nicht in die Solution gekommen.`,
+        failed: (table) => `Nicht bestätigt, dass ${table} in der Solution ist.`,
         back: "Zurück",
     },
     pickList: { nothingFound: "Nichts gefunden.", more: (count) => `${count} weitere. Such nach dem Namen.` },

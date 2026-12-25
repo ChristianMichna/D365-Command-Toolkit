@@ -53,16 +53,18 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
                 </PickList>
                 {solution && mode === "add" ? (
                     <AddTable
+                        key={solution.id}
                         solution={solution}
                         tables={tableStore}
-                        onBack={() => setMode("back")}
-                        onAdd={(table) =>
-                            void onAddTable(solution, table).then((isThere) => {
-                                if (!isThere) return;
-                                setPicked(table);
-                                setMode("back");
-                            })
-                        }
+                        onAdd={(table) => onAddTable(solution, table)}
+                        onLeave={(added) => {
+                            if (added) setPicked(added);
+                            setMode("back");
+                            if (added || tableStore.adding?.solution !== solution.id) return;
+                            // It may have arrived after all.
+                            tableStore.dismiss();
+                            void state.selectSolution(solution);
+                        }}
                     />
                 ) : (
                     <PickList

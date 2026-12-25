@@ -109,16 +109,22 @@ export async function addTable(client: DataverseClient, actions: DataverseAction
     const filter = `LogicalName eq ${textLiteral(table.name)}`;
     const [row] = await getRows<{ MetadataId: string }>(client, collectionUrl("EntityDefinitions", { select: ["MetadataId"], filter }));
     if (!row) throw new Error(`The environment has no table ${table.name}.`);
-    await actions.execute("AddSolutionComponent", {
-        ComponentId: row.MetadataId,
-        ComponentType: TABLE_COMPONENT,
-        SolutionUniqueName: solution.name,
-        AddRequiredComponents: false,
-        DoNotIncludeSubcomponents: true,
-        // An empty list leaves out what the definition of the table says, too.
-        IncludedComponentSettingsValues: [],
-    });
+    // It may have worked even when the answer is an error or never comes, so the solution has the last word.
+    const failure = await actions
+        .execute("AddSolutionComponent", {
+            ComponentId: row.MetadataId,
+            ComponentType: TABLE_COMPONENT,
+            SolutionUniqueName: solution.name,
+            AddRequiredComponents: false,
+            DoNotIncludeSubcomponents: true,
+            // An empty list leaves out what the definition of the table says, too.
+            IncludedComponentSettingsValues: [],
+        })
+        .then(
+            () => new Error(`${solution.name} still lacks ${table.name}.`),
+            (error: unknown) => error,
+        );
     const tables = await loadTables(client, solution.id);
-    if (!tables.some(({ name }) => name === table.name)) throw new Error(`${solution.name} still lacks ${table.name}.`);
+    if (!tables.some(({ name }) => name === table.name)) throw failure;
     return tables;
 }

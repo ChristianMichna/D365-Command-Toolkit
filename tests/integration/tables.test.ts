@@ -19,14 +19,14 @@ async function setup(change: Partial<TableHost> = {}) {
     if (solutions.status !== "ready") throw new Error("The solutions did not load.");
     const [lab, everything] = solutions.value;
     await ribbons().selectSolution(lab!);
-    const host = { client: gated.client, actions: createFakeDataverseActions(world), loadEnvironment: () => Promise.resolve(CONTOSO), ...change };
+    const host: TableHost = { client: gated.client, actions: createFakeDataverseActions(world), loadEnvironment: () => Promise.resolve(CONTOSO), ...change };
     const tables = createTableStore(host, { getState: ribbons }).getState;
     const missing = () => {
         const state = tables().missing?.tables;
         if (state?.status !== "ready") throw new Error("The missing tables did not load.");
         return state.value;
     };
-    return { ...gated, world, ribbons, tables, missing, lab: lab!, everything: everything! };
+    return { ...gated, world, host, ribbons, tables, missing, lab: lab!, everything: everything! };
 }
 const namesOf = (tables: Table[]) => tables.map(({ name }) => name);
 
@@ -46,7 +46,7 @@ describe("a table the solution does not have", () => {
         const { ribbons, tables, missing, lab } = await setup({ loadEnvironment: () => Promise.resolve({ ...CONTOSO, url: "https://fabrikam.example" }) });
         await tables().loadMissing(lab);
         expect(await tables().addTable(lab, missing()[0]!, CONTOSO)).toBe(false);
-        expect(tables().adding).toMatchObject({ table: "account", state: { status: "failed", reason: "otherEnvironment" } });
+        expect(tables().adding).toMatchObject({ table: { name: "account" }, state: { status: "failed", reason: "otherEnvironment" } });
         expect(ribbons().tables).toMatchObject({ value: [LAB] });
     });
 
@@ -55,6 +55,18 @@ describe("a table the solution does not have", () => {
         await tables().loadMissing(lab);
         expect(await tables().addTable(lab, missing()[0]!, CONTOSO)).toBe(false);
         expect(tables().adding).toMatchObject({ state: { status: "failed", message: "cmdkit_lab still lacks account." } });
+    });
+
+    it("is there when it has arrived, whatever the answer said", async () => {
+        const { tables, missing, lab, world, host } = await setup();
+        await tables().loadMissing(lab);
+        host.actions = {
+            execute: async (name, parameters) => {
+                await createFakeDataverseActions(world).execute(name, parameters);
+                throw new Error("504");
+            },
+        };
+        expect(await tables().addTable(lab, missing()[0]!, CONTOSO)).toBe(true);
     });
 
     it("does not show up in another solution that the user has picked meanwhile", async () => {

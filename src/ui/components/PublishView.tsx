@@ -169,8 +169,11 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
     })();
     const canLook = isStored && result?.kind === "written";
     const isArrived = outcome === "proven" || outcome === "notVisible";
-    const canRetry = result !== null && result.kind !== "conflict" && result.kind !== "blocked" && result.kind !== "notInSolution" && !isArrived;
-    const added = result?.kind === "notInSolution" && adding?.solution === solution.id && adding.table === table.name ? adding.state : null;
+    const isMissing = result?.kind === "notInSolution";
+    const canRetry = result !== null && result.kind !== "conflict" && result.kind !== "blocked" && !isMissing && !isArrived;
+    const isAdding = adding?.state.status === "loading";
+    const addFailure =
+        isMissing && adding?.solution === solution.id && adding.table.name === table.name && adding.state.status === "failed" ? adding.state : null;
 
     return (
         <main className="publish">
@@ -211,7 +214,7 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                         {result.message}
                     </p>
                 )}
-                {added?.status === "failed" && <LoadState of={added} what={messages.addTable.failed(table.displayName)} onRetry={onAddTable} />}
+                {addFailure && <LoadState of={addFailure} what={messages.addTable.failed(table.displayName)} onRetry={onAddTable} />}
                 {result?.kind === "blocked" &&
                     result.findings.map(({ part, problem }, index) => (
                         <p key={index} className="notice">
@@ -247,11 +250,7 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                             {m.retry}
                         </button>
                     )}
-                    <button
-                        type="button"
-                        className={`button${isMerged || (isArrived && onLook) || result?.kind === "notInSolution" ? "" : " primary"}`}
-                        onClick={onGoOn}
-                    >
+                    <button type="button" className={`button${isMerged || (isArrived && onLook) || isMissing ? "" : " primary"}`} onClick={onGoOn}>
                         {!result ? m.background : isStored ? m.goOn : m.back}
                     </button>
                     {canLook && onLook && (
@@ -260,14 +259,9 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                             {openApp.question && !openApp.question.isAsked ? messages.openApp.opening : messages.openApp.open}
                         </button>
                     )}
-                    {result?.kind === "notInSolution" && (
-                        <button
-                            type="button"
-                            className="button primary"
-                            aria-disabled={added?.status === "loading"}
-                            onClick={() => added?.status !== "loading" && onAddTable()}
-                        >
-                            {added?.status === "loading" ? messages.addTable.adding : m.notInSolution.add}
+                    {isMissing && (
+                        <button type="button" className="button primary" aria-disabled={isAdding} onClick={() => !isAdding && onAddTable()}>
+                            {isAdding ? messages.addTable.adding : m.notInSolution.add}
                         </button>
                     )}
                     {isMerged && (

@@ -10,13 +10,15 @@ export interface TableState {
     /** The tables the solution asked for last does not have. */
     missing: { solution: string; tables: Loadable<Table[]> } | null;
     loadMissing: (solution: Solution) => Promise<void>;
-    /** The table that is on its way into a solution, or the last one that did not get there. */
-    adding: { table: string; solution: string; state: Loadable<never> } | null;
+    /** The table that is on its way into a solution, or the last one that nobody has seen arrive. One goes at a time. */
+    adding: { table: Table; solution: string; state: Loadable<never> } | null;
     /**
      * @param environment The one the window was opened for.
      * @returns Whether the solution has it now.
      */
     addTable: (solution: Solution, table: Table, environment: Environment | null | undefined) => Promise<boolean>;
+    /** The user has seen that it did not arrive. */
+    dismiss: () => void;
 }
 
 export interface TableHost {
@@ -42,7 +44,7 @@ export function createTableStore(host: TableHost, ribbons: Pick<StoreApi<RibbonS
         adding: null,
         async addTable(solution, table, environment) {
             if (get().adding?.state.status === "loading") return false;
-            const adding = { table: table.name, solution: solution.id };
+            const adding = { table, solution: solution.id };
             set({ adding: { ...adding, state: { status: "loading" } } });
             try {
                 await checkConnection(host, timeLimitMs, environment);
@@ -54,5 +56,6 @@ export function createTableStore(host: TableHost, ribbons: Pick<StoreApi<RibbonS
                 return false;
             }
         },
+        dismiss: () => set({ adding: null }),
     }));
 }

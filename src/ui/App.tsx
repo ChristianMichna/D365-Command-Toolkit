@@ -99,7 +99,8 @@ export function App({ host, locale }: Props) {
                     adding={tables.adding}
                     onAddTable={() =>
                         void tables.addTable(publishing.solution, publishing.table, environment).then((isThere) => {
-                            if (isThere) void publisher.retry();
+                            // The user may have gone back to the draft or have published something else meanwhile.
+                            if (isThere && publishStore.getState().publishing === publishing) void publisher.retry();
                         })
                     }
                     onGoOn={work}
@@ -172,7 +173,10 @@ export function App({ host, locale }: Props) {
             <StartScreen
                 state={state}
                 tables={tables}
-                onAddTable={(to, added) => tables.addTable(to, added, environment)}
+                onAddTable={async (to, added) => {
+                    if (!environment) await publisher.loadEnvironment();
+                    return tables.addTable(to, added, publishStore.getState().environment);
+                }}
                 onOpen={(next, place) => {
                     setPage("ribbon");
                     void state.openTable(next, place);
