@@ -241,14 +241,17 @@ function groupsFrom(metadata: AppMetadata, table: Table, location: BarLocation):
             ...(raw.ControlType === "Button" && !raw.Menu && !isCustomized(raw) && { written: writtenAs(raw) }),
         };
     };
-    const groups = tabs
+    const taken = new Set<string>();
+    return tabs
         .flatMap((tab) => tab.Groups?.Group ?? [])
         .map((group) => {
             const id = ribbonId(group.Id);
             const modern = modernGroupOf(id, Number(group.Sequence), location);
-            return { id, label: readable(group.Title ?? ""), list: { ...list(group.Controls), ...(modern && { modern }) } };
+            // Should two have the same number, the modern commands must not be there twice.
+            const isFirst = modern !== null && !taken.has(modern);
+            if (isFirst) taken.add(modern);
+            return { id, label: readable(group.Title ?? ""), list: { ...list(group.Controls), ...(isFirst && { modern }) } };
         });
-    return groups;
 }
 
 /** Without the commands and rules somebody has changed. What Microsoft's ones ask for is not known then. */

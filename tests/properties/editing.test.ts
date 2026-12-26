@@ -176,8 +176,10 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                 const after = shown(next);
                 expect(idsIn(after, button.id)).toEqual(idsIn(before, button.id));
                 if (next === draft) return next;
-                const { controls } = everyList(after).find((list) => list.controls.some(({ id }) => id === button.id))!;
-                const ids = controls.map(({ id }) => id);
+                // Beside a modern command it may go on to another group.
+                const inBar = after.groups.flatMap(({ list }) => list.controls);
+                const lists = [inBar, ...everyControl(after).flatMap(({ menu }) => menu?.map(({ controls }) => controls) ?? [])];
+                const ids = lists.map((controls) => controls.map(({ id }) => id)).find((all) => all.includes(button.id))!;
                 if ("into" in place) expect(idsIn(after)[place.into]!.at(-1)).toBe(button.id);
                 else {
                     const [from, to] = [ids.indexOf(place.beside), ids.indexOf(button.id)];

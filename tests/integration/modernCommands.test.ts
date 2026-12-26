@@ -44,10 +44,13 @@ describe("a modern command", () => {
     });
 
     it("keeps the bar readable when one of its rules is not", async () => {
+        const ruleOf = (row: Row) => (row.appaction_appactionrule_classicrules as Row[])[0]!;
         const find = await modernIn("form", (rowOf) => {
-            (rowOf("C1").appaction_appactionrule_classicrules as Row[])[0]!.definition = "";
+            ruleOf(rowOf("C1")).definition = "";
+            ruleOf(rowOf("C4")).definition = '{"Rules":[null]}';
         });
         expect(find("C1")!.conditions).toMatchObject([{ type: "display", checks: [{ kind: "unexplained", name: "cmdkit_mod.Big!1!cmdkit_lab" }] }]);
+        expect(find("C4")!.conditions).toMatchObject([{ type: "enable", checks: [{ kind: "unexplained" }] }]);
         expect(find("C2")!.conditions).toMatchObject([{ checks: [{ kind: "formState" }] }]);
     });
 
@@ -87,6 +90,14 @@ describe("the place of a modern command", () => {
         const groups = shownIn(lab).groups.map(({ id }) => id);
         expect(groups).toContain("own.Group");
         expect(groups.at(-1)).toBe("Modern.Form.10090");
+    });
+
+    it.each(["Actions", "Collaborate", "ExportData"])("is the same after the group %s has come back", async (name) => {
+        const lab = await openLab((ribbon) => withParts(ribbon, hiddenGroup("Actions"), hiddenGroup("Collaborate"), hiddenGroup("ExportData")));
+        lab.state().showAgain(`Mscrm.Form.cmdkit_lab.MainTab.${name}`);
+        const preview = shownIn(lab);
+        expect(await lab.run(lab.own(), lab.draft())).toEqual(PROVEN);
+        expect(await loadedIn(lab)).toEqual(preview);
     });
 
     it("stays when its group is hidden, and is in there again when the group comes back", async () => {
@@ -129,10 +140,22 @@ describe("a button of the ribbon", () => {
         expect(asInApp(await loadBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
     });
 
-    it("stays where it is when only modern ones can stand at the new place", async () => {
+    it.each([
+        { side: "before", group: "Mscrm.Form.cmdkit_lab.MainTab.ModernClient" },
+        { side: "after", group: "Mscrm.Form.cmdkit_lab.MainTab.Actions" },
+    ] as const)("goes to the near end of the next group $side a group only modern ones can stand in", async ({ side, group }) => {
+        const { state, shown } = await openLab();
+        state().moveButton(buttonOf("R1"), { beside: idOf("X1"), side });
+        const ids = shown()
+            .groups.find(({ id }) => id === group)!
+            .list.controls.map(({ id }) => id);
+        expect(ids.indexOf(buttonOf("R1").id)).toBe(side === "before" ? ids.length - 1 : 0);
+    });
+
+    it("stays where it is when only modern ones can stand there and behind", async () => {
         const { state, shown, changes } = await openLab();
         const menu = everyControl(shown()).find(({ id }) => id === idOf("D1"))!.menu![0]!.id;
-        state().moveButton(buttonOf("R1"), { beside: idOf("X1"), side: "after" });
+        state().moveButton(buttonOf("R1"), { beside: idOf("X2"), side: "after" });
         state().moveButton(buttonOf("R1"), { beside: idOf("K1"), side: "after" });
         state().moveButton(buttonOf("R1"), { into: menu });
         expect(changes()).toEqual([]);

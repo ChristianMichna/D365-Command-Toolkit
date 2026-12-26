@@ -92,7 +92,7 @@ export function IconField({ icon, name, onChange }: { icon: IconReference; name:
     );
 }
 
-function PlaceField({ place: { position, before, after, inMenu }, onMove }: { place: ButtonPlace; onMove: Props["onMove"] }) {
+function PlaceField({ place: { position, before, toBefore, toAfter, inMenu }, onMove }: { place: ButtonPlace; onMove: Props["onMove"] }) {
     const { details: m } = useMessages();
     // An arrow that has nowhere to go keeps the focus, unlike a disabled button.
     const arrow = (name: string, icon: IconName, place: Place | undefined) => (
@@ -100,17 +100,17 @@ function PlaceField({ place: { position, before, after, inMenu }, onMove }: { pl
             <Icon name={icon} />
         </button>
     );
-    const toBefore = before && ({ beside: before.id, side: "before" } as const);
-    const toAfter = after && ({ beside: after.id, side: "after" } as const);
+    const back = toBefore && ({ beside: toBefore.id, side: "before" } as const);
+    const forth = toAfter && ({ beside: toAfter.id, side: "after" } as const);
     const title = inMenu ? m.placeInMenu : m.place;
     const inBar = before ? m.placeAfter(position, before.label) : m.placeFirst;
     return (
         <div role="group" aria-label={title}>
             <span className="label">{title}</span>
             <div className="mover">
-                {inMenu ? arrow(m.up, "up", toBefore) : arrow(m.toTheLeft, "left", toBefore)}
+                {inMenu ? arrow(m.up, "up", back) : arrow(m.toTheLeft, "left", back)}
                 <span>{inMenu ? m.placeOf(position, inMenu.count) : inBar}</span>
-                {inMenu ? arrow(m.down, "down", toAfter) : arrow(m.toTheRight, "right", toAfter)}
+                {inMenu ? arrow(m.down, "down", forth) : arrow(m.toTheRight, "right", forth)}
             </div>
         </div>
     );

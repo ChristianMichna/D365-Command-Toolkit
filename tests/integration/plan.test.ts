@@ -499,7 +499,7 @@ describe("a plan that does not work", () => {
         [
             "a button beside itself",
             { do: "moveButton", button: R1, place: { after: R1 } },
-            "It cannot stand there, or it does already. Menus and groups of modern commands take no other buttons.",
+            "It cannot stand there, or it does already. Only modern commands can stand in the menu of one, and in groups the ribbon does not have.",
         ],
         ["a name that is taken", { do: "addButton", name: R1, label: "x" }, `There is a button "${R1}" already. Choose another name.`],
         ["an icon nobody has", { do: "setIcon", button: R1, icon: "Nope" }, /^There is no icon "Nope"\. Microsoft's are: .*Add, /],

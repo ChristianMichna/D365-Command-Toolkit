@@ -140,6 +140,8 @@ function withOriginals(bar: AppBar, hides: { before: Set<string>; now: Set<strin
         const index = groups.findIndex(({ id }) => id === group.list.modern);
         const [modern] = index < 0 ? [] : groups.splice(index, 1);
         if (index >= 0 && index < at) at--;
+        // The other groups of modern commands stand around it by their numbers.
+        for (let next = groups[at]; next && isModernGroup(next.id) && numberOf(next) < numberOf(group); next = groups[at]) at++;
         groups.splice(at++, 0, { ...group, list: { ...group.list, controls: inOrder(controls, modern?.list.controls ?? []) } });
     }
     for (const group of originals.groups) {
@@ -250,6 +252,9 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     return { ...bar, groups: withModernGroups(bar.groups, buttons).map((group) => ({ ...group, list: changed(group.list) })) };
 }
 
+/** The number of a group for modern commands. It is neither smaller nor greater than others when nobody knows it. */
+const numberOf = ({ list }: BarGroup) => (list.modern === undefined ? NaN : numberOfGroup(list.modern));
+
 const modernOnly = (id: string, controls: BarControl[]): BarGroup => ({ id, label: "", list: { id, modern: id, controls } });
 
 /** With the groups only modern commands name, where their numbers put them. Of a group somebody has made in the ribbon nobody knows that number. */
@@ -258,7 +263,7 @@ function withModernGroups(groups: BarGroup[], buttons: OwnButton[]): BarGroup[] 
     const places = buttons.flatMap(({ list }) => (list !== null && isModernGroup(list) ? [list] : []));
     for (const modern of places) {
         if (all.some(({ list }) => list.modern === modern)) continue;
-        const before = all.map(({ list }) => list.modern !== undefined && numberOfGroup(list.modern) < numberOfGroup(modern)).lastIndexOf(true);
+        const before = all.map((group) => numberOf(group) < numberOfGroup(modern)).lastIndexOf(true);
         all.splice(before + 1, 0, modernOnly(modern, []));
     }
     return all;

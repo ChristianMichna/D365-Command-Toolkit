@@ -109,8 +109,8 @@ They can also get another icon, and their own one back (`src/core/ribbon/restyli
 everything else as the app has it. A menu keeps its icon: the app would no longer fill a copy of it. Some entries for Excel have the same id in the view and
 in the subgrid. Only the one of the view can change.
 
-Modern commands somebody has made stand among the other buttons, marked as such (`src/core/ribbon/modernCommands.ts`). Dataverse keeps each as a row of its
-own, and the tool reads those rows as if the ribbon had them. They can be looked at, but not changed yet.
+Modern commands stand among the other buttons, marked as such (`src/core/ribbon/modernCommands.ts`), unless somebody has hidden or disabled them. Dataverse
+keeps each as a row of its own, and the tool reads those rows as if the ribbon had them. They can be looked at, but not changed yet.
 
 Not included yet: the "related" variant of a subgrid,
 and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. The history and the page

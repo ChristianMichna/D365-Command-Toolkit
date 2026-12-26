@@ -141,6 +141,16 @@ describe("editing a button", () => {
         expect(details().queryByText(hint)).toBeNull();
     });
 
+    it("goes on with the same button when another one is the first now", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => void (world.tables.appactions = []));
+        const label = "Eins & <Zwei>";
+        for (let step = 0; step < 4; step++) {
+            const before = bar().indexOf(label);
+            await user.click(details().getByRole("button", { name: "Nach rechts" }));
+            expect(bar().indexOf(label)).toBeGreaterThan(before);
+        }
+    });
+
     it("deletes it and goes on with the next one", async () => {
         const { user } = await openWindow(/^Formular/);
         await user.click(await details().findByRole("button", { name: "Button löschen" }));

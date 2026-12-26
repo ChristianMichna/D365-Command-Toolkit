@@ -9,7 +9,7 @@ import { collectionUrl, getRows, textLiteral } from "../webApi";
 import type { XmlElement } from "../xml/xml";
 import { loadAppBar, type AppBar } from "./appBar";
 import { draftBar } from "./draftBar";
-import { APP_RULE } from "./conditions";
+import { APP_RULE, checksOfApp, type RawRule } from "./conditions";
 import { webResourceImage } from "./icon";
 import { modernGroup, type BarLocation } from "./location";
 import { MODERN, ONLY_IN_APP } from "./ownButtons";
@@ -70,7 +70,9 @@ const isGroup = ({ type }: CommandRow) => type === GROUP;
 /** The checks of a rule. Null when Dataverse holds something nobody can read, so that this rule alone is unknown and not the whole bar. */
 function checksIn({ definition }: RuleRow): XmlElement[] | null {
     try {
-        const { Rules } = JSON.parse(definition) as { Rules: unknown[] };
+        const { Rules } = JSON.parse(definition) as { Rules: RawRule[] };
+        // It throws when it cannot tell what they mean.
+        checksOfApp(Rules);
         return Rules.map((each) => element(APP_RULE.name, { [APP_RULE.content]: JSON.stringify(each) }));
     } catch {
         return null;
@@ -102,7 +104,7 @@ function controlOf(row: CommandRow, sequence: number, rows: CommandRow[]): XmlEl
     const attributes = {
         Id: id,
         Command: id,
-        LabelText: buttonlabeltext ?? "",
+        ...(buttonlabeltext && { LabelText: buttonlabeltext }),
         Sequence: String(sequence),
         ...(image && { ModernImage: image }),
         ...(app && { [ONLY_IN_APP]: app.name }),

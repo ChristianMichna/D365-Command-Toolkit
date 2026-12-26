@@ -35,7 +35,8 @@ export const numberOfGroup = (place: string) => Number(place.slice(place.lastInd
 
 /** The place of a group of the ribbon for a modern command. Null for a group whose tab has no known number. */
 export function modernGroupOf(group: string, sequence: number, location: BarLocation): string | null {
-    const [, , , tab = ""] = group.split(".");
+    const [root, , , tab = ""] = group.split(".");
+    if (root !== "Mscrm") return null;
     const number = tab === "MainTab" && location === "view" ? MAIN_TAB_OF_VIEW : TABS[tab];
     return number === undefined || Number.isNaN(sequence) ? null : modernGroup(location, number * 100 + sequence);
 }

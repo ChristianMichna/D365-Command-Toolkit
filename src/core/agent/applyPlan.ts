@@ -121,7 +121,8 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
     /** Where the numbers leave no room, a button goes on to the next place. The user sees that; an AI must be told. */
     function checkNeighbour(shown: AppBar | null, all: OwnButton[], id: string, { beside, side }: Extract<Place, { beside: string }>) {
         const inMenus = all.flatMap(({ menu }) => menu ?? []).map((list) => entriesOf(all, list));
-        const lists = [...(shown ? everyList(shown).map(({ controls }) => controls) : []), ...inMenus];
+        const inBar = shown ? [shown.groups.flatMap(({ list }) => list.controls), ...everyList(shown).map(({ controls }) => controls)] : [];
+        const lists = [...inBar, ...inMenus];
         const ids = lists.map((controls) => controls.map((control) => control.id)).find((each) => each.includes(id));
         // The app does not have every button, and then its place shows nowhere.
         if (!ids) return;
@@ -138,7 +139,7 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         if (moved === draft)
             throw new PlanError(
                 bar
-                    ? "It cannot stand there, or it does already. Menus and groups of modern commands take no other buttons."
+                    ? "It cannot stand there, or it does already. Only modern commands can stand in the menu of one, and in groups the ribbon does not have."
                     : `The places in the bar are not known: the app did not tell its bar (${barProblem}).`,
             );
         const all = ownOf(moved);

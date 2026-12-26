@@ -24,3 +24,20 @@ it("opens the menu of a modern command, which takes no entries of the ribbon", a
     const entries = within(screen.getByRole("group", { name: "Menü „Modern D1“" })).getAllByRole("button");
     expect(entries.map(({ textContent }) => textContent)).toEqual(["Modern K1", "Modern K2"]);
 });
+
+it("lets an own button pass a group only modern commands can stand in, as long as there is one of the ribbon behind", async () => {
+    const { user } = await openWindow(/^Formular/);
+    await user.click(screen.getByRole("button", { name: "Neuer Datensatz" }));
+    await user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name: "FF" }));
+    const move = async (name: string) => {
+        await user.click(details().getByRole("button", { name }));
+        return bar().slice(-4);
+    };
+    const before = ["FF", "Modern X1", "Flow", "Modern X2"];
+    expect(bar().slice(-4)).toEqual(before);
+    expect(await move("Nach rechts")).toEqual(["Modern X1", "FF", "Flow", "Modern X2"]);
+    expect(await move("Nach rechts")).toEqual(["Modern X1", "Flow", "FF", "Modern X2"]);
+    expect(details().getByRole("button", { name: "Nach rechts" })).toHaveAttribute("aria-disabled", "true");
+    expect(await move("Nach links")).toEqual(["Modern X1", "FF", "Flow", "Modern X2"]);
+    expect(await move("Nach links")).toEqual(before);
+});
