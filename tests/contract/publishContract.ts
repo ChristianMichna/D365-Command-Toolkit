@@ -23,6 +23,7 @@ import { loadTitles, titlesRequest } from "../../src/core/ribbon/modernTexts";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
+import { moveAny, withoutOwnVersion } from "../../src/core/ribbon/movingOriginals";
 import { deleteButton, moveButton, setApp, type Place } from "../../src/core/ribbon/placing";
 import { publishRibbon } from "../../src/core/ribbon/publish";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
@@ -257,14 +258,14 @@ export function describePublishContract(
         }, 180_000);
 
         /** Publishes a change, and expects the bars that the preview has shown. */
-        async function arrives(change: (draft: OwnRibbon, bars: AppBar[]) => OwnRibbon): Promise<AppBar[]> {
+        async function arrives(change: (draft: OwnRibbon, bars: AppBar[]) => OwnRibbon, unseen: string[] = []): Promise<AppBar[]> {
             const lab = { name: table, displayName: "Command Lab", traits: [] };
             const places = ["form", "view", "subgrid"] as const;
             const originals = await Promise.all(places.map((location) => loadOriginals(client, lab, location)));
             const base = await loadOwnRibbon(client, table);
             const bars = await Promise.all(places.map((location) => loadBar(client, lab, location)));
             const draft = change(base, bars);
-            await publish(() => draft);
+            await publish(() => draft, unseen);
             const previews = bars.map((bar, index) => draftBar(bar, base, draft, originals[index]));
             for (const preview of previews)
                 await expect
@@ -290,6 +291,84 @@ export function describePublishContract(
             const after = await arrives((draft) => [...buttons, entries[0]!].reduce(showAgain, draft));
             expect(idsIn(after)).toEqual(idsIn(before));
             expect(idsIn(after)).toEqual(expect.arrayContaining([...buttons, entries[0], "Mscrm.Form.cmdkit_lab.SaveAndClose"]));
+        }, 240_000);
+
+        it("moves buttons and menus of Microsoft with everything they have, and brings the originals back", async () => {
+            const inView = (key: string) => `Mscrm.HomepageGrid.cmdkit_lab.${key}`;
+            const [DEACTIVATE, EXCEL, ENTRY] = ["Mscrm.Form.cmdkit_lab.Deactivate", inView("ExportToExcel"), inView("StaticWorksheetAll")];
+            const OWN = { id: "cmdkit.lab.V1.Button", action: "cmdkit.lab.V1.CustomAction" };
+            /** Attribute by attribute, but for the place and whose it is. */
+            const attributes = async () => {
+                const bars = await Promise.all((["form", "view"] as const).map(async (bar) => rawControls(await loadAppData(client, table, bar), bar)));
+                const told = bars.flat().flatMap(({ control: { Menu, ...control } }) => {
+                    const id = ribbonId(control.Id);
+                    const [Command, PopulateQueryCommand] = [control.Command, control.PopulateQueryCommand].map((each) => ribbonId(each ?? ""));
+                    const menu = Menu && [ribbonId(Menu.Id ?? ""), Menu.MenuSection?.map(({ Id = "", Item }) => [ribbonId(Id), ribbonId(Item?.Id ?? "")])];
+                    const rest = { ...control, Id: id, Command, PopulateQueryCommand, Sequence: "", SolutionUniqueName: "", menu };
+                    return id.startsWith("cmdkit") ? [] : [[id, rest] as const];
+                });
+                return Object.fromEntries(told);
+            };
+            const surroundings = await loadSurroundings(client, await loadOwnRibbon(client, table));
+            const originals = await loadOriginals(client, { name: table, displayName: "Command Lab", traits: [] }, "view");
+            const before = await attributes();
+            let published!: OwnRibbon;
+            const old: AppBar[] = [];
+            const basis = (bar: AppBar) => ({
+                barOf: (ribbon: OwnRibbon) => draftBar(bar, published, ribbon, bar.location === "view" ? originals : undefined),
+                published,
+                prefix: "cmdkit",
+                surroundings,
+                originals: bar.location === "view" ? originals : undefined,
+            });
+            const moved = await arrives(
+                (draft, bars) => {
+                    published = draft;
+                    old.push(...bars);
+                    const [form, view] = bars;
+                    const move = (ribbon: OwnRibbon, bar: AppBar, button: { id: string; action: string | null }, beside: string) => {
+                        const next = moveAny(ribbon, button, { beside, side: "before" }, basis(bar));
+                        expect(next).not.toBe(ribbon);
+                        return next;
+                    };
+                    const first = move(draft, form!, { id: DEACTIVATE, action: null }, "Mscrm.Form.cmdkit_lab.Save");
+                    const second = move(first, view!, { id: EXCEL, action: null }, inView("NewRecord"));
+                    // An own button into it, and one of its entries out of it.
+                    const third = move(second, view!, OWN, ENTRY);
+                    return move(third, view!, { id: ENTRY, action: ownButtons(third).find(({ id }) => id === ENTRY)!.action }, inView("NewRecord"));
+                    // Its place is in a hidden menu, so the app does not name it as hidden.
+                },
+                [`cmdkit.${ENTRY}.Hide`],
+            );
+            const shownIn = (bar: AppBar) => bar.groups.flatMap(({ list }) => list.controls.flatMap(({ id, isHidden }) => (isHidden ? [] : [id])));
+            expect(shownIn(moved[0]!).indexOf(DEACTIVATE)).toBe(shownIn(moved[0]!).indexOf("Mscrm.Form.cmdkit_lab.Save") - 1);
+            expect(shownIn(moved[1]!)).toEqual(expect.arrayContaining([EXCEL, ENTRY]));
+            const entries = entriesIn(everyControl(moved[1]!).find(({ id }) => id === EXCEL)!).map(({ id }) => id);
+            expect(entries).toContain(OWN.id);
+            expect(entries).not.toContain(ENTRY);
+            expect(await attributes()).toEqual(before);
+            // The menu goes back first, and the entry stays where it is, only once.
+            const back = (id: string, unseen: string[] = []) =>
+                arrives((draft, [, view]) => {
+                    const base = { ...basis(view!), published: draft, barOf: (ribbon: OwnRibbon) => draftBar(view!, draft, ribbon, originals) };
+                    return withoutOwnVersion(
+                        draft,
+                        ownButtons(draft).find((button) => button.id === id)!,
+                        true,
+                        base,
+                    );
+                }, unseen);
+            // The own entries stay in there, only written elsewhere.
+            const [excel] = everyControl(old[1]!).find(({ id }) => id === EXCEL)!.menu!;
+            const others = ownButtons(published).flatMap(({ list, action }) => (list === excel!.id ? [action] : []));
+            const [, half] = await back(EXCEL, [...others, OWN.action].sort());
+            expect(everyControl(half!).filter(({ id }) => id === ENTRY)).toHaveLength(1);
+            expect(shownIn(half!)).toContain(ENTRY);
+            const [, whole] = await back(ENTRY);
+            expect(shownIn(whole!)).not.toContain(ENTRY);
+            expect(await attributes()).toEqual(before);
+            await arrives(() => published);
+            expect(await attributes()).toEqual(before);
         }, 240_000);
 
         it("gives buttons and entries of Microsoft another icon and the old one back, and nothing else changes", async () => {

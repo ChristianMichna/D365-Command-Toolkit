@@ -3,7 +3,7 @@ import { useState, type DragEvent } from "react";
 import type { Loadable } from "../../app/ribbonStore";
 import type { BarControl } from "../../core/ribbon/appBar";
 import type { BarLocation } from "../../core/ribbon/location";
-import type { OwnButton } from "../../core/ribbon/ownButtons";
+import type { Movable } from "../../core/ribbon/movingOriginals";
 import type { Place } from "../../core/ribbon/placing";
 import type { PreviewButton, Situation } from "../../core/ribbon/preview";
 import { reasonText } from "../ribbonText";
@@ -50,15 +50,17 @@ interface Props {
     selection: Selection | null;
     onSituation: (situation: Situation) => void;
     onSelect: (selection: Selection) => void;
-    onMove: (button: OwnButton, place: Place) => void;
+    /** The buttons the user can drag, by their ids. */
+    movable: ReadonlyMap<string, Movable>;
+    onMove: (button: Movable, place: Place) => void;
     /** Whether a button would go anywhere. */
-    canMove: (button: OwnButton, place: Place) => boolean;
+    canMove: (button: Movable, place: Place) => boolean;
     onRetry: () => void;
 }
 
-/** The own button the user is dragging, and where it would go now. */
+/** The button the user is dragging, and where it would go now. */
 interface Drag {
-    button: OwnButton;
+    button: Movable;
     target: Extract<Place, { beside: string }> | null;
     /** The button and the side of it the user has the mouse at. */
     over: string;
@@ -75,7 +77,7 @@ export function PreviewDock(props: Props) {
     );
 }
 
-function Preview({ loading, buttons, menus, chains, situation, record, selection, onSituation, onSelect, onMove, canMove, onRetry }: Props) {
+function Preview({ loading, buttons, menus, chains, situation, record, selection, onSituation, onSelect, movable, onMove, canMove, onRetry }: Props) {
     const m = useMessages();
     const isAtTop = situation.location === "top";
     const [expanded, setExpanded] = useState(false);
@@ -83,8 +85,6 @@ function Preview({ loading, buttons, menus, chains, situation, record, selection
     const visible = buttons.filter((button) => button.visibility.visible);
     const cutOff = visible.slice(visible.length - overflow).find(({ control }) => control.id === selection?.button)?.control.label ?? null;
     const ownIds = new Set(chains?.map(({ chain }) => chain.button.id));
-    /** One that takes the place of another button keeps it. */
-    const movable = new Map(chains?.flatMap(({ chain: { button } }) => (button.list === null ? [] : [[button.id, button]])));
     const others = buttons.filter((button) => !button.visibility.visible && !ownIds.has(button.control.id)).length;
     const ownHidden = chains?.filter(({ status }) => status === "hidden" || status === "missing") ?? [];
     /** The menus with own entries. */

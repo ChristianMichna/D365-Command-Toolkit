@@ -36,7 +36,7 @@ describe("the icon of a button", () => {
         await user.click(details().getByRole("button", { name: "Webressourcen" }));
         // Those of the solution come first, and what Microsoft hides is not offered.
         const own = await details().findByRole("button", { name: "approve" });
-        expect(offered().at(-1)).toBe("other");
+        expect(offered().indexOf("other")).toBeGreaterThan(offered().indexOf("approve"));
         expect(offered()).not.toContain("internal");
         const order = offered();
         await user.click(own);
@@ -190,15 +190,18 @@ describe("the icon of a button of Microsoft", () => {
         await user.click(others().getByRole("button", { name: /^Export Command Lab\s*Menü/ }));
         expect(details().getByText("Das Symbol eines Menüs von Microsoft lässt sich nicht ändern.")).toBeVisible();
         await user.click(others().getAllByRole("button", { name: "Static Worksheet" })[0]!);
-        expect(details().getByText("Das Symbol lässt sich hier nicht ändern. Dieser Button gehört zu „Hauptansicht“.")).toBeVisible();
-        expect(details().queryByRole("button", { name: "Symbol ändern" })).toBeNull();
+        expect(details().getByText("Dieser Button gehört zu „Hauptansicht“ und lässt sich hier weder ändern noch ausblenden.")).toBeVisible();
+        for (const name of ["Symbol ändern", "Für alle ausblenden"]) expect(details().queryByRole("button", { name })).toBeNull();
+        expect(screen.queryByRole("button", { name: "„Static Worksheet“ für alle ausblenden" })).toBeNull();
+        // The other entries of that menu are the subgrid's own.
+        expect(screen.getAllByRole("button", { name: /^„.*“ für alle ausblenden$/ }).length).toBeGreaterThan(0);
     });
 
     it("waits until a button that was hidden is back in the app, which alone knows how it is written", async () => {
         const { user } = await openWindow(/^Formular/);
         await user.click(await others().findByRole("button", { name: /^Save & Close\s*aus$/ }));
         await user.click(details().getByRole("button", { name: "Wieder einblenden" }));
-        expect(details().getByText(/^Das Symbol lässt sich erst ändern, wenn/)).toBeVisible();
+        expect(details().getByText(/^Symbol und Platz lassen sich erst ändern, wenn/)).toBeVisible();
         expect(details().queryByRole("button", { name: "Symbol ändern" })).toBeNull();
     });
 });

@@ -32,7 +32,12 @@ and takes proposals of an AI.
   (`src/core/ribbon/drafts.ts`), and the next window goes on with it. Two open windows do not see each other's drafts; the last change wins. The preview
   shows the bar the way the app will have it, which the contract suite compares with a real environment. The bar is ordered by the numbers of the buttons
   (`barOrder.ts`). Where two of Microsoft's buttons leave no number between them, a button goes on to the next free place. The preview cannot show a button
-  of Microsoft that comes back because the own one in its place is deleted.
+  of Microsoft that comes back because the own one in its place is deleted,
+- moving buttons, menus and menu entries of Microsoft and of installed solutions (`src/core/ribbon/movingOriginals.ts`). The ribbon hides the original and
+  writes the button once more, with the same id and everything the app tells about it, so its conditions and its click stay the ones of Microsoft. Later changes of
+  Microsoft to it no longer arrive, which the window says, and the original can come back at any time. Modern commands of others, the buttons at the very top
+  and menus with an entry the app does not describe cannot move. An entry of a moved menu that is
+  hidden and published only comes back with the original of the menu,
 - new buttons (`src/core/ribbon/commandEditing.ts`): label, the script function a click calls and what it gets (`parameters.ts`: values the app fills in and fixed ones, in any order), and conditions taken over from other
   buttons of the same bar. A command other buttons run too is copied first, so they keep theirs. The functions to pick from are read from the script itself
   (`src/core/scriptFunctions.ts`). The ones it declares at the top with `const`, `let` or `class` are left out, because the app does not find them. A name can
@@ -47,7 +52,7 @@ and takes proposals of an AI.
 - settings (`src/app/settingsStore.ts`): what only experts need stays out of the window until the user switches it on, one by one or all of it. The choice is
   kept on the user's computer and never changes a ribbon,
 - menus (flyouts): a new one takes in buttons of the bar and gets new entries, which change places, go back into the bar and are deleted like any button.
-  Menus of Microsoft take own entries too. A menu opens in the preview. Own buttons can be dragged there, inside the bar and in and out of an open menu. The app shows no menu without entries, sorts the entries written inside a menu by
+  Menus of Microsoft take own entries too. A menu opens in the preview. Buttons can be dragged there, inside the bar and in and out of an open menu. The app shows no menu without entries, sorts the entries written inside a menu by
   their order and those added from outside by their number, and hides a menu for selected rows when nothing in it is made for them. The contract suite
   compares all of this with the real app,
 - a table the solution lacks can be added to it: only the table with its ribbon, without columns, forms and views (`addTable` in `solutions.ts`). It counts as
@@ -110,7 +115,7 @@ other table does not have, and those somebody has changed there. So are other ch
 
 They can also get another icon, and their own one back (`src/core/ribbon/restyling.ts`). For that the ribbon writes the button once more in its place, with
 everything else as the app has it. A menu keeps its icon: the app would no longer fill a copy of it. Some entries for Excel have the same id in the view and
-in the subgrid. Only the one of the view can change.
+in the subgrid. A ribbon only reaches the one of the view, so the one of the subgrid can neither change nor move nor be hidden by itself.
 
 A new button or menu is a modern one. One of the ribbon is there for users who switch it on in the settings, and in the extension for VS Code, which cannot
 send modern ones. What exists can always be changed, whatever the settings say. An entry is of the kind of its menu.
@@ -136,7 +141,7 @@ reads those rows as if the ribbon had them, so everything that works for a butto
 A condition only one kind has can be taken over by the other: the button then gets a copy.
 
 Not included yet: the "related" variant of a subgrid,
-and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. The history and the page
+and in the changes the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored there. The history and the page
 before publishing call a button by the first text of its label, whatever language that is in.
 
 ## For AI agents

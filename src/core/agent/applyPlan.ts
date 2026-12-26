@@ -25,17 +25,17 @@ import {
     type SingleDemand,
 } from "../ribbon/conditionEditing";
 import { replacesAnother, setText, textsOf, type TextAttribute } from "../ribbon/editing";
-import { coveredPlaces, hiddenPlaces, hide, showAgain } from "../ribbon/hiding";
-import { locationOf, sameBar } from "../ribbon/location";
+import { coveredPlaces, hiddenPlaces, hide } from "../ribbon/hiding";
+import { belongsTo, locationOf } from "../ribbon/location";
 import { entriesOf, type OwnButton } from "../ribbon/ownButtons";
 import { FORMULA, RULE_TYPES } from "../ribbon/ownChains";
 import type { OwnRibbon } from "../ribbon/ownRibbon";
-import { deleteButton, isMenuOfModern, moveButton, setApp, type Place } from "../ribbon/placing";
+import { isBound, moveAny, movableIn, movedOriginals, shownAgain, takenOriginals, withoutOwnVersion, type Movable } from "../ribbon/movingOriginals";
+import { deleteButton, isMenuOfModern, setApp, type Place } from "../ribbon/placing";
 import type { Parameter } from "../ribbon/parameters";
 import { referenceKey } from "../ribbon/references";
 import { givenImage, type IconOwner } from "../ribbon/restyling";
 import { changesBetween } from "../ribbon/ribbonChanges";
-import type { ButtonName } from "../ribbon/ribbonEdits";
 import type { Surroundings } from "../ribbon/surroundings";
 import type { App } from "../apps";
 import { PlanError, type PlannedChange, type PlannedPlace } from "./planLanguage";
@@ -93,6 +93,7 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
     const missing = new Map<string, string>();
 
     const barOf = (draft: OwnRibbon) => barWith(base, draft);
+    const basis = { barOf, published, prefix, surroundings, originals: base.originals };
     const ownOf = (draft: OwnRibbon) => ownIn(draft, location);
 
     /** The own button of this name, or null for one of Microsoft or an installed solution. */
@@ -119,7 +120,9 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         const found = findOwn(draft, name);
         if (found.own) return found.own;
         checkClassic(found.control);
-        throw new PlanError(`"${name}" belongs to Microsoft or an installed solution. It can only be hidden or get another icon.`);
+        throw new PlanError(
+            `"${name}" belongs to Microsoft or an installed solution. It can only be moved, hidden or get another icon. Once it is moved, its texts can change too.`,
+        );
     }
 
     function placeIn(draft: OwnRibbon, place: PlannedPlace): Place {
@@ -147,10 +150,43 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         throw new PlanError(`The numbers of the other buttons leave no room right ${side} "${beside}".${free}`);
     }
 
-    function move(draft: OwnRibbon, button: ButtonName, planned: PlannedPlace): OwnRibbon {
-        if (replacesAnother(draft, button)) throw new PlanError(`"${button.id}" stands in the place of another button and cannot be moved.`);
+    /** The menu for Excel of the subgrid has entries of the view. Nothing can hide or replace them there. */
+    function checkHome(id: string): void {
+        if (!belongsTo(id, location)) throw new PlanError(`"${id}" cannot change here, because it belongs to the ${locationOf(id)}.`);
+    }
+
+    /** Takes the own version of a moved button of Microsoft away. Null for any other button. */
+    function withoutMoved(draft: OwnRibbon, name: string, isShown: boolean): OwnRibbon | null {
+        // An entry that has only come along with its menu is there already.
+        const isOriginal = isShown ? movedOriginals(draft) : takenOriginals(draft, surroundings);
+        const button = ownOf(draft).find((each) => each.id === name && isOriginal(each));
+        if (button && isBound(button)) checkHome(name);
+        return button ? withoutOwnVersion(draft, button, isShown, basis) : null;
+    }
+
+    /** A button that can move, by its name in the plan. */
+    function movable(draft: OwnRibbon, name: string): Omit<Movable, "canBeEntry"> {
+        const found = findOwn(draft, name);
+        if (found.own) {
+            if (isBound(found.own)) checkHome(found.own.id);
+            if (replacesAnother(draft, found.own)) throw new PlanError(`"${found.own.id}" stands in the place of another button and cannot be moved.`);
+            return found.own;
+        }
+        checkClassic(found.control);
+        const { id } = found.control;
+        checkHome(id);
+        if (hiddenPlaces(draft, location).has(id)) throw new PlanError(`"${id}" cannot move while it is hidden.`);
+        const shown = barOf(draft);
+        if (!shown || !movableIn(draft, shown).has(id))
+            throw new PlanError(
+                `"${id}" cannot move here: it belongs to the very top, only comes back once this plan has been published, or the app does not tell everything about it.`,
+            );
+        return { id, action: null };
+    }
+
+    function move(draft: OwnRibbon, button: Omit<Movable, "canBeEntry">, planned: PlannedPlace): OwnRibbon {
         const place = placeIn(draft, planned);
-        const moved = moveButton(draft, barOf(draft), button, place, surroundings);
+        const moved = moveAny(draft, button, place, basis);
         if (moved === draft)
             throw new PlanError(
                 bar
@@ -298,10 +334,9 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         checkClassic(control);
         const { id, menu, written } = control;
         const owner = { id, action: null };
-        if (hiddenPlaces(draft).has(id)) throw new PlanError(`The icon of "${id}" cannot change while it is hidden.`);
+        if (hiddenPlaces(draft, location).has(id)) throw new PlanError(`The icon of "${id}" cannot change while it is hidden.`);
         if (menu) throw new PlanError("The icon of a menu of Microsoft cannot change.");
-        const home = locationOf(id);
-        if (!sameBar(home, location)) throw new PlanError(`The icon of "${id}" cannot change here, because the button belongs to the ${home}.`);
+        checkHome(id);
         if (written) return { ...owner, written };
         if ([draft, published].some((each) => givenImage(each, owner) !== null)) return owner;
         throw new PlanError(
@@ -316,9 +351,9 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
             case "addButton":
                 return add(draft, change);
             case "moveButton":
-                return move(draft, own(draft, change.button), change.place);
+                return move(draft, movable(draft, change.button), change.place);
             case "deleteButton":
-                return deleteButton(draft, own(draft, change.button), surroundings);
+                return withoutMoved(draft, change.button, false) ?? deleteButton(draft, own(draft, change.button), surroundings);
             case "setText":
                 return text(draft, change);
             case "setIcon": {
@@ -326,15 +361,23 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
                 return withIcon(draft, published, found.own ?? othersIcon(draft, found.control), change.icon, prefix, surroundings);
             }
             case "hide": {
-                if (hiddenPlaces(draft).has(change.button)) return draft;
+                if (hiddenPlaces(draft, location).has(change.button)) return draft;
+                const taken = withoutMoved(draft, change.button, false);
+                if (taken) return taken;
                 const found = findOwn(draft, change.button);
                 if (found.own) throw new PlanError(`"${change.button}" is an own button. Use deleteButton.`);
                 checkClassic(found.control);
+                checkHome(found.control.id);
                 return hide(draft, published, found.control.id, prefix, surroundings);
             }
-            case "showAgain":
-                if (!hiddenPlaces(draft).has(change.button)) throw new PlanError(`This ribbon does not hide "${change.button}".`);
-                return showAgain(draft, change.button);
+            case "showAgain": {
+                const original = withoutMoved(draft, change.button, true);
+                if (original) return original;
+                if (!hiddenPlaces(draft, location).has(change.button)) throw new PlanError(`This ribbon does not hide "${change.button}".`);
+                const shown = shownAgain(draft, change.button, basis);
+                if (!shown) throw new PlanError(`"${change.button}" only comes back once its menu is the original again. Use showAgain for that one first.`);
+                return shown;
+            }
             case "setAction": {
                 const { at, action, button } = change;
                 const parameters = action.kind === "javascript" ? action.parameters : null;

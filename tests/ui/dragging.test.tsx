@@ -48,11 +48,26 @@ describe("dragging in the preview", () => {
         expect(bar().indexOf("V1")).toBe(bar().indexOf("V2") - 1);
     });
 
-    it("refuses what cannot be: a button of Microsoft, a button beside itself, a menu in itself", async () => {
+    it("moves buttons and menus of Microsoft as well", async () => {
+        const { user } = await openWindow(/^Hauptansicht/);
+        const before = bar();
+        await user.click(inBar("Export to Excel"));
+        const inside = entries("Export to Excel");
+        expect(drag(inBar("Export to Excel"), inBar(before[0]!), "before")).toBe(true);
+        expect(bar()[0]).toMatch(/^Export to Excel/);
+        expect(entries("Export to Excel")).toEqual(inside);
+        expect(drag(inMenu("Export to Excel", inside[0]!), inBar("V2"), "after")).toBe(true);
+        expect(bar()[bar().indexOf("V2") + 1]).toBe(inside[0]);
+        await user.click(inBar("Export to Excel"));
+        expect(entries("Export to Excel")).toEqual(inside.slice(1));
+        await user.click(undo());
+        await user.click(undo());
+        expect(bar()).toEqual(before);
+    });
+
+    it("refuses what cannot be: a button beside itself, a menu in itself, a menu of Microsoft in a menu", async () => {
         const { user } = await openWindow(/^Formular/);
         const before = bar();
-        expect(inBar("Save")).not.toHaveAttribute("draggable", "true");
-        expect(drag(inBar("Save"), inBar("Drei"), "after")).toBe(false);
         expect(drag(inBar("Drei"), inBar("Drei"), "after")).toBe(false);
         expect(bar()).toEqual(before);
 
@@ -61,5 +76,6 @@ describe("dragging in the preview", () => {
         await user.click(group("Was kommt ins Menü?").getByRole("button", { name: "Zwei" }));
         expect(drag(inBar("Dokumente"), inMenu("Dokumente", "Zwei"), "after")).toBe(false);
         expect(entries("Dokumente")).toEqual(["Zwei"]);
+        expect(inBar("Drei")).toHaveAttribute("draggable", "true");
     });
 });

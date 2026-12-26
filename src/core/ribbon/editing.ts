@@ -1,9 +1,9 @@
 /** The texts and the icon of an own button. Every function returns a new ribbon, or the same one when there is nothing to change. */
-import { elementsOf, fitForXml, withDescendants, type XmlElement } from "../xml/xml";
+import { element, elementsOf, fitForXml, withDescendants, type XmlElement } from "../xml/xml";
 import { labelIdOf } from "./conditions";
 import { FONT_ICON, isModernPart, MODERN, OFF_COLUMNS } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
-import { attributesOf, element, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
+import { attributesOf, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
 export type TextAttribute = "LabelText" | "ToolTipTitle" | "ToolTipDescription";

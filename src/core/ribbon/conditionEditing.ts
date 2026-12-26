@@ -1,5 +1,5 @@
 /** Conditions the user makes with the tool. They say what must hold, the tool picks the rule for it. */
-import { elementsOf, type XmlElement } from "../xml/xml";
+import { element, elementsOf, type XmlElement } from "../xml/xml";
 import { commandOf, goesByFormula, isModern, nameCondition, RULES, swapCondition, swapRule, type ConditionName } from "./commandEditing";
 import { checksOfXml, isInverted, isMetUnknown, libraryReference, type Check, type Condition } from "./conditions";
 import { isModernPart, MODERN, RULE_ROW_TYPES } from "./modernParts";
@@ -8,7 +8,7 @@ import { RULE_TYPES } from "./ownChains";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { parametersOf, withParameters, type Parameter } from "./parameters";
 import { referenceKey, referencesIn, type Reference } from "./references";
-import { element, mapParts, newId, withoutUnused, type ButtonName } from "./ribbonEdits";
+import { mapParts, newId, withoutUnused, type ButtonName } from "./ribbonEdits";
 import { isOfOthersToo, type Surroundings } from "./surroundings";
 import { nameInIds } from "./wholeApp";
 

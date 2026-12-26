@@ -23,6 +23,8 @@ interface LanguageChoice {
 
 export interface TextsProps {
     texts: Array<{ attribute: TextAttribute; values: ButtonText[] }>;
+    /** What references to texts of Microsoft say. */
+    readable: Record<string, string>;
     languages: LanguageChoice;
     /** Whoever has no text in their language then reads the one of the first language. A button of the ribbon shows them no text at all. */
     isModern: boolean;
@@ -33,7 +35,7 @@ export interface TextsProps {
     onText: (field: Field, value: string, isTyping: boolean, languages: string[]) => void;
 }
 
-export function TextsField({ texts, languages: { known, load, chosen, onChoose }, isModern, isNew, isFresh, onText }: TextsProps) {
+export function TextsField({ texts, readable, languages: { known, load, chosen, onChoose }, isModern, isNew, isFresh, onText }: TextsProps) {
     const { details: m, locale } = useMessages();
     const canTranslate = useFeature("languages");
     const { installed: ofEnvironment, own } = known.status === "ready" ? known.value : { installed: [], own: null };
@@ -68,6 +70,9 @@ export function TextsField({ texts, languages: { known, load, chosen, onChoose }
                 const isPlain = values.some((each) => each.language === null);
                 const field = { attribute, language };
                 const text = textIn(values, language);
+                const shown = readable[text] ?? text;
+                // Who brings the old text back keeps the one of Microsoft, in every language.
+                const change = (isTyping: boolean) => (value: string) => onText(field, value === shown ? text : value, isTyping, offered);
                 const isFollowed =
                     attribute === "LabelText" &&
                     texts.some((other) => other.attribute !== attribute && followersOf(values, other.values, language, offered).length);
@@ -75,10 +80,10 @@ export function TextsField({ texts, languages: { known, load, chosen, onChoose }
                     <div key={attribute} className="editor">
                         <TextField
                             name={m.texts[attribute]}
-                            value={text}
+                            value={shown}
                             isFresh={isFresh && attribute === "LabelText"}
-                            onType={(value) => onText(field, value, true, offered)}
-                            onChange={(value) => onText(field, value, false, offered)}
+                            onType={change(true)}
+                            onChange={change(false)}
                         />
                         {isFollowed && <p className="hint">{m.sameTooltip}</p>}
                         {isPlain && text && (all.length > 1 || (isModern && ofEnvironment.length > 1 && !isOnlyForOwn)) && (

@@ -85,7 +85,7 @@ describe("the changes of a draft by button", () => {
         const assign = "Mscrm.Form.cmdkit_lab.Assign";
         const after = withParts(own(), ...moved(assign));
         expect(groupChanges(own(), after).map(inShort)).toEqual([
-            { about: "Moved", facts: ["added"], parts: expect.arrayContaining([`${assign}.Hide`, `${assign}.CustomAction`]) as unknown },
+            { about: "Moved", facts: ["moved"], parts: expect.arrayContaining([`${assign}.Hide`, `${assign}.CustomAction`]) as unknown },
         ]);
     });
 

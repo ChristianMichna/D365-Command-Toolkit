@@ -2,7 +2,7 @@
 import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import type { NewButton } from "../../core/ribbon/commandEditing";
 import type { Finding } from "../../core/ribbon/check";
-import type { BarLocation } from "../../core/ribbon/location";
+import { belongsTo, type BarLocation } from "../../core/ribbon/location";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { RibbonPart } from "../../core/ribbon/ownRibbon";
 import type { PreviewButton } from "../../core/ribbon/preview";
@@ -41,8 +41,12 @@ interface Props {
     addable: ReadonlyArray<"modern" | "classic">;
     /** Null while nothing can change. */
     onShowAgain: ((id: string) => void) | null;
+    /** Not for an entry that waits for the original of its menu. */
+    canShowAgain: (id: string) => boolean;
     /** The ids of the buttons nobody has published yet. */
     added: ReadonlySet<string>;
+    /** Those of Microsoft that are part of the own ribbon now. */
+    isTaken: (button: OwnButton) => boolean;
 }
 
 function Row({
@@ -51,6 +55,7 @@ function Row({
     depth = 0,
     note = "",
     isNew = false,
+    isTaken = false,
     isModern = false,
     problems = 0,
     ...props
@@ -61,6 +66,7 @@ function Row({
     depth?: number;
     note?: string;
     isNew?: boolean;
+    isTaken?: boolean;
     isModern?: boolean;
     problems?: number;
 } & Pick<Props, "selection" | "onSelect">) {
@@ -80,6 +86,7 @@ function Row({
             </span>
             {isModern && <span className="pill">{m.list.modern}</span>}
             {isNew && <span className="pill">{m.list.isNew}</span>}
+            {isTaken && <span className="pill">{m.list.ofMicrosoft}</span>}
             {problems > 0 && <span className="pill missing">{m.findings.count(problems)}</span>}
             {off && <Icon name="hidden" />}
         </button>
@@ -106,7 +113,11 @@ export function SideList({ bars, location, own, onLocation, ...props }: Props) {
                     <button key={each} type="button" aria-pressed={each === location} onClick={() => onLocation(each)}>
                         <Icon name={each} />
                         <span className="row-text">{m.places[each].name}</span>
-                        {own && <span className="count">{m.list.ownCount(own.buttons.filter((button) => button.location === each).length)}</span>}
+                        {own && (
+                            <span className="count">
+                                {m.list.ownCount(own.buttons.filter((button) => button.location === each && !props.isTaken(button)).length)}
+                            </span>
+                        )}
                     </button>
                 ))}
             </div>
@@ -164,7 +175,9 @@ function Lists({
     onAdd,
     addable,
     onShowAgain,
+    canShowAgain,
     added,
+    isTaken,
 }: NonNullable<Props["own"]> & Omit<Props, "own" | "location" | "onLocation">) {
     const m = useMessages();
     const isAtTop = bars.includes("top");
@@ -172,7 +185,8 @@ function Lists({
     const elsewhere = buttons.filter(({ location }) => location === null || !bars.includes(location));
     const elsewhereTitle = isAtTop ? m.list.forAllTables : m.list.elsewhere;
     const othersTitle = isAtTop ? m.list.atTop.title : m.list.others;
-    const ownIds = new Set(buttons.map(({ id }) => id));
+    const ownIds = new Set(chains.map(({ chain }) => chain.button.id));
+    const isReplaced = (place: string) => buttons.some(({ id, location }) => id === place && belongsTo(id, location));
     /** What the user has hidden keeps its place among the others: it is there to be shown again. */
     const isListed = ({ control, visibility }: PreviewButton) => visibility.visible || control.isHidden === true;
     const hidden = others.filter((button) => !isListed(button));
@@ -214,6 +228,7 @@ function Lists({
                             depth={depth}
                             note={chain.button.isOff ? m.chain.isOff : menu ? m.chain.inMenu(menu.label) : chain.button.menu ? m.list.menu : ""}
                             isNew={added.has(chain.button.id)}
+                            isTaken={isTaken(chain.button)}
                             isModern={chain.button.modern !== undefined}
                             problems={findingsOf(chain, findings).length}
                             off={status === "hidden" || status === "missing"}
@@ -240,6 +255,7 @@ function Lists({
                         <summary>{m.list.withoutButton(changes.length)}</summary>
                         <ul className="plain">
                             {changes.map(({ id, xml, hides }) => {
+                                const isWaiting = hides !== null && !isReplaced(hides) && !canShowAgain(hides);
                                 const target = hides ?? xml.attributes.Location ?? id;
                                 return (
                                     <li key={`${xml.name}:${id}`} className="row-text" title={target}>
@@ -252,7 +268,8 @@ function Lists({
                                                     {problemText(problem, m)}
                                                 </span>
                                             ))}
-                                        {hides !== null && onShowAgain && !ownIds.has(hides) && (
+                                        {isWaiting && <span className="secondary">{m.details.waits}</span>}
+                                        {hides !== null && onShowAgain && !isReplaced(hides) && !isWaiting && (
                                             <button
                                                 type="button"
                                                 className="button"

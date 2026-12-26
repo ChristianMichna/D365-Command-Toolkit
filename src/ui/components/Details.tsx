@@ -292,6 +292,8 @@ export function OtherButtonDetails({
     button: { control, visibility },
     conditions,
     isHidden,
+    isWaiting,
+    home,
     onToggle,
     onAddEntry,
     children,
@@ -302,6 +304,10 @@ export function OtherButtonDetails({
     conditions: ConditionState[];
     /** Whether the own ribbon hides it for everybody. */
     isHidden: boolean;
+    /** It can only come back with something else. */
+    isWaiting: boolean;
+    /** The name of the bar it belongs to, if that is another one. Then it can only be looked at. */
+    home: string | null;
     /** Hides it, or shows it again. Null until the own ribbon is there. */
     onToggle: (() => void) | null;
     /** Null for a button without a menu, and while nothing can be added. */
@@ -322,7 +328,9 @@ export function OtherButtonDetails({
                 <HiddenNotice visibility={visibility} />
             )}
             {modern ? <p className="hint">{m.details.modernHint}</p> : children}
-            {onToggle && !modern && <HideButton isHidden={isHidden} onToggle={onToggle} />}
+            {home && <p className="hint">{m.details.elsewhere(home)}</p>}
+            {isWaiting && <p className="hint">{m.details.waits}</p>}
+            {onToggle && !modern && !isWaiting && !home && <HideButton isHidden={isHidden} onToggle={onToggle} />}
             {onAddEntry && (
                 <button type="button" className="button dashed" onClick={onAddEntry}>
                     <Icon name="plus" />

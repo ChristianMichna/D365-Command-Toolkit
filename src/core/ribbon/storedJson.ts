@@ -1,8 +1,7 @@
 /** The JSON Dataverse keeps in the rows of modern commands. */
-import { fitForXml, withDescendants, type XmlElement } from "../xml/xml";
+import { element, fitForXml, withDescendants, type XmlElement } from "../xml/xml";
 import type { RawParameter } from "./appBar";
 import { parameterFrom, parameterInApp, parametersOf, type Parameter } from "./parameters";
-import { element } from "./ribbonEdits";
 
 /** The order of the fields means nothing. */
 function meaningOf(value: unknown): unknown {

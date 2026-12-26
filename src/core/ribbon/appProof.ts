@@ -8,7 +8,7 @@ import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { loadAppData, placesOf, rawControls, ribbonId, type RawControl } from "./appBar";
 import { factsOfCommand, factsOfRule, factsOfXml, type Facts } from "./facts";
 import { isOldClientRule } from "./conditions";
-import { locationOf, sameBar, type BarLocation } from "./location";
+import { belongsTo, sameBar, type BarLocation } from "./location";
 import { CONTROLS, locationFinder } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { definitionsIn, placeOf, referenceKey } from "./references";
@@ -152,7 +152,7 @@ function expectations(ribbon: OwnRibbon, bars: Bar[], shared: RibbonPart[], oldB
         const around = known.flatMap(({ places }) => places.all.get(place) ?? []);
         if (around.length) return !around.some((id) => id !== place && hidden.has(id));
         // It may stand in a hidden menu or group, which the bars do not have either.
-        return ![...hidden].some((id) => sameBar(locationOf(id), bar) && !known.some(({ places }) => places.all.has(id)));
+        return ![...hidden].some((id) => belongsTo(id, bar) && !known.some(({ places }) => places.all.has(id)));
     }
     const hasPlace = (action: XmlElement, seen: string[] = []): boolean =>
         isInside(action) ? isShown(placeOf(action), seen) : hasReplaced(action.attributes.Location ?? "");
@@ -303,7 +303,7 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
         const isMoved = controls.some((control) => control.id === place);
         const isStillThere = ({ places, controls: shown }: Bar) =>
             isMoved ? shown.some((control) => control.id === place && !control.own) : places.all.has(place);
-        return among.filter(isStillThere);
+        return among.filter((bar) => belongsTo(place, bar.location) && isStillThere(bar));
     }
 
     function forLabel(id: string, old: XmlElement | null, current: XmlElement | null): Evidence {

@@ -6,9 +6,9 @@
 import { loadLanguages } from "../languages";
 import type { DataverseClient, RowRequest } from "../ports";
 import { atOnce, getWith } from "../webApi";
+import { element } from "../xml/xml";
 import { MODERN, TEXT_COLUMNS, type TextColumn } from "./modernParts";
 import type { RibbonPart } from "./ownRibbon";
-import { element } from "./ribbonEdits";
 
 /** Dataverse answers for one text at a time, in about 0.1 s. */
 const TEXTS_AT_ONCE = 9;

@@ -21,6 +21,8 @@ export interface Selection {
     choosing?: "condition" | "action" | "icon" | "trial";
     /** The user has just added the button. */
     isNew?: true;
+    /** The arrow the user has just moved a button of Microsoft with, which has made it an own one. */
+    movedTo?: "before" | "after";
 }
 
 /** Whether the command of a button is part of the open ribbon, so that its conditions can change. */

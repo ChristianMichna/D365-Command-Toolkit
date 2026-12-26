@@ -7,6 +7,7 @@ import type { BarLocation } from "../../src/core/ribbon/location";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownChains } from "../../src/core/ribbon/ownChains";
+import { element } from "../../src/core/xml/xml";
 import { asInApp } from "../support/bars";
 import { button as anotherButton, menu, moved, overrides, withParts, without } from "../support/drafts";
 import { openLab } from "../support/openLab";
@@ -88,7 +89,7 @@ describe("a button of Microsoft", () => {
 
     it("leaves no change behind when it gets the icon it had", async () => {
         const { setIcon, changes, find } = await open();
-        const original = find(DELETE)!.written!.ModernImage!;
+        const original = find(DELETE)!.written!.attributes.ModernImage!;
         setIcon(DELETE, original);
         expect(changes()).toEqual([]);
         setIcon(DELETE, "Add");
@@ -156,7 +157,7 @@ describe("a button of Microsoft", () => {
     it("stays one of others whatever its command is called", async () => {
         const { state, of, ownIds, changes } = await open();
         const button = of(CHECK);
-        state().setImage({ ...button, written: { ...button.written, Command: "cmdkit.base.Check.Command" } }, "Add");
+        state().setImage({ ...button, written: element("Button", { ...button.written?.attributes, Command: "cmdkit.base.Check.Command" }) }, "Add");
         expect(ownIds()).not.toContain(CHECK);
         state().setImage(button, null);
         expect(changes()).toEqual([]);

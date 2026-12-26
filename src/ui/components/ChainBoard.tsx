@@ -211,9 +211,10 @@ function AppEntries({
     hidden,
     selection,
     onSelect,
+    canHide,
     onHide,
     onShowAgain,
-}: { entries: BarControl[] } & Pick<Props, "hidden" | "selection" | "onSelect" | "onHide" | "onShowAgain">) {
+}: { entries: BarControl[] } & Pick<Props, "hidden" | "selection" | "onSelect" | "canHide" | "onHide" | "onShowAgain">) {
     const m = useMessages();
     return (
         <div className="card app-entries" role="group" aria-label={m.chain.otherEntries}>
@@ -226,7 +227,7 @@ function AppEntries({
                             <span className="row-text">{label}</span>
                             {isHidden && <span className="secondary">{m.chain.hiddenForAll}</span>}
                         </button>
-                        {!modern && (
+                        {!modern && canHide(id) && (
                             <button
                                 type="button"
                                 className="button"
@@ -282,6 +283,8 @@ interface Props {
     hidden: ReadonlySet<string>;
     onHide: (id: string) => void;
     onShowAgain: (id: string) => void;
+    /** Not when the entry belongs to another bar. */
+    canHide: (id: string) => boolean;
     /** Whether the user wants to try buttons in the app. */
     canTry: boolean;
 }
@@ -371,6 +374,7 @@ export function ChainBoard({
     onAddEntry,
     onTakeIn,
     hidden,
+    canHide,
     onHide,
     onShowAgain,
     canTry,
@@ -478,6 +482,7 @@ export function ChainBoard({
                                     onSelect={onSelect}
                                     onHide={onHide}
                                     onShowAgain={onShowAgain}
+                                    canHide={canHide}
                                 />
                             </div>
                         );

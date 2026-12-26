@@ -111,6 +111,7 @@ function Outcome({ state, plan, result: { ribbon, bar } }: ContentProps) {
                     onAddEntry={() => {}}
                     onTakeIn={() => {}}
                     hidden={NONE}
+                    canHide={() => false}
                     onHide={() => {}}
                     onShowAgain={() => {}}
                     canTry={false}

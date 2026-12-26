@@ -253,6 +253,9 @@ describe("a change that did not reach the app is not forgotten", () => {
     });
 
     it("but a hidden button of Microsoft is missing when another bar shows it only now", async () => {
+        // The id of this one does not tell the bar.
+        const Location = "Contoso.Shared.Button";
+        const hide = `<HideCustomAction HideActionId="own.HideShared" Location="${Location}" />`;
         let looks = 0;
         const showing = (client: DataverseClient): DataverseClient => ({
             async getJson(url) {
@@ -260,14 +263,14 @@ describe("a change that did not reach the app is not forgotten", () => {
                 const bar = /\["(Form|HomePageGrid)"\]/.exec(decodeURIComponent(url))?.[1];
                 if (!url.startsWith("GetClientMetadata") || !bar) return answer;
                 const data = JSON.parse((answer as { Metadata: string }).Metadata) as { Ribbons: [RawForm] };
-                const Location = "Mscrm.Form.cmdkit_lab.SaveAndClose";
-                data.Ribbons[0].HideCustomActions = { [LAB.name]: { [HIDE_FLOW.id]: { Location, SolutionUniqueName: "Active" } } };
+                data.Ribbons[0].HideCustomActions = { [LAB.name]: { "own.HideShared": { Location, SolutionUniqueName: "Active" } } };
                 if (bar === "Form" || ++looks > 1)
                     data.Ribbons[0].Layout.Tabs.Tab[0].Groups.Group[0]!.Controls.Items.push({ Id: Location, ControlType: "Button" });
                 return { Metadata: JSON.stringify(data) };
             },
         });
-        expect(proofOf(await publish(titled("Uno"), { wrapClient: showing })).app?.missing).toEqual([HIDE_FLOW]);
+        const published = await publish(titled("Uno"), { earlier: (ribbon) => withParts(ribbon, hide), wrapClient: showing });
+        expect(proofOf(published).app?.missing).toEqual([{ kind: "HideCustomAction", id: "own.HideShared" }]);
     });
 
     it("but a hidden button of Microsoft is missing when the bar that shows it does not know that it is hidden", async () => {
