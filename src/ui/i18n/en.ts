@@ -1,4 +1,5 @@
 import type { Added } from "../../core/added";
+import type { ClosablePanel, PanelName } from "../../app/layoutStore";
 import type { Feature } from "../../app/settingsStore";
 import type { FilledIn, Fixed } from "../../core/ribbon/parameters";
 import type { SingleDemand } from "../../core/ribbon/conditionEditing";
@@ -92,6 +93,14 @@ export interface Messages {
         hiddenToo: (count: number) => string;
         /** Marks a button that is hidden for everybody. */
         off: string;
+    };
+    /** How the user arranges the window. */
+    layout: {
+        resize: string;
+        sizeOf: Record<PanelName, string>;
+        hide: Record<ClosablePanel, string>;
+        show: Record<ClosablePanel, string>;
+        keys: Record<ClosablePanel, string>;
     };
     chain: {
         button: string;
@@ -725,6 +734,19 @@ export const en: Messages = {
         atTop: { title: "Microsoft’s buttons", hint: "Search, New, Filter, Settings and Help. They cannot be changed or hidden." },
         hiddenToo: (count) => `${count} not visible`,
         off: "off",
+    },
+    layout: {
+        resize: "Drag to change the size, double-click for the usual one",
+        sizeOf: {
+            list: "Width of the list",
+            details: "Width of the details",
+            preview: "Height of the preview",
+            changes: "Width of the list",
+            history: "Width of the list",
+        },
+        hide: { list: "Hide the list", details: "Hide the details", preview: "Hide the preview" },
+        show: { list: "Show the list", details: "Show the details", preview: "Show the preview" },
+        keys: { list: "Ctrl+B", details: "Ctrl+Alt+B", preview: "Ctrl+J" },
     },
     chain: {
         button: "Button",

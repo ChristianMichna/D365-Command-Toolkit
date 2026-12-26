@@ -15,6 +15,7 @@ import { BarStrip } from "./BarStrip";
 import { ChainBoard, type Mark } from "./ChainBoard";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
+import { Splitter } from "./Splitter";
 import { situationsAt } from "./PreviewDock";
 import { RibbonDiff } from "./RibbonDiff";
 import { tableText } from "../ribbonText";
@@ -190,6 +191,7 @@ export function ProposalView({ state, review, proposals, onLeave }: Props) {
                     {m.proposal.safety}
                 </p>
             </section>
+            <Splitter panel="changes" />
             <div className="center" tabIndex={-1}>
                 <LoadState of={plan} what={m.proposal.failed} onRetry={() => void proposals.look(proposal)} />
                 {ready &&
@@ -202,6 +204,7 @@ export function ProposalView({ state, review, proposals, onLeave }: Props) {
                         <Outcome state={state} plan={ready} result={choice.result} />
                     ))}
             </div>
+            <Splitter panel="details" />
             <aside className="panel details proposed" tabIndex={-1} aria-label={m.proposal.pick}>
                 {choice && (
                     <>

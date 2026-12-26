@@ -1,6 +1,6 @@
 # D365 Command Toolkit
 
-A tool for the Power Platform ToolBox (PPTB) to edit, check and publish the classic ribbon buttons of Dynamics 365 / Dataverse. It is meant to replace
+A tool for the Power Platform ToolBox (PPTB) to edit, check and publish the buttons in the command bar of Dynamics 365 / Dataverse. It is meant to replace
 the Ribbon Workbench: easy to understand, fast to load, and it says "published" only when the change has been found in the environment, the solution and
 the app.
 

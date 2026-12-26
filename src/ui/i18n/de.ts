@@ -100,6 +100,19 @@ export const de: Messages = {
         hiddenToo: (count) => `${count} nicht zu sehen`,
         off: "aus",
     },
+    layout: {
+        resize: "Ziehen ändert die Größe, ein Doppelklick stellt die übliche wieder her",
+        sizeOf: {
+            list: "Breite der Liste",
+            details: "Breite der Details",
+            preview: "Höhe der Vorschau",
+            changes: "Breite der Liste",
+            history: "Breite der Liste",
+        },
+        hide: { list: "Liste ausblenden", details: "Details ausblenden", preview: "Vorschau ausblenden" },
+        show: { list: "Liste einblenden", details: "Details einblenden", preview: "Vorschau einblenden" },
+        keys: { list: "Strg+B", details: "Strg+Alt+B", preview: "Strg+J" },
+    },
     chain: {
         button: "Button",
         appearsWhen: "Erscheint, wenn",
