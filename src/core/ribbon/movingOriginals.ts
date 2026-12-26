@@ -146,7 +146,7 @@ export function withOwnVersion(ribbon: OwnRibbon, id: string, base: Base): OwnRi
     const found = copyOf(ribbon, id, base);
     if (!found || (found.before && restyledBy(found.before.xml) === null)) return null;
     const action = newId(ribbon, `${base.prefix}.${id}.Own`, base.surroundings);
-    return { ...found.rest, parts: [...found.rest.parts, actionWith(action, id, found.sequence, found.copy)] };
+    return inTime({ ...found.rest, parts: [...found.rest.parts, actionWith(action, id, found.sequence, found.copy)] }, action);
 }
 
 const orderIn = (bar: AppBar | null) => JSON.stringify(bar && everyList(bar).map(({ id, controls }) => [id, controls.map((control) => control.id)]));
@@ -183,6 +183,14 @@ function placeInMoved(ribbon: OwnRibbon, id: string, { barOf, published, origina
     return all.find((list) => lists.has(list.id) && list.controls.some((control) => control.id === id)) ?? null;
 }
 
+const publishedAs = (id: string, { barOf, published }: Base) => {
+    const bar = barOf(published);
+    return bar ? everyControl(bar).find((control) => control.id === id) : undefined;
+};
+
+/** Whether an entry goes back into the own version of its menu with all its changes, because nobody knows how Microsoft has written it. */
+export const keepsChanges = (ribbon: OwnRibbon, { id }: ButtonName, base: Base) => !publishedAs(id, base)?.written && placeInMoved(ribbon, id, base) !== null;
+
 /**
  * Puts an entry of Microsoft back into its menu, of which this ribbon has an own version: the original of the entry is hidden with the original of the
  * menu. Null when nobody knows how the entry is written.
@@ -191,7 +199,7 @@ function placeInMoved(ribbon: OwnRibbon, id: string, { barOf, published, origina
 function backInMoved(ribbon: OwnRibbon, id: string, own: OwnButton | null, { id: list, controls }: BarList, base: Base): OwnRibbon | null {
     const { barOf, published, prefix, surroundings } = base;
     const bar = barOf(published);
-    const control = bar && everyControl(bar).find((each) => each.id === id);
+    const control = publishedAs(id, base);
     const written = bar && control?.written ? (own ? control.written : writer(ribbon, bar)(control)) : null;
     if (!own && !written) return null;
     const action = newId(ribbon, `${prefix}.${id}.Moved`, surroundings);

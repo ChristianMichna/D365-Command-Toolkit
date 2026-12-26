@@ -53,6 +53,17 @@ describe("a button of Microsoft", () => {
     });
 });
 
+it("offers to take away what the command asks for, but not what Dataverse adds to every command", async () => {
+    const user = await openDeactivate();
+    await user.click(press("Bearbeiten"));
+    const card = () => within(screen.getByRole("article", { name: "Deactivate" }));
+    const removal = () => details().queryByRole("button", { name: "Bedingung entfernen" });
+    await user.click(card().getByRole("button", { name: /HasStateCode/ }));
+    expect(removal()).toBeVisible();
+    await user.click(card().getByRole("button", { name: /Läuft im Browser/ }));
+    expect(removal()).toBeNull();
+});
+
 describe("a menu of Microsoft", () => {
     it("gets another icon and keeps its entries", async () => {
         const { user } = await openWindow(/^Hauptansicht/);

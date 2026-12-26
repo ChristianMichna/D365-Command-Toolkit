@@ -31,7 +31,7 @@ import { belongsTo, type BarLocation } from "../core/ribbon/location";
 import { loadBar } from "../core/ribbon/modernCommands";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
-import { moveAny, shownAgain, withoutOwnVersion, withOwnVersion, type Movable } from "../core/ribbon/movingOriginals";
+import { keepsChanges, moveAny, shownAgain, withoutOwnVersion, withOwnVersion, type Movable } from "../core/ribbon/movingOriginals";
 import { deleteButton, isMenuOfModern, moveButton, setApp, withPartsOfOthers, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import { referenceKey } from "../core/ribbon/references";
@@ -134,6 +134,8 @@ export interface RibbonState extends Slots {
     withCustomized: (id: string) => OwnRibbon | null;
     /** Brings a button of Microsoft back of which this ribbon has an own version, or hides it for everybody. */
     leaveOwnVersion(button: ButtonName, isShown: boolean): void;
+    /** Whether a button that comes back this way keeps what the user has changed at it. */
+    keepsChanges: (button: ButtonName) => boolean;
     deleteButton(button: ButtonName): void;
     /** Lets the app show a modern command somebody has switched off. */
     switchOn: (button: ButtonName) => void;
@@ -613,6 +615,10 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             leaveOwnVersion(button, isShown) {
                 const base = basis();
                 if (base) editKnowing((draft, surroundings) => withoutOwnVersion(draft, button, isShown, { ...base, surroundings }));
+            },
+            keepsChanges(button) {
+                const [draft, base] = [draftOf(get()), basis()];
+                return draft !== null && base !== null && keepsChanges(draft, button, base);
             },
             deleteButton: (button) => edit((draft) => deleteButton(draft, button, get().surroundings)),
             switchOn: (button) => edit((draft) => switchOn(draft, button)),

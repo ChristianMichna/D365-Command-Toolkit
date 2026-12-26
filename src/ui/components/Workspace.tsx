@@ -8,7 +8,7 @@ import type { RightsState } from "../../app/rightsStore";
 import type { UploadState } from "../../app/uploadStore";
 import type { Trial } from "../../core/openApp";
 import type { Environment } from "../../core/ports";
-import type { NewButton } from "../../core/ribbon/commandEditing";
+import { namesCondition, type ConditionName, type NewButton } from "../../core/ribbon/commandEditing";
 import { demandIn, isOthersToo, type ConditionChange, type Demand, type SingleDemand } from "../../core/ribbon/conditionEditing";
 import { conditionKey, scriptsIn, type Condition } from "../../core/ribbon/conditions";
 import { draftBar } from "../../core/ribbon/draftBar";
@@ -347,6 +347,8 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         state.removeCondition(button, condition);
         setPicked({ button: button.id });
     };
+    const canRemove = (chain: Chain, condition: ConditionName) =>
+        ribbon !== null && canChangeCommand(chain) && namesCondition(ribbon, chain.button, appBar?.commands ?? {}, condition);
     const removalOf = (): Removal | null => {
         if (!ribbon) return null;
         if (!selected) {
@@ -359,7 +361,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const { button, actions } = chain;
         if (selection?.choosing === "action") return actions.length === 1 ? { text: m.chain.removeAction, run: () => state.removeAction(button, 0) } : null;
         const condition = selected.conditions.find((each) => conditionKey(each.condition) === selection?.condition)?.condition;
-        if (condition) return canChangeCommand(chain) ? { text: m.details.removeCondition, run: () => removeCondition(button, condition) } : null;
+        if (condition) return canRemove(chain, condition) ? { text: m.details.removeCondition, run: () => removeCondition(button, condition) } : null;
         if (isBound(button)) return null;
         if (isTaken(button)) return { text: m.details.hide, icon: "hidden", run: () => leaveOwnVersion(button, false) };
         const isEntry = chain.menus.length > 0 || ownMenusOf(chain, everyChain).length > 0;
@@ -428,6 +430,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 movedTo={selection?.movedTo}
                 onMove={(place) => moving && move(moving, place)}
                 onRestore={isVersion(button) && state.surroundings ? () => leaveOwnVersion(button, true) : null}
+                keepsChanges={isVersion(button) && state.keepsChanges(button)}
                 isTaken={isTaken(button)}
                 home={isBound(button) ? homeOf(button.id) : null}
                 onDelete={
@@ -640,7 +643,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 isForExperts={isForExperts}
                 sharedWith={usedBy.map(({ label }) => label)}
                 onAnswer={(met) => setAnsweredNo(withAnswer(answeredNo, condition.condition, met))}
-                onRemove={state.surroundings && canChangeCommand(chain.chain) ? () => removeCondition(button, condition.condition) : null}
+                onRemove={state.surroundings && canRemove(chain.chain, condition.condition) ? () => removeCondition(button, condition.condition) : null}
             >
                 {ribbon && demand && state.surroundings && !isForExperts && (
                     <ConditionEditor

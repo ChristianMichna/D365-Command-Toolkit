@@ -376,6 +376,8 @@ export const de: Messages = {
         waits: "Kommt erst zurück, wenn sein Menü wieder das Original ist.",
         ownVersion: "Deine eigene Version eines Buttons von Microsoft. Änderungen, die Microsoft später an ihm macht, kommen hier nicht an.",
         restore: "Zurück zum Original",
+        backToMenu: "Zurück in sein Menü",
+        keepsChanges: "Was du an ihm geändert hast, bleibt. Das Original kommt wieder, wenn du sein Menü zum Original zurückbringst.",
         showAgain: "Wieder einblenden",
         hideThis: (label) => `„${label}“ für alle ausblenden`,
         showThisAgain: (label) => `„${label}“ wieder einblenden`,

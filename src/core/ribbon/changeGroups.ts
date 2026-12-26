@@ -14,8 +14,8 @@ import { changesBetween, type RibbonChange } from "./ribbonChanges";
 
 export type ButtonFact = { button: OwnButton } &
     /**
-     * `version`: the ribbon has an own version of a button of Microsoft now, in the same place. `command`: that one has its own conditions and
-     * its own click, and how they differ from those of Microsoft the ribbon does not tell.
+     * `version`: the ribbon has an own version of a button of Microsoft now, in the same place. `command`: that one has its own conditions
+     * and its own click, and how they differ from those of Microsoft the ribbon does not tell.
      */
     (
         | { kind: "added" | "deleted" | "moved" | "version" | "command" | "icon" | "app" | "entryOrder" }

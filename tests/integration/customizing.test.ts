@@ -7,6 +7,8 @@ import type { BarLocation } from "../../src/core/ribbon/location";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownChains } from "../../src/core/ribbon/ownChains";
+import type { OwnRibbon, RibbonPart } from "../../src/core/ribbon/ownRibbon";
+import { parseXml } from "../../src/core/xml/xml";
 import { asInApp } from "../support/bars";
 import { openLab } from "../support/openLab";
 import { LAB, PROVEN } from "../support/publishing";
@@ -17,8 +19,8 @@ const EXCEL = "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel";
 const LABEL = { attribute: "LabelText", language: null } as const;
 const ACTIVE = { type: "display", id: "Mscrm.PrimaryIsActive" } as const;
 
-async function open(location: BarLocation = "form") {
-    const lab = await openLab(undefined, location);
+async function open(location: BarLocation = "form", prepare?: (ribbon: OwnRibbon) => OwnRibbon) {
+    const lab = await openLab(prepare, location);
     const find = (id: string) => everyControl(lab.shown()).find((control) => control.id === id)!;
     const nameOf = (id: string) => ({ id, action: ownButtons(lab.draft()).find((button) => button.id === id)!.action });
     const chainOf = (id: string) => ownChains(lab.draft(), lab.shown()).find(({ button }) => button.id === id)!;
@@ -30,10 +32,13 @@ async function open(location: BarLocation = "form") {
         conditionsOf: (id: string) => find(id).conditions.map((condition) => condition.id),
         facts: () => groupChanges(lab.own(), lab.draft()).map(({ button, facts }) => [button?.id, facts.map(({ kind }) => kind)]),
         /** Publishes the draft. The app must then have what the preview has shown, and the window goes on from there. */
-        arrives: async () => {
+        arrives: async (unseen: RibbonPart["id"][] = []) => {
             await vi.waitFor(() => expect(lab.state().findings).toEqual({ status: "ready", value: [] }));
             const [preview, draft] = [lab.shown(), lab.draft()];
-            expect(await lab.run(lab.own(), draft)).toEqual(PROVEN);
+            const result = await lab.run(lab.own(), draft);
+            const { app } = PROVEN.proof;
+            const named = unseen.map((id) => expect.objectContaining({ id }) as unknown);
+            expect(result).toEqual({ ...PROVEN, proof: { ...PROVEN.proof, app: { ...app, unseen: named } } });
             expect(asInApp(await loadBar(createFakeDataverseClient(lab.world), LAB, location))).toEqual(asInApp(preview));
             lab.state().settle(LAB, draft);
             await lab.state().openTable(LAB, location);
@@ -169,6 +174,44 @@ describe("a menu of Microsoft", () => {
         state().leaveOwnVersion(nameOf(EXCEL), true);
         expect(find(id).label).toBe(label);
         await arrives();
+    });
+
+    it.each([[[1]], [[-5]], [[1, 50]]])("keeps entries whose actions other tools have numbered %s", async (sequences) => {
+        const list = (await open("view")).find(EXCEL).menu![0]!.id;
+        const actions = sequences.map((sequence) => {
+            const id = `own.Entry${sequence}`;
+            const button = `<Button Id="${id}" Command="cmdkit.lab.V1.Command" LabelText="Mine" Sequence="500"/>`;
+            const xml = `<CustomAction Id="${id}.Action" Location="${list}._children" Sequence="${sequence}"><CommandUIDefinition>${button}</CommandUIDefinition></CustomAction>`;
+            return { id: `${id}.Action`, xml: parseXml(xml) };
+        });
+        const { state, find, arrives } = await open("view", (ribbon) => ({ ...ribbon, parts: [...ribbon.parts, ...actions] }));
+        const entries = () => find(EXCEL).menu![0]!.controls.map(({ id }) => id);
+        const before = entries();
+        expect(before.filter((id) => id.startsWith("own.Entry"))).toHaveLength(sequences.length);
+        state().customize(EXCEL);
+        expect(entries()).toEqual(before);
+        // The app does not tell the new number of an action.
+        await arrives(actions.map(({ id }) => id));
+        expect(entries()).toEqual(before);
+    });
+
+    it("tells that an entry keeps its changes once nobody knows any more how Microsoft has written it", async () => {
+        const { state, shown, find, nameOf, arrives } = await open("view");
+        const before = asInApp(shown());
+        const { id, label } = find(EXCEL).menu![0]!.controls[1]!;
+        state().customize(EXCEL);
+        state().setText(nameOf(id), LABEL, "Mine");
+        state().moveButton(nameOf(id), { beside: EXCEL, side: "before" });
+        expect(state().keepsChanges(nameOf(id))).toBe(false);
+        // The app does not name what hides an entry of a menu that is hidden itself.
+        await arrives([`cmdkit.${id}.Hide`]);
+        expect(state().keepsChanges(nameOf(id))).toBe(true);
+        state().leaveOwnVersion(nameOf(id), true);
+        expect(find(EXCEL).menu![0]!.controls[1]).toMatchObject({ id, label: "Mine" });
+        state().leaveOwnVersion(nameOf(EXCEL), true);
+        await arrives();
+        expect(find(id).label).toBe(label);
+        expect(asInApp(shown())).toEqual(before);
     });
 
     it("leaves nothing behind of an entry that comes back into it", async () => {

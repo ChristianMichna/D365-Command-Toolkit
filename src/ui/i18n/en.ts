@@ -328,6 +328,9 @@ export interface Messages {
         /** At something hidden that cannot be shown again on its own. */
         waits: string;
         restore: string;
+        /** At an entry of an own version of a menu, when nobody knows how Microsoft has written it. */
+        backToMenu: string;
+        keepsChanges: string;
         showAgain: string;
         hideThis: (label: string) => string;
         showThisAgain: (label: string) => string;
@@ -1022,6 +1025,8 @@ export const en: Messages = {
         waits: "Only comes back once its menu is the original again.",
         ownVersion: "Your own version of a button of Microsoft. Changes Microsoft makes to it later do not arrive here.",
         restore: "Back to the original",
+        backToMenu: "Back into its menu",
+        keepsChanges: "What you have changed at it stays. The original comes back once you bring its menu back to the original.",
         showAgain: "Show again",
         hideThis: (label) => `Hide “${label}” for everybody`,
         showThisAgain: (label) => `Show “${label}” again`,

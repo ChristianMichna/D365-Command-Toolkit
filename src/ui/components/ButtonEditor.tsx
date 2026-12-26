@@ -29,6 +29,8 @@ interface Props extends TextsProps {
     replaces: boolean;
     /** Brings the original back, for a button of Microsoft this ribbon has moved. Null for others. */
     onRestore: (() => void) | null;
+    /** What the user has changed stays then, because the button only goes back into its menu. */
+    keepsChanges: boolean;
     /** One of Microsoft, also an entry that has come along with its menu. It can only be hidden. */
     isTaken: boolean;
     /** The name of the bar an entry belongs to that has to stay in its menu. */
@@ -49,6 +51,7 @@ export function ButtonEditor({
     movedTo,
     onMove,
     onRestore,
+    keepsChanges,
     isTaken,
     home,
     onDelete,
@@ -75,8 +78,9 @@ export function ButtonEditor({
                         }}
                     >
                         <Icon name="undo" />
-                        {m.restore}
+                        {keepsChanges ? m.backToMenu : m.restore}
                     </button>
+                    {keepsChanges && <p className="hint">{m.keepsChanges}</p>}
                 </>
             )}
             <div className="editor">
