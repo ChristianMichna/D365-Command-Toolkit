@@ -7,6 +7,7 @@ import type { DataverseClient } from "../ports";
 import { collectionUrl, getRows } from "../webApi";
 import { parseXml, type XmlElement } from "../xml/xml";
 import { loadOwnModern } from "./modernCommands";
+import { TABLE_NAME } from "./references";
 import { entityLiteral, isWholeApp, WHOLE_APP } from "./wholeApp";
 
 /** One entry of a RibbonDiffXml, kept word for word. */
@@ -55,27 +56,26 @@ function readPart(table: string, storedId: string, text: string): RibbonPart {
 
 /** @param owner What a query asks of the column that names the table. */
 async function loadPartsOf(client: DataverseClient, owner: string): Promise<Array<{ table: string; part: RibbonPart }>> {
-    const read = async (set: string, idColumn: string, xmlColumn: string) => {
-        const url = collectionUrl(set, { select: [idColumn, xmlColumn, "entity"], filter: `ismanaged eq false and entity ${owner}` });
+    const read = async (set: string, idColumn: string, xmlColumn: string, ...others: string[]) => {
+        const url = collectionUrl(set, { select: [idColumn, xmlColumn, "entity", ...others], filter: `ismanaged eq false and entity ${owner}` });
         const rows = await getRows<Record<string, string | null>>(client, url);
         return rows.map((row) => {
             const table = row.entity ?? WHOLE_APP.name;
-            return { table, part: readPart(table, row[idColumn] ?? "", row[xmlColumn] ?? "") };
+            return { table, tab: row.tabid ?? null, part: readPart(table, row[idColumn] ?? "", row[xmlColumn] ?? "") };
         });
     };
     const parts = await Promise.all([
-        read("ribbondiffs", "diffid", "rdx"),
+        read("ribbondiffs", "diffid", "rdx", "tabid"),
         read("ribboncommands", "command", "commanddefinition"),
         read("ribbonrules", "ruleid", "ruledefinition"),
     ]);
-    // Dataverse writes some hidden places twice, once for each spelling of their tab. The ribbon has them once.
-    const known = new Set<string>();
-    return parts.flat().filter(({ table, part }) => {
-        const key = JSON.stringify([table, part.xml]);
-        if (part.xml.name !== "HideCustomAction") return true;
-        const isNew = !known.has(key);
-        known.add(key);
-        return isNew;
+    // Dataverse may store a part twice, once for each spelling of its tab, with the name of the table and with a gap for it. The ribbon has it once.
+    const spelled = new Map<string, string | null>();
+    return parts.flat().filter(({ table, tab, part }) => {
+        const key = JSON.stringify([table, tab?.replaceAll(TABLE_NAME, table), part.xml]);
+        const isAgain = spelled.has(key) && spelled.get(key) !== tab;
+        if (!isAgain) spelled.set(key, tab);
+        return !isAgain;
     });
 }
 

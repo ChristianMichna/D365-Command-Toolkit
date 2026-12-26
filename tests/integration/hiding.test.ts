@@ -318,13 +318,15 @@ describe("a menu of Microsoft", () => {
     });
 });
 
-it("a hidden place that Dataverse has written down twice is there once", async () => {
+it.each(["cmdkit.lab.HideFlow", "cmdkit.lab.R1.CustomAction"])("%s is there once when Dataverse has written it down twice", async (id) => {
     const { world, state, own, run, draft } = await openLab();
     const rows = world.tables.ribbondiffs!;
     // Seen on a real environment: two rows that only differ in how they spell the tab.
-    rows.push({ ...rows.find(({ diffid }) => diffid === "cmdkit.lab.HideFlow")! });
+    const row = rows.find(({ diffid }) => diffid === id)!;
+    row.tabid = "Mscrm.Form.{!EntityLogicalName}.MainTab";
+    rows.push({ ...row, tabid: "Mscrm.Form.cmdkit_lab.MainTab" });
     await state().openTable(LAB, "form");
-    expect(own().parts.filter(({ id }) => id === "cmdkit.lab.HideFlow")).toHaveLength(1);
+    expect(own().parts.filter((part) => part.id === id)).toHaveLength(1);
     expect(state().findings).toEqual(CLEAN);
     state().showAgain(SAVE_AND_CLOSE);
     expect(await run(own(), draft())).toEqual(PROVEN);

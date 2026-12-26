@@ -1,7 +1,7 @@
 /** Moving buttons of Microsoft, from the window to the app, and the way back. How the app takes it was measured on a real environment. */
 import { describe, expect, it, vi } from "vitest";
-import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { everyControl, everyList, loadAppData, rawControls, ribbonId } from "../../src/core/ribbon/appBar";
+import { createFakeDataverseClient, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { everyControl, everyList, loadAppData, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { sameBar, type BarLocation } from "../../src/core/ribbon/location";
 import { iconOf } from "../../src/core/ribbon/icon";
@@ -12,7 +12,7 @@ import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import type { Place } from "../../src/core/ribbon/placing";
 import { WHOLE_APP } from "../../src/core/ribbon/wholeApp";
 import { asInApp } from "../support/bars";
-import { menu, withParts } from "../support/drafts";
+import { menu, placedIn, withParts } from "../support/drafts";
 import { openLab } from "../support/openLab";
 import { inExportMenu, LAB, PROVEN } from "../support/publishing";
 
@@ -21,8 +21,8 @@ const inView = (key: string) => `Mscrm.HomepageGrid.cmdkit_lab.${key}`;
 const DEACTIVATE = onForm("Deactivate");
 const EXCEL = inView("ExportToExcel");
 
-async function open(location: BarLocation = "form", prepare?: (ribbon: OwnRibbon) => OwnRibbon) {
-    const lab = await openLab(prepare, location);
+async function open(location: BarLocation = "form", prepare?: (ribbon: OwnRibbon) => OwnRibbon, setUp?: (world: FakeWorld) => void) {
+    const lab = await openLab(prepare, location, setUp);
     const find = (id: string) => everyControl(lab.shown()).find((control) => control.id === id);
     const isHere = (button: OwnButton) => button.list !== null && sameBar(button.location, lab.state().location);
     const nameOf = (id: string) => ({ id, action: ownButtons(lab.draft()).find((button) => button.id === id && isHere(button))?.action ?? null });
@@ -132,6 +132,43 @@ describe("a button of Microsoft", () => {
         await state().selectLocation("form");
         expect(orderIn("Save")).toEqual(moved);
         expect(moved[0]).toBe("R1");
+    });
+
+    describe("next to a group of an installed solution, whose id does not tell the bar", () => {
+        const VENDOR = "vendor.Group.Controls";
+        const install = (world: FakeWorld) => {
+            world.bars.Form = JSON.parse(JSON.stringify(world.bars.Form).replaceAll(onForm("MainTab.Collaborate.Controls"), VENDOR));
+            world.tables.ribbontabtocommandmaps!.push({ ismanaged: true, controlid: VENDOR, entity: LAB.name });
+        };
+        const listOf = ({ shown }: { shown: () => AppBar }, list: string) =>
+            everyList(shown())
+                .find(({ id }) => id === list)!
+                .controls.map(({ id }) => id);
+
+        it("leaves the order in there alone when it comes back in the view", async () => {
+            const lab = await open("form", (ribbon) => withParts(ribbon, placedIn(VENDOR, "own.A", 1), placedIn(VENDOR, "own.B", 3)), install);
+            lab.move("own.B", { beside: "own.A", side: "before" });
+            const moved = listOf(lab, VENDOR);
+            expect(moved.indexOf("own.B")).toBe(moved.indexOf("own.A") - 1);
+            await lab.state().selectLocation("view");
+            lab.move(EXCEL, { beside: inView("RunReport"), side: "before" });
+            lab.leave(EXCEL, true);
+            await lab.state().selectLocation("form");
+            expect(listOf(lab, VENDOR)).toEqual(moved);
+        });
+
+        it("leaves the view alone when it comes back from there", async () => {
+            const lab = await open("view", undefined, install);
+            const checker = "AccessChecker.OpenDialog.cmdkit_lab.Button";
+            lab.move("cmdkit.lab.V2.Button", { beside: "cmdkit.lab.V1.Button", side: "before" });
+            const moved = lab.idsIn("cmdkit.lab.V1.Button");
+            await lab.state().selectLocation("form");
+            lab.move(checker, { into: VENDOR });
+            expect(ownButtons(lab.draft()).find(({ id }) => id === checker)!.location).toBeNull();
+            lab.leave(checker, true);
+            await lab.state().selectLocation("view");
+            expect(lab.idsIn("cmdkit.lab.V1.Button")).toEqual(moved);
+        });
     });
 
     it("stays as it is when it cannot move or stands there already", async () => {

@@ -196,15 +196,18 @@ export function shownAgain(ribbon: OwnRibbon, id: string, base: Base): OwnRibbon
     return list ? backInMoved(ribbon, id, null, list, base) : showAgain(ribbon, id);
 }
 
-/** Gives the own buttons of a bar that only made room their published numbers back, as long as everything stays in its place. */
-function withOldNumbers(ribbon: OwnRibbon, location: OwnButton["location"], { barOf, published }: Pick<Base, "barOf" | "published">): OwnRibbon {
+/** Gives the own buttons of the open bar that only made room their published numbers back, as long as everything there stays in its place. */
+function withOldNumbers(ribbon: OwnRibbon, { barOf, published }: Pick<Base, "barOf" | "published">): OwnRibbon {
+    const open = barOf(ribbon);
+    // Not every button tells its bar. In another one nobody would see what happens to the order.
+    const lists = new Set(open && everyList(open).flatMap(({ id, modern }) => [id, modern]));
     const old = new Map(ownButtons(published).map((button) => [`${button.action} ${button.id}`, attributesOf(published, button).Sequence]));
     const renumbered = ownButtons(ribbon).reduce((draft, button) => {
         const Sequence = old.get(`${button.action} ${button.id}`);
-        return Sequence === undefined || !sameBar(button.location, location) ? draft : withAttribute(draft, button, "Sequence", Sequence);
+        return Sequence !== undefined && button.list !== null && lists.has(button.list) ? withAttribute(draft, button, "Sequence", Sequence) : draft;
     }, ribbon);
     const bar = barOf(renumbered);
-    return bar && orderIn(bar) === orderIn(barOf(ribbon)) ? renumbered : ribbon;
+    return bar && orderIn(bar) === orderIn(open) ? renumbered : ribbon;
 }
 
 /**
@@ -217,7 +220,7 @@ export function withoutOwnVersion(ribbon: OwnRibbon, { id, action }: ButtonName,
     const own = ownButtons(ribbon).find((button) => button.id === id && button.action === action);
     if (!own || isBound(own)) return ribbon;
     const list = isShown ? placeInMoved(ribbon, id, base) : null;
-    if (list) return withOldNumbers(backInMoved(ribbon, id, own, list, base) ?? ribbon, own.location, base);
+    if (list) return withOldNumbers(backInMoved(ribbon, id, own, list, base) ?? ribbon, base);
     const copy = takenOut(ribbon, own);
     if (!copy) return ribbon;
     const inCopy = new Set(withDescendants(copy.control).map(({ attributes }) => attributes.Id));
@@ -233,5 +236,5 @@ export function withoutOwnVersion(ribbon: OwnRibbon, { id, action }: ButtonName,
     );
     const left = takenOut(kept, { id, action }) ?? copy;
     const rest = withoutUnused(left.rest, referencesIn(left.control), surroundings);
-    return withOldNumbers(isShown ? showAgain(rest, id) : hide(rest, published, id, prefix, surroundings), own.location, base);
+    return withOldNumbers(isShown ? showAgain(rest, id) : hide(rest, published, id, prefix, surroundings), base);
 }
