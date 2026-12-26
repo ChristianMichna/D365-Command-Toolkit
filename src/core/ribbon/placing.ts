@@ -149,6 +149,15 @@ interface Entry extends Pick<BarControl, "id" | "sequence" | "modern" | "isHidde
     own: OwnButton | null;
 }
 
+type Shown = Omit<Entry, "own">;
+
+/** The buttons of a list, with the numbers the own ones have in the ribbon. */
+const entriesIn = ({ id: list, modern: place, controls }: Omit<BarList, "controls"> & { controls: Shown[] }, all: OwnButton[]): Entry[] =>
+    controls.map(({ id, sequence, modern, isHidden }) => {
+        const own = all.find((each) => each.id === id && (each.list === list || each.list === place)) ?? null;
+        return { id, sequence: own ? own.sequence : sequence, modern, isHidden, own };
+    });
+
 /** The numbers that could bring an own button between others, by the ids. The own ones next to it may get other ones, too. */
 function numbersWith(button: Entry, before: Entry[], behind: Entry[]): Array<Map<string, number>> {
     const orders = ordersOf([...before, ...behind].map(({ sequence }) => sequence));
@@ -221,11 +230,7 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
         return index < 0 ? others.length : isBefore ? index : index + 1;
     };
 
-    const entryOf = ({ id, sequence, modern, isHidden }: BarControl): Entry => {
-        const own = all.find((each) => each.id === id && (each.list === inApp?.id || each.list === inApp?.modern));
-        return { id, sequence, modern, isHidden, own: own ?? null };
-    };
-    const entries = inApp?.controls.filter(({ id }) => id !== button.id).map(entryOf) ?? [];
+    const entries = inApp ? entriesIn(inApp, all).filter(({ id }) => id !== button.id) : [];
     const moved: Entry = { id: button.id, sequence: button.sequence, modern: button.modern, own: button };
 
     const writtenIn = all.find((each) => each.menu?.includes(list) || (each.isInline && each.list === list))?.action;
@@ -233,14 +238,13 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
         const ofRibbon = entriesOf(all, list).filter((each) => each !== button);
         const isMixed = entries.some(({ modern }) => modern);
         const at = indexIn(entries);
-        const wanted = [...entries.slice(0, at), moved, ...entries.slice(at)];
         const index = isMixed ? entries.slice(0, at).filter(({ own }) => own && ofRibbon.includes(own)).length : indexIn(ofRibbon);
         const written = writeInto(start, list, writtenIn, [...ofRibbon.slice(0, index), button, ...ofRibbon.slice(index)], index);
         if (written === start) return ribbon;
-        const numbers = new Map(ownButtons(written).map(({ id, sequence }) => [id, sequence]));
-        // The modern ones there go by the numbers, which may be other ones now.
-        if (!isMixed || isOrder(wanted.map((entry) => ({ ...entry, sequence: numbers.get(entry.id) ?? entry.sequence })))) return written;
-        return withNumbers(written, wanted, new Map(wanted.map(({ id }, each) => [id, (each + 1) * 10])));
+        if (!isMixed || !inApp) return written;
+        // The modern ones there go by the numbers, which may be other ones now. And some buttons are part of another action.
+        const wanted = entriesIn({ ...inApp, controls: [...entries.slice(0, at), moved, ...entries.slice(at)] }, ownButtons(written));
+        return isOrder(wanted) ? written : withNumbers(written, wanted, new Map(wanted.map(({ id }, each) => [id, (each + 1) * 10])));
     }
 
     if (!bar || !inApp) return ribbon;

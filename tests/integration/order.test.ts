@@ -18,7 +18,7 @@ const PDF = "Mscrm.Form.cmdkit_lab.PDFButtonId";
 const CHECKER = "AccessChecker.OpenDialog.cmdkit_lab.Button";
 const GROUP = "Mscrm.Form.cmdkit_lab.MainTab.Own";
 const [A, B] = [`${GROUP}.A`, `${GROUP}.B`];
-const [R1, C4] = ["cmdkit.lab.R1.Button", "cmdkit_mod.C4!cmdkit_lab!0"];
+const [R1, C4, M1] = ["cmdkit.lab.R1.Button", "cmdkit_mod.C4!cmdkit_lab!0", "cmdkit_mod.M1!cmdkit_lab!0"];
 
 type Step = { hide: string } | { move: string; side: "before" | "after"; beside: string };
 
@@ -73,6 +73,20 @@ describe("a modern command", () => {
         ["another one leaves", [behindB, { move: A, side: "before", beside: PDF }], [B, C4]],
         ["another one comes between the first ones", [behindB, { move: R1, side: "after", beside: A }], [A, R1, B, C4]],
         ["another one comes right before it", [behindB, { move: R1, side: "before", beside: C4 }], [A, B, R1, C4]],
+        [
+            "another one comes before it and a second one",
+            [
+                { move: C4, side: "before", beside: B },
+                { move: M1, side: "after", beside: C4 },
+                { move: R1, side: "after", beside: A },
+            ],
+            [A, R1, C4, M1, B],
+        ],
+        [
+            "another one comes behind it and a second one",
+            [behindB, { move: M1, side: "after", beside: C4 }, { move: R1, side: "after", beside: M1 }],
+            [A, B, C4, M1, R1],
+        ],
     ])("keeps its place in a group somebody has made when %s", async (_, steps, expected) => {
         expect(await orderAfter(steps, B)).toEqual(expected);
     });
