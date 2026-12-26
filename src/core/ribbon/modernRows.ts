@@ -6,6 +6,7 @@ import {
     APP,
     BUTTONS_IN_GROUP,
     BY,
+    FONT_ICON,
     FORMULA_COLUMNS,
     isModernPart,
     KEPT_COLUMNS,
@@ -109,7 +110,7 @@ export function rowsOf({ table, parts }: OwnRibbon): Map<string, ModernRow> {
         const id = (isGroup ? list?.attributes.Id : a.Id) ?? "";
         const sequence = a.Sequence === undefined ? null : Number(a.Sequence);
         const isPicture = WEB_RESOURCE.test(a.ModernImage ?? "");
-        const command = rowOfCommand(isGroup ? undefined : commands.get(id));
+        const command = rowOfCommand(commands.get(id));
         const kept = Object.entries(KEPT_COLUMNS).map(([column, nothing]): [string, Value] => {
             const value = a[column];
             if (value === undefined) return [column, nothing];
@@ -122,7 +123,7 @@ export function rowsOf({ table, parts }: OwnRibbon): Map<string, ModernRow> {
             columns: {
                 type: ROW_TYPES[name as keyof typeof ROW_TYPES],
                 sequence: group === null || sequence === null ? sequence : group * BUTTONS_IN_GROUP + sequence,
-                fonticon: (!isPicture && a.ModernImage) || null,
+                fonticon: (!isPicture && a.ModernImage) || a[FONT_ICON] || null,
                 ...Object.fromEntries(Object.entries(TEXT_COLUMNS).map(([attribute, column]) => [column, a[attribute] || null])),
                 ...Object.fromEntries(kept),
                 ...command.columns,
@@ -150,10 +151,14 @@ export function rowsOf({ table, parts }: OwnRibbon): Map<string, ModernRow> {
         const columns = { definition: definitionOf(xml.attributes.name ?? id, xml) };
         return [{ set: "appactionrules", id, fixed: { ...base(id, xml.attributes), type }, columns, links: {}, rules: [] }];
     });
-    return new Map(rows.map((row) => [row.id, row]));
+    const byName = new Map(rows.map((row) => [row.id, row]));
+    if (byName.size < rows.length) throw new Error("A modern command and one of its rules have the same name.");
+    return byName;
 }
 
-const isSame = (a: ModernRow, b: ModernRow) => JSON.stringify(a) === JSON.stringify(b);
+/** Dataverse never changes the name of a row, and says nothing when somebody tries. */
+const withoutName = ({ fixed, ...row }: ModernRow) => ({ ...row, fixed: { ...fixed, name: null } });
+const isSame = (a: ModernRow, b: ModernRow) => JSON.stringify(withoutName(a)) === JSON.stringify(withoutName(b));
 
 /** What is different between the rows of two states. A row is new where it has no old one. */
 export function differencesOf(current: OwnRibbon, draft: OwnRibbon) {

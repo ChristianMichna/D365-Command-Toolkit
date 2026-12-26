@@ -136,8 +136,14 @@ interface AddingTo {
     label: string;
     list: string;
     isModern: boolean;
+    /** The only app that shows it. */
+    app: string | null;
     takesIn: boolean;
 }
+
+/** Whether the menu can take a button in, as `moveButton` sees it. */
+export const canStandIn = ({ modern }: Pick<BarControl, "modern">, { isModern, app }: AddingTo): boolean =>
+    Boolean(modern) === isModern && (!app || !modern?.app || modern.app === app);
 
 /**
  * The chains as the board shows them: every menu is followed by its entries, and after these comes the place for a new one.
@@ -150,7 +156,7 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
         const { menu, label, modern } = chain.chain.button;
         const entries = chainsIn(menu ?? []);
         const list = menu?.at(-1);
-        const to = list === undefined ? null : { label, list, isModern: Boolean(modern), takesIn: chain.status !== "missing" };
+        const to = list === undefined ? null : { label, list, isModern: Boolean(modern), app: modern?.app ?? null, takesIn: chain.status !== "missing" };
         return [{ kind: "chain", chain, entries: entries.length, root, rails }, ...below(entries, to, rails, root)];
     }
     function below(entries: ChainState[], to: AddingTo | null, rails: boolean[], root: string | null): BoardRow[] {
@@ -167,7 +173,10 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
         const isOpen = menu.id === open?.id;
         const entries = isOpen ? entriesIn(menu).filter(({ id }) => !ownIds.has(id)) : [];
         const list = menu.menu?.at(-1)?.id;
-        const to = list === undefined ? null : { label: menu.label, list, isModern: menu.modern !== undefined, takesIn: !menu.isHidden };
+        const to =
+            list === undefined
+                ? null
+                : { label: menu.label, list, isModern: menu.modern !== undefined, app: menu.modern?.app ?? null, takesIn: !menu.isHidden };
         const rest = below(own, to, [], null);
         const ofApp: BoardRow[] = entries.length ? [{ kind: "appEntries", menu, entries, rails: [rest.length > 0] }] : [];
         return [{ kind: "menu", menu, isOpen, rails: [] }, ...ofApp, ...rest];

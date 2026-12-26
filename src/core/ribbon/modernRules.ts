@@ -7,7 +7,7 @@ import type { RawParameter } from "./appBar";
 import { APP_RULE, checksOfApp, DEPTHS, FORM_STATES, isInverted, isOn, PRIVILEGES, type RawRule } from "./conditions";
 import { parameterFrom, parametersOf } from "./parameters";
 import { element } from "./ribbonEdits";
-import { isSameValue, rawParameter } from "./storedJson";
+import { isFitForXml, isSameValue, rawParameter } from "./storedJson";
 
 const TYPES = { OrBlock: 2, Value: 3, JavaScript: 4, SelectionCount: 5, Privilege: 6, FormState: 7 };
 type RuleKind = keyof typeof TYPES;
@@ -113,7 +113,7 @@ function closestTo(rule: RawRule): XmlElement | null {
 
 function ruleOfRaw(rule: RawRule): XmlElement {
     const close = closestTo(rule);
-    const isExact = () => close !== null && isSameValue(rawRuleOf(close), rule);
+    const isExact = () => close !== null && isFitForXml([close]) && isSameValue(rawRuleOf(close), rule);
     // Reading it back throws where it holds something the ribbon has no word for.
     let isKnown = false;
     try {

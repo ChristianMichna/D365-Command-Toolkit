@@ -24,7 +24,12 @@ const PUZZLE_PIECE: ButtonIcon = { kind: "image", file: "Puzzle" };
 /** The name in a ribbon for a picture of the environment. */
 export const webResourceImage = (name: string) => `$webresource:${name}`;
 
-export function iconOf(modernImage = "", isModern = false): ButtonIcon {
+/** Most modern commands name an icon of Microsoft with this in front. The app draws the same icon either way. */
+const PREFIX = "$clientsvg:";
+export const iconName = (image: string): string => image.replace(PREFIX, "");
+
+export function iconOf(image = "", isModern = false): ButtonIcon {
+    const modernImage = iconName(image);
     if (isModern && !modernImage) return { kind: "none" };
     if (modernImage.startsWith("$webresource:")) return { kind: "webResource", name: webResourceName(modernImage) };
     const file = IMAGES.get(modernImage);

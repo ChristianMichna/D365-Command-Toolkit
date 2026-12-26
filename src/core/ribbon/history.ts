@@ -167,6 +167,7 @@ export function createHistory(store: LocalStore, environment: string) {
          */
         async begin(table: string, { base, current, between, draft }: PublishStates): Promise<PublishBegun> {
             let versions = await load(table);
+            const known = versions.length;
             if (!versions.length) versions = add(versions, "original", base);
             const isKnown = (version: Version) =>
                 holds(version, current) || (version.between !== undefined && holds({ ...version, file: version.between }, current));
@@ -177,6 +178,9 @@ export function createHistory(store: LocalStore, environment: string) {
             if (!latest()) versions = add(versions, "found", current);
             const before = latest()?.number;
             if (!versions.slice(-1).some((newest) => holds(newest, draft))) versions = add(versions, "open", draft, { between, base: before });
+            // The one from before is what the user can always return to.
+            if (versions.slice(known).some((version) => !readable(version)))
+                throw new ProblemError("unreadable", `The history cannot keep what ${table} has now.`);
             await save(table, versions);
 
             const inDoubt = sinceLast(versions, ({ state }) => SETTLED.has(state));

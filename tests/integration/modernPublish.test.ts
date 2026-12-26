@@ -1,7 +1,7 @@
 /** Publishing modern commands: rows of their own beside the ribbon, which Dataverse takes in one transaction. */
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { addButton, removeCondition, setAction } from "../../src/core/ribbon/commandEditing";
 import { makeCondition } from "../../src/core/ribbon/conditionEditing";
 import { setImage, setText } from "../../src/core/ribbon/editing";
@@ -12,6 +12,7 @@ import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { deleteButton, moveButton } from "../../src/core/ribbon/placing";
+import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { changesBetween, versionOf } from "../../src/core/ribbon/ribbonChanges";
 import { edited } from "../support/drafts";
 import { proofOf, PROVEN, publish, type Actions } from "../support/publishing";
@@ -19,6 +20,9 @@ import { proofOf, PROVEN, publish, type Actions } from "../support/publishing";
 const NONE = new Set<string>();
 const idOf = (key: string, location = 0) => `cmdkit_mod.${key}!cmdkit_lab!${location}`;
 const modern = (key: string, location = 0) => ({ id: idOf(key, location), action: idOf(key, location) });
+/** An entry of the menu D1, which holds it. */
+const K1 = { id: idOf("K1"), action: idOf("D1") };
+const renameK1 = (ribbon: OwnRibbon) => setText(ribbon, K1, { attribute: "LabelText", language: null }, "Uno", NONE);
 const rename = (ribbon: OwnRibbon, key: string, label: string) => setText(ribbon, modern(key), { attribute: "LabelText", language: null }, label, NONE);
 const renameR1 = (ribbon: OwnRibbon) => edited(ribbon, "cmdkit.lab.R1.Label", "Eins", "Uno");
 const everyModern = (ribbon: OwnRibbon) => ownButtons(ribbon).filter((button) => button.modern && !button.isInline);
@@ -243,6 +247,117 @@ describe("publishing modern commands", () => {
     it("knows the state again after everything a user can do", async () => {
         const { draft, stored } = await publish(manyChanges);
         expect(changesBetween(draft, await stored())).toEqual([]);
+    });
+
+    /** Two apps, the first of which has nothing to do with the menu. */
+    const SECOND = { appmoduleid: "a2a2a2a2-0000-4000-8000-000000000002", name: "Second App" };
+    const THIRD = { ...SECOND, appmoduleid: "a3a3a3a3-0000-4000-8000-000000000003", name: "Third App" };
+    const menuOfSecond = (world: FakeWorld) => {
+        for (const app of [SECOND, THIRD]) world.tables.appmodules!.push({ ...world.tables.appmodules![0], ...app, appmoduleidunique: app.appmoduleid });
+        rowOf(world, "D1").AppModuleId = SECOND;
+    };
+    const listOf = (ribbon: OwnRibbon, key: string) => ownButtons(ribbon).find(({ id }) => id === idOf(key))!.menu![0]!;
+
+    it("proves entries of a menu that only one app shows, in that app", async () => {
+        const change = (ribbon: OwnRibbon) => {
+            const list = listOf(ribbon, "D1");
+            const added = addButton(renameK1(ribbon), ribbon, { kind: "button", location: "form", prefix: "cmdkit", label: "Neu", isModern: true }, NONE);
+            return [added.button, modern("M1")].reduce((draft, button) => moveButton(draft, null, button, { into: list }, NONE), added.ribbon);
+        };
+        const { result, draft, run, stored } = await publish(change, { setUp: menuOfSecond });
+        expect(proofOf({ result }).verdict).toBe("proven");
+        const inMenu = ownButtons(draft).filter(({ list }) => list === listOf(draft, "D1"));
+        expect(inMenu.map(({ label, modern }) => [label, modern!.app])).toEqual(
+            ["Uno", "Modern K2", "Neu", "Modern M1 drei"].map((label) => [label, SECOND.name]),
+        );
+        const base = await stored();
+        expect(proofOf({ result: await run(base, deleteButton(base, K1, NONE)) }).verdict).toBe("proven");
+    });
+
+    it("does not put a button for one app into the menu of another one, where nobody would see it", async () => {
+        const setUp = (world: FakeWorld) => {
+            menuOfSecond(world);
+            rowOf(world, "M1").AppModuleId = THIRD;
+            rowOf(world, "M2").AppModuleId = SECOND;
+        };
+        const { base } = await publish((ribbon) => ribbon, { setUp });
+        const moved = (key: string) => moveButton(base, null, modern(key), { into: listOf(base, "D1") }, NONE);
+        expect(changesBetween(base, moved("M1"))).toEqual([]);
+        expect(changesBetween(base, moved("M2"))).not.toEqual([]);
+    });
+
+    it("proves a change of an entry whose menu is switched off", async () => {
+        const done = await publish(renameK1, { setUp: withRow("D1", { isdisabled: true }) });
+        expect(proofOf(done).verdict).toBe("proven");
+    });
+
+    it("brings the group of a menu back with its conditions, its app and its icon", async () => {
+        const setUp = (world: FakeWorld) => {
+            menuOfSecond(world);
+            const [rule] = rowOf(world, "C1").appaction_appactionrule_classicrules as unknown[];
+            Object.assign(rowOf(world, "G1"), {
+                visibilitytype: 2,
+                appaction_appactionrule_classicrules: [rule],
+                AppModuleId: SECOND,
+                fonticon: "$clientsvg:Add",
+            });
+            rowOf(world, "M1").fonticon = "$clientsvg:Add";
+        };
+        const { world, run, base, stored, result } = await publish((ribbon) => deleteButton(deleteButton(ribbon, modern("D1"), NONE), modern("M1"), NONE), {
+            setUp,
+        });
+        const before = demoWorld();
+        setUp(before);
+        expect(proofOf({ result }).verdict).toBe("proven");
+        expect(rowsIn(world)).not.toHaveProperty([idOf("G1")]);
+        expect(proofOf({ result: await run(await stored(), base) }).verdict).toBe("proven");
+        expect(rowsIn(world)).toEqual(rowsIn(before));
+    });
+
+    it("keeps a rule that a command of somebody else goes by as well", async () => {
+        const rule = "cmdkit_mod.Big!1!cmdkit_lab";
+        const setUp = ({ tables }: FakeWorld) => {
+            const mine = tables.appactions!.find(({ uniquename }) => uniquename === idOf("C1"))!;
+            tables.appactions!.push({ ...mine, uniquename: "other_theirs!cmdkit_lab!0", appactionid: "b1b1b1b1-0000-4000-8000-000000000001", ismanaged: true });
+        };
+        const { base, world, run } = await publish((ribbon) => ribbon, { setUp });
+        const surroundings = await loadSurroundings(createFakeDataverseClient(world), base);
+        const draft = deleteButton(base, modern("C1"), surroundings);
+        expect(proofOf({ result: await run(base, draft) }).verdict).toBe("proven");
+        expect(world.tables.appactionrules!.map(({ uniquename }) => uniquename)).toContain(rule);
+    });
+
+    it("can always go back to a text with a character that XML does not know", async () => {
+        const text = JSON.stringify([{ type: 21, value: "\u0001" }]);
+        const { history, world, run, stored } = await publish((ribbon) => deleteButton(ribbon, modern("M1"), NONE), {
+            setUp: withRow("M1", { onclickeventjavascriptparameters: text }),
+        });
+        const [original] = await history.load("cmdkit_lab");
+        expect(proofOf({ result: await run(await stored(), ribbonOf(original!)) }).verdict).toBe("proven");
+        expect(rowOf(world, "M1").onclickeventjavascriptparameters).toBe(text);
+    });
+
+    it("sends nothing when the state from before could not be brought back", async () => {
+        const { result, sent } = await publish((ribbon) => rename(ribbon, "M2", "Dos"), { setUp: withRow("M1", { buttonlabeltext: "\u0001" }) });
+        expect(result).toMatchObject({ kind: "failed", step: "backup", problem: "unreadable" });
+        expect(sent).toEqual([]);
+    });
+
+    it("takes the icon away from a button that also has one behind it", async () => {
+        const setUp = withRow("C4", { fonticon: "Add" });
+        const done = await publish((ribbon) => setImage(ribbon, modern("C4"), null), { setUp });
+        expect(proofOf(done).verdict).toBe("proven");
+        expect((await done.inApp()).get(idOf("C4"))!.icon).toEqual({ kind: "none" });
+        const kept = await publish((ribbon) => rename(ribbon, "C4", "Vier"), { setUp });
+        expect(rowOf(kept.world, "C4").fonticon).toBe("Add");
+    });
+
+    it("lets a plan say that a function gets nothing instead of what nobody knows", async () => {
+        const nothing = { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.hello", parameters: [] } as const;
+        const done = await publish((ribbon) => setAction(ribbon, modern("M1"), 0, { ...nothing, parameters: [] }, NONE), {
+            setUp: withRow("M1", { onclickeventjavascriptparameters: '[{"type":99,"value":null}]' }),
+        });
+        expect(rowOf(done.world, "M1").onclickeventjavascriptparameters).toBe("[]");
     });
 
     it("proves a button that goes by rules and has none", async () => {

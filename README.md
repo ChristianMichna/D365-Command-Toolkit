@@ -60,7 +60,7 @@ Steps 1 and 2 of 6 are done: a window that reads and explains, and publishes saf
 Publishing (`src/core/ribbon/publish.ts`) sends nothing when the check finds an error, when the table is not
 part of the solution, or when somebody else has published since. Otherwise it imports a tiny helper solution (`cmdkit_transport`) with nothing but the ribbon of the table, publishes the table, and
 imports the bare table once more, because the app keeps its old copy of the ribbon until then. On the CDX test environment this takes 30 to 60 seconds, depending on how soon all servers show the new state.
-Modern commands go first, all of them in one transaction (`src/core/ribbon/modernRows.ts`): Dataverse takes every change or none. The app has them at once, so when nothing
+Modern commands go first, all of them in one transaction (`src/core/ribbon/modernRequests.ts`): Dataverse takes every change or none. The app has them at once, so when nothing
 else has changed the ribbon is not imported, and the publish takes about 10 seconds with its proof. Each is proven in the rows, in the solution and in the data of the app.
 When a text loses a language it takes about 20 more: an import never removes a language, so the text has to go first and come back. The buttons carry it as
 plain words meanwhile.
@@ -117,7 +117,9 @@ reads those rows as if the ribbon had them, so everything that works for a butto
 - A modern button calls one function. Several functions, or an address, are for buttons of the ribbon only.
 - A Power Fx formula is named but not explained. A function can take its place, and the formula that decides whether the button appears can be taken away.
 - Buttons of both kinds cannot stand in the same menu, and a modern one cannot stand in a group somebody has made in the ribbon.
-- Which app shows it, and in which bar it stands, can only be chosen for a new one.
+- Which app shows it, and in which bar it stands, can only be chosen for a new one. The app shows an entry of a menu only where it shows the menu, so the menu
+  of one app takes no button that is only for another one.
+- A group inside of a menu can have conditions of its own. The tool keeps them but does not show them.
 - A text changes in the language of the user. The other languages keep theirs. A new button, also one that was deleted and is brought back, only has its texts
   in the language of the user. The window says so before publishing when the environment has more than one.
 - What a function gets stays word for word as it is stored when the tool cannot read it.

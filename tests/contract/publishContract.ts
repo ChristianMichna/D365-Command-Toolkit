@@ -25,9 +25,11 @@ import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/placing";
 import { publishRibbon } from "../../src/core/ribbon/publish";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
+import { mapInside, mapParts, withAttribute } from "../../src/core/ribbon/ribbonEdits";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { addTable, loadMissingTables, loadSolutions, loadTables } from "../../src/core/solutions";
 import { collectionUrl, getRows } from "../../src/core/webApi";
+import { parseXml, type XmlElement } from "../../src/core/xml/xml";
 import { loadIconNames, loadPictures, uploadIcon } from "../../src/core/webResources";
 import { asInApp } from "../support/bars";
 import { filledIn } from "../../src/core/ribbon/parameters";
@@ -434,6 +436,24 @@ export function describePublishContract(
             const menuId = add("menu", "Neues <Menü>");
             const entry = add("button", "Neuer & „Eintrag“");
             move(entry, { into: button(menuId).list! });
+            // Only one app gets the menu, and with it the entry. The group asks for something of its own.
+            const apps = await getRows<{ appmoduleid: string; name: string }>(
+                client,
+                collectionUrl("appmodules", { select: ["appmoduleid", "name"], filter: "statecode eq 0" }),
+            );
+            for (const [attribute, value] of [
+                ["app", apps.at(-1)!.name],
+                ["appid", apps.at(-1)!.appmoduleid],
+            ] as const)
+                draft = withAttribute(draft, button(menuId), attribute, value);
+            const group = button(menuId).list!;
+            const isGroup = ({ attributes }: XmlElement) => attributes.Id === `${group}.Section`;
+            const asking = mapParts(draft, ({ xml }) =>
+                mapInside(xml, (each) => (isGroup(each) ? { ...each, attributes: { ...each.attributes, Command: group } } : each)),
+            );
+            const rule = '<EnableRules><EnableRule Id="cmdkit_mod.New!0!cmdkit_lab" /></EnableRules>';
+            const command = parseXml(`<CommandDefinition Id="${group}" modern="true">${rule}<DisplayRules /><Actions /></CommandDefinition>`);
+            draft = { ...asking, parts: [...asking.parts, { id: group, xml: command }] };
             const single = add("button", "Neu");
             move(single, { beside: R1, side: "after" });
             draft = setImage(draft, button(single), "$webresource:cmdkit_/star.svg");

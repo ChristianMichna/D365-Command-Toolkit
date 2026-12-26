@@ -214,7 +214,7 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
             // Only the app knows how a text of Microsoft reads.
             const label = labelIn(base, was) === labelIn(draft, button) ? shown.label : labelIn(draft, button);
             const own = { label, command, conditions: conditionsFor(shown, was, button) };
-            return { ...shown, ...own, icon, sequence, menu: listsOf(button, false) };
+            return { ...shown, ...own, icon, sequence, menu: listsOf(button, false), ...(modern && { modern }) };
         }
         // What the app does not have of the published ribbon it will not have now either, unless it goes elsewhere or Dataverse kept it back.
         const isNew = isMenuNew || !was || was.isOff || was.list !== list || oldConditions(was).some(isOldClientRule);

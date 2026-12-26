@@ -3,11 +3,11 @@ import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { everyControl, everyList, type AppBar, type BarList } from "./appBar";
 import { numbersFor, ordersOf } from "./barOrder";
 import { isModernGroup, sameBar } from "./location";
-import { BUTTONS_IN_GROUP } from "./modernParts";
+import { APP, BUTTONS_IN_GROUP } from "./modernParts";
 import { CONTROLS, entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { definitionsIn, placeOf, referencesIn } from "./references";
-import { element, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
+import { attributesOf, element, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
 /** Next to another button or entry, or at the end of a group or menu list. */
@@ -155,6 +155,9 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
     // Dataverse keeps the bar a modern command was made for.
     if (!button || button.list === null || (button.modern && !button.location)) return ribbon;
     if (menuId === undefined || (menu && Boolean(menu.modern) !== Boolean(button.modern))) return ribbon;
+    // Dataverse keeps the app, too. An entry for another one than its menu would show nowhere.
+    const inside = [button, ...all.filter((each) => isWithin(each.list, button, all))];
+    if (menu?.modern?.app && inside.some((each) => ![undefined, menu.modern?.app].includes(attributesOf(start, each)[APP.name]))) return ribbon;
     const inApp = bar && meant && !menu ? nextGroup(bar, meant.id, isBefore, button) : meant;
     const list = menu ? menuId : inApp ? placeIn(inApp, button) : undefined;
     if (list === undefined || isWithin(list, button, all)) return ribbon;

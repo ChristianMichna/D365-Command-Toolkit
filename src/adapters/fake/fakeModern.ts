@@ -1,11 +1,11 @@
 /** The rows of modern commands in the in-memory Dataverse: what it takes, what it refuses and what the app gets. Measured on a real environment. */
 import type { RowRequest } from "../../core/ports";
 import { ROW_CONTEXTS } from "../../core/ribbon/location";
+import { HAS_RULE } from "../../core/ribbon/modernParts";
 import type { ModernMetadata, RawAppAction } from "../../core/ribbon/modernProof";
 import type { FakeWorld } from "./fakeDataverseClient";
 
 type Row = Record<string, unknown>;
-const HAS_RULE = "appaction_appactionrule_classicrules";
 const KEYS: Record<string, string> = {
     appactions: "appactionid",
     appactionrules: "appactionruleid",
@@ -18,6 +18,12 @@ const GROUP = 3;
 const rulesOf = (row: Row) => (row[HAS_RULE] ?? []) as Row[];
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 const nameOf = (row: unknown) => (row as { uniquename?: string } | null)?.uniquename;
+
+/** A rule with the commands that go by it. The rows only have it the other way round. */
+export const withUsers = ({ tables }: FakeWorld, rule: Row): Row => ({
+    ...rule,
+    [HAS_RULE]: (tables.appactions ?? []).filter((each) => rulesOf(each).some(({ uniquename }) => uniquename === rule.uniquename)),
+});
 
 /** Works off the requests on a copy, so that nothing of it stays when one is refused. */
 export function transact(world: FakeWorld, requests: RowRequest[], act: (name: string, parameters: Row) => void) {
@@ -64,7 +70,9 @@ function apply({ tables }: FakeWorld, { method, url, body = {} }: RowRequest, ac
         return [link, Array.isArray(value) ? value.map((each) => rowAt(String(each))) : typeof value === "string" ? rowAt(value) : null];
     });
     const row: Row = method === "PATCH" ? rowAt(url) : {};
-    Object.assign(row, Object.fromEntries(columns));
+    // Dataverse says nothing about these when a row is there already, and leaves them as they are.
+    const isTaken = ([name]: [string, unknown]) => method === "POST" || !["name", "AppModuleId"].includes(name);
+    Object.assign(row, Object.fromEntries(columns.filter(isTaken)));
     if (method === "POST") {
         if (tables[url]?.some((each) => each.uniquename === row.uniquename)) throw new Error("A duplicate of the current record already exists.");
         tables[url] = [...(tables[url] ?? []), { ismanaged: false, ...(url === "appactions" && { ...NEW_COMMAND, [HAS_RULE]: [] }), ...row }];

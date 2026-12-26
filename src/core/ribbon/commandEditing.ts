@@ -135,10 +135,10 @@ function actionFor(action: NewAction, before: XmlElement | undefined): XmlElemen
     const says = { Library: libraryReference(library), FunctionName: functionName };
     const old = before?.name === "JavaScriptFunction" ? before : null;
     const call = { ...element("JavaScriptFunction", says), children: old?.children ?? [] };
-    const next = parameters ? withParameters(call, parameters) : call;
+    if (parameters) return withParameters(call, parameters);
     // What the tool cannot read stays until the user says what the function gets.
-    const unread = next === call ? old?.attributes[PARAMETERS] : undefined;
-    return unread === undefined ? next : { ...call, attributes: { ...says, [PARAMETERS]: unread } };
+    const unread = old?.attributes[PARAMETERS];
+    return unread === undefined ? call : { ...call, attributes: { ...says, [PARAMETERS]: unread } };
 }
 
 /** Changes what a click does at one place, or adds something behind the last. A modern command can only call one function. */

@@ -13,7 +13,7 @@ import { proveInApp } from "../../src/core/ribbon/appProof";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import type { Condition } from "../../src/core/ribbon/conditions";
 import { BAR_LOCATIONS } from "../../src/core/ribbon/location";
-import { loadBar } from "../../src/core/ribbon/modernCommands";
+import { loadBar, ownRules } from "../../src/core/ribbon/modernCommands";
 import { ofRibbon } from "../../src/core/ribbon/modernParts";
 import { missingInSolution, proveModernInApp } from "../../src/core/ribbon/modernProof";
 import { loadOwnRibbon, loadSharedParts } from "../../src/core/ribbon/ownRibbon";
@@ -310,6 +310,21 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             expect(await missingIn("cmdkit_lab")).toEqual([]);
             const other = solutions.find(({ name }) => name !== "cmdkit_lab")!.name;
             expect((await missingIn(other)).length).toBe(ownButtons(after).filter(({ modern }) => modern).length + 4);
+        });
+
+        it("knows which commands go by a rule, so that no own one counts as that of somebody else", async () => {
+            const rules = await getRows<{ uniquename: string; appaction_appactionrule_classicrules: Array<{ uniquename: string }> }>(
+                client,
+                collectionUrl("appactionrules", {
+                    select: ["uniquename"],
+                    expand: ["appaction_appactionrule_classicrules($select=uniquename)"],
+                    filter: ownRules(lab.name),
+                }),
+            );
+            const users = rules.find(({ uniquename }) => uniquename === "cmdkit_mod.Big!1!cmdkit_lab")!.appaction_appactionrule_classicrules;
+            expect(users.map(({ uniquename }) => uniquename)).toEqual(["cmdkit_mod.C1!cmdkit_lab!0"]);
+            const surroundings = await loadSurroundings(client, { table: lab.name, parts: [] });
+            expect([...surroundings].filter((key) => key.includes("cmdkit_mod."))).toEqual([]);
         });
 
         it("leaves out what installed solutions bring", async () => {

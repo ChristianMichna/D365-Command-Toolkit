@@ -5,12 +5,10 @@
 import type { DataverseClient, RowRequest } from "../ports";
 import { collectionUrl, getRows, textLiteral } from "../webApi";
 import { ownCommands } from "./modernCommands";
-import { BY } from "./modernParts";
+import { BY, HAS_RULE } from "./modernParts";
 import { differencesOf, LINKS, type Link, type ModernRow, type Value } from "./modernRows";
 import type { OwnRibbon } from "./ownRibbon";
 
-/** The relationship of a command and its rules. */
-const HAS_RULE = "appaction_appactionrule_classicrules";
 const COMPONENTS = { appactions: "appaction", appactionrules: "appactionrule" } as const;
 const KEYS = { appactions: "appactionid", appactionrules: "appactionruleid" } as const;
 

@@ -6,7 +6,7 @@
  */
 import type { DataverseClient } from "../../core/ports";
 import { redrawBar, untouched } from "./fakeApp";
-import { modernMetadata } from "./fakeModern";
+import { modernMetadata, withUsers } from "./fakeModern";
 import recorded from "./fixtures/commandLab.json";
 
 /** The one table whose ribbon was recorded. */
@@ -135,7 +135,10 @@ export function createFakeDataverseClient(world: FakeWorld = demoWorld()): Datav
         const expanded = (parameters.get("$expand") ?? "").replace(/\([^)]*\)/g, "");
         const columns = `${parameters.get("$select") ?? ""},${expanded}`.split(",").filter(Boolean);
         const start = Number(parameters.get("$skiptoken") ?? 0);
-        const value = rows.slice(start, start + world.pageSize).map((row) => Object.fromEntries(columns.map((column) => [column, row[column]])));
+        const page = rows.slice(start, start + world.pageSize);
+        const value = (path === "appactionrules" ? page.map((rule) => withUsers(world, rule)) : page).map((row) =>
+            Object.fromEntries(columns.map((column) => [column, row[column]])),
+        );
         const next = start + world.pageSize;
         const following = `${url.replace(/&\$skiptoken=.*/, "")}&$skiptoken=${next}`;
         return next < rows.length ? { value, "@odata.nextLink": `https://fake.example/api/data/v9.2/${following}` } : { value };

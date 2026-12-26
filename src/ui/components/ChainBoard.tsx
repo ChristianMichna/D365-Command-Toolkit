@@ -9,7 +9,7 @@ import type { Action } from "../../core/ribbon/ownChains";
 import { conditionText, reasonText, recordText, screenAt, shortFunction } from "../ribbonText";
 import { focusAround } from "../focusAround";
 import { useMessages, type Messages } from "../i18n";
-import { boardRows, canAct, canHaveConditions, type BoardRow, type ChainState, type ConditionState, type Selection } from "../workspace";
+import { boardRows, canStandIn, canAct, canHaveConditions, type BoardRow, type ChainState, type ConditionState, type Selection } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
 import { OfferButton } from "./ConditionPicker";
 import { Icon } from "./Icon";
@@ -437,7 +437,7 @@ export function ChainBoard({
                                 <Branch rails={rails} />
                                 <AddEntry
                                     row={row}
-                                    buttons={row.takesIn ? inBar.filter(({ id, modern }) => id !== row.root && Boolean(modern) === row.isModern) : []}
+                                    buttons={row.takesIn ? inBar.filter((button) => button.id !== row.root && canStandIn(button, row)) : []}
                                     onAddEntry={onAddEntry}
                                     onTakeIn={onTakeIn}
                                 />

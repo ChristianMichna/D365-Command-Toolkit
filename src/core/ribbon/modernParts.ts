@@ -11,6 +11,8 @@ export const ofModern = (ribbon: OwnRibbon): OwnRibbon => ({ ...ribbon, parts: r
 /** What a row can be, by the element of the ribbon that is the same. A menu holds groups, and those hold its entries. */
 export const ROW_TYPES = { Button: 0, FlyoutAnchor: 1, SplitButton: 2, MenuSection: 3 };
 export const RULE_ROW_TYPES = { EnableRule: 0, DisplayRule: 1 };
+/** The relationship of a command and its rules. Dataverse gives it the same name on both sides. */
+export const HAS_RULE = "appaction_appactionrule_classicrules";
 /** What decides whether a button appears, and what a click does. */
 export const BY = { nothing: 0, formula: 1, rules: 2 };
 export const RUNS = { nothing: 0, formula: 1, script: 2 };
@@ -53,6 +55,8 @@ export const FORMULA_COLUMNS = {
 } as const;
 /** Holds the parameters of a click word for word where the ribbon cannot say them. */
 export const PARAMETERS = "onclickeventjavascriptparameters";
+/** The icon of Microsoft on a button that shows a web resource instead. */
+export const FONT_ICON = "fonticon";
 /** The name of a row, where somebody has given it another one than the tool would. */
 export const ROW_NAME = "rowname";
 /** The one the tool gives, from the unique name. */

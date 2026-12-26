@@ -154,7 +154,16 @@ export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
             };
         }),
     );
-    return withoutCircles(buttons);
+    return withAppOfMenu(withoutCircles(buttons));
+}
+
+/** The app shows an entry where it shows the menu. */
+function withAppOfMenu(buttons: OwnButton[]): OwnButton[] {
+    const appOf = ({ modern, list }: OwnButton): string | null => {
+        const menu = list === null ? undefined : buttons.find((each) => each.menu?.includes(list));
+        return modern?.app ?? (menu ? appOf(menu) : null);
+    };
+    return buttons.map((button) => (button.modern ? { ...button, modern: { ...button.modern, app: appOf(button) } } : button));
 }
 
 /**

@@ -18,6 +18,7 @@ import {
     APP,
     BUTTONS_IN_GROUP,
     BY,
+    FONT_ICON,
     FORMULA_COLUMNS,
     KEPT_COLUMNS,
     MODERN,
@@ -101,6 +102,8 @@ const loadCommands = (client: DataverseClient, filter: string) =>
     getRows<CommandRow>(client, collectionUrl("appactions", { select: COLUMNS, expand: EXPANDED, filter }));
 
 const isGroup = ({ type }: CommandRow) => type === ROW_TYPES.MenuSection;
+/** A group only is one when it has conditions or a click of its own. The app heeds its conditions. */
+const isCommand = (row: CommandRow) => !isGroup(row) || Boolean(row.visibilitytype) || Boolean(row.onclickeventtype);
 
 /** Leaves out what says nothing. */
 const attributesFrom = (row: CommandRow, columns: readonly (keyof Kept)[]): XmlElement["attributes"] =>
@@ -152,20 +155,23 @@ const KEPT = Object.keys(KEPT_COLUMNS) as Array<keyof typeof KEPT_COLUMNS>;
 /** @param sequence Its number among its neighbours. */
 function controlOf(row: CommandRow, sequence: number | null, rows: CommandRow[]): XmlElement {
     const { uniquename: id, type, fonticon, IconWebResourceId: icon, AppModuleId: app } = row;
-    const image = icon ? webResourceImage(icon.name) : fonticon?.replace("$clientsvg:", "");
-    const says = { ...textsOf(row), ...(sequence !== null && { Sequence: String(sequence) }), ...attributesFrom(row, KEPT), ...nameIn(row) };
+    const image = icon ? webResourceImage(icon.name) : fonticon;
+    const says = {
+        ...(isCommand(row) && { Command: id }),
+        ...textsOf(row),
+        ...(sequence !== null && { Sequence: String(sequence) }),
+        ...attributesFrom(row, KEPT),
+        ...nameIn(row),
+        ...(image && { ModernImage: image }),
+        ...(icon && fonticon && { [FONT_ICON]: fonticon }),
+        ...(app && { [APP.name]: app.name, [APP.id]: app.appmoduleid }),
+    };
     const inside = rows
         .filter((each) => each.ParentAppActionId?.uniquename === id)
         .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0))
         .map((each) => controlOf(each, each.sequence, rows));
     if (isGroup(row)) return element("MenuSection", { Id: `${id}.Section`, ...says }, [element("Controls", { Id: id }, inside)]);
-    const attributes = {
-        Id: id,
-        Command: id,
-        ...says,
-        ...(image && { ModernImage: image }),
-        ...(app && { [APP.name]: app.name, [APP.id]: app.appmoduleid }),
-    };
+    const attributes = { Id: id, ...says };
     if (type === ROW_TYPES.FlyoutAnchor || type === ROW_TYPES.SplitButton)
         return element(type === ROW_TYPES.FlyoutAnchor ? "FlyoutAnchor" : "SplitButton", attributes, [element("Menu", { Id: `${id}.Menu` }, inside)]);
     return element("Button", attributes);
@@ -183,7 +189,7 @@ function partsOf(rows: CommandRow[]): RibbonPart[] {
             const attributes = { Id: id, Location: `${place}._children`, Sequence: "100", ...MARK, location: String(location) };
             return { id, xml: element("CustomAction", attributes, [element("CommandUIDefinition", {}, [control])]) };
         });
-    return [...actions, ...rows.filter((row) => !isGroup(row)).map(commandPart)];
+    return [...actions, ...rows.filter(isCommand).map(commandPart)];
 }
 
 /** What somebody has made for a table in this environment, in every bar, also what is off, and rules nothing uses. */

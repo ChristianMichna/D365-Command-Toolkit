@@ -1,5 +1,5 @@
 /** The JSON Dataverse keeps in the rows of modern commands. */
-import type { XmlElement } from "../xml/xml";
+import { fitForXml, withDescendants, type XmlElement } from "../xml/xml";
 import type { RawParameter } from "./appBar";
 import { parameterFrom, parameterInApp, parametersOf, type Parameter } from "./parameters";
 import { element } from "./ribbonEdits";
@@ -29,6 +29,10 @@ export function rawParameter(parameter: Parameter, isClick: boolean): RawParamet
     return raw;
 }
 
+/** Whether XML can hold everything that elements say. */
+export const isFitForXml = (elements: XmlElement[]): boolean =>
+    elements.flatMap(withDescendants).every(({ attributes }) => Object.values(attributes).every((value) => value === fitForXml(value)));
+
 const NONE = "[]";
 /** What the function of a click gets, as Dataverse keeps it. */
 export const storedParameters = (call: XmlElement): string =>
@@ -44,7 +48,7 @@ export function parametersIn(stored: string): XmlElement[] | null {
         const all = JSON.parse(stored || NONE) as Array<{ type: number; value: RawParameter["Value"] }>;
         const written = all.map(({ type, value }) => parameterFrom({ ParameterType: type, Value: value }));
         const elements = written.map((each) => element(each.element, { Value: each.value }));
-        const isExact = isSameValue(JSON.parse(storedParameters(element("JavaScriptFunction", {}, elements))), all);
+        const isExact = isFitForXml(elements) && isSameValue(JSON.parse(storedParameters(element("JavaScriptFunction", {}, elements))), all);
         return isExact ? elements : null;
     } catch {
         return null;

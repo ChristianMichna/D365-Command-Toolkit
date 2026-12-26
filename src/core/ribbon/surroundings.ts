@@ -5,6 +5,8 @@
 import type { DataverseClient } from "../ports";
 import { SCRIPT } from "../scripts";
 import { collectionUrl, getRows, textLiteral } from "../webApi";
+import { ownRules } from "./modernCommands";
+import { HAS_RULE, RULE_ROW_TYPES } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
 import { referenceKey, referencesIn, TABLE_NAME, type Reference } from "./references";
 
@@ -65,6 +67,18 @@ async function loadWebResources(client: DataverseClient, wanted: Reference[]): P
     };
 }
 
+/** The own rules that a modern command of somebody else goes by as well. They stay when no own button needs them any more. */
+async function loadRulesOfOthers(client: DataverseClient, table: string): Promise<Reference[]> {
+    type User = Record<"ismanaged" | "origin" | "context" | "contextvalue", unknown>;
+    const users = `${HAS_RULE}($select=ismanaged,origin,context,contextvalue)`;
+    const url = collectionUrl("appactionrules", { select: ["uniquename", "type"], expand: [users], filter: ownRules(table) });
+    const rules = await getRows<{ uniquename: string; type: number; [HAS_RULE]: User[] }>(client, url);
+    const isOwn = (user: User) => !user.ismanaged && user.origin === 0 && user.context === 1 && user.contextvalue === table;
+    return rules.flatMap(({ uniquename: id, type, [HAS_RULE]: commands }) =>
+        commands.every(isOwn) ? [] : [{ what: type === RULE_ROW_TYPES.DisplayRule ? ("displayRule" as const) : ("enableRule" as const), id }],
+    );
+}
+
 const referencesOf = ({ parts }: OwnRibbon) => parts.flatMap(({ xml }) => referencesIn(xml));
 
 /** What a ribbon points to that is looked up by its name. The surroundings of another ribbon do not tell whether it is there. */
@@ -90,6 +104,7 @@ export async function loadSurroundingsOfAll(client: DataverseClient, table: stri
         // The id does not tell whether it is a text or a template.
         read("ribbondiffs", "diffid", () => ["label", "template"]),
         read("ribbontabtocommandmaps", "controlid", () => ["place"]),
+        loadRulesOfOthers(client, table),
     ]);
     const always = [...found.flat(), ...ROOTS.map((id) => ({ what: "place" as const, id }))].map(referenceKey);
     return (ribbon) => new Set([...always, ...webResources(referencesOf(ribbon)).map(referenceKey)]);
