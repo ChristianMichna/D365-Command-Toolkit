@@ -530,7 +530,7 @@ describe("while loading and when something fails", () => {
         await findBar();
         expect(screen.queryByText(/eigene|deiner Buttons|Andere Buttons/i)).toBeNull();
         await user.click(bar().getByRole("button", { name: "Zwei" }));
-        expect(details().queryByText(/Ribbon dieser Tabelle/)).toBeNull();
+        expect(details().queryByText(/diesem Ribbon/)).toBeNull();
     });
 
     it("does not call a button missing while a remembered bar is read again", async () => {

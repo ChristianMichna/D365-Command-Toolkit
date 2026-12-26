@@ -6,7 +6,7 @@
 import { messageOf, ProblemError, type Problem } from "../errors";
 import type { DataverseActions, DataverseClient, DataverseRows } from "../ports";
 import { importSolution } from "../solutionPackage";
-import { loadSolutions, loadTables } from "../solutions";
+import { addWholeApp, loadSolutions, loadTables } from "../solutions";
 import { loadBars, proveInApp, type AppProof, type Before } from "./appProof";
 import { checkRibbon, type Finding } from "./check";
 import type { History } from "./history";
@@ -18,6 +18,7 @@ import { changesBetween, withArrived, type PartName } from "./ribbonChanges";
 import { emptyFile, ribbonFile } from "./solutionFile";
 import { loadSurroundings } from "./surroundings";
 import { stepBetween } from "./translations";
+import { isWholeApp } from "./wholeApp";
 
 /** "commands" are the modern ones. The three steps after it are left out when nothing else has changed. */
 export type PublishStep = "check" | "backup" | "commands" | "import" | "publish" | "refresh" | "prove";
@@ -141,8 +142,8 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         onStep(next);
     };
     const importFile = (file: string) => importSolution(actions, file);
-    const publishTable = () =>
-        actions.execute("PublishXml", { ParameterXml: `<importexportxml><entities><entity>${table}</entity></entities></importexportxml>` });
+    const target = isWholeApp(table) ? "<ribbons><ribbon></ribbon></ribbons>" : `<entities><entity>${table}</entity></entities>`;
+    const publishTable = () => actions.execute("PublishXml", { ParameterXml: `<importexportxml>${target}</importexportxml>` });
 
     try {
         begin("check");
@@ -151,13 +152,13 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
             loadSurroundings(client, draft),
             loadSolutions(client),
             loadTables(client, solutionId),
-            loadSharedParts(client),
+            loadSharedParts(client, table),
             loadBars(client, table).catch(() => null),
         ]);
         const findings = checkRibbon(draft, surroundings, base).filter((finding) => finding.blocks);
         if (findings.length) return { kind: "blocked", findings };
         const solution = solutions.find(({ id }) => id === solutionId);
-        if (!solution || !tables.some(({ name }) => name === table)) return { kind: "notInSolution" };
+        if (!solution || !(isWholeApp(table) || tables.some(({ name }) => name === table))) return { kind: "notInSolution" };
         const file = ribbonFile(draft);
         const current = await loadOwnRibbon(client, table);
         // The ribbon and the modern commands arrive one after the other, so a publish that broke off may have brought only the latter.
@@ -176,6 +177,9 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         const { transact } = actions;
         // Nothing of the rest is sent either. A part of the changes is worse than none.
         if (requests.length && !transact) throw new ProblemError("noTransactions", "The host cannot send several changes of rows as one.");
+
+        // A solution holds the ribbon of a table with the table. This one is a component of its own.
+        if (isWholeApp(table)) await addWholeApp(client, actions, solution);
 
         begin("backup");
         const { number, mayShow, isAfterFailure } = await history.begin(table, { base, current: isSame(current, draft) ? draft : start, between, draft });
@@ -198,9 +202,9 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
             await importFile(file);
             begin("publish");
             await publishTable();
-            // The app keeps its old copy until the next import. This one holds no ribbon, so it changes nothing else.
+            // The app keeps its old copy until the next import. For a table one without a ribbon will do, so it changes nothing else.
             begin("refresh");
-            await importFile(emptyFile(table));
+            await importFile(isWholeApp(table) ? file : emptyFile(table));
         }
 
         begin("prove");

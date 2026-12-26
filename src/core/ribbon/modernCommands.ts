@@ -208,6 +208,8 @@ export async function loadOwnModern(client: DataverseClient, table: string): Pro
 
 /** The bar of the app with its modern commands, also the ones that only one app shows. */
 export async function loadBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
+    // Dataverse refuses modern commands there.
+    if (location === "top") return loadAppBar(client, table, location);
     // Those of the table and those every table gets.
     const here = `${OF_NO_RIBBON} and location eq ${ROW_CONTEXTS.indexOf(APP_CONTEXT[location])}`;
     const [bar, all] = await Promise.all([

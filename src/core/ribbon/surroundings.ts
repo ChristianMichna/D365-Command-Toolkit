@@ -8,7 +8,8 @@ import { collectionUrl, getRows, textLiteral } from "../webApi";
 import { ofTable } from "./modernCommands";
 import { HAS_RULE, RULE_ROW_TYPES } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
-import { referenceKey, referencesIn, TABLE_NAME, type Reference } from "./references";
+import { referenceKey, referencesIn, type Reference } from "./references";
+import { entityLiteral, idIn, isWholeApp } from "./wholeApp";
 
 const RULE_KINDS: Record<number, Array<Reference["what"]>> = { 1: ["enableRule"], 2: ["displayRule"] };
 /** The two roots of the page, which no table lists. */
@@ -105,11 +106,11 @@ export const lookedUpFor = (ribbon: OwnRibbon): string[] =>
 /** For several states of the ribbon of one table at once. The answer tells what is around one of them. */
 export async function loadSurroundingsOfAll(client: DataverseClient, table: string, ribbons: OwnRibbon[]): Promise<(ribbon: OwnRibbon) => Surroundings> {
     const read = async (set: string, idColumn: string, kindsOf: (row: Row) => Array<Reference["what"]>, more: string[] = []) => {
-        const filter = `entity eq null or entity eq ${textLiteral(table)}`;
+        const filter = ["null", entityLiteral(table)].map((entity) => `entity eq ${entity}`).join(" or ");
         const rows = await getRows<Row>(client, collectionUrl(set, { select: [idColumn, ...more, "entity", "ismanaged"], filter }));
-        // The own parts of the table are what gets checked, so they do not count as known.
-        const others = rows.filter((row) => row.entity === null || row.ismanaged);
-        return others.flatMap((row) => kindsOf(row).map((what) => ({ what, id: String(row[idColumn]).replaceAll(TABLE_NAME, table) })));
+        // The own parts of the ribbon are what gets checked, so they do not count as known.
+        const others = rows.filter((row) => row.ismanaged || (row.entity === null && !isWholeApp(table)));
+        return others.flatMap((row) => kindsOf(row).map((what) => ({ what, id: idIn(table, String(row[idColumn])) })));
     };
     const parts = [...new Set(ribbons.flatMap((ribbon) => ribbon.parts))];
     const [webResources, ...found] = await Promise.all([

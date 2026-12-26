@@ -1,11 +1,12 @@
-/** Where a command bar sits. Dataverse uses two spellings: one in ribbon ids and one in the data of the app. */
+/** The command bars of a table. Dataverse uses two spellings: one in ribbon ids and one in the data of the app. */
 export const BAR_LOCATIONS = ["form", "view", "subgrid"] as const;
-export type BarLocation = (typeof BAR_LOCATIONS)[number];
+/** "top" is the bar at the very top of every app, the only one of the ribbon without a table. */
+export type BarLocation = (typeof BAR_LOCATIONS)[number] | "top";
 
 /** The context the app asks for. A subgrid also has an "associated" twin for the related tab, drawn from the same ribbon. */
-export const APP_CONTEXT: Record<BarLocation, string> = { form: "Form", view: "HomePageGrid", subgrid: "SubGridStandard" };
+export const APP_CONTEXT: Record<BarLocation, string> = { form: "Form", view: "HomePageGrid", subgrid: "SubGridStandard", top: "Global" };
 
-const BY_ID_PREFIX: Record<string, BarLocation> = { Form: "form", HomepageGrid: "view", SubGrid: "subgrid" };
+const BY_ID_PREFIX: Record<string, BarLocation> = { Form: "form", HomepageGrid: "view", SubGrid: "subgrid", GlobalTab: "top" };
 
 /** Whether two places can be in the same bar. Null stands for a place that does not tell its bar. */
 export const sameBar = (a: BarLocation | null, b: BarLocation | null) => a === null || b === null || a === b;

@@ -9,6 +9,7 @@ import type { TextAttribute } from "../../core/ribbon/editing";
 import type { BarLocation } from "../../core/ribbon/location";
 import type { Reference } from "../../core/ribbon/references";
 import type { Situation } from "../../core/ribbon/preview";
+import type { HeaderButton } from "../../core/ribbon/icon";
 
 type AppQuestion = Extract<Check, { kind: "app" }>["asks"];
 type RecordState = Extract<Situation, { location: "form" }>["record"];
@@ -28,6 +29,8 @@ export interface Messages {
         place: string;
         placeHint: string;
         pickTable: string;
+        /** The entry above the tables for the bar at the very top. */
+        wholeApp: { name: string; hint: string };
     };
     addTable: {
         open: string;
@@ -80,10 +83,12 @@ export interface Messages {
         isNew: string;
         modern: string;
         elsewhere: string;
+        forAllTables: string;
         changes: string;
         withoutButton: (count: number) => string;
         kinds: Named;
         others: string;
+        atTop: { title: string; hint: string };
         hiddenToo: (count: number) => string;
         /** Marks a button that is hidden for everybody. */
         off: string;
@@ -248,6 +253,10 @@ export interface Messages {
     preview: {
         title: string;
         hint: string;
+        /** For the bar at the very top, where the app shows no labels. */
+        hintAtTop: string;
+        /** What stands at the very top beside the own buttons, as the app calls it. */
+        atTop: { appName: string; buttons: Record<HeaderButton, string> };
         situation: string;
         bar: string;
         records: Record<RecordState, string>;
@@ -344,6 +353,7 @@ export interface Messages {
         place: string;
         placeAfter: (position: number, before: string) => string;
         placeFirst: string;
+        firstAtTop: string;
         toTheLeft: string;
         toTheRight: string;
         delete: string;
@@ -503,6 +513,8 @@ export interface Messages {
         seconds: (milliseconds: number) => string;
         since: (time: string) => string;
         steps: Record<PublishStep, { running: string; done: string; hint: string }>;
+        /** In place of the others where there is no table. */
+        ofWholeApp: { safetyHint: string; publish: { running: string; done: string; hint: string } };
         background: string;
         places: { environment: string; solution: string; app: string };
         verdicts: Record<
@@ -557,6 +569,7 @@ export interface Messages {
         open: string;
         opening: string;
         where: (table: string) => string;
+        whereAtTop: string;
         failed: string;
         noApp: string;
         pageTitle: (environment: string) => string;
@@ -625,6 +638,7 @@ export const en: Messages = {
         place: "Place",
         placeHint: "Your buttons are there at once. The others follow a moment later.",
         pickTable: "Pick a table first.",
+        wholeApp: { name: "Whole app", hint: "not a table: the bar at the very top" },
     },
     addTable: {
         open: "Add another table",
@@ -681,6 +695,7 @@ export const en: Messages = {
     places: {
         form: { name: "Form", hint: "Bar above a record" },
         view: { name: "View", hint: "Bar above the list" },
+        top: { name: "Top bar", hint: "At the top right, on every page of every app" },
         subgrid: { name: "Subgrid", hint: "Bar of a list inside a form" },
     },
     list: {
@@ -698,10 +713,12 @@ export const en: Messages = {
         isNew: "new",
         modern: "modern",
         elsewhere: "Place not known",
+        forAllTables: "For all tables",
         changes: "More changes",
         withoutButton: (count) => `${count} not shown as a chain`,
         kinds: { HideCustomAction: "Hides", CommandDefinition: "Command", DisplayRule: "Display Rule", EnableRule: "Enable Rule" },
         others: "Other buttons",
+        atTop: { title: "Microsoft’s buttons", hint: "Search, New, Filter, Settings and Help. They cannot be changed or hidden." },
         hiddenToo: (count) => `${count} not visible`,
         off: "off",
     },
@@ -911,6 +928,8 @@ export const en: Messages = {
         situation: "Situation",
         bar: "Bar",
         hint: "Click a button to select it, or a menu to open it. Drag your own buttons to their place.",
+        hintAtTop: "The app shows only the icon here, and the label as a tooltip. Your buttons stand to the right of Microsoft’s.",
+        atTop: { appName: "Name of the app", buttons: { search: "Search", add: "New", filter: "Filter", settings: "Settings", help: "Help" } },
         records: { existing: "Existing record", new: "New record", inactive: "Inactive record" },
         realRecord: "Real record",
         seenBy: (name) => `Seen by: ${name ?? "me"}`,
@@ -948,7 +967,7 @@ export const en: Messages = {
         formulaHint: "from the command designer",
         isOffHint: "Somebody has switched this button off, so no app shows it.",
         switchOn: "Switch on",
-        hiddenForAll: "Hidden for everybody in the ribbon of this table.",
+        hiddenForAll: "Hidden for everybody in this ribbon.",
         hide: "Hide for everybody",
         menuIconHint: "The icon of a menu of Microsoft cannot change.",
         iconLater: "The icon can only change once the button is back after publishing.",
@@ -1005,6 +1024,7 @@ export const en: Messages = {
         place: "Place in the bar",
         placeAfter: (position, before) => `Place ${position}, after “${before}”`,
         placeFirst: "Place 1, at the start",
+        firstAtTop: "Place 1, after “Help”",
         toTheLeft: "To the left",
         toTheRight: "To the right",
         delete: "Delete button",
@@ -1176,10 +1196,15 @@ export const en: Messages = {
             check: { running: "Checking", done: "Checked and read back", hint: "The import file holds exactly your draft" },
             backup: { running: "Keeping the current state", done: "Current state kept", hint: "Nobody has published anything since you loaded it" },
             commands: { running: "Sending the modern buttons", done: "Modern buttons sent", hint: "All of them or none" },
-            import: { running: "Importing", done: "Imported", hint: "Only the ribbon of this table" },
+            import: { running: "Importing", done: "Imported", hint: "Only this ribbon" },
             publish: { running: "Publishing the table", done: "Table published", hint: "With all of its open changes" },
             refresh: { running: "Renewing the bar of the app", done: "Bar of the app renewed", hint: "The app would go on showing the old bar otherwise" },
             prove: { running: "Looking everything up", done: "Looked up", hint: "In the environment and in the app" },
+        },
+        ofWholeApp: {
+            safetyHint:
+                "Takes 30 to 90 seconds. If somebody else has changed the buttons since you loaded them, nothing is sent. Your buttons then show in every app.",
+            publish: { running: "Publishing the top bar", done: "Top bar published", hint: "For every app" },
         },
         background: "Keep working",
         places: { environment: "Environment", solution: "Solution", app: "App" },
@@ -1238,7 +1263,7 @@ export const en: Messages = {
         },
         conflict: {
             title: "Nothing was sent: somebody else has published",
-            hint: "Somebody has changed the buttons of this table since you loaded them. This is what is different:",
+            hint: "Somebody has changed these buttons since you loaded them. This is what is different:",
             overlap: "You both have changed the same part, so your changes do not fit on top of the new state.",
             arrived: (names) => `Of your own changes, these are live already: ${names.join(", ")}.`,
             before: "When you loaded it",
@@ -1268,6 +1293,7 @@ export const en: Messages = {
         open: "See it in the app",
         opening: "Opening …",
         where: (table) => `The app opens with the list of ${table}. To see the bar of the form, open a record there.`,
+        whereAtTop: "You find your buttons at the top right, on every page of the app.",
         failed: "That did not work.",
         noApp: "There is no app in this environment.",
         pageTitle: (environment) => `Add a helper page to ${environment}?`,
@@ -1289,7 +1315,7 @@ export const en: Messages = {
         problems: {
             timeLimit: "No answer within 30 seconds.",
             unreadable: "A part of this ribbon cannot be read. The tool shows none of it, so that nothing goes missing unnoticed.",
-            draftUnread: "Your draft for this table cannot be read right now. If you go on without it, your next change replaces it.",
+            draftUnread: "Your draft cannot be read right now. If you go on without it, your next change replaces it.",
             outdatedPlan: "The ribbon or your draft has changed since this was proposed. Ask your AI to read again and to make a new proposal.",
             failingPlan: "A part of the proposal does not work right now. Try again, or ask your AI for a new one.",
             incomplete: "The answer of Dataverse is incomplete.",

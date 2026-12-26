@@ -303,7 +303,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
         it("shows every own part in the data of the app, so a published change can be proven there", async () => {
             const own = await loadOwnRibbon(client, lab.name);
             const mayShow = [{ table: lab.name, parts: [] }];
-            const sharedParts = await loadSharedParts(client);
+            const sharedParts = await loadSharedParts(client, lab.name);
             expect(await proveInApp(client, ofRibbon(own), { mayShow, oldBars: null, sharedParts })).toMatchObject({ missing: [], unseen: [] });
             expect(await proveModernInApp(client, own, mayShow)).toEqual({ missing: [], unseen: [], isRepeat: false });
         });

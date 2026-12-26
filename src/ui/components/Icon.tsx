@@ -3,6 +3,7 @@ const PATHS = {
     form: "M2.5 2.5h11v11h-11zM5 5.5h6M5 8h6M5 10.5h3",
     view: "M2.5 3h11v10h-11zM2.5 6.3h11M2.5 9.6h11",
     subgrid: "M2.5 2.5h11v11h-11zM5 8h6v3.5H5zM5 5h4",
+    top: "M2.500 3h11v10h-11zM2.500 6h11M10 4.500h1.500",
     bolt: "M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z",
     check: "M3 8.5l3.2 3L13 4.5",
     close: "M4 4l8 8M12 4l-8 8",

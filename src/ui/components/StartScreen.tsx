@@ -1,7 +1,8 @@
 /** The way to a ribbon: solution, table, place. */
 import { useState } from "react";
 import type { Loadable, RibbonState } from "../../app/ribbonStore";
-import { BAR_LOCATIONS, type BarLocation } from "../../core/ribbon/location";
+import type { BarLocation } from "../../core/ribbon/location";
+import { barsOf, isWholeApp, WHOLE_APP } from "../../core/ribbon/wholeApp";
 import type { TableState } from "../../app/tableStore";
 import type { Solution, Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
@@ -30,6 +31,7 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
     const { solution, solutions, tables } = state;
     // The one from before is out of sight while the user adds another one.
     const chosen = mode === "add" ? null : picked;
+    const wholeApp: Table = { ...WHOLE_APP, displayName: m.start.wholeApp.name };
     return (
         <main className="start">
             <h1>{m.start.title}</h1>
@@ -94,13 +96,27 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
                                 {m.addTable.open}
                             </button>
                         )}
+                        {solution && tables.status === "ready" && (
+                            <button
+                                type="button"
+                                className="row whole-app"
+                                aria-pressed={picked !== null && isWholeApp(picked.name)}
+                                onClick={() => setPicked(wholeApp)}
+                            >
+                                <Icon name="top" size={18} />
+                                <span className="row-text">
+                                    <span>{wholeApp.displayName}</span>
+                                    <span className="secondary">{m.start.wholeApp.hint}</span>
+                                </span>
+                            </button>
+                        )}
                     </PickList>
                 )}
                 <section className="start-column" aria-label={m.start.place}>
                     <h2>{m.start.place}</h2>
                     <p className="hint">{chosen ? m.start.placeHint : m.start.pickTable}</p>
                     <div className="pick-list">
-                        {BAR_LOCATIONS.map((location) => (
+                        {barsOf(chosen?.name ?? "").map((location) => (
                             <button key={location} type="button" className="row place" disabled={!chosen} onClick={() => chosen && onOpen(chosen, location)}>
                                 <Icon name={location} size={18} />
                                 <span className="row-text">

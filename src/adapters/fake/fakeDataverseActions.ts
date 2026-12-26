@@ -4,9 +4,11 @@
  */
 import type { DataverseRemover, DataverseRows, DataverseWriter } from "../../core/ports";
 import type { AppMetadata } from "../../core/ribbon/appBar";
+import { APP_CONTEXT } from "../../core/ribbon/location";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { readFile } from "../../core/ribbon/solutionFile";
 import { readPackage } from "../../core/solutionPackage";
+import { isWholeApp } from "../../core/ribbon/wholeApp";
 import { elementsOf, parseXml, withDescendants, writeXml, type XmlElement } from "../../core/xml/xml";
 import { redrawBar, untouched } from "./fakeApp";
 import { transact } from "./fakeModern";
@@ -38,7 +40,8 @@ function withOldTitles(ribbon: OwnRibbon, published: OwnRibbon, waiting: OwnRibb
 
 export function createFakeDataverseActions(world: FakeWorld): DataverseWriter & DataverseRows & DataverseRemover {
     const rowsOf = (set: string) => world.tables[set] ?? [];
-    const isOwn = (table: string) => (row: Record<string, unknown>) => row.entity === table && !row.ismanaged;
+    const entityOf = (table: string) => (isWholeApp(table) ? null : table);
+    const isOwn = (table: string) => (row: Record<string, unknown>) => row.entity === entityOf(table) && !row.ismanaged;
     const publishedRibbon = (table: string): OwnRibbon => ({
         table,
         parts: Object.entries(TABLES).flatMap(([set, [id, xml]]) =>
@@ -49,7 +52,13 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseWriter & 
         for (const [set, [idColumn, xmlColumn]] of Object.entries(TABLES)) {
             const rows = parts
                 .filter(({ xml }) => tableOf(xml) === set)
-                .map(({ id, xml }) => ({ ismanaged: false, entity: table, [idColumn]: id, [xmlColumn]: writeXml(xml), ruletype: RULE_TYPES[xml.name] }));
+                .map(({ id, xml }) => ({
+                    ismanaged: false,
+                    entity: entityOf(table),
+                    [idColumn]: id,
+                    [xmlColumn]: writeXml(xml),
+                    ruletype: RULE_TYPES[xml.name],
+                }));
             world.tables[set] = [...(world.tables[set] ?? []).filter((row) => !isOwn(table)(row)), ...rows];
         }
     };
@@ -79,15 +88,17 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseWriter & 
             if (solution.ismanaged) return;
             const { table, ribbon } = readFile(String(CustomizationFile));
             const published = publishedRibbon(table);
+            if (ribbon) unpublished.set(table, withOldTitles(ribbon, published, unpublished.get(table) ?? published));
             const isLab = table === LAB_TABLE;
             const bars = isLab ? world.bars : (world.otherBars[table] ??= {});
-            const before = isLab ? recordings : recordings.map(({ name }) => untouched(name, table));
+            const before = isLab
+                ? recordings
+                : (isWholeApp(table) ? [APP_CONTEXT.top] : recordings.map(({ name }) => name)).map((name) => untouched(name, table));
             if (world.appRefreshes) for (const recording of before) bars[recording.name] = redrawBar(recording, published, world.userLanguage);
-            if (ribbon) unpublished.set(table, withOldTitles(ribbon, published, unpublished.get(table) ?? published));
         },
         PublishXml({ ParameterXml }) {
             for (const [table, ribbon] of unpublished) {
-                if (!String(ParameterXml).includes(`<entity>${table}</entity>`)) continue;
+                if (!String(ParameterXml).includes(isWholeApp(table) ? "<ribbon></ribbon>" : `<entity>${table}</entity>`)) continue;
                 store(ribbon);
                 unpublished.delete(table);
             }

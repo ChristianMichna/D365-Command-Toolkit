@@ -11,6 +11,7 @@ import { useMessages, type Messages } from "../i18n";
 import { useMeasuredOverflow } from "../useMeasuredOverflow";
 import { useUnderOpener } from "../useUnderOpener";
 import type { ChainState, Selection } from "../workspace";
+import { AppHeader } from "./AppHeader";
 import { ButtonIcon } from "./ButtonIcon";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
@@ -23,14 +24,16 @@ export const situationsAt = (location: BarLocation): [Situation, ...Situation[]]
               { location, record: "new" },
               { location, record: "inactive" },
           ]
-        : [
-              { location, selectedRows: 0 },
-              { location, selectedRows: 1 },
-              { location, selectedRows: 3 },
-          ];
+        : location === "top"
+          ? [{ location }]
+          : [
+                { location, selectedRows: 0 },
+                { location, selectedRows: 1 },
+                { location, selectedRows: 3 },
+            ];
 
 const situationName = (situation: Situation, m: Messages["preview"]) =>
-    situation.location === "form" ? m.records[situation.record] : m.rows(situation.selectedRows);
+    situation.location === "form" ? m.records[situation.record] : "selectedRows" in situation ? m.rows(situation.selectedRows) : m.bar;
 
 interface Props {
     loading: Loadable<unknown>;
@@ -61,6 +64,7 @@ interface Drag {
 
 export function PreviewDock({ loading, buttons, menus, chains, situation, record, selection, onSituation, onSelect, onMove, canMove, onRetry }: Props) {
     const m = useMessages();
+    const isAtTop = situation.location === "top";
     const [expanded, setExpanded] = useState(false);
     const { ref, hidden: overflow } = useMeasuredOverflow<HTMLDivElement>(buttons);
     const visible = buttons.filter((button) => button.visibility.visible);
@@ -74,6 +78,7 @@ export function PreviewDock({ loading, buttons, menus, chains, situation, record
     const withOwn = new Set(chains?.flatMap(({ chain }) => chain.menus.map((menu) => menu.id)));
     const menuRef = useUnderOpener<HTMLDivElement>();
     const [drag, setDrag] = useState<Drag | null>(null);
+    const hint = isAtTop ? m.preview.hintAtTop : m.preview.hint;
 
     /** Shows where the button would go: beside the one it is over. In a menu that is above or below. */
     function dragOver(event: DragEvent, id: string, isInMenu: boolean) {
@@ -98,54 +103,61 @@ export function PreviewDock({ loading, buttons, menus, chains, situation, record
         },
     };
 
-    const entry = ({ id, label, icon, menu }: BarControl, menuIndex: number | null = null) => (
-        <button
-            key={id}
-            type="button"
-            className={[ownIds.has(id) || withOwn.has(id) ? "own" : "", drag?.target?.beside === id ? `drop-${drag.target.side}` : ""].join(" ")}
-            draggable={movable.has(id)}
-            onDragStart={(event) => {
-                const button = movable.get(id);
-                if (!button) return;
-                event.dataTransfer.effectAllowed = "move";
-                setDrag({ button, target: null, over: "" });
-            }}
-            onDragOver={(event) => {
-                if (menuIndex === null || isAllowedIn(menuIndex)) dragOver(event, id, menuIndex !== null);
-                else if (drag?.target) setDrag({ ...drag, target: null, over: "" });
-            }}
-            onDragEnd={() => setDrag(null)}
-            aria-pressed={selection?.button === id}
-            aria-expanded={menu ? menus.some((open) => open.menu.id === id) : undefined}
-            onClick={() => onSelect({ button: id })}
-        >
-            <ButtonIcon icon={icon} />
-            {label}
-            {menu && <Icon name="down" size={12} />}
-        </button>
-    );
+    const entry = ({ id, label, icon, menu }: BarControl, menuIndex: number | null = null) => {
+        const isIconOnly = isAtTop && menuIndex === null;
+        return (
+            <button
+                key={id}
+                type="button"
+                className={[ownIds.has(id) || withOwn.has(id) ? "own" : "", drag?.target?.beside === id ? `drop-${drag.target.side}` : ""].join(" ")}
+                draggable={movable.has(id)}
+                onDragStart={(event) => {
+                    const button = movable.get(id);
+                    if (!button) return;
+                    event.dataTransfer.effectAllowed = "move";
+                    setDrag({ button, target: null, over: "" });
+                }}
+                onDragOver={(event) => {
+                    if (menuIndex === null || isAllowedIn(menuIndex)) dragOver(event, id, menuIndex !== null);
+                    else if (drag?.target) setDrag({ ...drag, target: null, over: "" });
+                }}
+                onDragEnd={() => setDrag(null)}
+                aria-pressed={selection?.button === id}
+                aria-expanded={menu ? menus.some((open) => open.menu.id === id) : undefined}
+                onClick={() => onSelect({ button: id })}
+                {...(isIconOnly && { "aria-label": label, title: label })}
+            >
+                <ButtonIcon icon={icon} />
+                {!isIconOnly && label}
+                {menu && !isIconOnly && <Icon name="down" size={12} />}
+            </button>
+        );
+    };
     return (
         <section className="panel dock" aria-label={m.preview.title}>
-            <div className="dock-head" title={m.preview.hint}>
+            <div className="dock-head" title={hint}>
                 <h2>{m.preview.title}</h2>
-                <div className="segments" role="group" aria-label={m.preview.situation}>
-                    {situationsAt(situation.location).map((each) => {
-                        const name = situationName(each, m.preview);
-                        const isChosen = name === situationName(situation, m.preview);
-                        return (
-                            <button key={name} type="button" aria-pressed={isChosen} onClick={() => isChosen || onSituation(each)}>
-                                {name}
-                            </button>
-                        );
-                    })}
-                </div>
+                {!isAtTop && (
+                    <div className="segments" role="group" aria-label={m.preview.situation}>
+                        {situationsAt(situation.location).map((each) => {
+                            const name = situationName(each, m.preview);
+                            const isChosen = name === situationName(situation, m.preview);
+                            return (
+                                <button key={name} type="button" aria-pressed={isChosen} onClick={() => isChosen || onSituation(each)}>
+                                    {name}
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
                 {record && <RecordPicker {...record} />}
-                <span className="secondary">{m.preview.hint}</span>
+                <span className="secondary">{hint}</span>
             </div>
             <LoadState of={loading} onRetry={onRetry} />
             {loading.status === "ready" && (
                 <>
-                    <div className={expanded ? "bar expanded" : "bar"}>
+                    <div className={["bar", expanded && "expanded", isAtTop && "at-top"].filter(Boolean).join(" ")}>
+                        {isAtTop && <AppHeader />}
                         <div className="bar-buttons" ref={ref} role="group" aria-label={m.preview.bar} {...dropZone}>
                             {visible.map(({ control }) => entry(control))}
                         </div>

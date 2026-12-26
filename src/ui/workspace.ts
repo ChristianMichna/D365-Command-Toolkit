@@ -39,9 +39,9 @@ export function columnsIn(checks: Check[]): string[] {
     return [...new Set(all)];
 }
 
-/** The forms or views the user may have open there. Nobody has seen yet what the app takes from the rows of a subgrid. */
+/** The forms or views the user may have open there. Nobody has seen yet what the app takes from the rows of a subgrid, and the very top knows no values. */
 export const screensAt = ({ screens }: Pick<RibbonState, "screens">, location: BarLocation): Screen[] | undefined =>
-    screens.status === "ready" && location !== "subgrid" ? screens.value[location] : undefined;
+    screens.status === "ready" && location !== "subgrid" && location !== "top" ? screens.value[location] : undefined;
 
 export interface ConditionState {
     condition: Condition;

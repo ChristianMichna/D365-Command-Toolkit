@@ -3,11 +3,13 @@ import { ribbonId, type AppMetadata, type RawCommand, type RawControl, type RawC
 import { placeFor } from "../../core/ribbon/barOrder";
 import { DEPTHS, FORM_STATES, labelIdOf, PRIVILEGES, type RawRule } from "../../core/ribbon/conditions";
 import { APP_CONTEXT, locationOf } from "../../core/ribbon/location";
+import { isWholeApp } from "../../core/ribbon/wholeApp";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { parameterInApp, parametersOf } from "../../core/ribbon/parameters";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
 import { elementsOf, withDescendants, type XmlElement } from "../../core/xml/xml";
 import recorded from "./fixtures/commandLab.json";
+import topBar from "./fixtures/topBar.json";
 
 /** Marks what somebody customized in the environment. */
 const OWN = { SolutionUniqueName: "Active" };
@@ -26,12 +28,16 @@ const rawParameters = (call: XmlElement, isClick: boolean): RawParameter[] =>
 
 /** Dataverse adds it to nearly every command. */
 const ADDED_RULE = "Mscrm.OutlookRenderTypeWeb";
+/** The same at the very top. */
+const ADDED_AT_TOP = "Mscrm.GlobalTab";
 
-const rawCommand = (command: XmlElement): RawCommand => ({
-    EnableRules: childrenOf(command, "EnableRules").map((rule) => rule.attributes.Id ?? ""),
-    DisplayRules: [...childrenOf(command, "DisplayRules").map((rule) => rule.attributes.Id ?? ""), ADDED_RULE],
-    Actions: childrenOf(command, "Actions").map((action) => ({ Attributes: action.attributes, Parameters: rawParameters(action, true) })),
-});
+const rawCommand =
+    (addedRule: string) =>
+    (command: XmlElement): RawCommand => ({
+        EnableRules: childrenOf(command, "EnableRules").map((rule) => rule.attributes.Id ?? ""),
+        DisplayRules: [...childrenOf(command, "DisplayRules").map((rule) => rule.attributes.Id ?? ""), addedRule],
+        Actions: childrenOf(command, "Actions").map((action) => ({ Attributes: action.attributes, Parameters: rawParameters(action, true) })),
+    });
 
 function rawRule(rule: XmlElement): RawRule {
     const { InvertResult, Field, Value, Default, FunctionName, Library, Minimum = -1, Maximum = -1, State = "" } = rule.attributes;
@@ -71,6 +77,8 @@ const tabsOf = (bar: AppMetadata) => {
     return [layout?.Tabs, layout?.ContextualTabs].flatMap((tabs) => tabs?.Tab ?? []);
 };
 const groupsOf = (bar: AppMetadata) => tabsOf(bar).flatMap((tab) => tab.Groups?.Group ?? []);
+
+const groupsAtTop = (bar: AppMetadata) => tabsOf(bar)[0]?.Groups?.Group ?? [];
 
 const sectionsOf = (bar: AppMetadata, table: string) => {
     const ribbon = bar.Ribbons?.[0] ?? {};
@@ -165,8 +173,9 @@ export interface Recording {
     ribbon: OwnRibbon;
 }
 
-/** A table without an own ribbon. Microsoft gives the same buttons to every table. */
+/** A table without an own ribbon. Microsoft gives the same buttons to every table. Or the whole app, where nobody had made any own button. */
 export function untouched(name: string, table: string): Recording {
+    if (isWholeApp(table)) return { name, bar: structuredClone(topBar), ribbon: { table, parts: [] } };
     const lab = structuredClone(recorded.bars[name as keyof typeof recorded.bars]) as AppMetadata;
     for (const { items } of listsOf(lab)) items.splice(0, items.length, ...items.filter((control) => !isOwn(control)));
     return { name, bar: forTable(lab, table), ribbon: { table, parts: [] } };
@@ -177,6 +186,8 @@ export function redrawBar(recording: Recording, published: OwnRibbon, language: 
     const { table, parts } = published;
     const bar = withoutOwn(recording.bar, recording.ribbon);
     withHidden(bar, recording.name, table);
+    if (isWholeApp(table))
+        groupsAtTop(bar).unshift({ Id: "Mscrm.GlobalTab.New", Sequence: "10", Title: "New", Controls: { Id: "Mscrm.GlobalTab.New.Controls", Items: [] } });
     const sections = sectionsOf(bar, table);
     const recorded = sectionsOf(structuredClone(recording.bar), table);
     const changed = new Set(changesBetween(recording.ribbon, published).map(({ part }) => `${part.kind}|${part.id}`));
@@ -217,13 +228,16 @@ export function redrawBar(recording: Recording, published: OwnRibbon, language: 
             if (label) bar.Labels = text ? [...others, { LabelColumnName: id, Value: text }] : others;
         }
         for (const id of items.map((control) => ribbonId(control.Command ?? ""))) {
-            write("CommandDefinition", id, rawCommand);
-            sections.DisplayRule[ADDED_RULE] ??= { Rules: [{ __type: "OutlookRenderTypeRulePart", InvertResult: false, RenderType: 1 }] };
+            write("CommandDefinition", id, rawCommand(isWholeApp(table) ? ADDED_AT_TOP : ADDED_RULE));
+            if (!isWholeApp(table))
+                sections.DisplayRule[ADDED_RULE] ??= { Rules: [{ __type: "OutlookRenderTypeRulePart", InvertResult: false, RenderType: 1 }] };
             const { EnableRules = [], DisplayRules = [] } = (sections.CommandDefinition[id] ?? {}) as Partial<RawCommand>;
             const rawRules = (xml: XmlElement) => ({ Rules: elementsOf(xml).map(rawRule) });
             for (const rule of EnableRules) write("EnableRule", rule, rawRules);
             for (const rule of DisplayRules) write("DisplayRule", rule, rawRules);
         }
     }
+    // The app has no group without buttons.
+    if (isWholeApp(table)) groupsAtTop(bar).splice(0, Infinity, ...groupsAtTop(bar).filter(({ Controls }) => Controls?.Items?.length));
     return bar;
 }

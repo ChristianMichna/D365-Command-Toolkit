@@ -25,6 +25,7 @@ import { previewBar, previewOf, situationWith, type PreviewButton, type Situatio
 import { fitsApp, moveButton } from "../../core/ribbon/placing";
 import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyling";
 import { BUILT_IN } from "../../core/ribbon/surroundings";
+import { barsOf } from "../../core/ribbon/wholeApp";
 import { valuesIn } from "../../core/records";
 import { privilegesIn } from "../../core/rights";
 import type { Table } from "../../core/solutions";
@@ -96,7 +97,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     /** Null as soon as the record itself is there. */
     const pending = row ? null : record;
     const columns = state.columns.status === "ready" ? state.columns.value : null;
-    const isKnown = row !== null && columns !== null && location !== "subgrid";
+    const isKnown = row !== null && columns !== null && location !== "subgrid" && location !== "top";
     const screens = screensAt(state, location);
     const situation = useMemo(
         (): Situation => ({
@@ -109,7 +110,8 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     );
     const [answeredNo, setAnsweredNo] = useState(NONE);
     const canCombine = useFeature("combining");
-    const canTry = useFeature("trial");
+    // Nobody has built it yet for the very top.
+    const canTry = useFeature("trial") && location !== "top";
     const canAddClassic = useFeature("classicButtons") || !canAddModern;
     const [picked, setPicked] = useState<Selection | null>(null);
     const isNarrow = useIsNarrow();
@@ -303,6 +305,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 }}
                 texts={TEXT_ATTRIBUTES.map((attribute) => ({ attribute, values: textsOf(draft, button, attribute) }))}
                 place={isMovable ? placeIn(appBar, button.id, assumptions) : null}
+                isAtTop={location === "top"}
                 appChoice={
                     canChooseApp(chain)
                         ? {
@@ -380,6 +383,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
             <IconPicker
                 key={button.id}
                 button={button.label}
+                isAtTop={location === "top"}
                 current={given ?? original?.written?.ModernImage ?? null}
                 isOriginal={original && given === null}
                 icons={state.icons}
@@ -533,6 +537,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
             }}
         >
             <SideList
+                bars={barsOf(table.name)}
                 location={location}
                 own={buttons && { buttons, chains, changes, others: preview.filter((button) => !ownIds?.has(button.control.id)) }}
                 entries={new Map(looks.map(({ menu, entries }) => [menu.id, entries]))}
@@ -545,7 +550,10 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 }}
                 onSelect={find}
                 onAdd={state.surroundings && add}
-                addable={[...(canAddModern ? (["modern"] as const) : []), ...(canAddClassic ? (["classic"] as const) : [])]}
+                addable={[
+                    ...(canAddModern && location !== "top" ? (["modern"] as const) : []),
+                    ...(canAddClassic || location === "top" ? (["classic"] as const) : []),
+                ]}
                 onShowAgain={ribbon && state.showAgain}
                 added={added}
             />
@@ -619,7 +627,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     selection={selection}
                     record={
                         // Nobody has seen yet what the app takes from the rows of a subgrid.
-                        location === "subgrid"
+                        location === "subgrid" || location === "top"
                             ? null
                             : {
                                   found: records.found,

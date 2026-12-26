@@ -10,6 +10,7 @@ import { parameterInApp } from "./parameters";
 /** Rules Dataverse adds on the way to the app: the first one to every command, the others to some of Microsoft's. */
 const ADDED_RULES = new Set<unknown>([
     "Mscrm.OutlookRenderTypeWeb",
+    "Mscrm.GlobalTab",
     "Mscrm.IsEntityEnabledForCharts",
     "Mscrm.DisplayCharts",
     "Mscrm.NotOffline",

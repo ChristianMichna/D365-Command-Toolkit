@@ -61,7 +61,7 @@ function briefText({ chain, status, visibility, conditions }: ChainState, barLoa
     if (!visibility.visible) return reasonText(visibility.reason, m);
     if (conditions.length) return m.chain.allMet;
     // The app hides a button without conditions as soon as a row is selected.
-    if (chain.button.location === "form") return m.chain.noConditions;
+    if (chain.button.location === "form" || chain.button.location === "top") return m.chain.noConditions;
     return chain.button.menu ? m.chain.menuWithoutConditions : m.chain.onlyWithoutSelection;
 }
 

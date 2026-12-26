@@ -24,13 +24,15 @@ const OF_LIST: FilledIn[] = [
     "SelectedControlUnselectedItemCount",
     "SelectedEntityTypeName",
 ];
-const OF_FORM: FilledIn[] = ["PrimaryControl", "FirstPrimaryItemId", "PrimaryEntityTypeName"];
+const OF_PAGE: FilledIn[] = ["FirstPrimaryItemId", "PrimaryEntityTypeName"];
+const OF_FORM: FilledIn[] = ["PrimaryControl", ...OF_PAGE];
 const EVERYWHERE: FilledIn[] = ["CommandProperties", "UserLcid", "OrgLcid", "OrgName"];
 /** What makes sense at each place. */
 const OFFERS: Record<BarLocation, FilledIn[]> = {
     form: [...OF_FORM, ...EVERYWHERE],
     view: [...OF_LIST, ...EVERYWHERE],
     subgrid: [...OF_LIST, ...OF_FORM, ...EVERYWHERE],
+    top: [...OF_PAGE, ...EVERYWHERE],
 };
 /** Values of the user's own begin with these. */
 const OWN: Array<{ element: Fixed; value: string }> = [

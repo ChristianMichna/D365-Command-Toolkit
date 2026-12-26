@@ -17,7 +17,15 @@ export type Situation = {
     screens?: Screen[];
     /** What the user may do. Without them the tool takes every rule about a privilege as met. */
     rights?: Rights;
-} & ({ location: Extract<BarLocation, "form">; record: "new" | "existing" | "inactive" } | { location: Exclude<BarLocation, "form">; selectedRows: number });
+} & (
+    | { location: Extract<BarLocation, "form">; record: "new" | "existing" | "inactive" }
+    | { location: Extract<BarLocation, "view" | "subgrid">; selectedRows: number }
+    /** On whatever page the user is. */
+    | { location: Extract<BarLocation, "top"> }
+);
+
+/** The bar at the very top never gets to know about a selection. */
+const selectedIn = (situation: Situation) => ("selectedRows" in situation ? situation.selectedRows : 0);
 
 /** The situation with one real record: open on the form, or selected in the view. */
 export const situationWith = (location: "form" | "view", values: RecordValues): Situation =>
@@ -85,6 +93,7 @@ const USUALLY_NO = new Set([
     "AppCommon.DialogActions.showShareSecuredFieldsButton",
     "isAppCopilotEnabled",
     "USD.IsAssociatedWithConfiguration",
+    "Activities.TeamsChatCommands.IsTeamsChatButtonVisible",
     "FCB.EnableFlowSubMenuUCI",
     "FCB.ShowAiBuilderCommandInUCI",
 ]);
@@ -126,23 +135,24 @@ function answer(check: Check, situation: Situation, table: Table): Answer {
 }
 
 function plainAnswer(check: Exclude<Check, { kind: "value" }>, situation: Situation, table: Table): Answer {
-    const aboutParent = situation.location === "subgrid" && "of" in check && check.of === "primary";
+    // At the very top it is the table of the page.
+    const isTableOpen = situation.location === "top" || (situation.location === "subgrid" && "of" in check && check.of === "primary");
     switch (check.kind) {
         case "anyOf":
             return anyOf(check.groups.map((group) => allOf(group.map((each) => answer(each, situation, table)))));
         case "formState":
-            if (situation.location === "subgrid") return "assumed";
+            if (situation.location === "subgrid" || situation.location === "top") return "assumed";
             return known(situation.location === "form" && check.state === FORM_STATE[situation.record]);
         case "selection": {
-            const count = situation.location === "form" ? 0 : situation.selectedRows;
+            const count = selectedIn(situation);
             return known(count >= check.minimum && count <= (check.maximum ?? Infinity));
         }
         case "tableProperty": {
             const trait = TRAIT_OF_PROPERTY[check.property];
-            return trait && !aboutParent ? known(table.traits.includes(trait) === check.expected) : "assumed";
+            return trait && !isTableOpen ? known(table.traits.includes(trait) === check.expected) : "assumed";
         }
         case "tableName":
-            return aboutParent ? "assumed" : known(check.name === table.name);
+            return isTableOpen ? "assumed" : known(check.name === table.name);
         case "relationship":
             if (situation.location === "subgrid" && check.type !== "NoRelationship") return "assumed";
             return known(situation.location !== "subgrid" && check.type === "NoRelationship");
@@ -187,7 +197,7 @@ export function visibilityOf(control: Previewed, table: Table, situation: Situat
     if (control.isHidden) return { visible: false, reason: { kind: "hiddenForAll" } };
     const unmet = control.conditions.find((condition) => answerTo(condition, table, situation, answeredNo) === "no");
     if (unmet) return { visible: false, reason: { kind: "condition", condition: unmet } };
-    const hasSelection = situation.location !== "form" && situation.selectedRows > 0;
+    const hasSelection = selectedIn(situation) > 0;
     if (control.menu?.length && !shownIn(control).length) return { visible: false, reason: { kind: "emptyMenu" } };
     if (hasSelection && !mindsSelection(control)) return { visible: false, reason: { kind: "ignoresSelection" } };
     return { visible: true };

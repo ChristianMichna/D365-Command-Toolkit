@@ -37,6 +37,10 @@
     --app-text: #20222e;
     --app-own: #6c5cff;
     --app-selected: #e9e6ff;
+    --app-header: #742774;
+    --app-header-text: #fff;
+    --app-header-own: #c4bbff;
+    --app-header-selected: rgb(255 255 255 / 22%);
     --brand-body: #3a3848;
     --brand-button: #ff9f1c;
     --brand-red: #ff5d73;

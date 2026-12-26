@@ -9,6 +9,7 @@ import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { verdictOf, type PublishProof } from "../../core/ribbon/publish";
 import { TRANSLATION } from "../../core/ribbon/modernProof";
 import { carryOver, type PartName } from "../../core/ribbon/ribbonChanges";
+import { isWholeApp } from "../../core/ribbon/wholeApp";
 import { groupText, partText } from "../changeText";
 import { useMessages } from "../i18n";
 import { problemText } from "../ribbonText";
@@ -206,7 +207,7 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                             const isLast = index === steps.length - 1;
                             const isDoubtful = isLast && result !== null && outcome !== "proven";
                             const state = until === null ? "running" : isDoubtful ? "doubtful" : "done";
-                            const text = m.steps[step];
+                            const text = step === "publish" && isWholeApp(table.name) ? m.ofWholeApp.publish : m.steps[step];
                             return (
                                 <li key={step} className={state}>
                                     <span className="mark">
@@ -243,7 +244,7 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                 )}
                 {canLook && (
                     <p className="hint">
-                        {messages.openApp.where(table.displayName)} {m.othersHint}
+                        {isWholeApp(table.name) ? messages.openApp.whereAtTop : messages.openApp.where(table.displayName)} {m.othersHint}
                     </p>
                 )}
                 <OpenApp {...openApp} />

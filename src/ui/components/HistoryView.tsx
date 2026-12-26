@@ -64,7 +64,7 @@ function OldBar({ state, table, current, ribbon, isAppBehind }: Pick<EntryProps,
             <h2>{m.history.bar(m.places[location].name)}</h2>
             <LoadState of={bar} onRetry={() => void selectLocation(location)} />
             {isAppBehind && bar.status === "ready" && <p className="notice">{m.history.appBehind}</p>}
-            {bar.status === "ready" && <BarStrip buttons={buttons} markOf={(id) => (own.has(id) ? "own" : undefined)} />}
+            {bar.status === "ready" && <BarStrip buttons={buttons} isAtTop={location === "top"} markOf={(id) => (own.has(id) ? "own" : undefined)} />}
         </section>
     );
 }
