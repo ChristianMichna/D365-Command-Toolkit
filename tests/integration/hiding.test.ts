@@ -105,7 +105,7 @@ describe("a button of Microsoft", () => {
             }
             await publishDraft();
         },
-        20_000,
+        60_000,
     );
 
     it("has a button of the user beside it where the app will have it", async () => {

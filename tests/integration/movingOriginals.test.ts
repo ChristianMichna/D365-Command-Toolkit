@@ -1,11 +1,11 @@
 /** Moving buttons of Microsoft, from the window to the app, and the way back. How the app takes it was measured on a real environment. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyControl, everyList, loadAppData, rawControls, ribbonId } from "../../src/core/ribbon/appBar";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
-import type { BarLocation } from "../../src/core/ribbon/location";
+import { sameBar, type BarLocation } from "../../src/core/ribbon/location";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
-import { ownButtons } from "../../src/core/ribbon/ownButtons";
+import { ownButtons, type OwnButton } from "../../src/core/ribbon/ownButtons";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import type { Place } from "../../src/core/ribbon/placing";
@@ -23,7 +23,8 @@ const EXCEL = inView("ExportToExcel");
 async function open(location: BarLocation = "form", prepare?: (ribbon: OwnRibbon) => OwnRibbon) {
     const lab = await openLab(prepare, location);
     const find = (id: string) => everyControl(lab.shown()).find((control) => control.id === id);
-    const nameOf = (id: string) => ({ id, action: ownButtons(lab.draft()).find((button) => button.id === id && button.list !== null)?.action ?? null });
+    const isHere = (button: OwnButton) => button.list !== null && sameBar(button.location, lab.state().location);
+    const nameOf = (id: string) => ({ id, action: ownButtons(lab.draft()).find((button) => button.id === id && isHere(button))?.action ?? null });
     const idsIn = (id: string) =>
         everyList(lab.shown())
             .find((list) => list.controls.some((control) => control.id === id))!
@@ -344,6 +345,45 @@ describe("an entry of a menu of Microsoft", () => {
         expect(state().own.status).toBe("ready");
     });
 
+    describe("whose id the subgrid has too, while both menus have moved", () => {
+        const [MENU, NEW] = ["ExportToExcel", "NewRecord"].map((key) => `Mscrm.SubGrid.cmdkit_lab.${key}`) as [string, string];
+        async function openBoth() {
+            const lab = await openMenu(false);
+            /** Does something in the subgrid, and tells the entries of the menu there. */
+            const inSubgrid = async (change = () => {}) => {
+                await lab.state().selectLocation("subgrid");
+                change();
+                const entries = lab.find(MENU)!.menu![0]!.controls.map(({ id }) => id);
+                await lab.state().selectLocation("view");
+                return entries;
+            };
+            const before = await inSubgrid(() => lab.move(MENU, { beside: NEW, side: "before" }));
+            lab.move(EXCEL, FIRST);
+            return { ...lab, inSubgrid, inBoth: [before, lab.old] };
+        }
+
+        it("comes back into the one of the view", async () => {
+            const { state, move, leave, arrives, inSubgrid, inBoth, entries, places } = await openBoth();
+            leave(ENTRY, false);
+            state().showAgain(ENTRY);
+            expect([await inSubgrid(), entries()]).toEqual(inBoth);
+            move(ENTRY, FIRST);
+            leave(ENTRY, true);
+            expect([await inSubgrid(), entries(), places()]).toEqual([...inBoth, 1]);
+            await arrives();
+            expect([await inSubgrid(), entries(), places()]).toEqual([...inBoth, 1]);
+        });
+
+        it("stands once in the subgrid when the menu there goes back", async () => {
+            const { move, leave, unnamed, arrives, inSubgrid, inBoth, idsIn } = await openBoth();
+            move(ENTRY, FIRST);
+            expect(await inSubgrid(() => leave(MENU, true))).toEqual(inBoth[0]);
+            await arrives(unnamed);
+            expect(await inSubgrid()).toEqual(inBoth[0]);
+            expect(idsIn(ENTRY)).toContain(FIRST.beside);
+        });
+    });
+
     it("is hidden in the view only, also when its menu in the subgrid has moved", async () => {
         const lab = await open("subgrid");
         lab.move("Mscrm.SubGrid.cmdkit_lab.ExportToExcel", { beside: "Mscrm.SubGrid.cmdkit_lab.NewRecord", side: "before" });
@@ -353,6 +393,27 @@ describe("an entry of a menu of Microsoft", () => {
         expect(lab.find(ENTRY)).toMatchObject({ isHidden: true });
         await lab.state().selectLocation("subgrid");
         expect(lab.find(ENTRY)).not.toHaveProperty("isHidden");
+    });
+
+    it("stays in its moved menu until it is known whether it is one of the user", async () => {
+        const { state, hold, find, draft, move, arrives, changes } = await open("view", (ribbon) => withParts(ribbon, inExportMenu));
+        const OWN = "own.Export.Button";
+        move(EXCEL, FIRST);
+        move(OWN, { beside: ENTRY, side: "before" });
+        expect(ownButtons(draft()).find(({ id }) => id === OWN)).toMatchObject({ isInline: true });
+        await arrives();
+        const release = hold("ribbontabtocommandmaps");
+        const opening = state().openTable(LAB, "view");
+        await vi.waitFor(() => expect([state().own.status, state().bar.status]).toEqual(["ready", "ready"]));
+        expect(state().surroundings).toBeNull();
+        move(OWN, FIRST);
+        expect(changes()).toEqual([]);
+        release();
+        await opening;
+        await vi.waitFor(() => expect(state().surroundings).not.toBeNull());
+        move(OWN, FIRST);
+        expect(find(EXCEL)!.menu![0]!.controls.map(({ id }) => id)).not.toContain(OWN);
+        expect(changes().filter(({ kind }) => kind === "HideCustomAction")).toEqual([]);
     });
 
     it("stays in its menu with an own one whose action comes early", async () => {

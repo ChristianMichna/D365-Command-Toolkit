@@ -123,6 +123,8 @@ export function moveAny(ribbon: OwnRibbon, { id, action }: Omit<Movable, "canBeE
         if (isBound(own)) return ribbon;
         const moved = moveButton(ribbon, barOf(ribbon), own, place, surroundings);
         const hasLeft = moved !== ribbon && takenOriginals(ribbon, surroundings).has(id) && !isInAction(moved, own);
+        // It may as well be an entry the user has added, which nothing must hide.
+        if (hasLeft && !surroundings) return ribbon;
         // From now on it would stand twice in the app when its menu goes back.
         return hasLeft ? hide(moved, published, id, prefix, surroundings) : moved;
     }
@@ -147,12 +149,12 @@ function placeInMoved(ribbon: OwnRibbon, id: string, { barOf, published, origina
 /**
  * Puts an entry of Microsoft back into its menu, which this ribbon has moved: the original of the entry is hidden with the original of the
  * menu. Null when nobody knows how the entry is written.
+ * @param own Its own version, if there is one. Another bar may have a button with the same id.
  */
-function backInMoved(ribbon: OwnRibbon, id: string, { id: list, controls }: BarList, base: Base): OwnRibbon | null {
+function backInMoved(ribbon: OwnRibbon, id: string, own: OwnButton | null, { id: list, controls }: BarList, base: Base): OwnRibbon | null {
     const { barOf, published, prefix, surroundings } = base;
     const bar = barOf(published);
     const control = bar && everyControl(bar).find((each) => each.id === id);
-    const own = ownButtons(ribbon).find((button) => button.id === id && button.list !== null);
     const written = bar && control?.written ? (own ? control.written : writer(ribbon, bar)(control)) : null;
     if (!own && !written) return null;
     const action = newId(ribbon, `${prefix}.${id}.Moved`, surroundings);
@@ -184,7 +186,7 @@ function backInMoved(ribbon: OwnRibbon, id: string, { id: list, controls }: BarL
  */
 export function shownAgain(ribbon: OwnRibbon, id: string, base: Base): OwnRibbon | null {
     const list = placeInMoved(ribbon, id, base);
-    return list ? backInMoved(ribbon, id, list, base) : showAgain(ribbon, id);
+    return list ? backInMoved(ribbon, id, null, list, base) : showAgain(ribbon, id);
 }
 
 /** Gives own buttons that only made room their published numbers back, as long as everything stays in its place. */
@@ -205,16 +207,19 @@ function withOldNumbers(ribbon: OwnRibbon, { barOf, published }: Pick<Base, "bar
  */
 export function withoutOwnVersion(ribbon: OwnRibbon, { id, action }: ButtonName, isShown: boolean, base: Base & { surroundings: Surroundings }): OwnRibbon {
     const { published, prefix, surroundings } = base;
+    const own = ownButtons(ribbon).find((button) => button.id === id && button.action === action);
+    if (!own || isBound(own)) return ribbon;
     const list = isShown ? placeInMoved(ribbon, id, base) : null;
-    if (list) return withOldNumbers(backInMoved(ribbon, id, list, base) ?? ribbon, base);
-    const copy = takenOut(ribbon, { id, action });
-    if (!copy || ownButtons(ribbon).some((button) => button.id === id && button.action === action && isBound(button))) return ribbon;
+    if (list) return withOldNumbers(backInMoved(ribbon, id, own, list, base) ?? ribbon, base);
+    const copy = takenOut(ribbon, own);
+    if (!copy) return ribbon;
     const inCopy = new Set(withDescendants(copy.control).map(({ attributes }) => attributes.Id));
     const buttons = ownButtons(ribbon).filter((button) => button.action === action && inCopy.has(button.id));
     // The original of an entry that has been moved here stays hidden, so its own version is needed.
     const moved = movedOriginals(ribbon);
     const taken = takenOriginals(ribbon, surroundings);
-    const isOriginal = (button: OwnButton) => button.id === id || (taken.has(button.id) && !moved.has(button.id));
+    const hasMoved = (button: OwnButton) => moved.has(button.id) && belongsTo(button.id, button.location);
+    const isOriginal = (button: OwnButton) => button.id === id || (taken.has(button.id) && !hasMoved(button));
     const lists = buttons.filter(isOriginal).flatMap(({ menu }) => menu ?? []);
     const kept = buttons.reduce(
         (draft, button) =>

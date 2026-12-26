@@ -177,7 +177,8 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const movable = useMemo(() => (ribbon && appBar ? movableIn(ribbon, appBar) : new Map<string, Movable>()), [ribbon, appBar]);
 
     const barLoading = bar.status === "loading" || (bar.status === "ready" && Boolean(bar.outdated));
-    const ownIds = buttons && new Set(buttons.map((button) => button.id));
+    /** Those of the open bar. Another one may have a button with the same id. */
+    const ownIds = buttons && new Set(chains.map(({ chain }) => chain.button.id));
     // Until the user picks something, the first own button is open.
     const first = chains[0]?.chain.button.id;
     const isThere = picked && (buttons?.some(({ id }) => id === picked.button) || (appBar && everyControl(appBar).some(({ id }) => id === picked.button)));

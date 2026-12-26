@@ -2,7 +2,7 @@
 import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import type { NewButton } from "../../core/ribbon/commandEditing";
 import type { Finding } from "../../core/ribbon/check";
-import type { BarLocation } from "../../core/ribbon/location";
+import { belongsTo, type BarLocation } from "../../core/ribbon/location";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { RibbonPart } from "../../core/ribbon/ownRibbon";
 import type { PreviewButton } from "../../core/ribbon/preview";
@@ -185,7 +185,8 @@ function Lists({
     const elsewhere = buttons.filter(({ location }) => location === null || !bars.includes(location));
     const elsewhereTitle = isAtTop ? m.list.forAllTables : m.list.elsewhere;
     const othersTitle = isAtTop ? m.list.atTop.title : m.list.others;
-    const ownIds = new Set(buttons.map(({ id }) => id));
+    const ownIds = new Set(chains.map(({ chain }) => chain.button.id));
+    const isReplaced = (place: string) => buttons.some(({ id, location }) => id === place && belongsTo(id, location));
     /** What the user has hidden keeps its place among the others: it is there to be shown again. */
     const isListed = ({ control, visibility }: PreviewButton) => visibility.visible || control.isHidden === true;
     const hidden = others.filter((button) => !isListed(button));
@@ -254,7 +255,7 @@ function Lists({
                         <summary>{m.list.withoutButton(changes.length)}</summary>
                         <ul className="plain">
                             {changes.map(({ id, xml, hides }) => {
-                                const isWaiting = hides !== null && !ownIds.has(hides) && !canShowAgain(hides);
+                                const isWaiting = hides !== null && !isReplaced(hides) && !canShowAgain(hides);
                                 const target = hides ?? xml.attributes.Location ?? id;
                                 return (
                                     <li key={`${xml.name}:${id}`} className="row-text" title={target}>
@@ -268,7 +269,7 @@ function Lists({
                                                 </span>
                                             ))}
                                         {isWaiting && <span className="secondary">{m.details.waits}</span>}
-                                        {hides !== null && onShowAgain && !ownIds.has(hides) && !isWaiting && (
+                                        {hides !== null && onShowAgain && !isReplaced(hides) && !isWaiting && (
                                             <button
                                                 type="button"
                                                 className="button"
