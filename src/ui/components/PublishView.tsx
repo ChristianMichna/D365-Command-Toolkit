@@ -129,9 +129,8 @@ function Proof({ proof, publishing: { table, solution, base, draft } }: { proof:
                 ) : app.unseen.length || app.isRepeat ? (
                     <>
                         {app.isRepeat && <p>{m.isRepeat}</p>}
-                        {app.unseen.length > 0 && <p>{m.notVisible}</p>}
+                        {app.unseen.length > 0 && <p>{app.unseen.every(isTranslation) ? m.onlyOwnLanguage : m.notVisible}</p>}
                         {list(app.unseen)}
-                        {app.unseen.some(isTranslation) && <p>{m.onlyOwnLanguage}</p>}
                     </>
                 ) : (
                     <p>{m.inApp}</p>

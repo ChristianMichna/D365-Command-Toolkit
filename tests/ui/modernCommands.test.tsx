@@ -86,7 +86,7 @@ describe("an own modern button", () => {
         await click(user, screen, /^Veröffentlichen/);
         await click(user, screen, "In Contoso veröffentlichen");
         expect(await screen.findByRole("heading", { level: 1, name: "Veröffentlicht, in deiner Sprache auch in der App gesehen" })).toBeVisible();
-        expect(screen.getByText(/^Texte enthalten sie nur in deiner Sprache/)).toBeVisible();
+        expect(screen.getByText(/^Die Leiste zeigt deine Änderungen in deiner Sprache/)).toBeVisible();
         await click(user, screen, "Weiterarbeiten");
         await click(user, own(), /^Modern M1/);
         await user.click(choice("Sprache", "Deutsch"));

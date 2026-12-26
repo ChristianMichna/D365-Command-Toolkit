@@ -610,7 +610,7 @@ export const de: Messages = {
         inApp: "Die Leiste enthält alle deine Änderungen.",
         notInApp: "Diese Teile hat die Leiste nicht oder noch in alter Form:",
         notVisible: "Nichts verraten ihre Daten über:",
-        onlyOwnLanguage: "Texte enthalten sie nur in deiner Sprache. Wie es in einer anderen aussieht, siehst du nur als Benutzer mit dieser Sprache.",
+        onlyOwnLanguage: "Die Leiste zeigt deine Änderungen in deiner Sprache. In einer anderen sieht sie nur, wer diese eingestellt hat:",
         isRepeat: "Die App zeigt diesen Stand. Ob sie vorher einen anderen gezeigt hat, weiß niemand.",
         notRead: "Ließ sich nicht nachsehen:",
         failed: {

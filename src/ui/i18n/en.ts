@@ -1215,7 +1215,7 @@ export const en: Messages = {
         inApp: "The bar holds all of your changes.",
         notInApp: "The bar does not have these parts, or still has the old ones:",
         notVisible: "Its data does not tell anything about:",
-        onlyOwnLanguage: "It only has texts in your language. How it looks in another one, only a user with that language can see.",
+        onlyOwnLanguage: "The bar shows your changes in your language. In another one, only a user who has it can see them:",
         isRepeat: "The app shows this state. Nobody knows whether it has shown another one before.",
         notRead: "Could not be looked up:",
         failed: {
