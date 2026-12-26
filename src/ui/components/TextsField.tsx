@@ -1,5 +1,6 @@
 /** The texts of a button, in one language at a time. */
 import type { Loadable } from "../../app/ribbonStore";
+import type { Languages } from "../../core/languages";
 import { followersOf, isReference, textIn, type ButtonText, type TextAttribute, type TextField as Field } from "../../core/ribbon/editing";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
@@ -12,12 +13,9 @@ import { TextField } from "./TextField";
 export const TEXT_ATTRIBUTES = ["LabelText", "ToolTipTitle", "ToolTipDescription"] as const satisfies TextAttribute[];
 
 /** The languages the user can choose from, and the one they work in. */
-interface Languages {
-    /** Those of the environment. */
-    installed: Loadable<string[]>;
+interface LanguageChoice {
+    known: Loadable<Languages>;
     load: () => void;
-    /** The one the user has the app in. Null when nobody knows. */
-    own: string | null;
     /** Null until the user chooses. */
     chosen: string | null;
     onChoose: (language: string) => void;
@@ -25,7 +23,7 @@ interface Languages {
 
 export interface TextsProps {
     texts: Array<{ attribute: TextAttribute; values: ButtonText[] }>;
-    languages: Languages;
+    languages: LanguageChoice;
     /** Whoever has no text in their language then reads the one of the first language. A button of the ribbon shows them no text at all. */
     isModern: boolean;
     /** The user has just added the button. */
@@ -33,17 +31,19 @@ export interface TextsProps {
     onText: (field: Field, value: string, isTyping: boolean, languages: string[]) => void;
 }
 
-export function TextsField({ texts, languages: { installed, load, own, chosen, onChoose }, isModern, isFresh, onText }: TextsProps) {
+export function TextsField({ texts, languages: { known, load, chosen, onChoose }, isModern, isFresh, onText }: TextsProps) {
     const { details: m, locale } = useMessages();
     const canTranslate = useFeature("languages");
-    const ofEnvironment = installed.status === "ready" ? installed.value : [];
+    const { installed: ofEnvironment, own } = known.status === "ready" ? known.value : { installed: [], own: null };
     const used = texts.flatMap(({ values }) => values.flatMap(({ language }) => language ?? []));
     const all = [...new Set([...(canTranslate ? ofEnvironment : []), ...used])];
     // Without asking for languages, a user only writes in their own one. In the first one they write for everybody who has no other text.
     const isOnlyForOwn = isModern && !canTranslate && own !== null && ofEnvironment.indexOf(own) > 0;
     const language = all.find((each) => each === chosen) ?? (isOnlyForOwn ? own : all.find((each) => each === own)) ?? all[0] ?? null;
-    // The language of a field must not change under the hands of somebody who types.
-    if ((canTranslate || isModern) && (installed.status === "idle" || installed.status === "loading")) return <LoadState of={installed} onRetry={load} />;
+    // The language of a field must not change under the hands of somebody who types. A modern button would show the change to everybody.
+    const isWaiting = known.status === "idle" || known.status === "loading";
+    if (isWaiting ? canTranslate || isModern || all.length > 1 : isModern && known.status === "failed")
+        return <LoadState of={known} what={m.language} onRetry={load} />;
 
     const nameOf = (code: string) => languageName(code, locale);
     /** Nobody may lose a text, so it can only begin to differ once all languages are known. */
@@ -52,7 +52,7 @@ export function TextsField({ texts, languages: { installed, load, own, chosen, o
     const others = ofEnvironment.filter((each) => !(used.length ? used : isOnlyForOwn ? [own] : ofEnvironment.slice(0, 1)).includes(each));
     return (
         <>
-            {(canTranslate || isModern) && <LoadState of={installed} what={m.language} onRetry={load} />}
+            {canTranslate && <LoadState of={known} what={m.language} onRetry={load} />}
             {all.length > 1 && (
                 <Choices
                     name={m.language}

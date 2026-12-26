@@ -56,6 +56,15 @@ describe("the texts of a modern command", () => {
         expect(labels(await done.stored())).toEqual(["Uno", "Genehmigen", "Uno"]);
     });
 
+    it("become the same again without looking like a change of somebody else", async () => {
+        const { run, stored, history } = await publish(inGerman, { setUp: inThree });
+        const inGermanAgain = async (text: string) => run(await stored(), write(await stored(), { attribute: "LabelText", language: "1031" }, text));
+        await inGermanAgain(ENGLISH);
+        expect(labels(await stored())).toEqual([ENGLISH, ENGLISH, ENGLISH]);
+        await inGermanAgain("Freigeben");
+        expect((await history.load("cmdkit_lab")).map(({ state }) => state)).not.toContain("found");
+    });
+
     it("come with a new button, and come back with a deleted one", async () => {
         const add: Change = (ribbon) => {
             const { ribbon: draft, button } = addButton(

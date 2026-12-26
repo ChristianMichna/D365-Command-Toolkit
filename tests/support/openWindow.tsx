@@ -1,5 +1,5 @@
 /** The window on the demo environment, and the ways a test looks at it. */
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFakeHost } from "../../src/adapters/fake/fakeHost";
 import { demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
@@ -43,7 +43,8 @@ export async function openWindow(
         openPage: (url: string) => Promise.resolve(opened.push(url)),
         wait: () => Promise.resolve(),
     };
-    render(<App host={host} locale="de" />);
+    const openApp = () => render(<App host={host} locale="de" />);
+    openApp();
     isOpening = false;
     const openTable = async () => {
         await user.click(await screen.findByRole("button", { name: /^cmdkit_lab/ }));
@@ -52,7 +53,13 @@ export async function openWindow(
     };
     await openTable();
     await screen.findByRole("group", { name: "Leiste" });
-    return { ...gated, user, openTable, world, fake, host, opened };
+    /** Starts the tool anew, without waiting for the bar. */
+    const openAgain = () => {
+        cleanup();
+        openApp();
+        return openTable();
+    };
+    return { ...gated, user, openTable, openAgain, world, fake, host, opened };
 }
 export const type = async (user: ReturnType<typeof userEvent.setup>, name: string, text: string) => {
     await user.clear(field(name));

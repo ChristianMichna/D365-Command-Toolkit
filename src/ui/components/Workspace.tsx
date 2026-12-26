@@ -296,9 +296,8 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
             <ButtonEditor
                 key={button.id}
                 languages={{
-                    installed: state.languages,
+                    known: state.languages,
                     load: () => void loadLanguages(),
-                    own: appBar?.language ?? null,
                     chosen: language,
                     onChoose: setLanguage,
                 }}

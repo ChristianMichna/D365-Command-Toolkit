@@ -993,7 +993,8 @@ export const en: Messages = {
         texts: { LabelText: "Label", ToolTipTitle: "Tooltip", ToolTipDescription: "More text in the tooltip" },
         language: "Language",
         noText: (language) => `The text is missing here. Whoever uses ${language} may only see a technical name in the app.`,
-        onlyOwnLanguage: "This changes the text in your language, the others keep theirs. Only a tooltip that you empty goes away in every language.",
+        onlyOwnLanguage:
+            "This changes the text in your language, the others keep theirs. Only a brand-new tooltip shows in every language, and one that you empty goes away in all of them.",
         oneLanguage: "This environment has only one language installed.",
         alwaysEveryLanguage: "Shows in every language, also after a change.",
         everyLanguage: "Shows in every language right now.",

@@ -120,6 +120,32 @@ describe("an own modern button", () => {
         expect(field("Beschriftung")).toHaveValue("Modern M1 drei");
     });
 
+    it("changes only for the language of the user while the bar is missing", async () => {
+        const { user, world, hold, openAgain } = await openWindow(/^Formular/, (each) => Object.assign(each, { languages: [1033, 1031], userLanguage: 1031 }));
+        const release = hold("GetClientMetadata");
+        await openAgain();
+        await click(user, own(), /^Modern M1/);
+        expect(await details().findByText(/^Das ändert den Text in deiner Sprache, die anderen behalten ihren/)).toBeVisible();
+        await type(user, "Beschriftung", "Freigeb");
+        release();
+        await screen.findByRole("group", { name: "Leiste" });
+        await user.type(field("Beschriftung"), "en{Enter}");
+        await user.click(choice("Sprache", "Englisch"));
+        expect(field("Beschriftung")).toHaveValue("Modern M1 drei");
+        await publishes(user);
+        expect(rowIn(world, "M1").buttonlabeltext).toBe("Freigeben");
+    });
+
+    it("keeps its texts until the tool knows whose language they are in", async () => {
+        const { user, hold, openAgain } = await openWindow(/^Formular/, (each) => Object.assign(each, { languages: [1033, 1031], userLanguage: 1031 }));
+        const release = hold("usersettingscollection");
+        await openAgain();
+        await click(user, own(), /^Modern M1/);
+        expect(details().queryByRole("textbox", { name: "Beschriftung" })).toBeNull();
+        release();
+        expect(await details().findByRole("textbox", { name: "Beschriftung" })).toHaveValue("Modern M1 drei");
+    });
+
     it("tells who else gets a text that is the same in every language", async () => {
         const { user } = await openWindow(/^Formular/, (world) => void (world.languages = [1033, 1031]));
         await click(user, own(), /^Modern M1/);
