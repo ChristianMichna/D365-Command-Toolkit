@@ -185,10 +185,9 @@ describe("the icon of a button of Microsoft", () => {
         await vi.waitFor(() => expect(pictureOfDelete()).toBe(`data:image/svg+xml;base64,${btoa(content)}`));
     });
 
-    it("stays when the button is a menu or belongs to another bar, and the window says why", async () => {
+    it("stays when the button belongs to another bar, and the window says why", async () => {
         const { user } = await openWindow(/^Subgrid/);
         await user.click(others().getByRole("button", { name: /^Export Command Lab\s*Menü/ }));
-        expect(details().getByText("Das Symbol eines Menüs von Microsoft lässt sich nicht ändern.")).toBeVisible();
         await user.click(others().getAllByRole("button", { name: "Static Worksheet" })[0]!);
         expect(details().getByText("Dieser Button gehört zu „Hauptansicht“ und lässt sich hier weder ändern noch ausblenden.")).toBeVisible();
         for (const name of ["Symbol ändern", "Für alle ausblenden"]) expect(details().queryByRole("button", { name })).toBeNull();
@@ -201,7 +200,7 @@ describe("the icon of a button of Microsoft", () => {
         const { user } = await openWindow(/^Formular/);
         await user.click(await others().findByRole("button", { name: /^Save & Close\s*aus$/ }));
         await user.click(details().getByRole("button", { name: "Wieder einblenden" }));
-        expect(details().getByText(/^Symbol und Platz lassen sich erst ändern, wenn/)).toBeVisible();
+        expect(details().getByText(/^Er lässt sich erst wieder ändern, wenn/)).toBeVisible();
         expect(details().queryByRole("button", { name: "Symbol ändern" })).toBeNull();
     });
 });

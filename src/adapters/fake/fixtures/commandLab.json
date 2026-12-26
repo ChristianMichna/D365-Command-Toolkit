@@ -2656,6 +2656,20 @@
     "ruleid": "Mscrm.HideInOfflineClassic",
     "entity": null,
     "ruletype": 2
+   },
+   {
+    "ismanaged": true,
+    "ruleid": "Mscrm.HideOnFormComponent",
+    "ruledefinition": "<EnableRule Id=\"Mscrm.HideOnFormComponent\"><CustomRule FunctionName=\"XrmCore.Rules.Form.isFormComponent\" Library=\"$webresource:Main_system_library.js\" Default=\"false\" InvertResult=\"true\"><CrmParameter Value=\"PrimaryControl\" /></CustomRule></EnableRule>",
+    "entity": null,
+    "ruletype": 1
+   },
+   {
+    "ismanaged": true,
+    "ruleid": "Mscrm.CanSaveAndClosePrimaryEntityType",
+    "ruledefinition": "<DisplayRule Id=\"Mscrm.CanSaveAndClosePrimaryEntityType\"><OrRule><Or><EntityPrivilegeRule AppliesTo=\"PrimaryEntity\" PrivilegeType=\"Create\" PrivilegeDepth=\"Basic\" /></Or><Or><EntityPrivilegeRule AppliesTo=\"PrimaryEntity\" PrivilegeType=\"Write\" PrivilegeDepth=\"Basic\" /></Or></OrRule></DisplayRule>",
+    "entity": null,
+    "ruletype": 2
    }
   ],
   "webresourceset": [
@@ -2768,6 +2782,90 @@
      "Value": true
     },
     "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjQyNDI0IiBzdHJva2Utd2lkdGg9IjEuMiIgZD0iTTggMS41bDEuNSA1IDUgMS41LTUgMS41LTEuNSA1LTEuNS01LTUtMS41IDUtMS41eiIvPjwvc3ZnPg==",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000013",
+    "name": "Activities/SystemLibraries/InsertEmailTemplate.js",
+    "webresourcetype": 3,
+    "content": "QWN0aXZpdGllcy5CdWxrRW1haWxEaWFsb2cub3BlbkJ1bGtFbWFpbERpYWxvZyA9IGZ1bmN0aW9uICgpIHt9Ow==",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000014",
+    "name": "AppCommon/CommandActions/AppCommon_CommandActions.js",
+    "webresourcetype": 3,
+    "content": "QXBwQ29tbW9uLkNvbW1hbmRBY3Rpb25zLkxhdW5jaFBERkRpYWxvZyA9IGZ1bmN0aW9uICgpIHt9Ow==",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000015",
+    "name": "AppCommon/Commands/QueueCommands.js",
+    "webresourcetype": 3,
+    "content": "QXBwQ29tbW9uLkNvbW1hbmRzLlF1ZXVlLkFkZEdyaWRSZWNvcmRzVG9RdWV1ZSA9IGZ1bmN0aW9uICgpIHt9OwpBcHBDb21tb24uQ29tbWFuZHMuUXVldWUuQWRkUmVjb3JkVG9RdWV1ZSA9IGZ1bmN0aW9uICgpIHt9OwpBcHBDb21tb24uQ29tbWFuZHMuUXVldWUuZW50aXR5UXVldWVJdGVtRGV0YWlsID0gZnVuY3Rpb24gKCkge307",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000016",
+    "name": "AppCommon/ImportExport/ImportExport_main_system_library.js",
+    "webresourcetype": 3,
+    "content": "aW1wb3J0RnJvbVhNTCA9IGZ1bmN0aW9uICgpIHt9Ow==",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000017",
+    "name": "Main_system_library.js",
+    "webresourcetype": 3,
+    "content": "TXNjcm0uV29ya2Zsb3dXZWJSZXNvdXJjZS5BYmFuZG9uUHJvY2VzcyA9IGZ1bmN0aW9uICgpIHt9OwpNc2NybS5Xb3JrZmxvd1dlYlJlc291cmNlLkZpbmlzaFByb2Nlc3MgPSBmdW5jdGlvbiAoKSB7fTsKTXNjcm0uV29ya2Zsb3dXZWJSZXNvdXJjZS5SZWFjdGl2YXRlUHJvY2VzcyA9IGZ1bmN0aW9uICgpIHt9OwpNc2NybS5Xb3JrZmxvd1dlYlJlc291cmNlLlN3aXRjaFByb2Nlc3MgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5BY3RpdmF0ZS5hY3RpdmF0ZVByaW1hcnlSZWNvcmQgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5BY3RpdmF0ZS5hY3RpdmF0ZVJlY29yZHMgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5BZGRGcm9tU3ViR3JpZC5hZGRFeGlzdGluZ0Zyb21TdWJHcmlkQXNzb2NpYXRlZCA9IGZ1bmN0aW9uICgpIHt9OwpYcm1Db3JlLkNvbW1hbmRzLkFkZEZyb21TdWJHcmlkLmFkZEV4aXN0aW5nRnJvbVN1YkdyaWRTdGFuZGFyZCA9IGZ1bmN0aW9uICgpIHt9OwpYcm1Db3JlLkNvbW1hbmRzLkFzc2lnbi5hc3NpZ25PYmplY3QgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5Bc3NpZ24uYXNzaWduU2VsZWN0ZWRSZWNvcmRzID0gZnVuY3Rpb24gKCkge307ClhybUNvcmUuQ29tbWFuZHMuQnVsa0VkaXQuYnVsa0VkaXRSZWNvcmRzID0gZnVuY3Rpb24gKCkge307ClhybUNvcmUuQ29tbWFuZHMuQ2hhbmdlU3RhdGUuY2hhbmdlU3RhdGUgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5Db21tb24ub25BY3Rpb25NZW51Q2xpY2sgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5Db21tb24ub25BY3Rpb25NZW51Q2xpY2tMZWdhY3kgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5EZWFjdGl2YXRlLmRlYWN0aXZhdGVQcmltYXJ5UmVjb3JkID0gZnVuY3Rpb24gKCkge307ClhybUNvcmUuQ29tbWFuZHMuRGVhY3RpdmF0ZS5kZWFjdGl2YXRlUmVjb3JkcyA9IGZ1bmN0aW9uICgpIHt9OwpYcm1Db3JlLkNvbW1hbmRzLkRlbGV0ZS5kZWxldGVQcmltYXJ5UmVjb3JkID0gZnVuY3Rpb24gKCkge307ClhybUNvcmUuQ29tbWFuZHMuRGVsZXRlLmRlbGV0ZVJlY29yZHMgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5EaXNhc3NvY2lhdGUuZ3JpZERpc2Fzc29jaWF0ZSA9IGZ1bmN0aW9uICgpIHt9OwpYcm1Db3JlLkNvbW1hbmRzLkVtYWlsQ29weUxpbmsuZW1haWxDb3B5TGlua1ByaW1hcnlSZWNvcmQgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5FbWFpbENvcHlMaW5rLmVtYWlsQ29weUxpbmtSZWNvcmRzID0gZnVuY3Rpb24gKCkge307ClhybUNvcmUuQ29tbWFuZHMuRW1haWxDb3B5TGluay5zZW5kQ3VycmVudFZpZXdVcmwgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5FeHBvcnQuZXhwb3J0VG9FeGNlbCA9IGZ1bmN0aW9uICgpIHt9OwpYcm1Db3JlLkNvbW1hbmRzLkhpZXJhcmNoeS5WaWV3SGllcmFyY2h5ID0gZnVuY3Rpb24gKCkge307ClhybUNvcmUuQ29tbWFuZHMuSGllcmFyY2h5LlZpZXdIaWVyYXJjaHlGcm9tR3JpZCA9IGZ1bmN0aW9uICgpIHt9OwpYcm1Db3JlLkNvbW1hbmRzLkltcG9ydC5pbXBvcnRGcm9tQ1NWID0gZnVuY3Rpb24gKCkge307ClhybUNvcmUuQ29tbWFuZHMuSW1wb3J0LmltcG9ydEZyb21FeGNlbCA9IGZ1bmN0aW9uICgpIHt9OwpYcm1Db3JlLkNvbW1hbmRzLk5hdmlnYXRlVG9HcmlkLm5hdmlnYXRlVG9Ib21lcGFnZUdyaWQgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5OZXdSZWNvcmRGb3JCUEZFbnRpdHkub3Blbk5ld1JlY29yZCA9IGZ1bmN0aW9uICgpIHt9OwpYcm1Db3JlLkNvbW1hbmRzLk9wZW4uYWRkTmV3RnJvbVN1YkdyaWRTdGFuZGFyZCA9IGZ1bmN0aW9uICgpIHt9OwpYcm1Db3JlLkNvbW1hbmRzLk9wZW4ub3Blbk5ld1JlY29yZCA9IGZ1bmN0aW9uICgpIHt9OwpYcm1Db3JlLkNvbW1hbmRzLk9wZW4ub3BlblNlYXJjaFJlc3VsdEluU2lkZVBhbmUgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5PcGVuQWN0aXZlU3RhZ2Uub3BlbkFjdGl2ZVN0YWdlRnJvbUZvcm0gPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5PcGVuQWN0aXZlU3RhZ2Uub3BlbkFjdGl2ZVN0YWdlRnJvbUdyaWQgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5Qb3dlckJJLm9wZW5Qb3dlckJpUXVpY2tSZXBvcnQgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5SZWZyZXNoLnJlZnJlc2hDb21tYW5kID0gZnVuY3Rpb24gKCkge307ClhybUNvcmUuQ29tbWFuZHMuU2F2ZS5zYXZlQXNDb21wbGV0ZWQgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5TYXZlLnNhdmVGb3JtID0gZnVuY3Rpb24gKCkge307ClhybUNvcmUuQ29tbWFuZHMuU2hhcmUuc2hhcmVTZWxlY3RlZFJlY29yZHMgPSBmdW5jdGlvbiAoKSB7fTsKWHJtQ29yZS5Db21tYW5kcy5TYXZlLnNhdmVBbmRDbG9zZUZvcm0gPSBmdW5jdGlvbiAoKSB7fTs=",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000018",
+    "name": "UII_XrmUtility.js",
+    "webresourcetype": 3,
+    "content": "aXNOYU4gPSBmdW5jdGlvbiAoKSB7fTs=",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000019",
+    "name": "accessChecker_openDialog.js",
+    "webresourcetype": 3,
+    "content": "b3BlbkFjY2Vzc0NoZWNrZXIgPSBmdW5jdGlvbiAoKSB7fTs=",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000020",
+    "name": "msdyn_AIBuilder.js",
+    "webresourcetype": 3,
+    "content": "QUlCdWlsZGVyLkNvbW1hbmRzLkNyZWF0ZU1vZGVsID0gZnVuY3Rpb24gKCkge307CkFJQnVpbGRlci5Db21tYW5kcy5TZWVNb2RlbHMgPSBmdW5jdGlvbiAoKSB7fTs=",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000021",
+    "name": "msdyusd_/Scripts/Sdk.Associate.js",
+    "webresourcetype": 3,
+    "content": "aXNOYU4gPSBmdW5jdGlvbiAoKSB7fTs=",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000022",
+    "name": "msdyusd_/Scripts/Sdk.ExecuteMultiple.js",
+    "webresourcetype": 3,
+    "content": "aXNOYU4gPSBmdW5jdGlvbiAoKSB7fTs=",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000023",
+    "name": "msdyusd_/Scripts/Sdk.SoapHelper.js",
+    "webresourcetype": 3,
+    "content": "aXNOYU4gPSBmdW5jdGlvbiAoKSB7fTs=",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000024",
+    "name": "msdyusd_/Scripts/USD_main_system_library.js",
+    "webresourcetype": 3,
+    "content": "VVNELkNybUFkZHRvQ29uZmlndXJhdGlvbiA9IGZ1bmN0aW9uICgpIHt9Ow==",
     "dependencyxml": null
    }
   ],
@@ -5562,7 +5660,8 @@
                "Sequence": "17",
                "ToolTipTitle": "$Resources:MobileClient.Commands.Refresh",
                "ModernImage": "Refresh",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "ModernCommandType": 0
               },
               {
                "ControlType": "Button",
@@ -9565,7 +9664,8 @@
                "Sequence": "17",
                "ToolTipTitle": "$Resources:MobileClient.Commands.Refresh",
                "ModernImage": "Refresh",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "ModernCommandType": 0
               },
               {
                "ControlType": "Button",

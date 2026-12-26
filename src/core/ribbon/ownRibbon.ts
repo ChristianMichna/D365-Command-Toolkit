@@ -69,14 +69,21 @@ async function loadPartsOf(client: DataverseClient, owner: string): Promise<Arra
         read("ribboncommands", "command", "commanddefinition"),
         read("ribbonrules", "ruleid", "ruledefinition"),
     ]);
-    // Dataverse may store a part twice, once for each spelling of its tab, with the name of the table and with a gap for it. The ribbon has it once.
+    return parts.flat().filter(isFirstSpelling());
+}
+
+/**
+ * Dataverse may store a part twice, once for each spelling of its tab, with the name of the table and with a gap for it. The ribbon has it
+ * once. The same part twice with the same spelling is something else, and the check names it.
+ */
+function isFirstSpelling() {
     const spelled = new Map<string, string | null>();
-    return parts.flat().filter(({ table, tab, part }) => {
+    return ({ table, tab, part }: { table: string; tab: string | null; part: RibbonPart }) => {
         const key = JSON.stringify([table, tab?.replaceAll(TABLE_NAME, table), part.xml]);
         const isAgain = spelled.has(key) && spelled.get(key) !== tab;
         if (!isAgain) spelled.set(key, tab);
         return !isAgain;
-    });
+    };
 }
 
 const loadParts = async (client: DataverseClient, table: string): Promise<RibbonPart[]> =>

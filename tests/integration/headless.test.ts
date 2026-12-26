@@ -151,7 +151,7 @@ describe("an AI that reads", () => {
             list: "Mscrm.Form.cmdkit_lab.MainTab.Save.Controls",
             inMenus: [],
             isMenu: false,
-            isMoved: false,
+            isOwnVersion: false,
             label: "Drei",
             command: { id: "cmdkit.lab.R3.Command", isOwn: true },
             texts: {
@@ -212,7 +212,7 @@ describe("an AI that reads", () => {
             store(world, placedIn(list, id, 5), placedIn(list, "own.New", 6), `<HideCustomAction HideActionId="own.Hide" Location="${id}" />`);
         });
         const { ownButtons, hidden } = await read({ table: "cmdkit_lab" });
-        expect(ownButtons.flatMap((button) => (button.isMoved ? [button.id] : []))).toEqual([id]);
+        expect(ownButtons.flatMap((button) => (button.isOwnVersion ? [button.id] : []))).toEqual([id]);
         expect(hidden).not.toContain(id);
     });
 

@@ -23,6 +23,8 @@ function factText(fact: ButtonFact, m: Messages): string {
             return fact.button.modern?.app ? m.changes.onlyInApp(fact.button.modern.app) : m.changes.inEveryApp;
         case "deleted":
         case "moved":
+        case "version":
+        case "command":
         case "icon":
         case "entryOrder":
         case "hidden":

@@ -172,7 +172,7 @@ function ActionCard({
 }) {
     const { chain: m, details } = useMessages();
     const { menu, command } = chain.button;
-    const actions = chain.foreignCommand ? [{ title: m.foreignCommand, hint: command ?? "" }] : chain.actions.map((action) => actionText(action, details));
+    const actions = chain.unknownCommand ? [{ title: m.foreignCommand, hint: command ?? "" }] : chain.actions.map((action) => actionText(action, details));
     // Without an entry nobody sees the menu, so that is what comes next.
     const onAddFirst = entries === 0 ? onAddEntry : null;
     if (menu) actions.push({ title: m.opensMenu, hint: onAddFirst ? m.addFirst : menu.length ? m.entries(entries) : m.filledByApp });

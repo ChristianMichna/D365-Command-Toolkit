@@ -6,9 +6,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { DataverseClient, DataverseRemover, DataverseRows, DataverseWriter } from "../../src/core/ports";
 import { loadAdded, removeAdded, type Added } from "../../src/core/added";
 import { installPage, loadAppAccess } from "../../src/core/openApp";
-import { entriesIn, everyControl, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
+import { entriesIn, everyControl, IN_EVERY_COMMAND, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
-import { addButton, removeCondition, setAction } from "../../src/core/ribbon/commandEditing";
+import { addButton, removeCondition, setAction, withCommandChanged } from "../../src/core/ribbon/commandEditing";
 import { addCondition, FORM_STATE_DEMANDS, makeCondition, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setImage, setText } from "../../src/core/ribbon/editing";
@@ -23,7 +23,7 @@ import { loadTitles, titlesRequest } from "../../src/core/ribbon/modernTexts";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
-import { moveAny, withoutOwnVersion } from "../../src/core/ribbon/movingOriginals";
+import { movableIn, moveAny, takenOriginals, withoutOwnVersion, withOwnVersion } from "../../src/core/ribbon/movingOriginals";
 import { deleteButton, moveButton, setApp, type Place } from "../../src/core/ribbon/placing";
 import { publishRibbon } from "../../src/core/ribbon/publish";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
@@ -293,22 +293,23 @@ export function describePublishContract(
             expect(idsIn(after)).toEqual(expect.arrayContaining([...buttons, entries[0], "Mscrm.Form.cmdkit_lab.SaveAndClose"]));
         }, 240_000);
 
+        /** Every attribute of the buttons of Microsoft in the app, but for the place and whose it is. */
+        const attributes = async () => {
+            const bars = await Promise.all((["form", "view"] as const).map(async (bar) => rawControls(await loadAppData(client, table, bar), bar)));
+            const told = bars.flat().flatMap(({ control: { Menu, ...control } }) => {
+                const id = ribbonId(control.Id);
+                const [Command, PopulateQueryCommand] = [control.Command, control.PopulateQueryCommand].map((each) => ribbonId(each ?? ""));
+                const menu = Menu && [ribbonId(Menu.Id ?? ""), Menu.MenuSection?.map(({ Id = "", Item }) => [ribbonId(Id), ribbonId(Item?.Id ?? "")])];
+                const rest = { ...control, Id: id, Command, PopulateQueryCommand, Sequence: "", SolutionUniqueName: "", menu };
+                return id.startsWith("cmdkit") ? [] : [[id, rest] as const];
+            });
+            return Object.fromEntries(told);
+        };
+
         it("moves buttons and menus of Microsoft with everything they have, and brings the originals back", async () => {
             const inView = (key: string) => `Mscrm.HomepageGrid.cmdkit_lab.${key}`;
             const [DEACTIVATE, EXCEL, ENTRY] = ["Mscrm.Form.cmdkit_lab.Deactivate", inView("ExportToExcel"), inView("StaticWorksheetAll")];
             const OWN = { id: "cmdkit.lab.V1.Button", action: "cmdkit.lab.V1.CustomAction" };
-            /** Attribute by attribute, but for the place and whose it is. */
-            const attributes = async () => {
-                const bars = await Promise.all((["form", "view"] as const).map(async (bar) => rawControls(await loadAppData(client, table, bar), bar)));
-                const told = bars.flat().flatMap(({ control: { Menu, ...control } }) => {
-                    const id = ribbonId(control.Id);
-                    const [Command, PopulateQueryCommand] = [control.Command, control.PopulateQueryCommand].map((each) => ribbonId(each ?? ""));
-                    const menu = Menu && [ribbonId(Menu.Id ?? ""), Menu.MenuSection?.map(({ Id = "", Item }) => [ribbonId(Id), ribbonId(Item?.Id ?? "")])];
-                    const rest = { ...control, Id: id, Command, PopulateQueryCommand, Sequence: "", SolutionUniqueName: "", menu };
-                    return id.startsWith("cmdkit") ? [] : [[id, rest] as const];
-                });
-                return Object.fromEntries(told);
-            };
             const surroundings = await loadSurroundings(client, await loadOwnRibbon(client, table));
             const originals = await loadOriginals(client, { name: table, displayName: "Command Lab", traits: [] }, "view");
             const before = await attributes();
@@ -369,6 +370,72 @@ export function describePublishContract(
             expect(await attributes()).toEqual(before);
             await arrives(() => published);
             expect(await attributes()).toEqual(before);
+        }, 240_000);
+
+        it("lets own versions of all buttons of Microsoft do what the originals do, changes them, and brings the originals back", async () => {
+            const DEACTIVATE = "Mscrm.Form.cmdkit_lab.Deactivate";
+            const ADDED = { type: "enable", id: "cmdkit.lab.R1.Enable" } as const;
+            const lab = { name: table, displayName: "Command Lab", traits: [] };
+            const places = ["form", "view", "subgrid"] as const;
+            const surroundings = await loadSurroundings(client, await loadOwnRibbon(client, table));
+            /** What a click on each button does, and the rules it goes by. */
+            const commands = async () => {
+                const told = places.map(async (place) => {
+                    const data = await loadAppData(client, table, place);
+                    return rawControls(data, place).flatMap(({ control: { Id, Command = "" } }) => {
+                        const { DisplayRules = [], EnableRules = [], Actions = [] } = data.Ribbons?.[0]?.Commands?.[table]?.[ribbonId(Command)] ?? {};
+                        const ribbon = data.Ribbons?.[0];
+                        const isThere = (rule: string) => ribbon?.DisplayRules?.[table]?.[rule] ?? ribbon?.EnableRules?.[table]?.[rule];
+                        const rules = [...DisplayRules, ...EnableRules].filter((rule) => isThere(rule) && !IN_EVERY_COMMAND.includes(rule));
+                        const calls = Actions.map(({ Attributes: { FunctionName, Library }, Parameters }) => ({
+                            FunctionName,
+                            Library,
+                            Parameters: Parameters.map(({ ParameterType, Value }) => [ParameterType, Value]),
+                        }));
+                        const id = ribbonId(Id);
+                        return id.startsWith("cmdkit") ? [] : [[`${place} ${id}`, { rules: rules.sort(), calls }] as const];
+                    });
+                });
+                return Object.fromEntries((await Promise.all(told)).flat());
+            };
+            const [before, did] = [await attributes(), await commands()];
+            const original = await loadOwnRibbon(client, table);
+            const old = await Promise.all(places.map((place) => loadBar(client, lab, place)));
+            /** The buttons that have got an own command. */
+            const changed: string[] = [];
+            const changedIn = (draft: OwnRibbon, bar: AppBar): OwnRibbon => {
+                const barOf = (ribbon: OwnRibbon) => draftBar(bar, original, ribbon);
+                const basis = { barOf, published: original, prefix: "cmdkit", surroundings };
+                const known = { known: bar.commands, prefix: "cmdkit", surroundings };
+                const versions = [...movableIn(draft, bar).values()].reduce(
+                    (ribbon, { id, action }) => (action === null ? (withOwnVersion(ribbon, id, basis) ?? ribbon) : ribbon),
+                    draft,
+                );
+                const isTaken = takenOriginals(versions, surroundings);
+                const taken = ownButtons(versions).filter((button) => isTaken(button) && sameBar(button.location, bar.location));
+                return taken.reduce((ribbon, button) => {
+                    const next = withCommandChanged(ribbon, button, known, (each) => addCondition(each, button, ADDED, "cmdkit", surroundings));
+                    if (next !== ribbon) changed.push(`${bar.location} ${button.id}`);
+                    return next;
+                }, versions);
+            };
+            const label = { attribute: "LabelText", language: null } as const;
+            await publish((draft) => {
+                const versions = old.reduce(changedIn, draft);
+                const button = ownButtons(versions).find(({ id }) => id === DEACTIVATE)!;
+                return setText(versions, button, label, "Stilllegen", surroundings);
+            });
+            expect(changed).toEqual(expect.arrayContaining([`form ${DEACTIVATE}`, "view Mscrm.HomepageGrid.cmdkit_lab.StaticWorksheetAll"]));
+            expect(changed.length).toBeGreaterThan(50);
+            const wanted = Object.entries(did).map(([key, told]) => [key, changed.includes(key) ? { ...told, rules: [...told.rules, ADDED.id].sort() } : told]);
+            await expect.poll(commands, { timeout: 10_000, interval: 1000 }).toEqual(Object.fromEntries(wanted));
+            const now = await attributes();
+            const changedOnly = { ...before, [DEACTIVATE]: { ...before[DEACTIVATE]!, LabelText: "Stilllegen", ToolTipTitle: "Stilllegen" } };
+            const withoutCommands = (all: typeof now) => Object.fromEntries(Object.entries(all).map(([id, control]) => [id, { ...control, Command: "" }]));
+            expect(withoutCommands(now)).toEqual(withoutCommands(changedOnly));
+            await publish(() => original);
+            await expect.poll(attributes, { timeout: 10_000, interval: 1000 }).toEqual(before);
+            expect(await commands()).toEqual(did);
         }, 240_000);
 
         it("gives buttons and entries of Microsoft another icon and the old one back, and nothing else changes", async () => {

@@ -222,10 +222,10 @@ describe("the function of a button", () => {
         expect(await details().findByText(/Die Funktion „app\.approve“ gibt es in keinem Skript/)).toBeVisible();
     });
 
-    it("belongs to Microsoft for a button that runs one of its commands, so there is nothing to change", async () => {
+    it("stays when the bar does not tell what the command of a button is made of", async () => {
         await openWindow(/^Formular/, ({ tables }) => {
             const row = tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.CustomAction")!;
-            row.rdx = String(row.rdx).replace(/Command="[^"]*"/, 'Command="Mscrm.SavePrimary"');
+            row.rdx = String(row.rdx).replace(/Command="[^"]*"/, 'Command="Mscrm.HomepageGrid.Deactivate"');
         });
         expect(await chain("Eins & <Zwei>").findByText("Befehl von außerhalb")).toBeVisible();
         expect(chain("Eins & <Zwei>").queryByRole("button", { name: /Befehl von außerhalb|Bedingung hinzufügen/ })).toBeNull();

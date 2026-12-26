@@ -12,7 +12,7 @@ async function openMoved() {
     const { user } = await openWindow(/^Formular/);
     const before = bar();
     await user.click(others().getByRole("button", { name: "Deactivate" }));
-    expect(details().getByText(/^Verschiebst du diesen Button, gehört er danach zu deinem Ribbon/)).toBeVisible();
+    expect(details().getByText(/^Bearbeitest oder verschiebst du diesen Button, entsteht deine eigene Version/)).toBeVisible();
     await user.click(press("Nach links"));
     return { user, before };
 }
@@ -24,7 +24,7 @@ describe("a button of Microsoft", () => {
         expect(press("Nach links")).toHaveFocus();
         expect(own().getByRole("button", { name: /^Deactivate/ })).toHaveAttribute("aria-pressed", "true");
         expect(others().queryByRole("button", { name: "Deactivate" })).toBeNull();
-        expect(details().getByText(/^Ein Button von Microsoft, den dein Ribbon verschoben hat/)).toBeVisible();
+        expect(details().getByText(/^Deine eigene Version eines Buttons von Microsoft/)).toBeVisible();
         expect(details().getByRole("textbox", { name: "Beschriftung" })).toHaveValue("Deactivate");
         // What stands behind it is no change of its own for the user.
         expect(screen.queryByText("1 nicht als Kette gezeigt")).toBeNull();

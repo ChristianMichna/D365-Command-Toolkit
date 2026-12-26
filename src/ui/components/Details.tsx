@@ -4,6 +4,7 @@ import type { Finding } from "../../core/ribbon/check";
 import { conditionKey, scriptsIn } from "../../core/ribbon/conditions";
 import type { BarLocation } from "../../core/ribbon/location";
 import type { ButtonIcon as IconReference } from "../../core/ribbon/icon";
+import type { Action } from "../../core/ribbon/ownChains";
 import type { PreviewButton, Visibility } from "../../core/ribbon/preview";
 import { screensWithout, type Screen } from "../../core/screens";
 import { conditionText, parametersText, problemText, reasonText, recordText, screenAt } from "../ribbonText";
@@ -226,6 +227,21 @@ function ModernHint({ app }: { app: string | null }) {
     return <p className="hint">{app === null ? m.everyApp : m.onlyInApp(app)}</p>;
 }
 
+/** What a click does, to look at. */
+function Actions({ of, location }: { of: Action[]; location: BarLocation | null }) {
+    const m = useMessages();
+    return of.map((action, index) => (
+        <dl key={index}>
+            {action.kind === "javascript" && <Field name={m.details.functionName}>{action.functionName}</Field>}
+            {action.kind === "javascript" && <Field name={m.details.library}>{action.library}</Field>}
+            {action.kind === "javascript" && (
+                <Field name={m.parameters.title}>{parametersText(action.parameters, location, m.parameters) || m.parameters.nothing}</Field>
+            )}
+            {action.kind === "url" && <Field name={m.details.address}>{action.address}</Field>}
+        </dl>
+    ));
+}
+
 export function OwnButtonDetails({
     state: { chain, status, visibility },
     findings,
@@ -263,18 +279,7 @@ export function OwnButtonDetails({
             )}
             {status === "hidden" && <HiddenNotice visibility={visibility} />}
             {children}
-            {chain.actions.map((action, index) => (
-                <dl key={index}>
-                    {action.kind === "javascript" && <Field name={m.details.functionName}>{action.functionName}</Field>}
-                    {action.kind === "javascript" && <Field name={m.details.library}>{action.library}</Field>}
-                    {action.kind === "javascript" && (
-                        <Field name={m.parameters.title}>
-                            {parametersText(action.parameters, chain.button.location, m.parameters) || m.parameters.nothing}
-                        </Field>
-                    )}
-                    {action.kind === "url" && <Field name={m.details.address}>{action.address}</Field>}
-                </dl>
-            ))}
+            <Actions of={chain.actions} location={chain.button.location} />
             <TechnicalNames
                 of={[
                     [m.details.id, chain.button.id],
@@ -295,7 +300,9 @@ export function OtherButtonDetails({
     isWaiting,
     home,
     onToggle,
+    onCustomize,
     onAddEntry,
+    actions,
     children,
 }: {
     kicker: string;
@@ -310,9 +317,13 @@ export function OtherButtonDetails({
     home: string | null;
     /** Hides it, or shows it again. Null until the own ribbon is there. */
     onToggle: (() => void) | null;
+    /** Makes it an own version the user can edit. Null while nobody can. */
+    onCustomize: (() => void) | null;
     /** Null for a button without a menu, and while nothing can be added. */
     onAddEntry: (() => void) | null;
-    /** The icon, as far as it can change. */
+    /** What a click does, as far as it is known. */
+    actions: Action[];
+    /** The icon and the place, as far as they can change. */
     children: ReactNode;
 }) {
     const m = useMessages();
@@ -327,10 +338,17 @@ export function OtherButtonDetails({
             ) : (
                 <HiddenNotice visibility={visibility} />
             )}
+            {onCustomize && (
+                <button type="button" className="button primary" onClick={onCustomize}>
+                    <Icon name="edit" />
+                    {m.details.customize}
+                </button>
+            )}
+            {onToggle && !modern && !isWaiting && !home && <HideButton isHidden={isHidden} onToggle={onToggle} />}
+            {onCustomize && <p className="hint">{m.details.customizeHint}</p>}
             {modern ? <p className="hint">{m.details.modernHint}</p> : children}
             {home && <p className="hint">{m.details.elsewhere(home)}</p>}
             {isWaiting && <p className="hint">{m.details.waits}</p>}
-            {onToggle && !modern && !isWaiting && !home && <HideButton isHidden={isHidden} onToggle={onToggle} />}
             {onAddEntry && (
                 <button type="button" className="button dashed" onClick={onAddEntry}>
                     <Icon name="plus" />
@@ -350,6 +368,7 @@ export function OtherButtonDetails({
                     </li>
                 ))}
             </ul>
+            <Actions of={actions} location={location} />
             <TechnicalNames
                 of={[
                     [m.details.id, control.id],

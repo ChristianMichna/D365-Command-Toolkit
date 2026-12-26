@@ -1,7 +1,7 @@
 /**
- * Moves buttons of Microsoft and of installed solutions. For that the ribbon hides the original and writes the button once more at the new
- * place, with the same id and everything else as it was. From then on it can change like an own one, while Microsoft's changes to the original
- * no longer arrive.
+ * Own versions of buttons of Microsoft and of installed solutions. The ribbon writes the button once more, with the same id and everything else
+ * as it was: in its own place, where it takes the one of the original, or at another place, and then the original is hidden. From then on it can
+ * change like an own one, while Microsoft's changes to the original no longer arrive.
  */
 import { element, elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { entriesIn, everyControl, everyList, type AppBar, type BarContent, type BarControl, type BarList } from "./appBar";
@@ -12,6 +12,7 @@ import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { addedTo, inTime, moveButton, takenOut, type Place } from "./placing";
 import { referenceKey, referencesIn } from "./references";
 import { attributesOf, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
+import { restyledBy } from "./restyling";
 import type { Surroundings } from "./surroundings";
 
 /**
@@ -27,21 +28,27 @@ const inPlaceOf = ({ parts }: OwnRibbon, id: string, bar: BarLocation): RibbonPa
 
 type IsOriginal = (button: Pick<OwnButton, "id" | "action" | "list" | "location" | "isInline">) => boolean;
 
-/** Tells whether an own button is one of Microsoft this ribbon has moved: it hides the original in that bar and has a button with the same id. */
-export function movedOriginals(ribbon: OwnRibbon): IsOriginal {
+/**
+ * Tells whether an own button is a version of one of Microsoft: it has the same id, and either stands in the place of the original, or the
+ * ribbon hides that one in the same bar. One that only gives it another icon is none.
+ */
+export function ownVersions(ribbon: OwnRibbon): IsOriginal {
     const hidden = new Set(placesOfHides(ribbon));
-    return ({ id, list, location }) => list !== null && hidden.has(id) && belongsTo(id, location);
+    // A version in its place stands in the bar its id names. The same id in a menu of another bar says nothing about it.
+    const added = new Set(ownButtons(ribbon).flatMap(({ id, list, location }) => (list !== null && belongsTo(id, location) ? [id] : [])));
+    const replaced = new Map(ribbon.parts.map(({ id, xml }) => [id, restyledBy(xml) === null ? xml.attributes.Location : undefined]));
+    return ({ id, action, list, location }) => (list === null ? replaced.get(action) === id && !added.has(id) : hidden.has(id) && belongsTo(id, location));
 }
 
 /**
- * Tells whether an own button is one of Microsoft: a moved one, or one that has come along in its menu.
+ * Tells whether an own button is one of Microsoft: a version of one, or an entry that has come along in the version of its menu.
  * @param surroundings Null as long as nobody can tell the entries apart that the user has added.
  */
 export function takenOriginals(ribbon: OwnRibbon, surroundings: Surroundings | null): IsOriginal {
-    const isMoved = movedOriginals(ribbon);
-    const actions = new Set(ownButtons(ribbon).flatMap((button) => (isMoved(button) ? [button.action] : [])));
+    const isVersion = ownVersions(ribbon);
+    const actions = new Set(ownButtons(ribbon).flatMap((button) => (isVersion(button) ? [button.action] : [])));
     const isOfOthers = (id: string) => !surroundings || surroundings.has(referenceKey({ what: "place", id }));
-    return (button) => isMoved(button) || (button.isInline && actions.has(button.action) && isOfOthers(button.id));
+    return (button) => isVersion(button) || (button.isInline && actions.has(button.action) && isOfOthers(button.id));
 }
 
 /** Whether an entry has to stay in the menu it has come along with, because nothing can hide the original once the menu is back. */
@@ -96,8 +103,11 @@ interface Base {
     originals?: BarContent;
 }
 
-/** Hides a button of Microsoft and writes it into the same list. Null when the tool cannot. */
-function takenOver(ribbon: OwnRibbon, id: string, { barOf, published, prefix, surroundings }: Base): { ribbon: OwnRibbon; button: ButtonName } | null {
+/**
+ * The element of a button of Microsoft with the entries of its menu, and the ribbon without what it has said about them until now. Null when
+ * the tool cannot write it.
+ */
+function copyOf(ribbon: OwnRibbon, id: string, { barOf }: Pick<Base, "barOf">) {
     const bar = barOf(ribbon);
     const list = bar && everyList(bar).find(({ controls }) => controls.some((control) => control.id === id));
     const control = list?.controls.find((each) => each.id === id);
@@ -105,17 +115,38 @@ function takenOver(ribbon: OwnRibbon, id: string, { barOf, published, prefix, su
     if (!list || !copy) return null;
     const before = inPlaceOf(ribbon, id, bar.location);
     const inCopy = new Set(withEntries(control).flatMap((each) => inPlaceOf(ribbon, each.id, bar.location) ?? []));
-    const rest = hide({ ...ribbon, parts: ribbon.parts.filter((part) => !inCopy.has(part)) }, published, id, prefix, surroundings);
+    const rest = { ...ribbon, parts: ribbon.parts.filter((part) => !inCopy.has(part)) };
     // The actions that put something into the menu stay as they are when this one comes first.
     const lists = new Set(control.menu?.map((each) => `${each.id}._children`));
     const later = rest.parts.flatMap(({ xml }) =>
         xml.name === "CustomAction" && lists.has(xml.attributes.Location ?? "") ? [Number(xml.attributes.Sequence)] : [],
     );
     const first = Math.min(100, ...later.flatMap((sequence) => (sequence > 1 ? [sequence - 1] : [])));
-    const Sequence = before?.xml.attributes.Sequence ?? String(first);
-    const action = before?.id ?? newId(ribbon, `${prefix}.${id}.Moved`, surroundings);
-    const xml = element("CustomAction", { Id: action, Location: `${list.id}._children`, Sequence }, [element("CommandUIDefinition", {}, [copy])]);
-    return { ribbon: inTime({ ...rest, parts: [...rest.parts, { id: action, xml }] }, action), button: { id, action } };
+    return { copy, rest, before, list: list.id, sequence: before?.xml.attributes.Sequence ?? String(first) };
+}
+
+const actionWith = (Id: string, Location: string, Sequence: string, button: XmlElement): RibbonPart => ({
+    id: Id,
+    xml: element("CustomAction", { Id, Location, Sequence }, [element("CommandUIDefinition", {}, [button])]),
+});
+
+/** Hides a button of Microsoft and writes it into the same list. Null when the tool cannot. */
+function takenOver(ribbon: OwnRibbon, id: string, base: Base): { ribbon: OwnRibbon; button: ButtonName } | null {
+    const { published, prefix, surroundings } = base;
+    const found = copyOf(ribbon, id, base);
+    if (!found) return null;
+    const rest = hide(found.rest, published, id, prefix, surroundings);
+    const action = found.before?.id ?? newId(ribbon, `${prefix}.${id}.Moved`, surroundings);
+    const part = actionWith(action, `${found.list}._children`, found.sequence, found.copy);
+    return { ribbon: inTime({ ...rest, parts: [...rest.parts, part] }, action), button: { id, action } };
+}
+
+/** Lets a button of Microsoft change where it stands. Null when the tool cannot write it, or the ribbon has a version of it already. */
+export function withOwnVersion(ribbon: OwnRibbon, id: string, base: Base): OwnRibbon | null {
+    const found = copyOf(ribbon, id, base);
+    if (!found || (found.before && restyledBy(found.before.xml) === null)) return null;
+    const action = newId(ribbon, `${base.prefix}.${id}.Own`, base.surroundings);
+    return { ...found.rest, parts: [...found.rest.parts, actionWith(action, id, found.sequence, found.copy)] };
 }
 
 const orderIn = (bar: AppBar | null) => JSON.stringify(bar && everyList(bar).map(({ id, controls }) => [id, controls.map((control) => control.id)]));
@@ -141,19 +172,19 @@ export function moveAny(ribbon: OwnRibbon, { id, action }: Omit<Movable, "canBeE
 
 const isInAction = (ribbon: OwnRibbon, { id, action }: ButtonName) => ownButtons(ribbon).some((button) => button.id === id && button.action === action);
 
-/** Where an entry of Microsoft stands in its menu, if this ribbon has moved that. Null for any other button, and where nobody knows. */
+/** Where an entry of Microsoft stands in its menu, if this ribbon has an own version of that. Null for any other button, and where nobody knows. */
 function placeInMoved(ribbon: OwnRibbon, id: string, { barOf, published, originals, surroundings }: Base): BarList | null {
     const isTaken = takenOriginals(ribbon, surroundings);
     const lists = new Set(ownButtons(ribbon).flatMap((button) => (isTaken(button) && button.id !== id ? (button.menu ?? []) : [])));
     // An entry that is published somewhere else does not tell where it comes from.
-    const wasMoved = ownButtons(published).some((button) => button.id === id && movedOriginals(published)(button));
+    const wasMoved = ownButtons(published).some((button) => button.id === id && button.list !== null && ownVersions(published)(button));
     const bars = [originals, wasMoved ? null : barOf(published)];
     const all = bars.flatMap((bar) => (bar ? everyList(bar) : []));
     return all.find((list) => lists.has(list.id) && list.controls.some((control) => control.id === id)) ?? null;
 }
 
 /**
- * Puts an entry of Microsoft back into its menu, which this ribbon has moved: the original of the entry is hidden with the original of the
+ * Puts an entry of Microsoft back into its menu, of which this ribbon has an own version: the original of the entry is hidden with the original of the
  * menu. Null when nobody knows how the entry is written.
  * @param own Its own version, if there is one. Another bar may have a button with the same id.
  */
@@ -183,9 +214,11 @@ function backInMoved(ribbon: OwnRibbon, id: string, own: OwnButton | null, { id:
     const isIt = ({ name, attributes }: XmlElement) => name === written?.name && attributes.Id === id;
     const attributes = { ...written?.attributes, ...(placed.sequence !== null && { Sequence: String(placed.sequence) }) };
     const isItsAction = isActionOf(placed);
-    return mapParts(showAgain(back, id), (part) =>
+    const replaced = back.parts.filter(isItsAction).flatMap((part) => withDescendants(part.xml).filter(isIt));
+    const asBefore = mapParts(showAgain(back, id), (part) =>
         isItsAction(part) ? mapInside(part.xml, (each) => (isIt(each) ? { ...each, attributes } : each)) : part.xml,
     );
+    return withoutUnused(asBefore, replaced.flatMap(referencesIn), surroundings);
 }
 
 /**
@@ -226,8 +259,8 @@ export function withoutOwnVersion(ribbon: OwnRibbon, { id, action }: ButtonName,
     const inCopy = new Set(withDescendants(copy.control).map(({ attributes }) => attributes.Id));
     const buttons = ownButtons(ribbon).filter((button) => button.action === action && inCopy.has(button.id));
     // The original of an entry that has been moved here stays hidden, so its own version is needed.
-    const [isMoved, isTaken] = [movedOriginals(ribbon), takenOriginals(ribbon, surroundings)];
-    const isOriginal = (button: OwnButton) => button.id === id || (isTaken(button) && !isMoved(button));
+    const [isVersion, isTaken] = [ownVersions(ribbon), takenOriginals(ribbon, surroundings)];
+    const isOriginal = (button: OwnButton) => button.id === id || (isTaken(button) && !isVersion(button));
     const lists = buttons.filter(isOriginal).flatMap(({ menu }) => menu ?? []);
     const kept = buttons.reduce(
         (draft, button) =>

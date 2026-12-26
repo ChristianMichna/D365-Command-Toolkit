@@ -25,15 +25,15 @@ export interface Selection {
     movedTo?: "before" | "after";
 }
 
-/** Whether the command of a button is part of the open ribbon, so that its conditions can change. */
-export const hasOwnCommand = ({ button, foreignCommand }: Chain) => button.command !== null && !foreignCommand;
+/** Whether it is known what the command of a button says, so that its conditions can change. One of Microsoft becomes an own one for that. */
+export const canChangeCommand = ({ button, unknownCommand }: Chain) => button.command !== null && !unknownCommand;
 
 /** A formula decides alone, so nothing can stand beside it. */
 export const canHaveConditions = (chain: Chain) =>
-    hasOwnCommand(chain) && !chain.conditions.some(({ checks }) => checks.some(({ kind }) => kind === "formula"));
+    canChangeCommand(chain) && !chain.conditions.some(({ checks }) => checks.some(({ kind }) => kind === "formula"));
 
 /** Whether the user can choose what a click does. A click on a menu only opens it. */
-export const canAct = (chain: Chain) => hasOwnCommand(chain) && !chain.button.menu;
+export const canAct = (chain: Chain) => canChangeCommand(chain) && !chain.button.menu;
 
 /** The columns whose values some checks ask for. */
 export function columnsIn(checks: Check[]): string[] {
