@@ -8,11 +8,13 @@ import { collectionUrl, getRows } from "../webApi";
 import type { AppProof } from "./appProof";
 import { ROW_CONTEXTS } from "./location";
 import { ownCommands, ownRules } from "./modernCommands";
-import { BY, PARAMETERS, ROW_TYPES, RUNS } from "./modernParts";
+import { BY, FORMULA_COLUMNS, PARAMETERS, ROW_TYPES, RUNS } from "./modernParts";
 import { definitionId } from "./modernRules";
-import { changedRows, loadComponentTypes, rowsOf, type ModernRow } from "./modernRows";
+import { loadComponentTypes } from "./modernRequests";
+import { changedRows, rowsOf, type ModernRow } from "./modernRows";
 import type { OwnRibbon } from "./ownRibbon";
 import type { PartName } from "./ribbonChanges";
+import { meaningOfJson, meaningOfParameters } from "./storedJson";
 
 /** A command in the data of the app. An empty text stands for none. */
 export interface RawAppAction {
@@ -83,11 +85,11 @@ async function loadInApp(client: DataverseClient, table: string, context: string
 }
 
 const nothing = <T>(value: T | null | undefined) => value || null;
-const meaningOf = (json: string | undefined) => (json ? JSON.stringify(JSON.parse(json)) : null);
 
 /** Everything a user would notice, the same way for the app and for a row. */
 const lookInApp = ({ command, parent }: { command: RawAppAction; parent: string | null }) => {
     const isScript = command.OnClickEventType === RUNS.script;
+    const { VisibilityType, DisplayRules, EnableRules } = command;
     return JSON.stringify([
         parent,
         command.ButtonType,
@@ -102,8 +104,9 @@ const lookInApp = ({ command, parent }: { command: RawAppAction; parent: string 
         command.OnClickEventType,
         isScript && nothing(command.OnClickEventJavaScriptWebResourceName),
         isScript && nothing(command.OnClickEventJavaScriptFunctionName),
-        isScript && meaningOf(command.OnClickEventJavaScriptParameters),
-        command.VisibilityType,
+        isScript && meaningOfParameters(command.OnClickEventJavaScriptParameters),
+        // One that goes by rules and has none always shows.
+        VisibilityType === BY.rules && !DisplayRules.length && !EnableRules.length ? BY.nothing : VisibilityType,
     ]);
 };
 const NO_SEQUENCE = -1;
@@ -122,9 +125,13 @@ const lookOf = ({ columns, links }: ModernRow) =>
         columns.onclickeventtype,
         columns.onclickeventtype === RUNS.script && nothing(links.OnClickEventJavaScriptWebResourceId),
         columns.onclickeventtype === RUNS.script && nothing(columns.onclickeventjavascriptfunctionname),
-        columns.onclickeventtype === RUNS.script && meaningOf(String(columns[PARAMETERS] ?? "")),
+        columns.onclickeventtype === RUNS.script && meaningOfParameters(String(columns[PARAMETERS] ?? "")),
         columns.visibilitytype,
     ]);
+
+const formulasOf = (row: ModernRow | undefined) =>
+    JSON.stringify(Object.values(FORMULA_COLUMNS).map((names) => names.map((name) => row?.columns[name] ?? null)));
+const NO_FORMULA = formulasOf(undefined);
 
 /** @param mayShow The states the app may have shown until now. */
 export async function proveModernInApp(client: DataverseClient, draft: OwnRibbon, mayShow: OwnRibbon[]): Promise<AppProof> {
@@ -156,11 +163,17 @@ export async function proveModernInApp(client: DataverseClient, draft: OwnRibbon
             return rule?.fixed.type === type ? [definitionId(String(rule.columns.definition))] : [];
         });
 
-    async function commandArrived(row: ModernRow): Promise<boolean> {
+    // The data of the app does not tell what is in a formula.
+    const hasNewFormula = (row: ModernRow) =>
+        formulasOf(row) !== NO_FORMULA && states.some(({ rows: before }) => formulasOf(before.get(row.id)) !== formulasOf(row));
+
+    /** Null when the data of the app does not tell all of it. */
+    async function commandArrived(row: ModernRow): Promise<boolean | null> {
         const inApp = (await barOf(row)).commands.get(row.id);
         if (row.columns.isdisabled) return inApp === undefined;
         if (!inApp || lookInApp(inApp) !== lookOf(row)) return false;
         const { DisplayRules, EnableRules } = inApp.command;
+        if (hasNewFormula(row)) return null;
         if (row.columns.visibilitytype !== BY.rules) return true;
         // Of a rule that somebody else has made only the number tells.
         const named = [
@@ -175,7 +188,7 @@ export async function proveModernInApp(client: DataverseClient, draft: OwnRibbon
         const definition = String(rule.columns.definition);
         const key = `${rule.fixed.type ? "DisplayRules" : "EnableRules"}|${definitionId(definition)}`;
         const bars = await Promise.all(users.map(barOf));
-        return bars.length ? bars.every(({ rules }) => meaningOf(rules.get(key)) === meaningOf(definition)) : null;
+        return bars.length ? bars.every(({ rules }) => meaningOfJson(rules.get(key) ?? "") === meaningOfJson(definition)) : null;
     }
     const evidence = await Promise.all([
         ...[...wanted.values()].map(async (row) => row && { row, isThere: await (isCommand(row) ? commandArrived(row) : ruleArrived(row)) }),

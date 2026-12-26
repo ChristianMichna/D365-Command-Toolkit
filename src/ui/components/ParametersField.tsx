@@ -84,10 +84,12 @@ function Value({ parameter: { element, value }, name, isFresh, onChange }: Value
 interface Props {
     location: BarLocation;
     parameters: Parameter[];
+    /** What stands there instead when the tool cannot read it. */
+    unread: string | undefined;
     onChange: (parameters: Parameter[]) => void;
 }
 
-export function ParametersField({ location, parameters, onChange }: Props) {
+export function ParametersField({ location, parameters, unread, onChange }: Props) {
     const { parameters: m } = useMessages();
     const [isAdding, setIsAdding] = useState(false);
     /** The one the user has just added and will want to fill in, until the focus is there. */
@@ -100,7 +102,13 @@ export function ParametersField({ location, parameters, onChange }: Props) {
     return (
         <section className="editor" aria-label={m.title}>
             <span className="label">{m.title}</span>
-            {!parameters.length && <p className="hint">{m.nothing}</p>}
+            {unread !== undefined ? (
+                <p className="notice">
+                    {m.unread} <span className="technical">{unread}</span>
+                </p>
+            ) : (
+                !parameters.length && <p className="hint">{m.nothing}</p>
+            )}
             <ol className="parameters" onFocus={() => setFresh(null)}>
                 {parameters.map((parameter, index) => {
                     const name = parameterName(parameter, location, m);

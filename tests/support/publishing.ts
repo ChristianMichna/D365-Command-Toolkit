@@ -85,7 +85,7 @@ export async function publish(
             transact: (requests: RowRequest[]) => {
                 sent.push("transaction");
                 rows.push(...requests);
-                return fake.transact(requests);
+                return fake.transact!(requests);
             },
         };
         const wait = (ms: number) => Promise.resolve((waited += ms));

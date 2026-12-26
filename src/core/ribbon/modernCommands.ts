@@ -30,8 +30,8 @@ import {
     TEXT_COLUMNS,
 } from "./modernParts";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
-import { parameterFrom } from "./parameters";
 import { element } from "./ribbonEdits";
+import { parametersIn } from "./storedJson";
 
 interface RuleRow {
     uniquename: string;
@@ -113,19 +113,8 @@ function clickOf(row: CommandRow): XmlElement[] {
     if (row.onclickeventtype !== RUNS.script) return [];
     const { OnClickEventJavaScriptWebResourceId: library, onclickeventjavascriptfunctionname: name, [PARAMETERS]: parameters } = row;
     const says = { ...(library && { Library: libraryReference(library.name) }), FunctionName: name ?? "" };
-    const known = parametersFrom(parameters ?? "[]");
+    const known = parametersIn(parameters ?? "");
     return [known ? element("JavaScriptFunction", says, known) : element("JavaScriptFunction", { ...says, [PARAMETERS]: parameters ?? "" })];
-}
-
-/** Null for something the ribbon cannot say. */
-function parametersFrom(stored: string): XmlElement[] | null {
-    try {
-        const all = JSON.parse(stored) as Array<{ type: number; value: string | number | boolean | null }>;
-        const written = all.map(({ type, value }) => parameterFrom({ ParameterType: type, Value: value }));
-        return written.map((each) => element(each.element, { Value: each.value }));
-    } catch {
-        return null;
-    }
 }
 
 /** Marks what stands for a row. No ribbon has this attribute. */

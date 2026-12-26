@@ -3,7 +3,7 @@
  * changes the app never gets to see, so nothing it reports counts here: "published" means found in the environment and in the app. That the
  * table belongs to the solution is checked before anything is sent.
  */
-import { messageOf, ProblemError } from "../errors";
+import { messageOf, ProblemError, type Problem } from "../errors";
 import type { DataverseActions, DataverseClient, DataverseRows } from "../ports";
 import { importSolution } from "../solutionPackage";
 import { loadSolutions, loadTables } from "../solutions";
@@ -12,7 +12,7 @@ import { checkRibbon, type Finding } from "./check";
 import type { History } from "./history";
 import { ofRibbon } from "./modernParts";
 import { missingInSolution, modernChanges, proveModernInApp } from "./modernProof";
-import { requestsFor } from "./modernRows";
+import { requestsFor } from "./modernRequests";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "./ownRibbon";
 import { changesBetween, withArrived, type PartName } from "./ribbonChanges";
 import { emptyFile, ribbonFile } from "./solutionFile";
@@ -65,8 +65,8 @@ export type PublishResult =
      * of the own drafts that has arrived, so the rest of the difference comes from somebody else.
      */
     | { kind: "conflict"; current: OwnRibbon; base: OwnRibbon }
-    /** Before the import nothing has changed. After it, the environment may hold a part of the way. `isBusy`: Dataverse was at work on another solution. */
-    | { kind: "failed"; step: PublishStep; message: string; isBusy: boolean }
+    /** Before the import nothing has changed. After it, the environment may hold a part of the way. `problem`: what the window can explain. */
+    | { kind: "failed"; step: PublishStep; message: string; problem: Problem | null }
     | { kind: "written"; proof: PublishProof };
 
 interface Tools {
@@ -173,6 +173,9 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         const between = stepBetween(start, draft);
         const fileBetween = between && ribbonFile(between);
         const requests = await requestsFor(client, { base, current, draft }, solution.name);
+        const { transact } = actions;
+        // Nothing of the rest is sent either. A part of the changes is worse than none.
+        if (requests.length && !transact) throw new ProblemError("noTransactions", "The host cannot send several changes of rows as one.");
 
         begin("backup");
         const { number, mayShow, isAfterFailure } = await history.begin(table, { base, current: isSame(current, draft) ? draft : start, between, draft });
@@ -180,9 +183,9 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         const oldBars = isSame(current, base) && !isSame(base, draft) && !isAfterFailure ? bars : null;
 
         // All of it or nothing. When Dataverse refuses, the ribbon stays as it is, too.
-        if (requests.length) {
+        if (requests.length && transact) {
             begin("commands");
-            await actions.transact(requests);
+            await transact(requests);
         }
         // Without another change the ribbon is only sent again when nobody knows whether the app shows it.
         const isRibbonSent = !requests.length || !isThere(draft) || isAfterFailure;
@@ -221,6 +224,6 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
             await history.finish(table, number, verdict).catch(() => undefined);
         return { kind: "written", proof };
     } catch (error) {
-        return { kind: "failed", step, message: messageOf(error), isBusy: error instanceof ProblemError && error.problem === "busy" };
+        return { kind: "failed", step, message: messageOf(error), problem: error instanceof ProblemError ? error.problem : null };
     }
 }

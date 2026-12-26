@@ -44,7 +44,7 @@ function breakingAt(lost: number, when: "before" | "after" = "before") {
     };
     return (actions: Actions): Actions => ({
         execute: (name, parameters) => send(() => actions.execute(name, parameters)),
-        transact: (requests) => send(() => actions.transact(requests)),
+        transact: (requests) => send(() => actions.transact!(requests)),
     });
 }
 /** An app with a title nobody published. */

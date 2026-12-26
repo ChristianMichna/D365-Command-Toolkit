@@ -28,8 +28,8 @@ export interface RowRequest {
 }
 
 export interface DataverseRows {
-    /** Does all of it in this order, or nothing. Then it rejects with the error of Dataverse. */
-    transact(requests: RowRequest[]): Promise<unknown>;
+    /** Does all of it in this order, or nothing. Then it rejects with the error of Dataverse. Null where the host cannot do that. */
+    transact: ((requests: RowRequest[]) => Promise<unknown>) | null;
 }
 
 /** Creates single rows too. */

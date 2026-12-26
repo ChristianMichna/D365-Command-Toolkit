@@ -36,7 +36,7 @@ function transacting(status: number, body?: unknown) {
 
 it("sends several changes as one, with the whole address of a row they point to", async () => {
     const { asked, actions } = transacting(204);
-    await actions.transact([
+    await actions.transact!([
         { method: "PATCH", url: "appactions(1)", body: { sequence: 5 } },
         { method: "POST", url: "appactions(1)/rules/$ref", body: { "@odata.id": "appactionrules(2)" } },
         { method: "DELETE", url: "appactions(3)" },
@@ -51,13 +51,13 @@ it("sends several changes as one, with the whole address of a row they point to"
 
 it("fails when Dataverse refuses one of several changes, which PPTB only tells in the answer", async () => {
     const { actions } = transacting(400, { error: { message: "Flyout and standard can only be child of group parent button." } });
-    await expect(actions.transact([{ method: "DELETE", url: "appactions(3)" }])).rejects.toThrow("Flyout and standard");
+    await expect(actions.transact!([{ method: "DELETE", url: "appactions(3)" }])).rejects.toThrow("Flyout and standard");
 });
 
-it("sends no part of several changes where the host cannot send them as one", async () => {
+it("does not offer to send several changes where the host cannot send them as one", () => {
     const notAsked = () => Promise.reject(new Error("Not asked for."));
     const actions = createPptbDataverseActions({ execute: notAsked, create: notAsked, delete: notAsked }, address);
-    await expect(actions.transact([{ method: "DELETE", url: "appactions(3)" }])).rejects.toThrow("desktop app");
+    expect(actions.transact).toBeNull();
 });
 
 it("runs an action of Dataverse, and creates and removes a row through PPTB", async () => {

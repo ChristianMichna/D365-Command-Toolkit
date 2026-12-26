@@ -212,6 +212,7 @@ export interface Messages {
     parameters: {
         title: string;
         nothing: string;
+        unread: string;
         add: string;
         which: string;
         find: string;
@@ -449,6 +450,7 @@ export interface Messages {
         unconfirmed: string;
         onlySent: string;
         unreadable: string;
+        lacksModern: string;
         inEnvironment: string;
         state: (number: number) => string;
         /** @param time ISO 8601. */
@@ -482,6 +484,9 @@ export interface Messages {
         checks: { schema: string; references: string; ids: string };
         problems: string;
         unfinished: (button: string, what: string) => string;
+        /** For modern buttons in an environment with several languages. */
+        ownLanguageOnly: (buttons: string) => string;
+        languagesLost: (buttons: string) => string;
         safety: string;
         safetyHint: string;
         back: string;
@@ -822,6 +827,7 @@ export const en: Messages = {
     parameters: {
         title: "Passes",
         nothing: "Nothing",
+        unread: "The tool cannot read what the function gets. It stays as it is until you add something here:",
         add: "Add a value",
         which: "Which value?",
         find: "Find a value",
@@ -1096,6 +1102,7 @@ export const en: Messages = {
         unconfirmed: "not confirmed in the app",
         onlySent: "sent, but not confirmed",
         unreadable: "cannot be read",
+        lacksModern: "cannot be brought back, because it does not say which modern buttons there were",
         inEnvironment: "in the environment",
         state: (number) => `State ${number}`,
         when: (time) => new Date(time).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" }),
@@ -1128,6 +1135,8 @@ export const en: Messages = {
         checks: { schema: "The XML follows the schema", references: "Everything it points to exists", ids: "No id is used twice" },
         problems: "This cannot be published",
         unfinished: (button, what) => `“${button}”: ${what}`,
+        ownLanguageOnly: (buttons) => `New modern buttons only get their texts in your language, not in the others of this environment: ${buttons}.`,
+        languagesLost: (buttons) => `If you bring back a deleted modern button later, it only has its texts in your language: ${buttons}.`,
         safety: "The current state is kept first",
         safetyHint:
             "Takes 30 to 60 seconds, for modern buttons only a few. If somebody else has changed the buttons since you loaded them, nothing is sent. Other open changes to the table, for example to forms, get published as well.",
@@ -1257,6 +1266,8 @@ export const en: Messages = {
             nameTaken: "Another web resource already has this name. Rename your file. Taken is:",
             notInSolution: "The web resource exists now, but is not in the solution yet. Upload the same file again.",
             busy: "Dataverse is installing or removing another solution and takes no second one meanwhile. Try again in a minute.",
+            noTransactions:
+                "This version of the ToolBox cannot send all changes as one, which modern buttons need. Nothing was sent. Publish in the desktop app of the Power Platform ToolBox.",
             noBar: "The app has no bar for this place.",
         },
         retry: "Try again",

@@ -5,8 +5,9 @@
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import type { RawParameter } from "./appBar";
 import { APP_RULE, checksOfApp, DEPTHS, FORM_STATES, isInverted, isOn, PRIVILEGES, type RawRule } from "./conditions";
-import { parameterFrom, parameterInApp, parametersOf, type Parameter } from "./parameters";
+import { parameterFrom, parametersOf } from "./parameters";
 import { element } from "./ribbonEdits";
+import { isSameValue, rawParameter } from "./storedJson";
 
 const TYPES = { OrBlock: 2, Value: 3, JavaScript: 4, SelectionCount: 5, Privilege: 6, FormState: 7 };
 type RuleKind = keyof typeof TYPES;
@@ -14,13 +15,6 @@ const typeName = (kind: string) => `${kind}RulePart:#Microsoft.Crm.Application.S
 
 const [PRIMARY, SELECTED] = [1, 2];
 const [NO_LIMIT, NO_DEPTH] = [-1, -1];
-
-/** A parameter as a rule or a click keeps it. Throws for one the app does not know. */
-export function rawParameter(parameter: Parameter, isClick: boolean): RawParameter {
-    const raw = parameterInApp(parameter, isClick);
-    if (!raw) throw new Error(`The app does not know the parameter ${parameter.element} ${parameter.value}.`);
-    return raw;
-}
 
 /** A rule for Dataverse. Throws for one a modern command cannot have. */
 function rawRuleOf(rule: XmlElement): RawRule {
@@ -68,15 +62,6 @@ export function canBeIn(rule: XmlElement, isModern: boolean): boolean {
         return false;
     }
 }
-
-/** The order of the fields means nothing. */
-const meaningOf = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(meaningOf);
-    if (typeof value !== "object" || value === null) return value;
-    const fields = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1));
-    return fields.map(([name, each]) => [name, meaningOf(each)]);
-};
-const isSame = (a: unknown, b: unknown) => JSON.stringify(meaningOf(a)) === JSON.stringify(meaningOf(b));
 
 /** The element that comes closest. Null for a kind the tool does not write. */
 function closestTo(rule: RawRule): XmlElement | null {
@@ -128,7 +113,7 @@ function closestTo(rule: RawRule): XmlElement | null {
 
 function ruleOfRaw(rule: RawRule): XmlElement {
     const close = closestTo(rule);
-    const isExact = () => close !== null && isSame(rawRuleOf(close), rule);
+    const isExact = () => close !== null && isSameValue(rawRuleOf(close), rule);
     // Reading it back throws where it holds something the ribbon has no word for.
     let isKnown = false;
     try {

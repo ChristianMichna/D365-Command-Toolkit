@@ -49,7 +49,9 @@ function apply({ tables }: FakeWorld, { method, url, body = {} }: RowRequest, ac
     if (method === "DELETE") {
         const row = rowAt(url);
         const actions = tables.appactions ?? [];
-        const isUsed = rulesOf(row).length || actions.some((each) => nameOf(each.ParentAppActionId) === row.uniquename || rulesOf(each).includes(row));
+        const isUsed =
+            rulesOf(row).length ||
+            actions.some((each) => nameOf(each.ParentAppActionId) === row.uniquename || rulesOf(each).some(({ uniquename }) => uniquename === row.uniquename));
         if (isUsed) throw new Error("Sql error: The DELETE statement conflicted with the REFERENCE constraint.");
         for (const set of ["appactions", "appactionrules"]) tables[set] = (tables[set] ?? []).filter((each) => each !== row);
         return;

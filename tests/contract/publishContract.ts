@@ -459,7 +459,7 @@ export function describePublishContract(
             );
             const nowhere = { method: "DELETE" as const, url: "appactions(00000000-0000-4000-8000-000000000000)" };
             const rename = { method: "PATCH" as const, url: `appactions(${row!.appactionid})`, body: { buttonlabeltext: "Nie" } };
-            await expect(actions.transact([rename, nowhere])).rejects.toThrow();
+            await expect(actions.transact!([rename, nowhere])).rejects.toThrow();
             expect(modernChanges(base, await loadOwnRibbon(client, table))).toEqual([]);
 
             move(entry, { beside: R1, side: "before" });

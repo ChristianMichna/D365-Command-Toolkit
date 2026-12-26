@@ -4,12 +4,20 @@ import { everyPlace, type AppBar, type BarControl } from "./appBar";
 import { checksOfXml, conditionKey, webResourceName, unknownRule, type Condition } from "./conditions";
 import { entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import { sameBar } from "./location";
+import { PARAMETERS } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
 import { parametersOf, type Parameter } from "./parameters";
 import { isRestyledIn } from "./restyling";
 
 export type Action =
-    | { kind: "javascript"; library: string; functionName: string; parameters: Parameter[] }
+    | {
+          kind: "javascript";
+          library: string;
+          functionName: string;
+          parameters: Parameter[];
+          /** What a modern command says instead of the parameters when the tool cannot read it. */
+          unread?: string;
+      }
     | { kind: "url"; address: string }
     | { kind: "formula" }
     | { kind: "other"; name: string };
@@ -42,7 +50,14 @@ function actionOf(action: XmlElement): Action {
     const { name, attributes } = action;
     if (name === "JavaScriptFunction") {
         const library = webResourceName(attributes.Library ?? "");
-        return { kind: "javascript", library, functionName: attributes.FunctionName ?? "", parameters: parametersOf(action) };
+        const unread = attributes[PARAMETERS];
+        return {
+            kind: "javascript",
+            library,
+            functionName: attributes.FunctionName ?? "",
+            parameters: parametersOf(action),
+            ...(unread !== undefined && { unread }),
+        };
     }
     if (name === FORMULA) return { kind: "formula" };
     if (name === "Url") return { kind: "url", address: attributes.Address ?? "" };

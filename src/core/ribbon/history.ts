@@ -82,6 +82,8 @@ const modernText = (ribbon: OwnRibbon) =>
 export interface HistoryEntry extends Pick<Version, "number" | "savedAt" | "state"> {
     /** Null when it cannot be read. The others can still be. */
     ribbon: OwnRibbon | null;
+    /** An earlier version of the tool has kept it, without the modern commands. */
+    lacksModern: boolean;
     /** What its publish has changed. Null when nobody knows any more. */
     changes: ChangeGroup[] | null;
 }
@@ -90,9 +92,9 @@ export interface HistoryEntry extends Pick<Version, "number" | "savedAt" | "stat
 export function historyEntries(versions: Version[]): HistoryEntry[] {
     const ribbons = new Map(versions.map((version) => [version.number, readable(version)]));
     return versions
-        .map(({ number, savedAt, state, base = number - 1 }) => {
+        .map(({ number, savedAt, state, modern, base = number - 1 }) => {
             const [before, ribbon] = [ribbons.get(base), ribbons.get(number) ?? null];
-            return { number, savedAt, state, ribbon, changes: before && ribbon ? groupChanges(before, ribbon) : null };
+            return { number, savedAt, state, ribbon, lacksModern: modern === undefined, changes: before && ribbon ? groupChanges(before, ribbon) : null };
         })
         .reverse();
 }

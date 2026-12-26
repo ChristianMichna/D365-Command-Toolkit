@@ -118,7 +118,10 @@ reads those rows as if the ribbon had them, so everything that works for a butto
 - A Power Fx formula is named but not explained. A function can take its place, and the formula that decides whether the button appears can be taken away.
 - Buttons of both kinds cannot stand in the same menu, and a modern one cannot stand in a group somebody has made in the ribbon.
 - Which app shows it, and in which bar it stands, can only be chosen for a new one.
-- A text changes in the language of the user. The other languages keep theirs.
+- A text changes in the language of the user. The other languages keep theirs. A new button, also one that was deleted and is brought back, only has its texts
+  in the language of the user. The window says so before publishing when the environment has more than one.
+- What a function gets stays word for word as it is stored when the tool cannot read it.
+- The data of the app does not tell what a formula says. When a formula is new, such as that of a button that is brought back, the publish says so.
 - Those of installed solutions, and those for all tables, are shown and explained, but do not change.
 
 A condition only one kind has can be taken over by the other: the button then gets a copy.

@@ -228,6 +228,7 @@ export const de: Messages = {
     parameters: {
         title: "Übergibt",
         nothing: "Nichts",
+        unread: "Was die Funktion bekommt, kann das Tool nicht lesen. Es bleibt so, bis du hier etwas hinzufügst:",
         add: "Wert hinzufügen",
         which: "Welcher Wert?",
         find: "Wert suchen",
@@ -504,6 +505,7 @@ export const de: Messages = {
         unconfirmed: "in der App nicht bestätigt",
         onlySent: "gesendet, aber nicht bestätigt",
         unreadable: "lässt sich nicht lesen",
+        lacksModern: "lässt sich nicht zurückholen, weil nicht dabeisteht, welche modernen Buttons es gab",
         inEnvironment: "in der Umgebung",
         state: (number) => `Stand ${number}`,
         when: (time) => new Date(time).toLocaleString("de", { dateStyle: "medium", timeStyle: "short" }),
@@ -537,6 +539,8 @@ export const de: Messages = {
         checks: { schema: "XML entspricht dem Schema", references: "Alle Verweise sind vorhanden", ids: "Keine Id doppelt" },
         problems: "So lässt sich das nicht veröffentlichen",
         unfinished: (button, what) => `„${button}“: ${what}`,
+        ownLanguageOnly: (buttons) => `Neue moderne Buttons bekommen ihre Texte nur in deiner Sprache, nicht in den anderen dieser Umgebung: ${buttons}.`,
+        languagesLost: (buttons) => `Holst du einen gelöschten modernen Button später zurück, hat er seine Texte nur noch in deiner Sprache: ${buttons}.`,
         safety: "Der jetzige Stand wird vorher gesichert",
         safetyHint:
             "Dauert 30 bis 60 Sekunden, bei modernen Buttons nur ein paar. Hat jemand die Buttons geändert, seit du sie geladen hast, wird nichts gesendet. Auch andere offene Änderungen an der Tabelle gehen mit, zum Beispiel an Formularen.",
@@ -668,6 +672,8 @@ export const de: Messages = {
             nameTaken: "Eine andere Webressource heißt schon so. Benenne deine Datei um. Vergeben ist:",
             notInSolution: "Die Webressource ist angelegt, aber noch nicht in der Solution. Lade dieselbe Datei nochmal hoch.",
             busy: "Dataverse installiert oder entfernt gerade eine andere Solution und nimmt solange keine zweite an. Versuch es in einer Minute nochmal.",
+            noTransactions:
+                "Diese Version der ToolBox kann nicht alle Änderungen auf einmal senden, und moderne Buttons brauchen das. Nichts wurde gesendet. Veröffentliche in der Desktop-App der Power Platform ToolBox.",
             noBar: "Die App hat für diesen Ort keine Leiste.",
         },
         retry: "Nochmal versuchen",

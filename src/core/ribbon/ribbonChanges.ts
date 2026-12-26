@@ -1,5 +1,6 @@
 /** What is different between two states of a ribbon. */
-import type { XmlElement, XmlNode } from "../xml/xml";
+import { elementsOf, type XmlElement, type XmlNode } from "../xml/xml";
+import { isModernPart } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
 import { TABLE_NAME } from "./references";
 
@@ -25,12 +26,23 @@ function meaningOf(node: XmlNode): unknown {
     const attributes = Object.entries(node.attributes).sort(([a], [b]) => (a < b ? -1 : 1));
     return [node.name, attributes, node.children.filter(isMeant).map(meaningOf)];
 }
-const sameMeaning = (a: XmlElement, b: XmlElement) => JSON.stringify(meaningOf(a)) === JSON.stringify(meaningOf(b));
+const RULE_LISTS = new Set(["EnableRules", "DisplayRules"]);
+/** Dataverse gives the rules of a modern command back in any order. */
+const withSortedRules = (xml: XmlElement): XmlElement => ({
+    ...xml,
+    children: xml.children.map((list) =>
+        list.kind === "element" && RULE_LISTS.has(list.name)
+            ? { ...list, children: elementsOf(list).sort((a, b) => ((a.attributes.Id ?? "") < (b.attributes.Id ?? "") ? -1 : 1)) }
+            : list,
+    ),
+});
+const meaningOfPart = (xml: XmlElement) => JSON.stringify(meaningOf(xml.name === "CommandDefinition" && isModernPart({ xml }) ? withSortedRules(xml) : xml));
+const sameMeaning = (a: XmlElement, b: XmlElement) => meaningOfPart(a) === meaningOfPart(b);
 
 /** Names a state of a ribbon: two that mean the same have the same one. The order of the parts means nothing. */
 export function versionOf({ parts }: OwnRibbon): string {
     const text = parts
-        .map(({ id, xml }) => JSON.stringify([id, meaningOf(xml)]))
+        .map(({ id, xml }) => JSON.stringify([id, meaningOfPart(xml)]))
         .sort()
         .join("\n");
     // FNV-1a with 64 bits. It tells states apart and protects nothing.

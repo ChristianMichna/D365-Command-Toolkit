@@ -73,6 +73,41 @@ describe("an own modern button", () => {
         await publishes(user);
     });
 
+    it("warns before publishing that a deleted or restored one loses its texts in the other languages", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => void (world.languages = [1033, 1031]));
+        await click(user, own(), /^Modern M1/);
+        await click(user, details(), "Button löschen");
+        await click(user, screen, /^Veröffentlichen/);
+        expect(await screen.findByText(/^Holst du einen gelöschten modernen Button später zurück, .*: Modern M1 drei\.$/)).toBeVisible();
+        await click(user, screen, "In Contoso veröffentlichen");
+        await click(user, screen, "Zurück zum Stand davor");
+        expect(await screen.findByText(/^Neue moderne Buttons bekommen ihre Texte nur in deiner Sprache, .*: Modern M1 drei\.$/)).toBeVisible();
+    });
+
+    it("says nothing about other languages in an environment without any", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => void (world.languages = [1033]));
+        await click(user, own(), /^Modern M1/);
+        await click(user, details(), "Button löschen");
+        await click(user, screen, /^Veröffentlichen/);
+        expect(await screen.findByText("Gelöscht")).toBeVisible();
+        expect(screen.queryByText(/deiner Sprache/)).toBeNull();
+    });
+
+    it("shows what a function gets that the tool cannot read, until the user replaces it", async () => {
+        const text = '[{"type":99,"value":null}]';
+        const { user, world } = await openWindow(/^Formular/, (each) => void (rowIn(each, "M1").onclickeventjavascriptparameters = text));
+        await click(user, own(), /^Modern M1/);
+        await click(user, chain("Modern M1 drei"), /^hello/);
+        expect(details().getByText(text)).toBeVisible();
+        await click(user, details(), "cmdkit.canRun");
+        expect(details().getByText(text)).toBeVisible();
+        await click(user, details(), "Wert hinzufügen");
+        await click(user, details(), /^Das Formular/);
+        expect(details().queryByText(text)).toBeNull();
+        await publishes(user);
+        expect(rowIn(world, "M1").onclickeventjavascriptparameters).toBe('[{"type":5,"value":null}]');
+    });
+
     it("that somebody has switched off says so, and can be switched on", async () => {
         const { user } = await openWindow(/^Formular/, (world) => void (rowIn(world, "M1").hidden = true));
         expect(bar()).not.toContain("Modern M1 drei");

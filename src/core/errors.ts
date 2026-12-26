@@ -11,7 +11,8 @@ export type Problem =
     | "noSvg"
     | "nameTaken"
     | "notInSolution"
-    | "busy";
+    | "busy"
+    | "noTransactions";
 
 export class ProblemError extends Error {
     constructor(

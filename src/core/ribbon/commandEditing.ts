@@ -4,7 +4,7 @@ import { libraryReference, type Condition } from "./conditions";
 import { contextOf, firstModernGroup, sameBar, type BarLocation } from "./location";
 import { ownButtons } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
-import { isModernPart, MODERN } from "./modernParts";
+import { isModernPart, MODERN, PARAMETERS } from "./modernParts";
 import { FORMULA } from "./ownChains";
 import { withParameters, type Parameter } from "./parameters";
 import { commandsOf, referenceKey } from "./references";
@@ -133,8 +133,12 @@ function actionFor(action: NewAction, before: XmlElement | undefined): XmlElemen
     }
     const { library, functionName, parameters } = action;
     const says = { Library: libraryReference(library), FunctionName: functionName };
-    const call = { ...element("JavaScriptFunction", says), children: before?.name === "JavaScriptFunction" ? before.children : [] };
-    return parameters ? withParameters(call, parameters) : call;
+    const old = before?.name === "JavaScriptFunction" ? before : null;
+    const call = { ...element("JavaScriptFunction", says), children: old?.children ?? [] };
+    const next = parameters ? withParameters(call, parameters) : call;
+    // What the tool cannot read stays until the user says what the function gets.
+    const unread = next === call ? old?.attributes[PARAMETERS] : undefined;
+    return unread === undefined ? next : { ...call, attributes: { ...says, [PARAMETERS]: unread } };
 }
 
 /** Changes what a click does at one place, or adds something behind the last. A modern command can only call one function. */

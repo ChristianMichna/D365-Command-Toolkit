@@ -175,6 +175,15 @@ describe("after the publish", () => {
         expect(await screen.findByRole("button", { name: "Veröffentlichen 1" })).toBeEnabled();
     });
 
+    it("says where to publish modern buttons when this ToolBox cannot send them all at once", async () => {
+        const window = await openWindow(/^Formular/, () => {});
+        window.fake.actions.transact = null;
+        await window.user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name: /^Modern M1/ }));
+        await type(window.user, "Beschriftung", "Uno{Enter}");
+        await send(window);
+        expect(await screen.findByRole("alert")).toHaveTextContent(/Nichts wurde gesendet\. Veröffentliche in der Desktop-App der Power Platform ToolBox\./);
+    });
+
     it("says so when Dataverse is busy with another solution", async () => {
         const window = await renamed();
         vi.spyOn(window.fake.actions, "execute").mockRejectedValue(new Error(BUSY));

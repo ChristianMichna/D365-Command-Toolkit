@@ -221,8 +221,8 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                 )}
                 {result?.kind === "failed" && (
                     <div className="failure" role="alert">
-                        {result.isBusy && <span>{messages.load.problems.busy}</span>}
-                        <span className={result.isBusy ? "secondary" : undefined}>{result.message}</span>
+                        {result.problem && <span>{messages.load.problems[result.problem]}</span>}
+                        <span className={result.problem ? "secondary" : undefined}>{result.message}</span>
                     </div>
                 )}
                 {addFailure && <LoadState of={addFailure} what={messages.addTable.failed(table.displayName)} onRetry={onAddTable} />}
