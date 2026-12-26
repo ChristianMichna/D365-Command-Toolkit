@@ -14,7 +14,7 @@ import { checkRibbon } from "../../src/core/ribbon/check";
 import type { Condition } from "../../src/core/ribbon/conditions";
 import { BAR_LOCATIONS } from "../../src/core/ribbon/location";
 import { loadBar, ownRules } from "../../src/core/ribbon/modernCommands";
-import { ofRibbon } from "../../src/core/ribbon/modernParts";
+import { TEXT_COLUMNS, ofRibbon } from "../../src/core/ribbon/modernParts";
 import { loadTitles } from "../../src/core/ribbon/modernTexts";
 import { loadMenus, missingInSolution, proveModernInApp } from "../../src/core/ribbon/modernProof";
 import { loadOwnRibbon, loadSharedParts } from "../../src/core/ribbon/ownRibbon";
@@ -354,7 +354,8 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
                 collectionUrl("appactions", { select: ["appactionid", "buttonlabeltext"], filter: "uniquename eq 'cmdkit_mod.M1!cmdkit_lab!0'" }),
             );
             expect((await loadTitles(client, row!.appactionid, "buttonlabeltext")).get("1033")).toBe(row!.buttonlabeltext);
-            expect(await loadTitles(client, row!.appactionid, "buttontooltipdescription")).toEqual(new Map());
+            for (const column of Object.values(TEXT_COLUMNS).filter((each) => each !== "buttonlabeltext"))
+                expect(await loadTitles(client, row!.appactionid, column)).toEqual(new Map());
         });
 
         it("knows the names the modern commands and rules of installed solutions have taken", async () => {
