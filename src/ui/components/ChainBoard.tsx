@@ -416,6 +416,8 @@ export function ChainBoard({
                         title={removal ? m.chain.withKey(removal.text) : undefined}
                         // The second click of a double click would take the next one.
                         onClick={({ detail }) => detail < 2 && removal?.run()}
+                        // Neither does a key that is held down.
+                        onKeyDown={(event) => event.repeat && event.preventDefault()}
                     >
                         <Icon name={removal?.icon ?? "trash"} size={16} />
                         {removal?.text ?? m.details.delete}

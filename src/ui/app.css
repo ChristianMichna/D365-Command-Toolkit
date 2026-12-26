@@ -436,16 +436,19 @@ button[aria-disabled="true"] {
 
 /* Workspace */
 .workspace {
+    --drawer-size: min(var(--details-size, 300px), calc(100% - 60px));
+    --gap: 16px;
+
     position: relative;
     display: flex;
     flex: 1;
-    gap: 16px;
+    gap: var(--gap);
     min-height: 0;
 }
 
 .side {
     display: flex;
-    flex: 0 0 244px;
+    flex: 0 1 var(--list-size, 244px);
     flex-direction: column;
     gap: 14px;
     padding: 14px;
@@ -454,6 +457,83 @@ button[aria-disabled="true"] {
 
 .side section {
     margin: 0 -6px;
+}
+
+.side-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    margin: -8px -6px -10px 0;
+    background: var(--surface);
+
+    /* The rows go under it, up to the edge of the panel. */
+    box-shadow: 0 -14px 0 var(--surface);
+}
+
+/* What is left of a panel the user has put away. */
+.put-away {
+    flex: none;
+    padding: 6px;
+}
+
+/* The edge between a panel and the part beside it. It takes no room of its own, and the mouse finds it in the whole gap. */
+.splitter {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--gap);
+    margin: 0 calc(-1 * var(--gap));
+    outline: none;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+}
+
+.splitter.flat {
+    width: auto;
+    height: 12px;
+    margin: -12px 0;
+    cursor: row-resize;
+}
+
+.splitter::before {
+    width: 4px;
+    height: 36px;
+    border-radius: 2px;
+    background: var(--border);
+    content: "";
+}
+
+.splitter.flat::before {
+    width: 36px;
+    height: 4px;
+}
+
+.splitter:hover::before,
+.splitter:active::before,
+.splitter:focus-visible::before {
+    height: 100%;
+    background: var(--accent);
+}
+
+.splitter.flat:hover::before,
+.splitter.flat:active::before,
+.splitter.flat:focus-visible::before {
+    width: 100%;
+    height: 4px;
+}
+
+/* At the edge of the drawer */
+.splitter.over {
+    position: absolute;
+    z-index: 3;
+    inset: 0 calc(var(--drawer-size) - var(--gap) / 2) 0 auto;
+    margin: 0;
 }
 
 .side .hint,
@@ -480,7 +560,8 @@ summary {
     flex: 1;
     flex-direction: column;
     gap: 12px;
-    min-width: 0;
+    min-width: min(380px, 50%);
+    container-type: inline-size;
 }
 
 /* It only takes the focus of something that went away. The selected card is marked. */
@@ -490,19 +571,19 @@ summary {
 
 .details {
     display: flex;
-    flex: 0 0 300px;
+    flex: 0 1 var(--details-size, 300px);
     flex-direction: column;
     gap: 16px;
     padding: 18px;
     overflow: auto;
 }
 
-/* In a narrow window the details lie over the right half of the workspace while the user needs them. */
+/* In a narrow window, or when the user has put them away, the details lie over the chains while the user needs them. */
 .details.drawer {
     position: absolute;
     z-index: 2;
     inset: 0 0 0 auto;
-    width: 300px;
+    width: var(--drawer-size);
     box-shadow: var(--shadow-drawer);
 }
 
@@ -510,7 +591,8 @@ summary {
     outline: none;
 }
 
-.details > .close {
+.details > .close,
+.details > .panel-toggle {
     position: absolute;
     top: 10px;
     right: 10px;
@@ -520,7 +602,8 @@ summary {
     justify-content: center;
 }
 
-.details > .close + div {
+.details > .close + div,
+.details > .panel-toggle + div {
     padding-right: 36px;
 }
 
@@ -926,11 +1009,37 @@ summary {
 
 /* Preview */
 .dock {
+    position: relative;
     display: flex;
     flex: none;
     flex-direction: column;
     gap: 10px;
+    height: var(--preview-size, auto);
+    max-height: calc(100% - 150px);
     padding: 12px 14px;
+    overflow: auto;
+}
+
+.dock.closed {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: auto;
+    padding-block: 4px;
+}
+
+.dock > * {
+    flex-shrink: 0;
+}
+
+.dock:not(.closed) > .dock-head {
+    padding-right: 36px;
+}
+
+.dock:not(.closed) .panel-toggle {
+    position: absolute;
+    top: 14px;
+    right: 14px;
 }
 
 .dock-head {
@@ -1156,7 +1265,7 @@ summary {
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 8px;
-    max-height: 62px;
+    max-height: var(--preview-size, 62px);
     overflow: auto;
 }
 
@@ -1458,7 +1567,7 @@ summary {
 }
 
 .side.changes {
-    flex-basis: 272px;
+    flex-basis: var(--changes-size, 272px);
     padding: 18px;
 }
 
@@ -1498,6 +1607,11 @@ summary {
     flex: 1;
     flex-direction: column;
     overflow: hidden;
+}
+
+/* Beside a list the user has made wide. */
+.workspace > .diff-panel {
+    min-width: min(380px, 50%);
 }
 
 .diff-panel > footer {
@@ -1658,7 +1772,7 @@ summary {
 }
 
 .side.history {
-    flex-basis: 380px;
+    flex-basis: var(--history-size, 380px);
     gap: 4px;
     padding: 18px;
 }
@@ -2108,7 +2222,7 @@ button.version:hover {
 }
 
 .side.proposal {
-    flex-basis: 272px;
+    flex-basis: var(--changes-size, 272px);
     padding: 18px;
 }
 
@@ -2237,6 +2351,18 @@ button.version:hover {
     justify-content: center;
 }
 
+/* The user may have made the panels beside the chains wider. */
+@container (width < 640px) {
+    .chain,
+    .chain-heads {
+        grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1.5fr) 30px minmax(0, 0.95fr);
+    }
+
+    .connector {
+        margin: 0 7px;
+    }
+}
+
 /* PPTB leaves about 840 pixels when it opens. useIsNarrow.ts has the same limit. */
 @media (width < 1240px) {
     .app {
@@ -2245,7 +2371,7 @@ button.version:hover {
     }
 
     .workspace {
-        gap: 12px;
+        --gap: 12px;
     }
 
     .app > header {
@@ -2269,17 +2395,17 @@ button.version:hover {
     }
 
     .side {
-        flex-basis: clamp(180px, 20vw, 244px);
+        flex-basis: var(--list-size, clamp(180px, 20vw, 244px));
         padding: 10px;
     }
 
     .side.changes {
-        flex-basis: clamp(220px, 25vw, 272px);
+        flex-basis: var(--changes-size, clamp(220px, 25vw, 272px));
         padding: 14px;
     }
 
     .side.history {
-        flex-basis: 300px;
+        flex-basis: var(--history-size, 300px);
     }
 
     /* There is no room for both, and the name matters more. */
@@ -2296,15 +2422,6 @@ button.version:hover {
         gap: 8px;
     }
 
-    .chain,
-    .chain-heads {
-        grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1.5fr) 30px minmax(0, 0.95fr);
-    }
-
-    .connector {
-        margin: 0 7px;
-    }
-
     .dock {
         padding: 10px 12px;
     }
@@ -2317,10 +2434,18 @@ button.version:hover {
     /* What the AI says lies above the chains, so that they have more room. */
     .workspace:has(> .proposal) {
         display: grid;
-        grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 280px;
+        grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) min(var(--details-size, 280px), 50%);
     }
 
     .workspace > .proposed {
+        grid-area: 1 / 2 / 3 / 3;
+    }
+
+    .workspace > .proposal + .splitter {
+        display: none;
+    }
+
+    .workspace > .center + .splitter {
         grid-area: 1 / 2 / 3 / 3;
     }
 

@@ -17,6 +17,9 @@ globalThis.matchMedia = (query) => Object.assign(new EventTarget(), { matches: f
 /** New browsers answer with a promise, which an effect must not return. */
 Object.assign(Element.prototype, { scrollIntoView: () => Promise.resolve() });
 
+/** jsdom has no pointer capture. A test sends the events to the element itself. */
+Object.assign(Element.prototype, { setPointerCapture: () => {} });
+
 /** jsdom has no fonts. This one loads at once. */
 class LoadedFont {
     load() {
