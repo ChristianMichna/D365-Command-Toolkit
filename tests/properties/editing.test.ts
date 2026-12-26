@@ -203,10 +203,11 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                     expect(from).toBeGreaterThanOrEqual(0);
                     expect(place.side === "after" ? to > from : to < from).toBe(true);
                     // Own buttons can always make room. Only one of Microsoft may be in the way, or one of the other kind beside Microsoft's: with
-                    // the same number, a modern one stands before that and one of the ribbon behind it.
+                    // the same number, a modern one stands before that and one of the ribbon behind it. One of the other kind also stays where a
+                    // group only takes its kind, so that the button goes on to the next group.
                     const all = new Map(chainButtons(next).map((each) => [each.id, each]));
                     const around = after.groups.find(({ list }) => list.controls.some(({ id }) => id === button.id));
-                    const isMade = around?.list.controls.every(({ id }) => all.has(id));
+                    const isMade = around?.list.controls.some(({ id }) => id === place.beside) && around.list.controls.every(({ id }) => all.has(id));
                     const own = new Set([...all.values()].flatMap(({ id, modern }) => (isMade || Boolean(modern) === Boolean(button.modern) ? [id] : [])));
                     const between = ids.slice(Math.min(from, to) + 1, Math.max(from, to));
                     expect(between.every((id) => own.has(id)) ? between : []).toEqual([]);
