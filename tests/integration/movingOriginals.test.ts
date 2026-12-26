@@ -122,6 +122,18 @@ describe("a button of Microsoft", () => {
         expect(asInApp(shown())).toEqual(before);
     });
 
+    it.each(["comes back", "is hidden"])("leaves a move in the form alone when it %s in the view", async (what) => {
+        const { state, move, leave, orderIn } = await open("form");
+        move("cmdkit.lab.R1.Button", { beside: onForm("Save"), side: "before" });
+        const moved = orderIn("Save");
+        await state().selectLocation("view");
+        move(EXCEL, { beside: inView("RunReport"), side: "before" });
+        leave(EXCEL, what === "comes back");
+        await state().selectLocation("form");
+        expect(orderIn("Save")).toEqual(moved);
+        expect(moved[0]).toBe("R1");
+    });
+
     it("stays as it is when it cannot move or stands there already", async () => {
         const { state, move, changes, idsIn } = await open();
         const next = idsIn(DEACTIVATE)[idsIn(DEACTIVATE).indexOf(DEACTIVATE) + 1]!;

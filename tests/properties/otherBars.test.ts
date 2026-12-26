@@ -1,4 +1,4 @@
-/** The menu for Excel of the subgrid has entries with ids of the view. Whatever the user does in one of the two bars, the other one stays. */
+/** A table has one ribbon for all its bars, and some entries of the subgrid have ids of the view. Whatever the user does in one bar, the others stay. */
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
@@ -12,7 +12,7 @@ import { asInApp } from "../support/bars";
 import { openLab } from "../support/openLab";
 import { LAB } from "../support/publishing";
 
-const BARS = ["view", "subgrid"] as const;
+const BARS = ["view", "subgrid", "form"] as const;
 const number = fc.nat({ max: 1000 });
 const step = fc.record({
     bar: fc.constantFrom(...BARS),
@@ -29,16 +29,21 @@ const listsOf = (bar: AppBar) =>
         controls: controls.map((control) => ({ ...control, menu: control.menu?.map((list) => list.id) })).sort((a, b) => a.id.localeCompare(b.id)),
     }));
 
-it("a change in the view leaves the subgrid alone, and the other way round", async () => {
+it("a change in one bar leaves the others alone", async () => {
     await fc.assert(
         fc.asyncProperty(fc.array(step, { minLength: 3, maxLength: 9 }), async (steps) => {
             const { state, own, draft, shown, run, world } = await openLab(undefined, "view");
+            const allBut = async <T>(changed: string | null, read: (bar: AppBar) => T) => {
+                const all: Record<string, T> = {};
+                for (const bar of BARS) if (bar !== changed) all[bar] = read(await previewOf(bar));
+                return all;
+            };
             const previewOf = async (bar: (typeof BARS)[number]) => {
                 await state().selectLocation(bar);
                 return shown();
             };
             const publish = async () => {
-                const before = { view: listsOf(await previewOf("view")), subgrid: listsOf(await previewOf("subgrid")) };
+                const before = await allBut(null, listsOf);
                 const result = await run(own(), draft());
                 expect(result.kind === "written" ? result.proof : result).toMatchObject({ environment: [], solution: [], app: { missing: [] } });
                 for (const bar of BARS) expect(listsOf(await loadBar(createFakeDataverseClient(world), LAB, bar))).toEqual(before[bar]);
@@ -50,12 +55,11 @@ it("a change in the view leaves the subgrid alone, and the other way round", asy
                     if (own() !== draft()) await publish();
                     continue;
                 }
-                const other = bar === "view" ? "subgrid" : "view";
-                const before = asInApp(await previewOf(other));
+                const before = await allBut(bar, asInApp);
                 await state().selectLocation(bar);
-                // Most of what can go wrong is around the two menus.
+                // Most of what can go wrong is around the two menus for Excel.
                 const controls = everyControl(shown()).filter(({ modern }) => !modern);
-                const around = controls.filter(({ id }) => /Excel|Worksheet|Workesheet|Pivot|NewRecord$/.test(id));
+                const around = controls.filter(({ id }) => /Excel|Worksheet|Workesheet|Pivot|NewRecord$|Deactivate$|^cmdkit/.test(id));
                 const target = around[button % around.length]!;
                 const buttons = ownButtons(draft()).filter(({ location, list }) => location === bar && list !== null);
                 const mine = buttons.find(({ id }) => id === target.id);
@@ -78,7 +82,7 @@ it("a change in the view leaves the subgrid alone, and the other way round", asy
                         expect(everyControl(shown()).find(({ id }) => id === target.id)!.icon).toEqual(iconOf("Add"));
                     }
                 }
-                expect(asInApp(await previewOf(other))).toEqual(before);
+                expect(await allBut(bar, asInApp)).toEqual(before);
                 expect(state().findings).toEqual({ status: "ready", value: [] });
             }
             if (own() !== draft()) await publish();
