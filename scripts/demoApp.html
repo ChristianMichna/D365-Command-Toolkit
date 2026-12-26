@@ -39,14 +39,14 @@
                 font: inherit;
                 cursor: pointer;
             }
-            #top {
+            #topBar {
                 display: inline-block;
                 margin: 0 0 0 20px;
                 padding: 0;
                 background: none;
                 box-shadow: none;
             }
-            #top button {
+            #topBar button {
                 color: #fff;
             }
             button:hover {
@@ -57,7 +57,7 @@
     <body>
         <header>
             Command Lab App (stands in for the real one and never shows what you publish in the demo)
-            <div id="top" role="menubar"></div>
+            <div id="topBar" role="menubar"></div>
         </header>
         <div role="menubar"></div>
         <div role="menu" hidden></div>
@@ -89,7 +89,7 @@
             /** The very top has whatever button somebody wants to try there. */
             const showTop = () => {
                 const asked = new URLSearchParams(new URLSearchParams(parent.location.search).get("data"));
-                const top = document.getElementById("top");
+                const top = document.getElementById("topBar");
                 add(top, "quickCreateLauncher", "+", () => {});
                 if (asked.get("place") === "top")
                     add(top, asked.get("button"), asked.get("label"), () => {

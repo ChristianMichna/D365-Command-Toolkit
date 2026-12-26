@@ -25,6 +25,7 @@ import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownCommands } from "../../src/core/ribbon/ownChains";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { loadFunctions, loadScripts } from "../../src/core/scripts";
+import { WHOLE_APP } from "../../src/core/ribbon/wholeApp";
 import { findTable, loadSolutions, loadTables, type Table } from "../../src/core/solutions";
 import { loadIconNames, loadPictures, PICTURES_AT_ONCE } from "../../src/core/webResources";
 import { collectionUrl, getRows } from "../../src/core/webApi";
@@ -124,6 +125,28 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             expect(problems).toMatchObject({ valid: false, problems: [{ change: 0 }, { change: 1 }, { change: 2 }] });
         });
 
+        it("tells an AI the same about the bar at the very top, which has no table", async () => {
+            const { version, table } = await readRibbon(host, WHOLE_APP, "top");
+            expect(table).toBeNull();
+            const solution = { id: "", name: "cmdkit_lab", displayName: "", prefix: "cmdkit" };
+            const ask = (condition: unknown) =>
+                checkPlan(host, {
+                    solution,
+                    table: WHOLE_APP,
+                    location: "top",
+                    version,
+                    changes: [
+                        { do: "addButton", name: "new", label: "New" },
+                        { do: "setIcon", button: "new", icon: "Phone" },
+                        { do: "setAction", button: "new", action: { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.hello" } },
+                        { do: "addCondition", button: "new", condition },
+                    ],
+                });
+            expect(await ask({ kind: "privilege", privilege: "Read", table: "cmdkit_lab" })).toMatchObject({ valid: true, after: { problems: [] } });
+            const problem = expect.stringContaining("At the very top there are no selected rows") as string;
+            expect(await ask({ kind: "value", column: "cmdkit_kind", value: "1" })).toMatchObject({ valid: false, problems: [{ change: 3, problem }] });
+        });
+
         it("knows the languages of the environment, first the one it was made in", async () => {
             const languages = await loadLanguages(client);
             expect(languages[0]).toBe("1033");
@@ -145,6 +168,8 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
                 choice("statecode", "Status", ["0", "Active"], ["1", "Inactive"]),
                 choice("statuscode", "Status Reason", ["1", "Active"], ["2", "Inactive"]),
             ]);
+            // What stands for the whole app is no table.
+            await expect(loadColumns(client, "null")).rejects.toThrow("HTTP 404");
         });
 
         it("knows the forms and views the users can open, with the columns on them", async () => {
