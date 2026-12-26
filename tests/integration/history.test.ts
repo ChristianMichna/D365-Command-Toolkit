@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeLocalStore } from "../../src/adapters/fake/fakeLocalStore";
-import type { DataverseActions, DataverseClient, LocalStore } from "../../src/core/ports";
+import type { DataverseClient, LocalStore } from "../../src/core/ports";
 import type { AppMetadata } from "../../src/core/ribbon/appBar";
 import { ribbonOf } from "../../src/core/ribbon/history";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
@@ -19,6 +19,7 @@ import {
     PROVEN,
     replacingMenu,
     type Change,
+    type Actions,
 } from "../support/publishing";
 
 const titled =
@@ -36,12 +37,14 @@ const isSame = (a: OwnRibbon, b: OwnRibbon) => !changesBetween(a, b).length;
 /** The connection is lost once, before this action reaches Dataverse or after it is done. The first one is number 1. */
 function breakingAt(lost: number, when: "before" | "after" = "before") {
     let count = 0;
-    return (actions: DataverseActions): DataverseActions => ({
-        async execute(name, parameters) {
-            const isLost = ++count === lost;
-            if (!isLost || when === "after") await actions.execute(name, parameters);
-            if (isLost) throw new Error("Lost.");
-        },
+    const send = async (request: () => Promise<unknown>) => {
+        const isLost = ++count === lost;
+        if (!isLost || when === "after") await request();
+        if (isLost) throw new Error("Lost.");
+    };
+    return (actions: Actions): Actions => ({
+        execute: (name, parameters) => send(() => actions.execute(name, parameters)),
+        transact: (requests) => send(() => actions.transact!(requests)),
     });
 }
 /** An app with a title nobody published. */
@@ -133,7 +136,10 @@ describe("the history of a ribbon", () => {
     });
 
     it("keeps the original as such when it is published again", async () => {
-        const again = await publish((ribbon) => ribbon, { wrapActions: () => ({ execute: () => Promise.resolve({}) }), meddle: showOldTitle });
+        const again = await publish((ribbon) => ribbon, {
+            wrapActions: (actions) => ({ ...actions, execute: () => Promise.resolve({}) }),
+            meddle: showOldTitle,
+        });
         expect(proofOf(again).verdict).toBe("missing");
         expect(await versionsOf(again)).toEqual(["1 original"]);
     });

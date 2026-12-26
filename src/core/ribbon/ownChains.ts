@@ -4,12 +4,23 @@ import { everyPlace, type AppBar, type BarControl } from "./appBar";
 import { checksOfXml, conditionKey, webResourceName, unknownRule, type Condition } from "./conditions";
 import { entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import { sameBar } from "./location";
+import { PARAMETERS } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
 import { parametersOf, type Parameter } from "./parameters";
 import { isRestyledIn } from "./restyling";
 
 export type Action =
-    { kind: "javascript"; library: string; functionName: string; parameters: Parameter[] } | { kind: "url"; address: string } | { kind: "other"; name: string };
+    | {
+          kind: "javascript";
+          library: string;
+          functionName: string;
+          parameters: Parameter[];
+          /** What a modern command says instead of the parameters when the tool cannot read it. */
+          unread?: string;
+      }
+    | { kind: "url"; address: string }
+    | { kind: "formula" }
+    | { kind: "other"; name: string };
 
 export interface Chain {
     button: OwnButton;
@@ -39,8 +50,16 @@ function actionOf(action: XmlElement): Action {
     const { name, attributes } = action;
     if (name === "JavaScriptFunction") {
         const library = webResourceName(attributes.Library ?? "");
-        return { kind: "javascript", library, functionName: attributes.FunctionName ?? "", parameters: parametersOf(action) };
+        const unread = attributes[PARAMETERS];
+        return {
+            kind: "javascript",
+            library,
+            functionName: attributes.FunctionName ?? "",
+            parameters: parametersOf(action),
+            ...(unread !== undefined && { unread }),
+        };
     }
+    if (name === FORMULA) return { kind: "formula" };
     if (name === "Url") return { kind: "url", address: attributes.Address ?? "" };
     return { kind: "other", name };
 }
@@ -92,11 +111,18 @@ export function ownCommands(ribbon: OwnRibbon, known = new Map<string, Condition
     );
 }
 
-const bySequence = (a: OwnButton, b: OwnButton) =>
-    (a.sequence ?? Number.MAX_SAFE_INTEGER) - (b.sequence ?? Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id);
+const LAST = Number.MAX_SAFE_INTEGER;
 
-/** The buttons by their numbers, each followed by the entries of its menu in the order of the app. */
-function inOrder(buttons: OwnButton[]): OwnButton[] {
+/**
+ * The buttons as they stand in the bar, each followed by the entries of its menu in the order of the app. Those the bar does not have come
+ * by their numbers. The one of a modern command only counts in its group, so they come last.
+ */
+function inOrder(buttons: OwnButton[], placeInBar: (button: OwnButton) => number): OwnButton[] {
+    const byPlace = (a: OwnButton, b: OwnButton) =>
+        placeInBar(a) - placeInBar(b) ||
+        Number(Boolean(a.modern)) - Number(Boolean(b.modern)) ||
+        (a.sequence ?? LAST) - (b.sequence ?? LAST) ||
+        a.id.localeCompare(b.id);
     const inBarOf = ({ location }: OwnButton) => buttons.filter((each) => sameBar(each.location, location));
     const withEntries = (button: OwnButton): OwnButton[] => [
         button,
@@ -105,7 +131,7 @@ function inOrder(buttons: OwnButton[]): OwnButton[] {
     const isEntry = (button: OwnButton) => inBarOf(button).some(({ menu }) => button.list !== null && menu?.includes(button.list));
     return buttons
         .filter((button) => !isEntry(button))
-        .sort(bySequence)
+        .sort(byPlace)
         .flatMap(withEntries);
 }
 
@@ -121,20 +147,24 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
     // A button may sit in a group or menu of an installed solution, which only the bar knows.
     const placeOf = new Map(places.map((place) => [place.control.id, place]));
     const isRestyled = isRestyledIn(ribbon);
-    const chains = inOrder(ownButtons(ribbon, bar?.language).filter((button) => !isRestyled(button))).map((stored) => {
+    const positions = new Map(controls.map(({ id }, index) => [id, index]));
+    const own = ownButtons(ribbon, bar?.language).filter((button) => !isRestyled(button));
+    // Another bar may have a button with the same id.
+    const positionOf = ({ id, location }: OwnButton) => (sameBar(location, bar?.location ?? null) ? positions.get(id) : undefined) ?? LAST;
+    const chains = inOrder(own, positionOf).map((stored) => {
         const place = placeOf.get(stored.id);
         const button = bar && place && !stored.location ? { ...stored, location: bar.location } : stored;
-        const own = commands.get(button.command ?? "");
+        const command = commands.get(button.command ?? "");
         // Dataverse keeps a button without a command, or with one nobody defines, out of the app. So only finding it there explains it.
-        const found = own ?? (button.command === null ? place?.control : controls.find((control) => control.command === button.command));
+        const found = command ?? (button.command === null ? place?.control : controls.find((control) => control.command === button.command));
         const conditions = found?.conditions ?? [];
         const onlyNamed = conditions.some((condition) => condition.checks.some((check) => check.kind === "unexplained"));
         return {
             button,
-            foreignCommand: button.command !== null && !own,
+            foreignCommand: button.command !== null && !command,
             explained: found !== undefined && !onlyNamed,
             conditions,
-            actions: own?.actions ?? [],
+            actions: command?.actions ?? [],
             menus: place?.menus ?? [],
             control: place?.control ?? null,
         };

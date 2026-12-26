@@ -154,6 +154,7 @@ describe("a new condition", () => {
 
     /** Leaves only the value rules that `stays` wants, so that nothing else asks for the columns. */
     const onlyValueRules = (stays: (definition: string) => boolean) => (world: FakeWorld) => {
+        world.tables.appactions = [];
         for (const rule of world.tables.ribbonrules!) {
             const definition = String(rule.ruledefinition);
             if (!stays(definition)) rule.ruledefinition = definition.replace(/<ValueRule[^>]*>/, '<FormStateRule State="Create" />');

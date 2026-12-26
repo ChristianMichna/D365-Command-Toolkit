@@ -29,6 +29,8 @@ interface Called {
     library: string;
     functionName: string;
     parameters: Parameter[];
+    /** See `Action`. */
+    unread?: string;
 }
 
 interface Props {
@@ -111,6 +113,7 @@ export function FunctionField({ location, current, scripts: { scripts, functions
                 <ParametersField
                     location={location}
                     parameters={current.parameters}
+                    unread={current.unread}
                     onChange={(parameters) => onPick({ library: current.library, functionName: current.functionName, parameters })}
                 />
             )}

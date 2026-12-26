@@ -2,13 +2,14 @@
  * The writing side of the in-memory Dataverse. It behaves the way it was measured on a real environment: an import takes
  * broken ribbons without a word, nothing shows before the publish, and the app keeps its old copy until the next import.
  */
-import type { DataverseRemover, DataverseWriter } from "../../core/ports";
+import type { DataverseRemover, DataverseRows, DataverseWriter } from "../../core/ports";
 import type { AppMetadata } from "../../core/ribbon/appBar";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { readFile } from "../../core/ribbon/solutionFile";
 import { readPackage } from "../../core/solutionPackage";
 import { elementsOf, parseXml, withDescendants, writeXml, type XmlElement } from "../../core/xml/xml";
 import { redrawBar, untouched } from "./fakeApp";
+import { transact } from "./fakeModern";
 import { LAB_TABLE, type FakeWorld } from "./fakeDataverseClient";
 
 /** The tables behind a ribbon, with their columns for the id and for the XML. */
@@ -35,7 +36,7 @@ function withOldTitles(ribbon: OwnRibbon, published: OwnRibbon, waiting: OwnRibb
     return { ...ribbon, parts };
 }
 
-export function createFakeDataverseActions(world: FakeWorld): DataverseWriter & DataverseRemover {
+export function createFakeDataverseActions(world: FakeWorld): DataverseWriter & DataverseRows & DataverseRemover {
     const rowsOf = (set: string) => world.tables[set] ?? [];
     const isOwn = (table: string) => (row: Record<string, unknown>) => row.entity === table && !row.ismanaged;
     const publishedRibbon = (table: string): OwnRibbon => ({
@@ -104,6 +105,11 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseWriter & 
             ];
         },
     };
+    const act = (name: string, parameters: Record<string, unknown>) => {
+        const action = actions[name];
+        if (!action) throw new Error(`The fake does not know the action ${name}.`);
+        action(parameters);
+    };
     /** Texts are compared without their case. */
     const isNamed = (name: unknown) => (row: Record<string, unknown>) => String(row.name).toLowerCase() === String(name).toLowerCase();
     return {
@@ -124,11 +130,7 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseWriter & 
                 if (table !== "solution" || !rows.some(({ solutionid }) => solutionid === id)) throw new Error(`There is no ${table} ${id}.`);
                 world.tables.solutions = rows.filter(({ solutionid }) => solutionid !== id);
             }),
-        execute: (name, parameters) =>
-            Promise.resolve().then(() => {
-                const action = actions[name];
-                if (!action) throw new Error(`The fake does not know the action ${name}.`);
-                return action(parameters);
-            }),
+        execute: (name, parameters) => Promise.resolve().then(() => act(name, parameters)),
+        transact: (requests) => Promise.resolve().then(() => transact(world, requests, act)),
     };
 }

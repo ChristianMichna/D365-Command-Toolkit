@@ -34,8 +34,8 @@ describe("a modern command", () => {
     });
 
     it("tells the only app that shows it", async () => {
-        expect((await modernIn("view"))("A1")!.modern).toEqual({ app: "Power Platform Environment Settings" });
-        expect((await modernIn("form"))("M1")!.modern).toEqual({ app: null });
+        expect((await modernIn("view"))("A1")!.modern).toMatchObject({ app: "Power Platform Environment Settings" });
+        expect((await modernIn("form"))("M1")!.modern).toMatchObject({ app: null });
     });
 
     it("tells that a formula decides whether it appears", async () => {
@@ -161,12 +161,15 @@ describe("a button of the ribbon", () => {
         expect(changes()).toEqual([]);
     });
 
-    it("is offered no rule only modern ones know", async () => {
-        const { shown, draft } = await openLab();
+    it("is offered what modern ones ask for, but not the rules of those somebody else has made", async () => {
+        const { shown, draft } = await openLab(undefined, "form", (world) => {
+            rowIn(world, "C2").ismanaged = true;
+            world.tables.appactionrules!.find(({ uniquename }) => uniquename === "cmdkit_mod.New!0!cmdkit_lab")!.ismanaged = true;
+        });
         const chains = ownChains(draft(), shown());
         const { own, microsofts } = offersFor(chains[0]!, chains, draft(), shown());
-        const ofModern = everyControl(shown()).flatMap(({ modern, conditions }) => (modern ? conditions.map(({ id }) => id) : []));
-        expect(ofModern).toContain("cmdkit_mod.New!0!cmdkit_lab");
-        expect([...own, ...microsofts].filter(({ condition }) => ofModern.includes(condition.id))).toEqual([]);
+        const offered = [...own, ...microsofts].map(({ condition }) => condition.id);
+        expect(offered).toContain("cmdkit_mod.Big!1!cmdkit_lab");
+        expect(offered).not.toContain("cmdkit_mod.New!0!cmdkit_lab");
     });
 });

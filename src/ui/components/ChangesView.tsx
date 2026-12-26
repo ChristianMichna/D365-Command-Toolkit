@@ -1,7 +1,8 @@
 /** What the user is about to publish: every change in words and in the XML, and whether it may be sent. */
-import { useId, useMemo } from "react";
+import { useEffect, useId, useMemo } from "react";
 import type { RibbonState } from "../../app/ribbonStore";
 import { groupChanges } from "../../core/ribbon/changeGroups";
+import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import { ownChains } from "../../core/ribbon/ownChains";
 import type { Environment } from "../../core/ports";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
@@ -30,7 +31,7 @@ interface Props {
 export function ChangesView({ state, before, draft, environment, isInDoubt, onConnect, onPublish, onBack }: Props) {
     const m = useMessages();
     const prefix = useId();
-    const { findings, table, location } = state;
+    const { findings, table, location, languages, loadLanguages } = state;
     const groups = useMemo(() => groupChanges(before, draft), [before, draft]);
     const chains = useMemo(() => ownChains(draft, null), [draft]);
     const buttons = chains.map((chain) => chain.button);
@@ -45,6 +46,19 @@ export function ChangesView({ state, before, draft, environment, isInDoubt, onCo
         if (menu?.length && !buttons.some(({ list }) => list !== null && menu.includes(list))) return [m.publish.unfinished(label, m.chain.emptyMenu)];
         return canAct(chain) && !chain.actions.length ? [m.publish.unfinished(label, m.chain.incomplete)] : [];
     });
+
+    useEffect(() => void loadLanguages(), [loadLanguages]);
+    const hasLanguages = languages.status === "ready" && languages.value.length > 1;
+    const old = useMemo(() => ownButtons(before), [before]);
+    /** The modern buttons only one of two states has, by their names. Dataverse keeps their texts by language, and the tool has those of the user. */
+    const modernOnlyIn = (these: OwnButton[], others: OwnButton[]) =>
+        hasLanguages
+            ? these
+                  .filter(({ id, modern }) => modern && !others.some((other) => other.id === id))
+                  .map(({ label }) => label)
+                  .join(", ")
+            : "";
+    const [added, deleted] = [modernOnlyIn(buttons, old), modernOnlyIn(old, buttons)];
 
     return (
         <main className="workspace">
@@ -97,6 +111,8 @@ export function ChangesView({ state, before, draft, environment, isInDoubt, onCo
                                 {text}
                             </p>
                         ))}
+                        {added && <p className="notice">{m.publish.ownLanguageOnly(added)}</p>}
+                        {deleted && <p className="notice">{m.publish.languagesLost(deleted)}</p>}
                     </section>
                 )}
                 <span className="space" />

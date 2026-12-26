@@ -13,7 +13,9 @@ import { proveInApp } from "../../src/core/ribbon/appProof";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import type { Condition } from "../../src/core/ribbon/conditions";
 import { BAR_LOCATIONS } from "../../src/core/ribbon/location";
-import { loadBar } from "../../src/core/ribbon/modernCommands";
+import { loadBar, ownRules } from "../../src/core/ribbon/modernCommands";
+import { ofRibbon } from "../../src/core/ribbon/modernParts";
+import { loadMenus, missingInSolution, proveModernInApp } from "../../src/core/ribbon/modernProof";
 import { loadOwnRibbon, loadSharedParts } from "../../src/core/ribbon/ownRibbon";
 import { referenceKey } from "../../src/core/ribbon/references";
 import { loadAppAccess } from "../../src/core/openApp";
@@ -43,7 +45,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
         });
 
         it("returns the table's own buttons with label, command and place", async () => {
-            const buttons = ownButtons(await loadOwnRibbon(client, lab.name));
+            const buttons = ownButtons(await loadOwnRibbon(client, lab.name)).filter(({ modern }) => !modern);
             const save = { kind: "image", file: "Save" };
             const lists: Record<string, string> = {
                 form: "Mscrm.Form.cmdkit_lab.MainTab.Save.Controls",
@@ -187,7 +189,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             const own = ownButtons(await loadOwnRibbon(client, lab.name)).filter((button) => button.location === "form");
             const bar = new Map(everyControl(await loadBar(client, lab, "form")).map((control) => [control.id, control.icon]));
             expect(own.map((button) => bar.get(button.id))).toEqual(own.map((button) => button.icon));
-            expect(new Set(own.map((button) => button.icon.kind))).toEqual(new Set(["image", "glyph", "webResource"]));
+            expect(new Set(own.map((button) => button.icon.kind))).toEqual(new Set(["image", "glyph", "webResource", "none"]));
         });
 
         it("knows from another table how the buttons look that this one hides", async () => {
@@ -230,8 +232,8 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             const { parts } = await loadOwnRibbon(client, lab.name);
             const count = (kind: string) => parts.filter((part) => part.xml.name === kind).length;
             const kinds = ["CustomAction", "CommandDefinition", "HideCustomAction", "LocLabel", "DisplayRule", "EnableRule"];
-            expect(kinds.map(count)).toEqual([27, 27, 1, 3, 5, 21]);
-            expect(parts).toHaveLength(84);
+            expect(kinds.map(count)).toEqual([37, 39, 1, 3, 6, 23]);
+            expect(parts).toHaveLength(109);
         });
 
         it.each(["form", "view"] as const)("means the same by a rule in the own ribbon and in the data of the app: %s", async (location) => {
@@ -294,13 +296,50 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
 
         it("shows every own part in the data of the app, so a published change can be proven there", async () => {
             const own = await loadOwnRibbon(client, lab.name);
-            const { missing, unseen } = await proveInApp(client, own, {
-                mayShow: [{ table: lab.name, parts: [] }],
-                oldBars: null,
-                sharedParts: await loadSharedParts(client),
+            const mayShow = [{ table: lab.name, parts: [] }];
+            const sharedParts = await loadSharedParts(client);
+            expect(await proveInApp(client, ofRibbon(own), { mayShow, oldBars: null, sharedParts })).toMatchObject({ missing: [], unseen: [] });
+            expect(await proveModernInApp(client, own, mayShow)).toEqual({ missing: [], unseen: [], isRepeat: false });
+        });
+
+        it("finds the menus around a group of entries", async () => {
+            const [group, menu, ...others] = await loadMenus(client, ["cmdkit_mod.G1!cmdkit_lab!0"]);
+            expect(group).toEqual({
+                id: "cmdkit_mod.G1!cmdkit_lab!0",
+                columns: { isdisabled: false },
+                links: { ParentAppActionId: "cmdkit_mod.D1!cmdkit_lab!0", AppModuleId: null },
             });
-            expect(missing).toEqual([]);
-            expect(unseen).toEqual([]);
+            expect(menu).toMatchObject({ id: "cmdkit_mod.D1!cmdkit_lab!0", links: { ParentAppActionId: null } });
+            expect(others).toEqual([]);
+            const [ofOneApp] = await loadMenus(client, ["cmdkit_mod.A1!cmdkit_lab!1"]);
+            const app = ownButtons(await loadOwnRibbon(client, lab.name)).find(({ id }) => id === ofOneApp!.id)!.modern!.app;
+            expect(app).not.toBeNull();
+            expect(ofOneApp!.links.AppModuleId).toMatch(/^[0-9a-f-]{36}$/);
+        });
+
+        it("finds the own modern commands in the solution they belong to, and in no other", async () => {
+            const after = await loadOwnRibbon(client, lab.name);
+            const solutions = await loadSolutions(client);
+            const missingIn = (name: string) =>
+                missingInSolution(client, { before: { table: lab.name, parts: [] }, after }, solutions.find((solution) => solution.name === name)!.id);
+            expect(await missingIn("cmdkit_lab")).toEqual([]);
+            const other = solutions.find(({ name }) => name !== "cmdkit_lab")!.name;
+            expect((await missingIn(other)).length).toBe(ownButtons(after).filter(({ modern }) => modern).length + 4);
+        });
+
+        it("knows which commands go by a rule, so that no own one counts as that of somebody else", async () => {
+            const rules = await getRows<{ uniquename: string; appaction_appactionrule_classicrules: Array<{ uniquename: string }> }>(
+                client,
+                collectionUrl("appactionrules", {
+                    select: ["uniquename"],
+                    expand: ["appaction_appactionrule_classicrules($select=uniquename)"],
+                    filter: ownRules(lab.name),
+                }),
+            );
+            const users = rules.find(({ uniquename }) => uniquename === "cmdkit_mod.Big!1!cmdkit_lab")!.appaction_appactionrule_classicrules;
+            expect(users.map(({ uniquename }) => uniquename)).toEqual(["cmdkit_mod.C1!cmdkit_lab!0"]);
+            const surroundings = await loadSurroundings(client, { table: lab.name, parts: [] });
+            expect([...surroundings].filter((key) => key.includes("cmdkit_mod."))).toEqual([]);
         });
 
         it("leaves out what installed solutions bring", async () => {

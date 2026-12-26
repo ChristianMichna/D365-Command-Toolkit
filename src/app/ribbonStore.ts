@@ -12,7 +12,6 @@ import { everyControl, loadOriginals, type AppBar, type BarContent } from "../co
 import { withIcon } from "../core/ribbon/buttonIcons";
 import {
     addButton,
-    addCondition,
     moveActionUp,
     removeAction,
     removeCondition,
@@ -21,16 +20,16 @@ import {
     type NewAction,
     type NewButton,
 } from "../core/ribbon/commandEditing";
-import { changeCondition, makeCondition, type ConditionChange, type Demand } from "../core/ribbon/conditionEditing";
+import { addCondition, changeCondition, makeCondition, type ConditionChange, type Demand } from "../core/ribbon/conditionEditing";
 import { draftBar, lacksOriginals } from "../core/ribbon/draftBar";
-import { setText, textFrom, textsOf, type TextField } from "../core/ribbon/editing";
+import { setText, switchOn, textFrom, textsOf, type TextField } from "../core/ribbon/editing";
 import { hide, showAgain } from "../core/ribbon/hiding";
 import { webResourceImage } from "../core/ribbon/icon";
 import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
 import { loadBar } from "../core/ribbon/modernCommands";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
-import { deleteButton, moveButton, type Place } from "../core/ribbon/placing";
+import { deleteButton, isMenuOfModern, moveButton, withRulesOfOthers, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import { referenceKey } from "../core/ribbon/references";
 import { givenImage, type IconOwner } from "../core/ribbon/restyling";
@@ -121,6 +120,8 @@ export interface RibbonState extends Slots {
     /** To another place of the open bar or of a menu in it. */
     moveButton(button: ButtonName, place: Place): void;
     deleteButton(button: ButtonName): void;
+    /** Lets the app show a modern command somebody has switched off. */
+    switchOn: (button: ButtonName) => void;
     /** Hides a button or menu entry of Microsoft or an installed solution for everybody. */
     hide: (id: string) => void;
     showAgain: (id: string) => void;
@@ -368,7 +369,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                     loaded = await loadSurroundings(client, current());
                     // The user goes on working, and may have named something new meanwhile.
                 } while (get().own === own && lookedUpFor(current()).some(isNew));
-                return checkRibbon(current(), loaded);
+                return checkRibbon(current(), loaded, own.value);
             });
             // The user may have opened another table meanwhile.
             if (!counted || !loaded) return;
@@ -390,7 +391,8 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             // The check that is on its way will look at this draft.
             if (!surroundings || findings.status !== "ready") return;
             const ribbon = edits?.draft ?? own.value;
-            if (lookedUpFor(ribbon).every((name) => lookedUp.has(name))) set({ findings: { status: "ready", value: checkRibbon(ribbon, surroundings) } });
+            if (lookedUpFor(ribbon).every((name) => lookedUp.has(name)))
+                set({ findings: { status: "ready", value: checkRibbon(ribbon, surroundings, own.value) } });
             else void checkOwn();
         }
 
@@ -559,6 +561,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 edit((draft) => moveButton(draft, barWith(draft), button, place, get().surroundings));
             },
             deleteButton: (button) => edit((draft) => deleteButton(draft, button, get().surroundings)),
+            switchOn: (button) => edit((draft) => switchOn(draft, button)),
             hide(id) {
                 const { own, solution, surroundings } = get();
                 if (own.status === "ready") edit((draft) => hide(draft, own.value, id, solution?.prefix ?? "", surroundings));
@@ -568,7 +571,8 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 const { own, location, solution, surroundings } = get();
                 const draft = draftOf(get());
                 if (own.status !== "ready" || !draft || !surroundings) return null;
-                const { ribbon, button } = addButton(draft, own.value, { kind, location, prefix: solution?.prefix ?? "", label }, surroundings);
+                const isModern = place !== null && "into" in place && isMenuOfModern(draft, barWith(draft), place.into);
+                const { ribbon, button } = addButton(draft, own.value, { kind, location, prefix: solution?.prefix ?? "", label, isModern }, surroundings);
                 const placed = place ? moveButton(ribbon, barWith(ribbon), button, place, surroundings) : ribbon;
                 // A button of the bar may stand anywhere there, but an entry must not end up outside of its menu.
                 if (place && "into" in place && placed === ribbon) return null;
@@ -579,7 +583,8 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             setAction: (button, place, action) => editKnowing((draft, surroundings) => setAction(draft, button, place, action, surroundings)),
             removeAction: (button, place) => editKnowing((draft, surroundings) => removeAction(draft, button, place, surroundings)),
             moveActionUp: (button, place) => editKnowing((draft, surroundings) => moveActionUp(draft, button, place, surroundings)),
-            addCondition: (button, condition) => editKnowing((draft, surroundings) => addCondition(draft, button, condition, surroundings)),
+            addCondition: (button, condition) =>
+                editKnowing((draft, surroundings) => addCondition(draft, button, condition, get().solution?.prefix ?? "", surroundings)),
             setCondition(button, demand, change) {
                 const { solution, surroundings } = get();
                 const draft = draftOf(get());
@@ -630,7 +635,8 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             },
             loadPicturesOf: (ribbon) => showPictures(ribbon),
             replaceDraft(ribbon) {
-                edit(() => ribbon);
+                const { own, surroundings } = get();
+                edit(() => (own.status === "ready" ? withRulesOfOthers(ribbon, own.value, surroundings) : ribbon));
             },
             settle: (table, published) => void takeStored(table, published, (kept) => rebased(kept, published)),
             takePlan({ published, ribbon: start }, draft) {

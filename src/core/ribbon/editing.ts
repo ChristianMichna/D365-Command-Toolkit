@@ -1,6 +1,7 @@
 /** The texts and the icon of an own button. Every function returns a new ribbon, or the same one when there is nothing to change. */
 import { elementsOf, fitForXml, withDescendants, type XmlElement } from "../xml/xml";
 import { labelIdOf } from "./conditions";
+import { FONT_ICON, isModernPart, OFF_COLUMNS } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
 import { attributesOf, element, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
@@ -33,7 +34,11 @@ export const textIn = (texts: ButtonText[], language: string | null): string =>
 export const imageOf = (ribbon: OwnRibbon, button: ButtonName): string | null => attributesOf(ribbon, button).ModernImage || null;
 
 export const setImage = (ribbon: OwnRibbon, button: ButtonName, image: string | null): OwnRibbon =>
-    image === imageOf(ribbon, button) ? ribbon : withAttribute(ribbon, button, "ModernImage", image);
+    image === imageOf(ribbon, button) ? ribbon : withAttribute(withAttribute(ribbon, button, FONT_ICON, null), button, "ModernImage", image);
+
+/** Lets the app show a modern command again. */
+export const switchOn = (ribbon: OwnRibbon, button: ButtonName): OwnRibbon =>
+    OFF_COLUMNS.reduce((draft, column) => withAttribute(draft, button, column, null), ribbon);
 
 /** What the ribbon gets of an input. Nothing but spaces is no text. */
 export function textFrom(input: string): string {
@@ -81,6 +86,9 @@ export function setText(
     languages: string[] = [],
 ): OwnRibbon {
     const text = textFrom(wanted);
+    // Dataverse keeps the texts of a modern command apart by language, and the ribbon only has the one of the user.
+    if (languages.length && ribbon.parts.some((part) => isActionOf(button)(part) && isModernPart(part)))
+        return setText(ribbon, button, field, wanted, surroundings);
     const stored = attributesOf(ribbon, button);
     const isForAll = (attribute: TextAttribute) => textsOf(ribbon, button, attribute).some((each) => each.language === null);
     const language = isForAll(field.attribute) ? null : field.language;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
-import type { DataverseActions, DataverseClient } from "../../src/core/ports";
+import type { DataverseClient } from "../../src/core/ports";
 import type { AppMetadata } from "../../src/core/ribbon/appBar";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import { partOf, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
@@ -24,6 +24,7 @@ import {
     publish,
     replacingMenu,
     type Change,
+    type Actions,
 } from "../support/publishing";
 import { button, edited, hiddenGroup, menu, moved, overrides, ownGroup, withParts, without } from "../support/drafts";
 
@@ -93,6 +94,7 @@ describe("publishing a ribbon", () => {
     it("does not mind that Dataverse drops comments", async () => {
         const { result } = await publish((ribbon) => edited(ribbon, "cmdkit.lab.R1.Command", "<Actions>", "<!-- note --><Actions>"), {
             wrapActions: (actions) => ({
+                ...actions,
                 execute: (name, parameters) => {
                     const { CustomizationFile: file } = parameters;
                     const kept = typeof file === "string" ? readFile(file).ribbon : null;
@@ -107,7 +109,8 @@ describe("publishing a ribbon", () => {
     it("takes a language out of a text, over a ribbon that is as sound as the draft", async () => {
         const german = '<Title description="Eins" languagecode="1031" />';
         const imported: OwnRibbon[] = [];
-        const listening = (actions: DataverseActions): DataverseActions => ({
+        const listening = (actions: Actions): Actions => ({
+            ...actions,
             execute: (name, parameters) => {
                 const { ribbon } = name === "ImportSolution" ? readFile(String(parameters.CustomizationFile)) : { ribbon: null };
                 if (ribbon) imported.push(ribbon);
@@ -120,7 +123,7 @@ describe("publishing a ribbon", () => {
         });
         // The app only shows the language of the user, so it cannot tell that another one is gone.
         const unseen = [{ kind: "LocLabel", id: "cmdkit.lab.R1.Label" }];
-        expect(result).toEqual({ kind: "written", proof: { environment: [], app: { missing: [], unseen, isRepeat: false }, errors: [] } });
+        expect(result).toEqual({ kind: "written", proof: { environment: [], solution: [], app: { missing: [], unseen, isRepeat: false }, errors: [] } });
         expect(changesBetween(draft, await stored())).toEqual([]);
         expect(sent).toEqual(["ImportSolution", "PublishXml", "ImportSolution", "PublishXml", "ImportSolution"]);
         const world = demoWorld();
@@ -139,7 +142,7 @@ describe("publishing a ribbon", () => {
     });
 
     it("says which step failed, and changes nothing when the import is refused", async () => {
-        const refusing = () => ({ execute: () => Promise.reject(new Error("The import was refused.")) });
+        const refusing = (actions: Actions) => ({ ...actions, execute: () => Promise.reject(new Error("The import was refused.")) });
         const { result, base, stored } = await publish((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "Eins", "Uno"), { wrapActions: refusing });
         expect(result).toMatchObject({ kind: "failed", step: "import", message: "The import was refused." });
         expect(changesBetween(base, await stored())).toEqual([]);
@@ -264,7 +267,7 @@ describe("what the app does not know is never taken for published", () => {
     ])("notices %s, after waiting for it", async (_what, change, missing, earlier) => {
         const published = await publish(change, { ...stuck, ...(earlier && { earlier }) });
         const { app, ...rest } = proofOf(published);
-        expect(rest).toEqual({ environment: [], errors: [], verdict: "missing" });
+        expect(rest).toEqual({ environment: [], solution: [], errors: [], verdict: "missing" });
         expect(app?.missing).toHaveLength(missing.length);
         expect(app?.missing).toEqual(expect.arrayContaining(missing));
         expect(app?.unseen).toEqual([]);
@@ -419,7 +422,13 @@ describe("what the app does not know is never taken for published", () => {
             });
         };
         expect((await publish(uno, { wrapClient: failing(6) })).result).toEqual(PROVEN);
-        expect(proofOf(await publish(uno, { wrapClient: failing(Infinity) }))).toEqual({ environment: [], app: null, errors: ["503"], verdict: "missing" });
+        expect(proofOf(await publish(uno, { wrapClient: failing(Infinity) }))).toEqual({
+            environment: [],
+            app: null,
+            solution: [],
+            errors: ["503"],
+            verdict: "missing",
+        });
     });
 
     it("does not trust the first server that has the new state while another one still answers with the old one", async () => {
@@ -491,7 +500,13 @@ describe("what the app does not know is never taken for published", () => {
         const template =
             '<GroupTemplate Id="own.Template"><Layout Title="L"><OverflowSection Type="OneRow" TemplateAlias="o1" DisplayMode="Large" /></Layout></GroupTemplate>';
         const published = await publish(change, { earlier: (ribbon) => withParts(ribbon, template) });
-        expect(proofOf(published)).toEqual({ environment: [], app: { missing: [], unseen: [unseen], isRepeat: false }, errors: [], verdict: "notVisible" });
+        expect(proofOf(published)).toEqual({
+            environment: [],
+            app: { missing: [], unseen: [unseen], isRepeat: false },
+            solution: [],
+            errors: [],
+            verdict: "notVisible",
+        });
     });
 
     it.each([
@@ -531,6 +546,7 @@ describe("what the app does not know is never taken for published", () => {
         const published = await publish((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", german, ""), {
             earlier: (ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", `${german}</Titles>`),
             wrapActions: (actions) => ({
+                ...actions,
                 async execute(name, parameters) {
                     if (name === "ImportSolution" && ++imports === 3) return {};
                     return actions.execute(name, parameters);
@@ -542,7 +558,8 @@ describe("what the app does not know is never taken for published", () => {
 
     it("notices that the environment holds something else", async () => {
         // Takes the import without a word and does nothing, like Dataverse did with some broken ribbons.
-        const forgetful = (actions: DataverseActions): DataverseActions => ({
+        const forgetful = (actions: Actions): Actions => ({
+            ...actions,
             execute: (name, parameters) => (name === "ImportSolution" ? Promise.resolve({}) : actions.execute(name, parameters)),
         });
         expect(proofOf(await publish(uno, { wrapActions: forgetful }))).toMatchObject({
@@ -618,7 +635,7 @@ describe("a publish that worked is not reported as missing", () => {
     it("another id for an action, which the app does not know at all", async () => {
         const { result } = await publish((ribbon) => edited(ribbon, "cmdkit.lab.R1.CustomAction", 'Id="cmdkit.lab.R1.CustomAction"', 'Id="own.Renamed"'));
         const unseen = [{ kind: "CustomAction", id: "own.Renamed" }];
-        expect(result).toEqual({ kind: "written", proof: { environment: [], app: { missing: [], unseen, isRepeat: false }, errors: [] } });
+        expect(result).toEqual({ kind: "written", proof: { environment: [], solution: [], app: { missing: [], unseen, isRepeat: false }, errors: [] } });
     });
 
     // Tried on a real environment, and none of Microsoft's own buttons with these rules is in the data of the app.
@@ -641,7 +658,11 @@ describe("a publish that worked is not reported as missing", () => {
             return withParts(ribbon, created!.replace("Mscrm.Form.cmdkit_lab.MainTab.Save.Controls", OLD_PLACE.controlid), ...others);
         });
         expect(result).toMatchObject({
-            proof: { environment: [], app: { missing: [], unseen: expect.arrayContaining([{ kind: "CustomAction", id: "own.Old.CustomAction" }]) as unknown } },
+            proof: {
+                environment: [],
+                solution: [],
+                app: { missing: [], unseen: expect.arrayContaining([{ kind: "CustomAction", id: "own.Old.CustomAction" }]) as unknown },
+            },
         });
     });
 });

@@ -184,7 +184,7 @@ export function carryOut({ base, changes, aroundOf }: ReadyPlan, wanted = [...ch
         made.map(([, change]) => change),
     );
     const ribbon = steps.at(-1)?.ribbon ?? base.ribbon;
-    const blocking = (of: OwnRibbon) => checkRibbon(of, aroundOf(of)).flatMap((finding) => (finding.blocks ? [JSON.stringify(finding)] : []));
+    const blocking = (of: OwnRibbon) => checkRibbon(of, aroundOf(of), base.published).flatMap((finding) => (finding.blocks ? [JSON.stringify(finding)] : []));
     const before = new Set(blocking(base.ribbon));
     const broken = blocking(ribbon).filter((finding) => !before.has(finding));
     const found = steps.map((step) => new Set(broken.length ? blocking(step.ribbon) : []));
@@ -239,5 +239,5 @@ export async function checkPlan(host: AgentHost, plan: Plan): Promise<PlanReport
     const { ribbon, bar, barProblem, newButtons, problems } = carryOut(ready);
     if (problems.length) return { valid: false, problems };
     const { table, location } = plan;
-    return { valid: true, newButtons, after: reportOf({ table, location, ribbon, bar, barProblem }, ready.aroundOf(ribbon)) };
+    return { valid: true, newButtons, after: reportOf({ table, location, published: ready.base.published, ribbon, bar, barProblem }, ready.aroundOf(ribbon)) };
 }

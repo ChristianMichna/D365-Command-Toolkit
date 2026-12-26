@@ -268,6 +268,12 @@ button[aria-disabled="true"] {
     align-self: flex-start;
 }
 
+.pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
 /* Rows and segments */
 .row {
     display: flex;
@@ -1129,6 +1135,10 @@ summary {
     color: var(--app-text);
     place-items: center;
     vertical-align: middle;
+}
+
+.button-icon:empty {
+    background: none;
 }
 
 .button-icon img {

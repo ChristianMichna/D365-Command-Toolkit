@@ -3,13 +3,13 @@
  * table `cmdkit_lab` and puts it back.
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import type { DataverseClient, DataverseRemover, DataverseWriter } from "../../src/core/ports";
+import type { DataverseClient, DataverseRemover, DataverseRows, DataverseWriter } from "../../src/core/ports";
 import { loadAdded, removeAdded, type Added } from "../../src/core/added";
 import { installPage, loadAppAccess } from "../../src/core/openApp";
 import { entriesIn, everyControl, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
-import { addButton, addCondition, removeCondition, setAction } from "../../src/core/ribbon/commandEditing";
-import { FORM_STATE_DEMANDS, makeCondition, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
+import { addButton, removeCondition, setAction } from "../../src/core/ribbon/commandEditing";
+import { addCondition, FORM_STATE_DEMANDS, makeCondition, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setImage, setText } from "../../src/core/ribbon/editing";
 import { hide, showAgain } from "../../src/core/ribbon/hiding";
@@ -18,14 +18,18 @@ import { iconOf } from "../../src/core/ribbon/icon";
 import { restyle, withoutRestyling } from "../../src/core/ribbon/restyling";
 import { createHistory, ribbonOf } from "../../src/core/ribbon/history";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
+import { modernChanges } from "../../src/core/ribbon/modernProof";
+import { ownChains } from "../../src/core/ribbon/ownChains";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/placing";
 import { publishRibbon } from "../../src/core/ribbon/publish";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
+import { mapInside, mapParts, withAttribute } from "../../src/core/ribbon/ribbonEdits";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { addTable, loadMissingTables, loadSolutions, loadTables } from "../../src/core/solutions";
 import { collectionUrl, getRows } from "../../src/core/webApi";
+import { parseXml, type XmlElement } from "../../src/core/xml/xml";
 import { loadIconNames, loadPictures, uploadIcon } from "../../src/core/webResources";
 import { asInApp } from "../support/bars";
 import { filledIn } from "../../src/core/ribbon/parameters";
@@ -38,7 +42,7 @@ const table = "cmdkit_lab";
 export function describePublishContract(
     name: string,
     client: DataverseClient,
-    actions: DataverseWriter & DataverseRemover,
+    actions: DataverseWriter & DataverseRows & DataverseRemover,
     /** What only the tests need: taking away what they have made. */
     { deletePicture, withEmptySolution }: Pick<LiveTools, "deletePicture" | "withEmptySolution">,
 ): void {
@@ -57,7 +61,7 @@ export function describePublishContract(
             const draft = change(base);
             const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
             const result = await publishRibbon({ client, actions, history, wait, onStep: () => {} }, { solutionId, base, draft });
-            expect(result).toMatchObject({ kind: "written", proof: { environment: [], app: { missing: [] } } });
+            expect(result).toMatchObject({ kind: "written", proof: { environment: [], solution: [], app: { missing: [] } } });
             expect(result.kind === "written" && result.proof.app?.unseen.map((part) => part.id).sort()).toEqual(unseen);
         };
 
@@ -151,7 +155,7 @@ export function describePublishContract(
                 const { ribbon, button: added } = addButton(
                     draft,
                     base,
-                    { kind: "button", location, prefix: "cmdkit", label: `Neu & <${location}>` },
+                    { kind: "button", location, prefix: "cmdkit", label: `Neu & <${location}>`, isModern: false },
                     surroundings,
                 );
                 draft = moveButton(ribbon, draftBar(bar, base, ribbon), added, { beside, side: "after" }, surroundings);
@@ -170,8 +174,8 @@ export function describePublishContract(
                     { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.canRun", parameters: [] },
                     surroundings,
                 );
-                draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
-                draft = addCondition(draft, added, { type: "enable", id: rule }, surroundings);
+                draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, "cmdkit", surroundings);
+                draft = addCondition(draft, added, { type: "enable", id: rule }, "cmdkit", surroundings);
                 const append = { kind: "privilege", privilege: "Append", table, inverted: false } as const;
                 const isBig = { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false, inverted: false } as const;
                 const script = { library: "cmdkit_/lab.js", functionName: "cmdkit.canRun", parameters: [...parameters], orUnknown: false };
@@ -188,7 +192,7 @@ export function describePublishContract(
                 for (const each of [demand, ...more]) draft = makeCondition(draft, added, each, "cmdkit", surroundings)!.ribbon;
             }
             // Buttons the app has already lose and get conditions too.
-            draft = addCondition(draft, buttonOf("F1"), { type: "enable", id: "Mscrm.CanWritePrimary" }, surroundings);
+            draft = addCondition(draft, buttonOf("F1"), { type: "enable", id: "Mscrm.CanWritePrimary" }, "cmdkit", surroundings);
             draft = removeCondition(draft, buttonOf("R1"), { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
             await publish(() => draft);
             // The servers of Dataverse take the new state up one after the other, within about two seconds.
@@ -212,7 +216,12 @@ export function describePublishContract(
                 draft = moveButton(draft, draftBar(bar, base, draft), { id, action }, place, surroundings);
             };
             const add = (bar: AppBar, kind: "button" | "menu", into: string | null) => {
-                const { ribbon, button } = addButton(draft, base, { kind, location: bar.location, prefix: "cmdkit", label: `Neu <${kind}>` }, surroundings);
+                const { ribbon, button } = addButton(
+                    draft,
+                    base,
+                    { kind, location: bar.location, prefix: "cmdkit", label: `Neu <${kind}>`, isModern: false },
+                    surroundings,
+                );
                 draft = ribbon;
                 if (into !== null) move(bar, button.id, { into });
                 return button;
@@ -393,6 +402,99 @@ export function describePublishContract(
             await installPage(actions);
             expect(await hasPage()).toBe(true);
         }, 240_000);
+
+        it("brings modern commands into the app the way the preview of the draft did, and takes all changes or none", async () => {
+            const lab = { name: table, displayName: "Command Lab", traits: [] };
+            const start = await loadOwnRibbon(client, table);
+            const surroundings = await loadSurroundings(client, start);
+            const M1 = { id: "cmdkit_mod.M1!cmdkit_lab!0", action: "cmdkit_mod.M1!cmdkit_lab!0" };
+            const R1 = "cmdkit.lab.R1.Button";
+            let bar = await loadBar(client, lab, "form");
+            let base = start;
+            let draft = start;
+            const add = (kind: "button" | "menu", label: string) => {
+                const added = addButton(draft, base, { kind, location: "form", prefix: "cmdkit", label, isModern: true }, surroundings);
+                draft = added.ribbon;
+                return added.button.id;
+            };
+            const button = (id: string) => {
+                const { action, menu } = ownButtons(draft).find((each) => each.id === id)!;
+                return { id, action, list: menu?.[0] };
+            };
+            const move = (id: string, place: Place) => {
+                draft = moveButton(draft, draftBar(bar, base, draft), button(id), place, surroundings);
+            };
+            const arrive = async () => {
+                await publish(() => draft);
+                const preview = asInApp(draftBar(bar, base, draft));
+                expect(asInApp(await loadBar(client, lab, "form"))).toEqual(preview);
+                base = await loadOwnRibbon(client, table);
+                bar = await loadBar(client, lab, "form");
+                draft = base;
+            };
+
+            const menuId = add("menu", "Neues <Menü>");
+            const entry = add("button", "Neuer & „Eintrag“");
+            move(entry, { into: button(menuId).list! });
+            // Only one app gets the menu, and with it the entry. The group asks for something of its own.
+            const apps = await getRows<{ appmoduleid: string; name: string }>(
+                client,
+                collectionUrl("appmodules", { select: ["appmoduleid", "name"], filter: "statecode eq 0" }),
+            );
+            for (const [attribute, value] of [
+                ["app", apps.at(-1)!.name],
+                ["appid", apps.at(-1)!.appmoduleid],
+            ] as const)
+                draft = withAttribute(draft, button(menuId), attribute, value);
+            const group = button(menuId).list!;
+            const isGroup = ({ attributes }: XmlElement) => attributes.Id === `${group}.Section`;
+            const asking = mapParts(draft, ({ xml }) =>
+                mapInside(xml, (each) => (isGroup(each) ? { ...each, attributes: { ...each.attributes, Command: group } } : each)),
+            );
+            const rule = '<EnableRules><EnableRule Id="cmdkit_mod.New!0!cmdkit_lab" /></EnableRules>';
+            const command = parseXml(`<CommandDefinition Id="${group}" modern="true">${rule}<DisplayRules /><Actions /></CommandDefinition>`);
+            draft = { ...asking, parts: [...asking.parts, { id: group, xml: command }] };
+            const single = add("button", "Neu");
+            move(single, { beside: R1, side: "after" });
+            draft = setImage(draft, button(single), "$webresource:cmdkit_/star.svg");
+            draft = setText(draft, button(single), { attribute: "ToolTipDescription", language: null }, "Sagt <hallo>", surroundings);
+            const script = { library: "cmdkit_/lab.js", functionName: "cmdkit.canRun" };
+            for (const id of [entry, single]) {
+                draft = setAction(draft, button(id), 0, { kind: "javascript", ...script, parameters: [filledIn("PrimaryControl")] }, surroundings);
+            }
+            const demands: Demand[] = [
+                FORM_STATE_DEMANDS.saved,
+                { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false, inverted: false },
+                { kind: "privilege", privilege: "Append", table, inverted: false },
+                { kind: "javascript", ...script, parameters: [...EVERY_KIND], orUnknown: false, inverted: true },
+            ];
+            for (const demand of demands) draft = makeCondition(draft, button(single), demand, "cmdkit", surroundings)!.ribbon;
+            draft = addCondition(draft, button(entry), { type: "enable", id: "cmdkit.lab.R1.Enable" }, "cmdkit", surroundings);
+            await arrive();
+
+            // The last one does not exist, so the first one must not stay.
+            const [row] = await getRows<{ appactionid: string }>(
+                client,
+                collectionUrl("appactions", { select: ["appactionid"], filter: `uniquename eq '${M1.id}'` }),
+            );
+            const nowhere = { method: "DELETE" as const, url: "appactions(00000000-0000-4000-8000-000000000000)" };
+            const rename = { method: "PATCH" as const, url: `appactions(${row!.appactionid})`, body: { buttonlabeltext: "Nie" } };
+            await expect(actions.transact!([rename, nowhere])).rejects.toThrow();
+            expect(modernChanges(base, await loadOwnRibbon(client, table))).toEqual([]);
+
+            move(entry, { beside: R1, side: "before" });
+            move(single, { into: button(menuId).list! });
+            draft = setImage(setText(draft, M1, { attribute: "LabelText", language: null }, "Uno", surroundings), button(single), null);
+            for (const { type, id } of ownChains(draft, null)
+                .find((chain) => chain.button.id === single)!
+                .conditions.slice(0, 2))
+                draft = removeCondition(draft, button(single), { type, id }, surroundings);
+            await arrive();
+
+            draft = start;
+            await arrive();
+            expect(modernChanges(start, base)).toEqual([]);
+        }, 180_000);
 
         it("brings the original of the history back to the letter", async () => {
             const [first] = await history.load(table);

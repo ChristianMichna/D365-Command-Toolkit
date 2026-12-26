@@ -1,9 +1,13 @@
 /** Finds everything that would break a ribbon. Dataverse itself takes most broken ribbons without an error. */
-import { withDescendants, type XmlElement } from "../xml/xml";
+import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { sameBar } from "./location";
+import { isModernPart, RULE_ROW_TYPES } from "./modernParts";
+import { canBeIn } from "./modernRules";
 import { locationFinder } from "./ownButtons";
+import { FORMULA } from "./ownChains";
 import type { OwnRibbon } from "./ownRibbon";
 import { definitionsIn, placeOf, referenceKey, referencesIn, type Reference } from "./references";
+import { changesBetween } from "./ribbonChanges";
 import { schemaProblems, type SchemaProblem } from "./schema";
 import type { Surroundings } from "./surroundings";
 
@@ -69,18 +73,51 @@ function problemsOfPlace(action: XmlElement, parts: OwnRibbon["parts"], surround
     return sequenceOf(action) < sequence ? [{ kind: "tooEarly", place: place.id, sequence }] : [];
 }
 
-export function checkRibbon({ parts }: OwnRibbon, surroundings: Surroundings): Finding[] {
+/** Dataverse stores a modern command that calls nothing. Everything else it refuses, but then nothing of the publish arrives. */
+function problemsOfModern(xml: XmlElement): RibbonProblem[] {
+    if (xml.name in RULE_ROW_TYPES && !canBeIn(xml, true)) return [{ kind: "arrangement", element: xml.name }];
+    if (xml.name !== "CommandDefinition") return [];
+    const actions = elementsOf(xml)
+        .filter(({ name }) => name === "Actions")
+        .flatMap(elementsOf);
+    const unknown = actions.filter(({ name }) => name !== "JavaScriptFunction" && name !== FORMULA);
+    const calls = actions.filter(({ name }) => name === "JavaScriptFunction");
+    return [
+        ...unknown.map(({ name }): RibbonProblem => ({ kind: "unknownElement", element: name, parent: "Actions" })),
+        ...(actions.length > 1 ? [{ kind: "arrangement" as const, element: "Actions" }] : []),
+        ...calls.flatMap(({ name, attributes }) =>
+            ["Library", "FunctionName"].flatMap((attribute): RibbonProblem[] =>
+                attributes[attribute] ? [] : [{ kind: "missingAttribute", element: name, attribute }],
+            ),
+        ),
+    ];
+}
+/** Dataverse itself makes sure that these are there, and `requestsFor` that no publish takes them away. A rule of somebody else is no part of this ribbon. */
+const KEPT_BY_DATAVERSE = new Set<Reference["what"]>(["place", "enableRule", "displayRule"]);
+
+/** @param published A publish does not send the modern commands that are the same there. So what is wrong with them does not hold it up. Without it, everything counts. */
+export function checkRibbon(ribbon: OwnRibbon, surroundings: Surroundings, published: OwnRibbon = { ...ribbon, parts: [] }): Finding[] {
+    const { parts } = ribbon;
+    const changed = new Set(changesBetween(published, ribbon).map(({ part }) => `${part.kind}|${part.id}`));
     const defined = new Set(parts.flatMap(({ id, xml }) => definitionsIn(id, xml).map(referenceKey)));
     const doubled = doubledIds(parts);
 
     return parts.flatMap(({ id, xml }, index) => {
-        const problems: RibbonProblem[] = schemaProblems(xml);
+        const isModern = isModernPart({ xml });
+        const problems: RibbonProblem[] = isModern ? problemsOfModern(xml) : schemaProblems(xml);
         for (const each of doubled[index] ?? []) problems.push({ kind: "duplicate", id: each });
-        const missing = referencesIn(xml).filter((reference) => !defined.has(referenceKey(reference)) && !surroundings.has(referenceKey(reference)));
+        const missing = referencesIn(xml).filter(
+            (reference) =>
+                !defined.has(referenceKey(reference)) && !surroundings.has(referenceKey(reference)) && !(isModern && KEPT_BY_DATAVERSE.has(reference.what)),
+        );
         // Without its script a function is missing too; the script is the news.
         const noScript = missing.some((reference) => reference.what === "webResource");
         for (const { what, id: name } of missing) if (!(noScript && what === "function")) problems.push({ kind: "missing", what, id: name });
-        problems.push(...problemsOfPlace(xml, parts, surroundings));
-        return problems.map((problem) => ({ part: { kind: xml.name, id }, problem, blocks: blocks(xml, problem) }));
+        if (!isModern) problems.push(...problemsOfPlace(xml, parts, surroundings));
+        return problems.map((problem) => ({
+            part: { kind: xml.name, id },
+            problem,
+            blocks: blocks(xml, problem) && (!isModern || changed.has(`${xml.name}|${id}`)),
+        }));
     });
 }

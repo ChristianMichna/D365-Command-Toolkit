@@ -1,5 +1,5 @@
 /** What the user can change at an own button. Every change is a step of its own that can be undone. */
-import { iconOf, type ButtonIcon as IconReference } from "../../core/ribbon/icon";
+import { iconName, iconOf, type ButtonIcon as IconReference } from "../../core/ribbon/icon";
 import type { Place } from "../../core/ribbon/placing";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
@@ -36,7 +36,7 @@ export function ButtonEditor({ place, isMenu, replaces, image, onAddEntry, onCha
             )}
             <div className="editor">
                 <TextsField {...texts} />
-                <IconField icon={iconOf(image ?? "")} name={image} onChange={onChangeIcon} />
+                <IconField icon={iconOf(image ?? "", texts.isModern)} name={image} onChange={onChangeIcon} />
                 {place && <PlaceField place={place} onMove={onMove} />}
             </div>
             {replaces && <p className="hint">{m.replacesHint}</p>}
@@ -76,7 +76,7 @@ export function IconField({ icon, name, onChange }: { icon: IconReference; name:
         <div className="icon-field">
             <span className="label">{m.icon}</span>
             <ButtonIcon icon={icon} />
-            <span className="technical">{name === null ? m.none : icon.kind === "webResource" ? icon.name : name}</span>
+            <span className="technical">{name === null ? m.none : icon.kind === "webResource" ? icon.name : iconName(name)}</span>
             <button
                 type="button"
                 className="button"

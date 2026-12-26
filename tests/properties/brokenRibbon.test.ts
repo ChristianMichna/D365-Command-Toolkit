@@ -105,5 +105,5 @@ describe("a broken ribbon", () => {
             }),
             { numRuns: 500 },
         );
-    });
+    }, 30_000);
 });

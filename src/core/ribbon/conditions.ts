@@ -73,7 +73,7 @@ export const labelIdOf = (text: string) => /^\$LocLabels:(.*)$/is.exec(text)?.[1
 const CLIENTS: Record<string, AppQuestion> = { Modern: "modernApp", Refresh: "oldClient", Legacy: "oldClient", Web: "browser", Outlook: "outlook" };
 
 /** XML writes a yes as "true" or "1". */
-const isOn = (value: string | undefined, otherwise: boolean) => (value === undefined ? otherwise : value === "true" || value === "1");
+export const isOn = (value: string | undefined, otherwise: boolean) => (value === undefined ? otherwise : value === "true" || value === "1");
 
 export const isInverted = ({ InvertResult }: XmlElement["attributes"]) => isOn(InvertResult, false);
 /** Whether a rule without an answer is met. The app takes `Default` for the answer, yes where it is missing, and then inverts it like any other. */

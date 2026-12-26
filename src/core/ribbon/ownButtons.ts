@@ -5,6 +5,7 @@ import { labelIdOf } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
 import { locationOf, sameBar, type BarLocation } from "./location";
 import { sortedIn } from "./barOrder";
+import { APP, MODERN, OFF_COLUMNS, ROW_NAME, rowNameOf } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
 import { placeOf } from "./references";
 
@@ -30,13 +31,13 @@ export interface OwnButton {
     /** Whether it may stand in a menu. */
     canBeEntry: boolean;
     /** Missing for a button of the ribbon. */
-    modern?: ModernFacts;
+    modern?: ModernFacts & {
+        /** What the running app calls it on the page. A button of the ribbon has its id there. */
+        nameInApp: string;
+    };
+    /** A modern command somebody has switched off, so that the app does not show it. */
+    isOff?: true;
 }
-
-/** Marks an action that stands for a modern command. No ribbon has these attributes. */
-export const MODERN = "modern";
-/** On its button: the name of the only app that shows it. */
-export const ONLY_IN_APP = "app";
 
 /** Every control the ribbon schema knows. */
 export const CONTROLS = new Set([
@@ -135,11 +136,12 @@ export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
         controlsIn(action).map(({ control, list, isInline }) => {
             const { attributes } = control;
             const lists = menuLists(control);
+            const isModern = action.attributes[MODERN] !== undefined;
             return {
                 id: attributes.Id ?? "",
                 action: action.attributes.Id ?? "",
                 label: labelOf(control),
-                icon: iconOf(attributes.ModernImage),
+                icon: iconOf(attributes.ModernImage, isModern),
                 command: commandOf(attributes),
                 location: locationAt(action.attributes.Location ?? ""),
                 sequence: attributes.Sequence === undefined ? null : Number(attributes.Sequence),
@@ -147,11 +149,21 @@ export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
                 isInline,
                 menu: lists.length || control.name === "FlyoutAnchor" ? lists : null,
                 canBeEntry: ENTRIES.has(control.name),
-                ...(action.attributes[MODERN] && { modern: { app: attributes[ONLY_IN_APP] ?? null } }),
+                ...(isModern && { modern: { app: attributes[APP.name] ?? null, nameInApp: attributes[ROW_NAME] ?? rowNameOf(attributes.Id ?? "") } }),
+                ...(isModern && OFF_COLUMNS.some((column) => attributes[column]) && { isOff: true as const }),
             };
         }),
     );
-    return withoutCircles(buttons);
+    return withAppOfMenu(withoutCircles(buttons));
+}
+
+/** The app shows an entry where it shows the menu. */
+function withAppOfMenu(buttons: OwnButton[]): OwnButton[] {
+    const appOf = ({ modern, list }: OwnButton): string | null => {
+        const menu = list === null ? undefined : buttons.find((each) => each.menu?.includes(list));
+        return modern?.app ?? (menu ? appOf(menu) : null);
+    };
+    return buttons.map((button) => (button.modern ? { ...button, modern: { ...button.modern, app: appOf(button) } } : button));
 }
 
 /**

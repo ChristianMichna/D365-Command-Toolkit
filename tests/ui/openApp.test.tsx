@@ -176,7 +176,7 @@ describe("seeing the published buttons in the app", () => {
         });
         await click(window, "In der App ansehen");
         expect(await question()).toHaveTextContent(/Keine App enthält Command Lab/);
-        expect(within(await question()).getAllByRole("button")).toHaveLength(2);
+        expect(within(await question()).getAllByRole("button")).toHaveLength(window.world.tables.appmodules!.length);
     });
 
     it("explains when the browser does not open, and tries again", async () => {

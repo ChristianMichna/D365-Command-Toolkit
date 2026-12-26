@@ -46,13 +46,14 @@ function useNow(isRunning: boolean): number {
     return now;
 }
 
-type Verdict = "proven" | "notVisible" | "missing" | "notInEnvironment" | "notRead";
+type Verdict = "proven" | "notVisible" | "notAllInSolution" | "missing" | "notInEnvironment" | "notRead";
 
 function outcomeOf(proof: PublishProof): Verdict {
     const verdict = verdictOf(proof);
     if (verdict !== "missing") return verdict;
     if (proof.environment?.length) return "notInEnvironment";
-    return proof.environment && proof.app ? "missing" : "notRead";
+    if (!proof.environment || !proof.solution || !proof.app) return "notRead";
+    return proof.app.missing.length ? "missing" : "notAllInSolution";
 }
 
 function Place({ name, isGood, children }: { name: string; isGood: boolean; children: ReactNode }) {
@@ -80,7 +81,7 @@ function Proof({ proof, publishing: { table, solution, base, draft } }: { proof:
             ))}
         </ul>
     );
-    const { environment, app, errors } = proof;
+    const { environment, solution: missingInSolution, app, errors } = proof;
     const unread = (
         <>
             <p>{m.notRead}</p>
@@ -101,8 +102,17 @@ function Proof({ proof, publishing: { table, solution, base, draft } }: { proof:
                     <p>{m.inEnvironment}</p>
                 )}
             </Place>
-            <Place name={m.places.solution} isGood>
-                <p>{m.inSolution(table.displayName, solution.displayName)}</p>
+            <Place name={m.places.solution} isGood={missingInSolution !== null && !missingInSolution.length}>
+                {!missingInSolution ? (
+                    unread
+                ) : missingInSolution.length ? (
+                    <>
+                        <p>{m.partsNotInSolution}</p>
+                        {list(missingInSolution)}
+                    </>
+                ) : (
+                    <p>{m.inSolution(table.displayName, solution.displayName)}</p>
+                )}
             </Place>
             <Place name={m.places.app} isGood={app !== null && !app.missing.length && !app.unseen.length && !app.isRepeat}>
                 {!app ? (
@@ -211,8 +221,8 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                 )}
                 {result?.kind === "failed" && (
                     <div className="failure" role="alert">
-                        {result.isBusy && <span>{messages.load.problems.busy}</span>}
-                        <span className={result.isBusy ? "secondary" : undefined}>{result.message}</span>
+                        {result.problem && <span>{messages.load.problems[result.problem]}</span>}
+                        <span className={result.problem ? "secondary" : undefined}>{result.message}</span>
                     </div>
                 )}
                 {addFailure && <LoadState of={addFailure} what={messages.addTable.failed(table.displayName)} onRetry={onAddTable} />}

@@ -2,7 +2,7 @@
 import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDataverseActions";
 import { createFakeLocalStore } from "../../src/adapters/fake/fakeLocalStore";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
-import type { DataverseActions, DataverseClient, LocalStore } from "../../src/core/ports";
+import type { DataverseActions, DataverseClient, DataverseRows, LocalStore, RowRequest } from "../../src/core/ports";
 import { everyControl } from "../../src/core/ribbon/appBar";
 import { createHistory } from "../../src/core/ribbon/history";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
@@ -31,6 +31,9 @@ export const ownExportMenu = (list: string) =>
         .replaceAll("cmdkit.lab.R1.Command", "cmdkit.lab.V1.Command");
 export const DELETE_MENU = { ismanaged: true, entity: null, controlid: "Mscrm.HomepageGrid.cmdkit_lab.DeleteMenu" };
 
+/** What a publish sends its requests with. */
+export type Actions = DataverseActions & DataverseRows;
+
 export type Change = (ribbon: OwnRibbon) => OwnRibbon;
 
 /** Moves Microsoft's menu, or puts one with other ids in its place. */
@@ -46,26 +49,30 @@ const ADDRESS = "https://lab.example";
 export const historyKey = `history|${ADDRESS}|${LAB.name}`;
 
 export interface Circumstances {
+    /** What is different in the environment from the start. */
+    setUp?: (world: FakeWorld) => void;
     /** What was published before, when the app still made new copies. */
     earlier?: Change;
     /** What happens after the draft was made. */
     meddle?: (world: FakeWorld) => void;
     store?: LocalStore;
-    wrapActions?: (actions: DataverseActions) => DataverseActions;
+    wrapActions?: (actions: Actions) => Actions;
     wrapClient?: (client: DataverseClient) => DataverseClient;
 }
 
 /** Publishes a changed copy of the lab ribbon. */
 export async function publish(
     change: Change,
-    { earlier, meddle, store = createFakeLocalStore(), wrapActions = (each) => each, wrapClient = (each) => each }: Circumstances = {},
+    { setUp, earlier, meddle, store = createFakeLocalStore(), wrapActions = (each) => each, wrapClient = (each) => each }: Circumstances = {},
 ) {
     const world = demoWorld();
+    setUp?.(world);
     world.tables.ribbontabtocommandmaps!.push(OLD_PLACE, EXPORT_MENU);
     const client = createFakeDataverseClient(world);
     const fake = createFakeDataverseActions(world);
     const history = createHistory(store, ADDRESS);
     const sent: string[] = [];
+    const rows: RowRequest[] = [];
     const steps: PublishStep[] = [];
     let waited = 0;
     const solutionId = String(world.tables.solutions!.find((solution) => solution.uniquename === "cmdkit_lab")!.solutionid);
@@ -74,6 +81,11 @@ export async function publish(
             execute: (name: string, parameters: Record<string, unknown>) => {
                 sent.push(name);
                 return fake.execute(name, parameters);
+            },
+            transact: (requests: RowRequest[]) => {
+                sent.push("transaction");
+                rows.push(...requests);
+                return fake.transact!(requests);
             },
         };
         const wait = (ms: number) => Promise.resolve((waited += ms));
@@ -94,9 +106,9 @@ export async function publish(
     const inApp = async () => new Map(everyControl(await loadBar(client, LAB, "form")).map((control) => [control.id, control]));
     /** Makes it another computer, which knows nothing of what was published before. */
     const forget = () => store.set(historyKey, null);
-    return { result, base, draft, sent, steps, waited: () => waited, run, inApp, stored, history, forget, world };
+    return { result, base, draft, sent, rows, steps, waited: () => waited, run, inApp, stored, history, forget, world };
 }
-export const PROVEN = { kind: "written", proof: { environment: [], app: { missing: [], unseen: [], isRepeat: false }, errors: [] } };
+export const PROVEN = { kind: "written", proof: { environment: [], solution: [], app: { missing: [], unseen: [], isRepeat: false }, errors: [] } };
 
 /** The proof of a publish and what it means. */
 export const proofOf = ({ result }: { result: PublishResult }) => {

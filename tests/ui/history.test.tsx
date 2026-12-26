@@ -339,10 +339,13 @@ describe("the history of a table", () => {
         const window = await published();
         const { localStore } = window.fake;
         const [original, ...others] = (await localStore.get(HISTORY)) as Version[];
-        await localStore.set(HISTORY, [original, ...others.map((version) => ({ ...version, file: "bm8gemlw" }))]);
+        const damaged = others.map((version) => ({ ...version, file: "bm8gemlw" }));
+        // An earlier version of the tool did not keep the modern commands.
+        await localStore.set(HISTORY, [original, ...damaged, { ...original!, number: 3, state: "found", modern: undefined }]);
         await type(window.user, "Beschriftung", "Due{Enter}");
         await click(window, "Verlauf");
         expect(await screen.findByRole("button", { name: /^2 .*lässt sich nicht lesen/ })).toBeDisabled();
+        expect(screen.getByRole("button", { name: /^3 .*nicht dabeisteht, welche modernen Buttons es gab/ })).toBeDisabled();
         expect(await heading("Stand 1")).toBeVisible();
         await click(window, "Vergleichen und zurückkehren");
         await click(window, "In Contoso veröffentlichen");

@@ -1,7 +1,7 @@
 /**
  * The icon of a button, found the way the app finds it: only `ModernImage` counts. It names a web resource or one of
  * Microsoft's icons, which are image files or characters of a font. For no name or an unknown one the app shows a puzzle
- * piece. The names in microsoftIcons.json were read from the app; the pictures always come from the environment.
+ * piece, but not on a modern command without one. The names in microsoftIcons.json were read from the app; the pictures always come from the environment.
  */
 import { webResourceName } from "./conditions";
 import microsoftIcons from "./microsoftIcons.json";
@@ -12,6 +12,8 @@ export type ButtonIcon =
     | { kind: "image"; file: string }
     /** A character of the icon font of the app. */
     | { kind: "glyph"; character: string }
+    /** The app leaves the space blank. */
+    | { kind: "none" }
     /** Only the environment knows it. */
     | { kind: "unknown" };
 
@@ -22,7 +24,13 @@ const PUZZLE_PIECE: ButtonIcon = { kind: "image", file: "Puzzle" };
 /** The name in a ribbon for a picture of the environment. */
 export const webResourceImage = (name: string) => `$webresource:${name}`;
 
-export function iconOf(modernImage = ""): ButtonIcon {
+/** Most modern commands name an icon of Microsoft with this in front. The app draws the same icon either way. */
+const PREFIX = "$clientsvg:";
+export const iconName = (image: string): string => image.replace(PREFIX, "");
+
+export function iconOf(image = "", isModern = false): ButtonIcon {
+    const modernImage = iconName(image);
+    if (isModern && !modernImage) return { kind: "none" };
     if (modernImage.startsWith("$webresource:")) return { kind: "webResource", name: webResourceName(modernImage) };
     const file = IMAGES.get(modernImage);
     if (file) return { kind: "image", file };

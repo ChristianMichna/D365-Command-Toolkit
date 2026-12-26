@@ -60,6 +60,8 @@ Steps 1 and 2 of 6 are done: a window that reads and explains, and publishes saf
 Publishing (`src/core/ribbon/publish.ts`) sends nothing when the check finds an error, when the table is not
 part of the solution, or when somebody else has published since. Otherwise it imports a tiny helper solution (`cmdkit_transport`) with nothing but the ribbon of the table, publishes the table, and
 imports the bare table once more, because the app keeps its old copy of the ribbon until then. On the CDX test environment this takes 30 to 60 seconds, depending on how soon all servers show the new state.
+Modern commands go first, all of them in one transaction (`src/core/ribbon/modernRequests.ts`): Dataverse takes every change or none. The app has them at once, so when nothing
+else has changed the ribbon is not imported, and the publish takes about 10 seconds with its proof. Each is proven in the rows, in the solution and in the data of the app.
 When a text loses a language it takes about 20 more: an import never removes a language, so the text has to go first and come back. The buttons carry it as
 plain words meanwhile.
 
@@ -109,8 +111,22 @@ They can also get another icon, and their own one back (`src/core/ribbon/restyli
 everything else as the app has it. A menu keeps its icon: the app would no longer fill a copy of it. Some entries for Excel have the same id in the view and
 in the subgrid. Only the one of the view can change.
 
-Modern commands stand among the other buttons, marked as such (`src/core/ribbon/modernCommands.ts`), unless somebody has hidden or disabled them. Dataverse
-keeps each as a row of its own, and the tool reads those rows as if the ribbon had them. They can be looked at, but not changed yet.
+Modern commands stand among the other buttons, marked as such (`src/core/ribbon/modernCommands.ts`). Dataverse keeps each as a row of its own, and the tool
+reads those rows as if the ribbon had them, so everything that works for a button of the ribbon works for an own modern one too. What is different:
+
+- A modern button calls one function. Several functions, or an address, are for buttons of the ribbon only.
+- A Power Fx formula is named but not explained. A function can take its place, and the formula that decides whether the button appears can be taken away.
+- Buttons of both kinds cannot stand in the same menu, and a modern one cannot stand in a group somebody has made in the ribbon.
+- Which app shows it, and in which bar it stands, can only be chosen for a new one. The app shows an entry of a menu only where it shows the menu, so the menu
+  of one app takes no button that is only for another one.
+- A group inside of a menu can have conditions of its own. The tool keeps them but does not show them.
+- A text changes in the language of the user. The other languages keep theirs. A new button, also one that was deleted and is brought back, only has its texts
+  in the language of the user. The window says so before publishing when the environment has more than one.
+- What a function gets stays word for word as it is stored when the tool cannot read it.
+- The data of the app does not tell what a formula says. When a formula is new, such as that of a button that is brought back, the publish says so.
+- Those of installed solutions, and those for all tables, are shown and explained, but do not change.
+
+A condition only one kind has can be taken over by the other: the button then gets a copy.
 
 Not included yet: the "related" variant of a subgrid,
 and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. The history and the page

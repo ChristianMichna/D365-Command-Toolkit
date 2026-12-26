@@ -220,13 +220,22 @@ export function Findings({ of }: { of: Finding[] }) {
     ));
 }
 
+/** @param app The only one that shows the button. */
+function ModernHint({ app }: { app: string | null }) {
+    const { details: m } = useMessages();
+    return <p className="hint">{app === null ? m.everyApp : m.onlyInApp(app)}</p>;
+}
+
 export function OwnButtonDetails({
     state: { chain, status, visibility },
     findings,
+    onSwitchOn,
     children,
 }: {
     state: ChainState;
     findings: Finding[];
+    /** Null while it is not switched off. */
+    onSwitchOn: (() => void) | null;
     /** What the user can change. */
     children: ReactNode;
 }) {
@@ -236,7 +245,18 @@ export function OwnButtonDetails({
     return (
         <Panel kicker={kicker} title={chain.button.label} icon={chain.button.icon}>
             <Findings of={findings} />
-            {status === "missing" && <p className="notice">{m.details.notInBarHint}</p>}
+            {chain.button.modern && <ModernHint app={chain.button.modern.app ?? chain.menus.find(({ modern }) => modern?.app)?.modern?.app ?? null} />}
+            {onSwitchOn ? (
+                <>
+                    <p className="notice">{m.details.isOffHint}</p>
+                    <button type="button" className="button" onClick={onSwitchOn}>
+                        <Icon name="visible" />
+                        {m.details.switchOn}
+                    </button>
+                </>
+            ) : (
+                status === "missing" && <p className="notice">{m.details.notInBarHint}</p>
+            )}
             {status === "hidden" && <HiddenNotice visibility={visibility} />}
             {children}
             {chain.actions.map((action, index) => (
@@ -289,7 +309,7 @@ export function OtherButtonDetails({
     const { modern } = control;
     return (
         <Panel kicker={modern ? m.details.modernButton : kicker} title={control.label} icon={control.icon}>
-            {modern && <p className="hint">{modern.app === null ? m.details.everyApp : m.details.onlyInApp(modern.app)}</p>}
+            {modern && <ModernHint app={modern.app} />}
             {isHidden ? (
                 <p className="notice">{m.details.hiddenForAll}</p>
             ) : visibility.visible ? (
@@ -299,7 +319,7 @@ export function OtherButtonDetails({
             )}
             {modern ? <p className="hint">{m.details.modernHint}</p> : children}
             {onToggle && !modern && <HideButton isHidden={isHidden} onToggle={onToggle} />}
-            {onAddEntry && !modern && (
+            {onAddEntry && (
                 <button type="button" className="button dashed" onClick={onAddEntry}>
                     <Icon name="plus" />
                     {m.chain.newEntry}

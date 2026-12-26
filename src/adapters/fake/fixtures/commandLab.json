@@ -50,6 +50,86 @@
     "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
     "componenttype": 61,
     "objectid": "8384b0df-acff-f111-a2cd-7c1e52064f96"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10357,
+    "objectid": "e640b4c7-aeff-f111-a2cf-002248d54440"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10357,
+    "objectid": "2ec430bf-aeff-f111-a2cf-002248d54440"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10357,
+    "objectid": "035caf7c-b800-f211-b017-7c1e52065e4d"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10357,
+    "objectid": "6feb6080-b800-f211-b017-002248d54440"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10357,
+    "objectid": "5ba5819a-b800-f211-b017-7c1e52064f96"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10357,
+    "objectid": "81a5819a-b800-f211-b017-7c1e52064f96"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10357,
+    "objectid": "ff15209a-b800-f211-b017-002248d54d91"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10357,
+    "objectid": "76a5819a-b800-f211-b017-7c1e52064f96"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10357,
+    "objectid": "0416209a-b800-f211-b017-002248d54d91"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10357,
+    "objectid": "7ca5819a-b800-f211-b017-7c1e52064f96"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10357,
+    "objectid": "05fd43fc-c600-f211-b017-7c1e52064f96"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10357,
+    "objectid": "0bfd43fc-c600-f211-b017-7c1e52064f96"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10357,
+    "objectid": "00fd43fc-c600-f211-b017-7c1e52064f96"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10359,
+    "objectid": "893c277b-b800-f211-b017-002248d54d91"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10359,
+    "objectid": "d515209a-b800-f211-b017-002248d54d91"
+   },
+   {
+    "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
+    "componenttype": 10359,
+    "objectid": "fb5baf7c-b800-f211-b017-7c1e52065e4d"
    }
   ],
   "EntityDefinitions": [
@@ -2390,6 +2470,7 @@
   ],
   "webresourceset": [
    {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000001",
     "name": "cmdkit_/star.svg",
     "webresourcetype": 11,
     "ishidden": {
@@ -2399,6 +2480,7 @@
     "dependencyxml": null
    },
    {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000002",
     "name": "cmdkit_/check.svg",
     "webresourcetype": 11,
     "ishidden": {
@@ -2408,6 +2490,7 @@
     "dependencyxml": null
    },
    {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000003",
     "name": "cmdkit_/stop-sign.svg",
     "webresourcetype": 11,
     "ishidden": {
@@ -2417,6 +2500,7 @@
     "dependencyxml": null
    },
    {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000004",
     "name": "msdyn_/internal.svg",
     "webresourcetype": 11,
     "ishidden": {
@@ -2426,18 +2510,21 @@
     "dependencyxml": null
    },
    {
+    "webresourceid": "8384b0df-acff-f111-a2cd-7c1e52064f96",
     "name": "cmdkit_/lab.js",
     "webresourcetype": 3,
     "content": "dmFyIGNtZGtpdD13aW5kb3cuY21ka2l0fHx7fTtjbWRraXQuaGVsbG89ZnVuY3Rpb24ocHJpbWFyeSl7Y29uc29sZS5sb2coImNtZGtpdC5oZWxsbyB2MSIscHJpbWFyeSYmcHJpbWFyeS5kYXRhP3ByaW1hcnkuZGF0YS5lbnRpdHkuZ2V0RW50aXR5TmFtZSgpOiJncmlkIik7WHJtLldlYkFwaS5jcmVhdGVSZWNvcmQoImNtZGtpdF9sYWIiLHtjbWRraXRfbmFtZToid3JpdHRlbiBieSBidXR0b24ifSkudGhlbihmdW5jdGlvbihyKXtjb25zb2xlLmxvZygiY3JlYXRlZCIsci5pZCl9LGZ1bmN0aW9uKGUpe2NvbnNvbGUubG9nKCJmYWlsZWQiLGUubWVzc2FnZSl9KTt9O2NtZGtpdC5jYW5SdW49ZnVuY3Rpb24ocHJpbWFyeSl7cmV0dXJuIHRydWU7fTsKLy8gYnVtcCAxNzk4MTI1NzExMjgx",
     "dependencyxml": null
    },
    {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000006",
     "name": "AppCommon/Telemetry/TelemetryLibrary.js",
     "webresourcetype": 3,
     "content": "dmFyIFRlbGVtZXRyeUxpYnJhcnkgPSB7fTs=",
     "dependencyxml": "\n\t\t<Dependencies>\n\t\t<Dependency componentType=\"WebResource\">\n\t\t<Library name=\"CRM/ClientUtility.js\" displayName=\"CRM/ClientUtility.js\" languagecode=\"\" description=\"\" libraryUniqueId=\"{6AA75D0B-58CD-420D-8DB7-A58473641CF6}\" />\n\t\t</Dependency>\n\t\t</Dependencies>\n\t"
    },
    {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000007",
     "name": "CRM/ClientUtility.js",
     "webresourcetype": 3,
     "content": "Q2xpZW50VXRpbGl0eS5DbGllbnRVdGlsLmlzVUNJID0gZnVuY3Rpb24gKCkgeyByZXR1cm4gdHJ1ZTsgfTs=",
@@ -3353,6 +3440,13 @@
     "appmoduleid": "a1a1a1a1-0000-4000-8000-000000000002",
     "appmoduleidunique": "a1a1a1a1-0000-4000-8000-0000000000f2",
     "name": "Sales",
+    "clienttype": 4,
+    "statecode": 0
+   },
+   {
+    "appmoduleid": "ca0f1cd2-2ce0-f111-84e8-6045bdf971ce",
+    "appmoduleidunique": "a1a1a1a1-0000-4000-8000-0000000000f3",
+    "name": "Power Platform Environment Settings",
     "clienttype": 4,
     "statecode": 0
    }
@@ -4338,6 +4432,48 @@
    },
    {
     "name": "prvWriteCustomization"
+   }
+  ],
+  "appactionrules": [
+   {
+    "contextvalue": "cmdkit_lab",
+    "uniquename": "cmdkit_mod.New!0!cmdkit_lab",
+    "ismanaged": false,
+    "context": 1,
+    "appactionruleid": "893c277b-b800-f211-b017-002248d54d91",
+    "name": "cmdkit.mod.New",
+    "definition": "{\"Id\":\"cmdkit.mod.New\",\"Rules\":[{\"__type\":\"FormStateRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon\",\"DefaultValue\":false,\"InvertResult\":true,\"RuleType\":7,\"FormState\":1}]}",
+    "type": 0
+   },
+   {
+    "contextvalue": "cmdkit_lab",
+    "uniquename": "cmdkit_mod.Run!0!cmdkit_lab",
+    "ismanaged": false,
+    "context": 1,
+    "appactionruleid": "d515209a-b800-f211-b017-002248d54d91",
+    "name": "cmdkit.mod.Run",
+    "definition": "{\"Id\":\"cmdkit.mod.Run\",\"Rules\":[{\"__type\":\"JavaScriptRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon\",\"DefaultValue\":false,\"InvertResult\":false,\"RuleType\":4,\"FunctionName\":\"cmdkit.canRun\",\"Library\":\"$webresource:cmdkit_/lab.js\",\"Parameters\":[{\"Name\":\"CrmParameter\",\"ParameterName\":null,\"ParameterType\":5,\"Value\":null}]}]}",
+    "type": 0
+   },
+   {
+    "contextvalue": "cmdkit_lab",
+    "uniquename": "cmdkit_mod.Big!1!cmdkit_lab",
+    "ismanaged": false,
+    "context": 1,
+    "appactionruleid": "fb5baf7c-b800-f211-b017-7c1e52065e4d",
+    "name": "cmdkit.mod.Big",
+    "definition": "{\"Id\":\"cmdkit.mod.Big\",\"Rules\":[{\"__type\":\"ValueRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon\",\"DefaultValue\":false,\"InvertResult\":false,\"RuleType\":3,\"Field\":\"cmdkit_kind\",\"Value\":\"2\"}]}",
+    "type": 1
+   }
+  ],
+  "solutioncomponentdefinitions": [
+   {
+    "name": "appaction",
+    "solutioncomponenttype": 10357
+   },
+   {
+    "name": "appactionrule",
+    "solutioncomponenttype": 10359
    }
   ]
  },

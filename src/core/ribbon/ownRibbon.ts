@@ -6,6 +6,7 @@ import { messageOf, ProblemError } from "../errors";
 import type { DataverseClient } from "../ports";
 import { collectionUrl, getRows, textLiteral } from "../webApi";
 import { parseXml, type XmlElement } from "../xml/xml";
+import { loadOwnModern } from "./modernCommands";
 
 /** One entry of a RibbonDiffXml, kept word for word. */
 export interface RibbonPart {
@@ -62,10 +63,11 @@ async function loadParts(client: DataverseClient, owner: string, entity: string)
     return parts.flat();
 }
 
-export const loadOwnRibbon = async (client: DataverseClient, table: string): Promise<OwnRibbon> => ({
-    table,
-    parts: await loadParts(client, table, textLiteral(table)),
-});
+/** With the modern commands of the table. */
+export async function loadOwnRibbon(client: DataverseClient, table: string): Promise<OwnRibbon> {
+    const parts = await Promise.all([loadParts(client, table, textLiteral(table)), loadOwnModern(client, table)]);
+    return { table, parts: parts.flat() };
+}
 
 /** What somebody customized in the ribbon for all tables. This table gets it too. */
 export const loadSharedParts = (client: DataverseClient) => loadParts(client, "all tables", "null");

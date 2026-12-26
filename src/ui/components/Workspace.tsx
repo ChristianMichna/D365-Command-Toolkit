@@ -22,6 +22,7 @@ import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
 import { previewBar, previewOf, situationWith, type PreviewButton, type Situation } from "../../core/ribbon/preview";
+import { moveButton } from "../../core/ribbon/placing";
 import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyling";
 import { BUILT_IN } from "../../core/ribbon/surroundings";
 import { valuesIn } from "../../core/records";
@@ -172,7 +173,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const names = (functions: Array<{ functionName: string }>) =>
             [...new Set(functions.map(({ functionName }) => functionName || "?"))].filter((name) => !BUILT_IN.includes(name));
         return {
-            button: button.id,
+            button: button.modern?.nameInApp ?? button.id,
             label: button.label,
             place: location,
             record: location === "form" && record ? record.name.id : null,
@@ -284,6 +285,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 texts={TEXT_ATTRIBUTES.map((attribute) => ({ attribute, values: textsOf(draft, button, attribute) }))}
                 place={isMovable ? placeIn(appBar, button.id, assumptions) : null}
                 isMenu={button.menu !== null}
+                isModern={button.modern !== undefined}
                 onAddEntry={state.surroundings && list !== undefined ? () => addEntry(list) : null}
                 isFresh={selection?.isNew ?? false}
                 replaces={replacesAnother(draft, button)}
@@ -327,6 +329,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         <ActionPicker
             key={button.id}
             button={button.label}
+            isModern={button.modern !== undefined}
             location={location}
             actions={actions}
             scripts={scripts}
@@ -439,7 +442,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const condition = chain.conditions.find((each) => conditionKey(each.condition) === selection?.condition);
         if (!condition)
             return (
-                <OwnButtonDetails state={chain} findings={findingsOf(chain.chain, findings)}>
+                <OwnButtonDetails state={chain} findings={findingsOf(chain.chain, findings)} onSwitchOn={button.isOff ? () => state.switchOn(button) : null}>
                     {ribbon && editor(ribbon, button)}
                 </OwnButtonDetails>
             );
@@ -607,6 +610,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         state.moveButton(button, place);
                         setPicked({ button: button.id });
                     }}
+                    canMove={(button, place) => ribbon !== null && moveButton(ribbon, appBar, button, place, state.surroundings) !== ribbon}
                     onRetry={() => void state.selectLocation(location)}
                 />
             </div>

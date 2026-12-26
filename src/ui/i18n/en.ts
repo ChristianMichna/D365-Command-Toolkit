@@ -97,6 +97,7 @@ export interface Messages {
         hidden: string;
         inMenu: (label: string) => string;
         notInBar: string;
+        isOff: string;
         barLoading: string;
         unknown: string;
         needsBar: string;
@@ -113,6 +114,7 @@ export interface Messages {
         hiddenForAll: string;
         addFirst: string;
         addEntry: string;
+        addInto: (menu: string) => string;
         newEntry: string;
         emptyMenu: string;
         takeInTitle: string;
@@ -194,6 +196,8 @@ export interface Messages {
         noAddress: string;
         other: (name: string) => string;
         moreHint: string;
+        modernHint: string;
+        formula: string;
         forExperts: string;
     };
     functionPicker: {
@@ -208,6 +212,7 @@ export interface Messages {
     parameters: {
         title: string;
         nothing: string;
+        unread: string;
         add: string;
         which: string;
         find: string;
@@ -274,6 +279,11 @@ export interface Messages {
         everyApp: string;
         onlyInApp: (app: string) => string;
         modernHint: string;
+        formula: string;
+        formulaHint: string;
+        isOffHint: string;
+        switchOn: string;
+        onlyOwnLanguage: string;
         hiddenForAll: string;
         hide: string;
         /** Changing it would mean to copy the menu, and the app could not fill it any more. */
@@ -440,6 +450,7 @@ export interface Messages {
         unconfirmed: string;
         onlySent: string;
         unreadable: string;
+        lacksModern: string;
         inEnvironment: string;
         state: (number: number) => string;
         /** @param time ISO 8601. */
@@ -473,6 +484,9 @@ export interface Messages {
         checks: { schema: string; references: string; ids: string };
         problems: string;
         unfinished: (button: string, what: string) => string;
+        /** For modern buttons in an environment with several languages. */
+        ownLanguageOnly: (buttons: string) => string;
+        languagesLost: (buttons: string) => string;
         safety: string;
         safetyHint: string;
         back: string;
@@ -484,10 +498,14 @@ export interface Messages {
         steps: Record<PublishStep, { running: string; done: string; hint: string }>;
         background: string;
         places: { environment: string; solution: string; app: string };
-        verdicts: Record<"proven" | "notVisible" | "missing" | "notInEnvironment" | "notRead", { title: (time: string) => string; hint: string }>;
+        verdicts: Record<
+            "proven" | "notVisible" | "notAllInSolution" | "missing" | "notInEnvironment" | "notRead",
+            { title: (time: string) => string; hint: string }
+        >;
         inEnvironment: string;
         notInEnvironment: string;
         inSolution: (table: string, solution: string) => string;
+        partsNotInSolution: string;
         inApp: string;
         notInApp: string;
         notVisible: string;
@@ -679,6 +697,7 @@ export const en: Messages = {
         hidden: "not visible now",
         inMenu: (label) => `in the menu “${label}”`,
         notInBar: "missing in the app",
+        isOff: "switched off",
         barLoading: "bar is loading",
         unknown: "not known",
         needsBar: "Known as soon as the bar of the app is there",
@@ -693,6 +712,7 @@ export const en: Messages = {
         hiddenForAll: "hidden",
         addFirst: "Add the first entry",
         addEntry: "Entry",
+        addInto: (menu) => `More entries for “${menu}”`,
         newEntry: "New entry",
         emptyMenu: "Still empty: no entry",
         takeInTitle: "What goes into the menu?",
@@ -792,6 +812,8 @@ export const en: Messages = {
         noAddress: "The app cannot open this address. It has to begin with https://, http:// or / and must not contain spaces.",
         other: (name) => `${name} belongs to the old Outlook client. You can only move or remove it.`,
         moreHint: "Should the click do something else too, or open an address?",
+        modernHint: "A modern button calls one function. Only classic buttons can call several or open an address.",
+        formula: "The click runs a Power Fx formula. It can only be changed in the command designer of Power Apps. A function you choose here takes its place.",
         forExperts: "You can change what this button does once you show more actions.",
     },
     functionPicker: {
@@ -805,6 +827,7 @@ export const en: Messages = {
     parameters: {
         title: "Passes",
         nothing: "Nothing",
+        unread: "The tool cannot read what the function gets. It stays as it is until you add something here:",
         add: "Add a value",
         which: "Which value?",
         find: "Find a value",
@@ -894,10 +917,15 @@ export const en: Messages = {
         title: "Details",
         close: "Close details",
         otherButton: "From Microsoft or another solution",
-        modernButton: "Modern command",
-        everyApp: "Every app shows it.",
-        onlyInApp: (app) => `Only the app “${app}” shows it.`,
-        modernHint: "You can look at modern commands here, but not change them yet.",
+        modernButton: "Modern button",
+        everyApp: "A modern button. Every app shows it.",
+        onlyInApp: (app) => `A modern button. Only the app “${app}” shows it.`,
+        modernHint: "It belongs to an installed solution or to all tables, so it cannot be changed here.",
+        formula: "Power Fx formula",
+        formulaHint: "from the command designer",
+        isOffHint: "Somebody has switched this button off, so no app shows it.",
+        switchOn: "Switch on",
+        onlyOwnLanguage: "This changes the text in your language. The other languages keep theirs.",
         hiddenForAll: "Hidden for everybody in the ribbon of this table.",
         hide: "Hide for everybody",
         menuIconHint: "The icon of a menu of Microsoft cannot change.",
@@ -1074,6 +1102,7 @@ export const en: Messages = {
         unconfirmed: "not confirmed in the app",
         onlySent: "sent, but not confirmed",
         unreadable: "cannot be read",
+        lacksModern: "cannot be brought back, because it does not say which modern buttons there were",
         inEnvironment: "in the environment",
         state: (number) => `State ${number}`,
         when: (time) => new Date(time).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" }),
@@ -1106,18 +1135,21 @@ export const en: Messages = {
         checks: { schema: "The XML follows the schema", references: "Everything it points to exists", ids: "No id is used twice" },
         problems: "This cannot be published",
         unfinished: (button, what) => `“${button}”: ${what}`,
+        ownLanguageOnly: (buttons) => `New modern buttons only get their texts in your language, not in the others of this environment: ${buttons}.`,
+        languagesLost: (buttons) => `If you bring back a deleted modern button later, it only has its texts in your language: ${buttons}.`,
         safety: "The current state is kept first",
         safetyHint:
-            "Takes 30 to 60 seconds. If somebody else has changed the buttons since you loaded them, nothing is sent. Other open changes to the table, for example to forms, get published as well.",
+            "Takes 30 to 60 seconds, for modern buttons only a few. If somebody else has changed the buttons since you loaded them, nothing is sent. Other open changes to the table, for example to forms, get published as well.",
         back: "Back to the draft",
         noEnvironment: "The tool does not know which environment it is connected with, so it cannot publish.",
         send: (environment) => `Publish to ${environment}`,
         title: (environment) => `Publishing to ${environment}`,
         seconds: (milliseconds) => `${(milliseconds / 1000).toLocaleString("en", { maximumFractionDigits: milliseconds < 10_000 ? 1 : 0 })} s`,
-        since: (time) => `${time} so far, 30 to 60 s in total.`,
+        since: (time) => `${time} so far. It takes 30 to 60 s in total, for modern buttons only a few.`,
         steps: {
             check: { running: "Checking", done: "Checked and read back", hint: "The import file holds exactly your draft" },
             backup: { running: "Keeping the current state", done: "Current state kept", hint: "Nobody has published anything since you loaded it" },
+            commands: { running: "Sending the modern buttons", done: "Modern buttons sent", hint: "All of them or none" },
             import: { running: "Importing", done: "Imported", hint: "Only the ribbon of this table" },
             publish: { running: "Publishing the table", done: "Table published", hint: "With all of its open changes" },
             refresh: { running: "Renewing the bar of the app", done: "Bar of the app renewed", hint: "The app would go on showing the old bar otherwise" },
@@ -1130,6 +1162,10 @@ export const en: Messages = {
             notVisible: {
                 title: () => "Published, but the app does not show everything",
                 hint: "Nothing is missing. For a part of your changes, the data of the app does not tell whether they have arrived.",
+            },
+            notAllInSolution: {
+                title: () => "Published, but the solution does not hold everything",
+                hint: "The environment has your state. Try again: that adds the missing parts to the solution.",
             },
             missing: {
                 title: () => "Published, but not confirmed in the app",
@@ -1147,6 +1183,7 @@ export const en: Messages = {
         inEnvironment: "The published state is the same as your draft.",
         notInEnvironment: "These parts are not as in your draft:",
         inSolution: (table, solution) => `${table} is part of ${solution}.`,
+        partsNotInSolution: "These parts are not in the solution:",
         inApp: "The bar holds all of your changes.",
         notInApp: "The bar does not have these parts, or still has the old ones:",
         notVisible: "Its data does not tell anything about:",
@@ -1229,6 +1266,8 @@ export const en: Messages = {
             nameTaken: "Another web resource already has this name. Rename your file. Taken is:",
             notInSolution: "The web resource exists now, but is not in the solution yet. Upload the same file again.",
             busy: "Dataverse is installing or removing another solution and takes no second one meanwhile. Try again in a minute.",
+            noTransactions:
+                "This version of the ToolBox cannot send all changes as one, which modern buttons need. Nothing was sent. Publish in the desktop app of the Power Platform ToolBox.",
             noBar: "The app has no bar for this place.",
         },
         retry: "Try again",

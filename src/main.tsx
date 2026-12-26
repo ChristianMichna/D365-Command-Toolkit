@@ -30,7 +30,7 @@ if (!root) throw new Error("#root is missing in index.html");
 
 const createPptbHost = (): WindowHost => ({
     client: createPptbDataverseClient(window.dataverseAPI),
-    actions: createPptbDataverseActions(window.dataverseAPI),
+    actions: createPptbDataverseActions(window.dataverseAPI, async () => (await pptbEnvironment(window.toolboxAPI.connections))?.url),
     localStore: createPptbLocalStore(window.toolboxAPI.settings),
     saveFile: createPptbSaveFile(window.toolboxAPI.fileSystem),
     openPage: createPptbOpenPage(window.toolboxAPI.utils),

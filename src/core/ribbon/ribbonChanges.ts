@@ -1,7 +1,8 @@
 /** What is different between two states of a ribbon. */
 import type { XmlElement, XmlNode } from "../xml/xml";
-import type { OwnRibbon } from "./ownRibbon";
-import { TABLE_NAME } from "./references";
+import { isModernPart } from "./modernParts";
+import type { OwnRibbon, RibbonPart } from "./ownRibbon";
+import { definitionsIn, referenceKey, referencesIn, TABLE_NAME, WEB_RESOURCE } from "./references";
 
 /** Names a part of a ribbon: its element, e.g. "CommandDefinition", and its id. */
 export interface PartName {
@@ -25,12 +26,24 @@ function meaningOf(node: XmlNode): unknown {
     const attributes = Object.entries(node.attributes).sort(([a], [b]) => (a < b ? -1 : 1));
     return [node.name, attributes, node.children.filter(isMeant).map(meaningOf)];
 }
-const sameMeaning = (a: XmlElement, b: XmlElement) => JSON.stringify(meaningOf(a)) === JSON.stringify(meaningOf(b));
+const RULE_LISTS = new Set(["EnableRules", "DisplayRules"]);
+/** Dataverse gives the rules of a modern command back in any order, and web resources in the case of their own names. */
+const asStored = (xml: XmlElement): XmlElement => {
+    const inside = xml.children.map((child) => (child.kind === "element" ? asStored(child) : child));
+    const idOf = (node: XmlNode) => (node.kind === "element" && node.attributes.Id) || "";
+    return {
+        ...xml,
+        attributes: Object.fromEntries(Object.entries(xml.attributes).map(([name, value]) => [name, WEB_RESOURCE.test(value) ? value.toLowerCase() : value])),
+        children: RULE_LISTS.has(xml.name) ? inside.sort((a, b) => (idOf(a) < idOf(b) ? -1 : 1)) : inside,
+    };
+};
+const meaningOfPart = (xml: XmlElement) => JSON.stringify(meaningOf(isModernPart({ xml }) ? asStored(xml) : xml));
+const sameMeaning = (a: XmlElement, b: XmlElement) => meaningOfPart(a) === meaningOfPart(b);
 
 /** Names a state of a ribbon: two that mean the same have the same one. The order of the parts means nothing. */
 export function versionOf({ parts }: OwnRibbon): string {
     const text = parts
-        .map(({ id, xml }) => JSON.stringify([id, meaningOf(xml)]))
+        .map(({ id, xml }) => JSON.stringify([id, meaningOfPart(xml)]))
         .sort()
         .join("\n");
     // FNV-1a with 64 bits. It tells states apart and protects nothing.
@@ -79,6 +92,22 @@ function contestedPlaces({ parts, table }: OwnRibbon): string[] {
     return written.filter((place, index) => hidden.has(place) || written.indexOf(place) !== index);
 }
 
+/** What a button names, apart from places and web resources. */
+const NEEDED = new Set(["CommandDefinition", "EnableRule", "DisplayRule", "LocLabel"]);
+/** Brings back what one side has deleted while the other one has begun to use it. */
+function withNeeded(both: OwnRibbon, base: OwnRibbon, sides: OwnRibbon[]): OwnRibbon {
+    const openIn = ({ parts }: OwnRibbon) => {
+        const defined = new Set(parts.flatMap(({ id, xml }) => definitionsIn(id, xml).map(referenceKey)));
+        return parts.flatMap(({ xml }) => referencesIn(xml).map(referenceKey)).filter((key) => !defined.has(key));
+    };
+    const openBefore = new Set(sides.flatMap(openIn));
+    const wanted = new Set(openIn(both).filter((key) => !openBefore.has(key)));
+    const isWanted = ({ id, xml }: RibbonPart) => NEEDED.has(xml.name) && definitionsIn(id, xml).some((each) => wanted.has(referenceKey(each)));
+    const back = base.parts.filter(isWanted);
+    // What comes back may need more.
+    return back.length ? withNeeded({ ...both, parts: [...both.parts, ...back] }, base, sides) : both;
+}
+
 /**
  * Puts the changes of a draft onto a state somebody else has published in the meantime. Null when both have changed the same part
  * in different ways, or the same button by different parts: then only the user can tell what is right.
@@ -87,7 +116,7 @@ export function carryOver(base: OwnRibbon, draft: OwnRibbon, current: OwnRibbon)
     const { open } = byArrival(base, draft, current);
     const theirs = new Set(changesBetween(base, current).map(nameOf));
     if (open.some((change) => theirs.has(nameOf(change)))) return null;
-    const both = withChanges(current, open);
+    const both = withNeeded(withChanges(current, open), base, [draft, current]);
     const before = new Set([draft, current].flatMap(contestedPlaces));
     return contestedPlaces(both).every((place) => before.has(place)) ? both : null;
 }

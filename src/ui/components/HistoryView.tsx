@@ -201,10 +201,10 @@ export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) 
     const openChanges = useMemo(() => groupChanges(current, draft).length, [current, draft]);
 
     function detailsOf(entry: HistoryEntry): string {
-        const { state, savedAt, ribbon } = entry;
+        const { state, savedAt, ribbon, lacksModern } = entry;
         const details = [m.history.when(savedAt)];
         if (state === "original") details.push(m.history.neverDeleted);
-        if (!ribbon) details.push(m.history.unreadable);
+        if (!ribbon) details.push(lacksModern ? m.history.lacksModern : m.history.unreadable);
         else if (isUnconfirmed(entry) && isPublishing && entry === entries[0]) details.push(m.publish.running);
         else if (isUnconfirmed(entry)) details.push(state === "open" && entry !== inEnvironment ? m.history.onlySent : m.history.unconfirmed);
         return details.join(", ");

@@ -8,7 +8,7 @@ import type { Texts } from "./texts";
 
 export interface Trial {
     url: string;
-    /** The id of the button in the ribbon. */
+    /** What the app calls the button on the page. */
     button: string;
     label: string;
     /** The bar it sits in. */

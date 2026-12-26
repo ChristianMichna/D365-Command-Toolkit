@@ -9,7 +9,7 @@ import type { Action } from "../../core/ribbon/ownChains";
 import { conditionText, reasonText, recordText, screenAt, shortFunction } from "../ribbonText";
 import { focusAround } from "../focusAround";
 import { useMessages, type Messages } from "../i18n";
-import { boardRows, canAct, hasOwnCommand, type BoardRow, type ChainState, type ConditionState, type Selection } from "../workspace";
+import { boardRows, canStandIn, canAct, canHaveConditions, type BoardRow, type ChainState, type ConditionState, type Selection } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
 import { OfferButton } from "./ConditionPicker";
 import { Icon } from "./Icon";
@@ -23,6 +23,7 @@ function statusText({ status }: ChainState, barLoading: boolean, m: Messages["ch
 function actionText(action: Action, m: Messages["details"]): { title: string; hint: string } {
     if (action.kind === "javascript") return { title: shortFunction(action.functionName), hint: action.library };
     if (action.kind === "url") return { title: action.address, hint: m.address };
+    if (action.kind === "formula") return { title: m.formula, hint: m.formulaHint };
     return { title: action.name, hint: "" };
 }
 
@@ -82,7 +83,7 @@ function Conditions({
     const { conditions, visibility } = chain;
     const id = chain.chain.button.id;
     const met = conditions.filter((each) => each.answer !== "no").length;
-    const canTake = canEdit && hasOwnCommand(chain.chain);
+    const canTake = canEdit && canHaveConditions(chain.chain);
     if (!open || (!conditions.length && !canTake)) {
         const brief = briefText(chain, barLoading, m);
         return (
@@ -302,7 +303,7 @@ function AddEntry({ row, buttons, ...props }: { row: Extract<BoardRow, { kind: "
     );
     if (!isOpen)
         return (
-            <div className="add-entry">
+            <div className="add-entry" role="group" aria-label={m.addInto(row.label)}>
                 {add}
                 {canTakeIn && (
                     <button
@@ -436,7 +437,7 @@ export function ChainBoard({
                                 <Branch rails={rails} />
                                 <AddEntry
                                     row={row}
-                                    buttons={row.takesIn ? inBar.filter(({ id }) => id !== row.root) : []}
+                                    buttons={row.takesIn ? inBar.filter((button) => button.id !== row.root && canStandIn(button, row)) : []}
                                     onAddEntry={onAddEntry}
                                     onTakeIn={onTakeIn}
                                 />
@@ -515,7 +516,10 @@ export function ChainBoard({
                                     <ButtonIcon icon={button.icon} />
                                     <span className="row-text wrap">{button.label}</span>
                                 </span>
-                                <span className={`pill ${each.status}`}>{statusText(each, barLoading, m.chain)}</span>
+                                <span className="pills">
+                                    <span className={`pill ${each.status}`}>{button.isOff ? m.chain.isOff : statusText(each, barLoading, m.chain)}</span>
+                                    {button.modern && <span className="pill">{m.list.modern}</span>}
+                                </span>
                                 {mark && <span className="pill mark">{m.proposal.marks[mark]}</span>}
                             </button>
                             <Connector broken={false} />
