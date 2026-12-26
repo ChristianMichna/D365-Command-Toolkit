@@ -104,7 +104,7 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
                                 onClick={() => setPicked(wholeApp)}
                             >
                                 <Icon name="top" size={18} />
-                                <span className="row-text">
+                                <span className="row-text wrap">
                                     <span>{wholeApp.displayName}</span>
                                     <span className="secondary">{m.start.wholeApp.hint}</span>
                                 </span>
