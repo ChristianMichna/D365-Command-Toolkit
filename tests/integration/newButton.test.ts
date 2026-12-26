@@ -141,10 +141,15 @@ describe("the function of a button", () => {
         expect(chainOf(lab, R2.id)).toMatchObject({ button: { command: "cmdkit.lab.R2.Command.2" }, actions: [{ functionName: "cmdkit.canRun" }] });
     });
 
-    it("cannot change in a command that is defined elsewhere", async () => {
-        const { state, changes } = await openLab((ribbon) => edited(ribbon, R2.action, 'Command="[^"]*"', 'Command="Mscrm.SavePrimary"'));
+    it("changes for this button only when the command is one of Microsoft, and not at all when this bar does not tell about it", async () => {
+        const running = (command: string) => openLab((ribbon) => edited(ribbon, R2.action, 'Command="[^"]*"', `Command="${command}"`));
+        const { state, changes, draft } = await running("Mscrm.SavePrimary");
         state().setAction(R2, 0, HELLO);
-        expect(changes()).toEqual([]);
+        expect(changes()).toMatchObject([{ id: R2.action }, { kind: "CommandDefinition" }]);
+        expect(ownChains(draft(), null).find(({ button }) => button.id === R2.id)!.actions).toMatchObject([HELLO]);
+        const unknown = await running("Mscrm.HomepageGrid.Deactivate");
+        unknown.state().setAction(R2, 0, HELLO);
+        expect(unknown.changes()).toEqual([]);
     });
 
     it("is checked although the user has named another one while the check was still running", async () => {

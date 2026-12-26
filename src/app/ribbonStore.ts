@@ -17,6 +17,7 @@ import {
     removeAction,
     removeCondition,
     setAction,
+    withCommandChanged,
     type ConditionName,
     type NewAction,
     type NewButton,
@@ -30,7 +31,7 @@ import { belongsTo, type BarLocation } from "../core/ribbon/location";
 import { loadBar } from "../core/ribbon/modernCommands";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
-import { moveAny, shownAgain, withoutOwnVersion, type Movable } from "../core/ribbon/movingOriginals";
+import { moveAny, shownAgain, withoutOwnVersion, withOwnVersion, type Movable } from "../core/ribbon/movingOriginals";
 import { deleteButton, isMenuOfModern, moveButton, setApp, withPartsOfOthers, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import { referenceKey } from "../core/ribbon/references";
@@ -127,7 +128,11 @@ export interface RibbonState extends Slots {
     moveButton(button: Pick<Movable, "id" | "action">, place: Place): void;
     /** The ribbon with a button at another place, or as it is when it cannot stand there. Null while the ribbon is not there. */
     withMoved(button: Pick<Movable, "id" | "action">, place: Place): OwnRibbon | null;
-    /** Brings a button of Microsoft back that this ribbon has moved, as it was, or hides it for everybody. */
+    /** Lets the texts, the conditions and the click of a button of Microsoft change. From then on it is an own version. */
+    customize: (id: string) => void;
+    /** The ribbon after that. Null when the tool cannot write the button, and while the ribbon is not there. */
+    withCustomized: (id: string) => OwnRibbon | null;
+    /** Brings a button of Microsoft back of which this ribbon has an own version, or hides it for everybody. */
     leaveOwnVersion(button: ButtonName, isShown: boolean): void;
     deleteButton(button: ButtonName): void;
     /** Lets the app show a modern command somebody has switched off. */
@@ -461,6 +466,16 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             if (surroundings) edit((draft) => change(draft, surroundings));
         }
 
+        /** For changes of what the command of a button says. */
+        function editCommand(button: ButtonName, change: (draft: OwnRibbon, prefix: string, surroundings: Surroundings) => OwnRibbon) {
+            const { bar, solution } = get();
+            const known = bar.status === "ready" ? bar.value.commands : {};
+            const prefix = solution?.prefix ?? "";
+            editKnowing((from, surroundings) =>
+                withCommandChanged(from, button, { known, prefix, surroundings }, (draft) => change(draft, prefix, surroundings)),
+            );
+        }
+
         /** Another state is in the environment now, and `next` tells what becomes of the changes to the old one. */
         function takeStored(table: Table, stored: OwnRibbon, next: (kept: OpenRibbon) => RibbonState["edits"] | "stop"): boolean {
             const { table: opened, own, edits, location } = get();
@@ -590,6 +605,11 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 const [draft, base] = [draftOf(get()), basis()];
                 return draft && base && moveAny(draft, button, place, base);
             },
+            customize: (id) => edit((draft) => get().withCustomized(id) ?? draft),
+            withCustomized(id) {
+                const [draft, base] = [draftOf(get()), basis()];
+                return draft && base && withOwnVersion(draft, id, base);
+            },
             leaveOwnVersion(button, isShown) {
                 const base = basis();
                 if (base) editKnowing((draft, surroundings) => withoutOwnVersion(draft, button, isShown, { ...base, surroundings }));
@@ -620,24 +640,23 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 givenNames.set(button.id, label);
                 return button.id;
             },
-            setAction: (button, place, action) => editKnowing((draft, surroundings) => setAction(draft, button, place, action, surroundings)),
-            removeAction: (button, place) => editKnowing((draft, surroundings) => removeAction(draft, button, place, surroundings)),
-            moveActionUp: (button, place) => editKnowing((draft, surroundings) => moveActionUp(draft, button, place, surroundings)),
+            setAction: (button, place, action) => editCommand(button, (draft, _, surroundings) => setAction(draft, button, place, action, surroundings)),
+            removeAction: (button, place) => editCommand(button, (draft, _, surroundings) => removeAction(draft, button, place, surroundings)),
+            moveActionUp: (button, place) => editCommand(button, (draft, _, surroundings) => moveActionUp(draft, button, place, surroundings)),
             addCondition: (button, condition) =>
-                editKnowing((draft, surroundings) => addCondition(draft, button, condition, get().solution?.prefix ?? "", surroundings)),
+                editCommand(button, (draft, prefix, surroundings) => addCondition(draft, button, condition, prefix, surroundings)),
             setCondition(button, demand, change) {
-                const { solution, surroundings } = get();
-                const draft = draftOf(get());
-                if (!draft || !surroundings) return null;
-                const prefix = solution?.prefix ?? "";
-                const result = change
-                    ? changeCondition(draft, button, demand, change, prefix, surroundings)
-                    : makeCondition(draft, button, demand, prefix, surroundings);
-                if (!result) return null;
-                edit(() => result.ribbon);
-                return result.name;
+                let name: ConditionName | null = null;
+                editCommand(button, (draft, prefix, surroundings) => {
+                    const result = change
+                        ? changeCondition(draft, button, demand, change, prefix, surroundings)
+                        : makeCondition(draft, button, demand, prefix, surroundings);
+                    name = result?.name ?? null;
+                    return result?.ribbon ?? draft;
+                });
+                return name;
             },
-            removeCondition: (button, condition) => editKnowing((draft, surroundings) => removeCondition(draft, button, condition, surroundings)),
+            removeCondition: (button, condition) => editCommand(button, (draft, _, surroundings) => removeCondition(draft, button, condition, surroundings)),
             loadScripts() {
                 const { scripts } = get();
                 // Somebody may have added one since the last look.

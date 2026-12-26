@@ -368,7 +368,8 @@ describe("a plan of an AI", () => {
         const move: Input = { do: "moveButton", button: SAVE, place: { after: R3 } };
         const moved = await after([move, { do: "setText", button: SAVE, text: "label", value: "Keep" }]);
         expect(moved.order!.at(moved.order!.indexOf("Drei") + 1)).toBe("Keep");
-        expect(moved.find(SAVE)).toMatchObject({ isMoved: true, command: { id: "Mscrm.SavePrimary", isOwn: false }, click: null });
+        expect(moved.find(SAVE)).toMatchObject({ isOwnVersion: true, command: { id: "Mscrm.SavePrimary", isOwn: false } });
+        expect(moved.find(SAVE)!.click).toMatchObject([{ kind: "javascript", library: "Main_system_library.js" }]);
         const { order: before } = await after([{ do: "setIcon", button: R1, icon: "Add" }]);
         const back = await after([move, { do: "showAgain", button: SAVE }, { do: "setIcon", button: R1, icon: "Add" }]);
         expect(back.order).toEqual(before);
@@ -383,7 +384,7 @@ describe("a plan of an AI", () => {
         ];
         const { order, find } = await after(menuFirst, { bar: "view" });
         expect(order![0]).toBe("Static Worksheet");
-        expect([find(excel), find(entry)]).toMatchObject([undefined, { isMoved: true }]);
+        expect([find(excel), find(entry)]).toMatchObject([undefined, { isOwnVersion: true }]);
         const splits = [
             {
                 do: "moveButton",
@@ -608,7 +609,6 @@ describe("a plan that does not work", () => {
         ]);
         expect(problems).toEqual([
             { change: 1, problem: `The icon of "${ACTIVATE}" cannot change while it is hidden.` },
-            { change: 2, problem: "The icon of a menu of Microsoft cannot change." },
             { change: 4, problem: `The icon of "${SAVE_AND_CLOSE}" can only change once this plan has been published and the button is back.` },
         ]);
         const unknown = "Mscrm.SubGrid.cmdkit_lab.ChangeLayout.LeftRight";
@@ -666,7 +666,7 @@ describe("a plan that does not work", () => {
         [
             "a condition that is not there",
             { do: "removeCondition", button: R1, condition: { type: "enable", id: "nope" } },
-            'This button has no enable condition "nope".',
+            'This button has no enable condition "nope". It has: cmdkit.lab.R1.Enable.',
         ],
         ["a condition nobody defines", demand({ type: "enable", id: "nope" }), 'There is no enable condition "nope".'],
         ["a state no form has", demand({ kind: "formState", state: "Open" }), 'condition.state must be one of "Create", "Existing", "ReadOnly", "Disabled".'],
@@ -722,7 +722,7 @@ describe("a plan that does not work", () => {
 
     it("cannot change conditions and clicks nobody here knows", async () => {
         connect((world) => {
-            store(world, menu("own.M", "A").replaceAll("cmdkit.lab.R1.Command", "Mscrm.SavePrimary"));
+            store(world, menu("own.M", "A").replaceAll("cmdkit.lab.R1.Command", "other.Command"));
         });
         const [action, condition, other, shorter] = await problemsOf([
             { do: "setAction", button: "own.M.Menu", action: hello },
@@ -741,7 +741,7 @@ describe("a plan that does not work", () => {
             },
             { ...demand({ kind: "formState", state: "Create" }), button: "own.M.Menu" },
         ]);
-        expect(action!.problem).toMatch(/runs a command of Microsoft/);
+        expect(action!.problem).toMatch(/runs a command the app does not tell everything about/);
         expect(condition).toMatchObject({ change: 2, problem: expect.stringMatching(/cannot be changed/) as string });
         expect(other).toMatchObject({ change: 3, problem: expect.stringMatching(/leaves out/) as string });
         expect(shorter).toMatchObject({ change: 4, problem: action!.problem });

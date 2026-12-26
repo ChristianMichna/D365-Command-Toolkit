@@ -10,7 +10,7 @@ import type { Condition } from "../ribbon/conditions";
 import { imageOf, textsOf, type ButtonText } from "../ribbon/editing";
 import { hiddenPlaces } from "../ribbon/hiding";
 import { sameBar, type BarLocation } from "../ribbon/location";
-import { movedOriginals } from "../ribbon/movingOriginals";
+import { ownVersions } from "../ribbon/movingOriginals";
 import { loadBar } from "../ribbon/modernCommands";
 import { otherChanges, ownChains, ownMenusOf, type Action, type Chain } from "../ribbon/ownChains";
 import { loadOwnRibbon, type OwnRibbon } from "../ribbon/ownRibbon";
@@ -28,8 +28,8 @@ interface OwnButtonReport {
     texts: { label: ButtonText[]; tooltipTitle: ButtonText[]; tooltip: ButtonText[] };
     /** The way the ribbon names it: "$webresource:name" or a name of Microsoft. */
     icon: string | null;
-    /** A button of Microsoft or an installed solution that this ribbon only shows in another place. */
-    isMoved: boolean;
+    /** An own version of a button of Microsoft or an installed solution. Their later changes do not arrive, and showAgain brings the original back. */
+    isOwnVersion: boolean;
     /** Null when its place does not tell the bar. */
     bar: BarLocation | null;
     isMenu: boolean;
@@ -49,7 +49,7 @@ interface OwnButtonReport {
      * can change, in the words of a plan; null for a condition it can only add or take away. Null when nobody here knows what the command asks for.
      */
     conditions: Array<Condition & { sharedWith: string[]; demand: Demand | null }> | null;
-    /** What a click does, one after the other. Null when the command is not an own one: it does something, but nobody here knows what. */
+    /** What a click does, one after the other. Null when nobody here knows what. */
     click: Action[] | null;
 }
 
@@ -81,7 +81,7 @@ export interface RibbonReport {
 }
 
 function ownButtonReport(ribbon: OwnRibbon, chain: Chain, chains: Chain[], bar: AppBar | null): OwnButtonReport {
-    const { button, conditions, foreignCommand, explained } = chain;
+    const { button, conditions, foreignCommand, unknownCommand, explained } = chain;
     const menus = chain.control ? chain.menus : ownMenusOf(chain, chains).map((menu) => menu.button);
     return {
         id: button.id,
@@ -92,7 +92,7 @@ function ownButtonReport(ribbon: OwnRibbon, chain: Chain, chains: Chain[], bar: 
             tooltip: textsOf(ribbon, button, "ToolTipDescription"),
         },
         icon: imageOf(ribbon, button),
-        isMoved: movedOriginals(ribbon)(button),
+        isOwnVersion: ownVersions(ribbon)(button),
         bar: button.location,
         isMenu: button.menu !== null,
         inApp: bar && chain.control !== null,
@@ -107,7 +107,7 @@ function ownButtonReport(ribbon: OwnRibbon, chain: Chain, chains: Chain[], bar: 
                       sharedWith: usedBy.map(({ id }) => id),
                       demand: demandIn(ribbon, condition),
                   })),
-        click: foreignCommand ? null : chain.actions,
+        click: unknownCommand ? null : chain.actions,
     };
 }
 

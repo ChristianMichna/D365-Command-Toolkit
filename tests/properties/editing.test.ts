@@ -13,7 +13,7 @@ import {
     type Demand,
     type SingleDemand,
 } from "../../src/core/ribbon/conditionEditing";
-import { addButton } from "../../src/core/ribbon/commandEditing";
+import { addButton, removeAction, withCommandChanged } from "../../src/core/ribbon/commandEditing";
 import type { Condition } from "../../src/core/ribbon/conditions";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setText, textsOf } from "../../src/core/ribbon/editing";
@@ -23,7 +23,7 @@ import { belongsTo, isModernGroup, sameBar } from "../../src/core/ribbon/locatio
 import { ownChains, type Chain } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { deleteButton, type Place } from "../../src/core/ribbon/placing";
-import { movableIn, moveAny, movedOriginals, shownAgain, takenOriginals, withoutOwnVersion } from "../../src/core/ribbon/movingOriginals";
+import { movableIn, moveAny, ownVersions, shownAgain, takenOriginals, withoutOwnVersion, withOwnVersion } from "../../src/core/ribbon/movingOriginals";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { changesBetween, type RibbonChange } from "../../src/core/ribbon/ribbonChanges";
@@ -76,6 +76,8 @@ const step = fc.oneof(
             side: fc.constantFrom("before" as const, "after" as const),
         }),
     },
+    { weight: 4, arbitrary: fc.record({ kind: fc.constant("customize" as const), button: pick }) },
+    { weight: 4, arbitrary: fc.record({ kind: fc.constant("command" as const), button: pick, isLess: fc.boolean() }) },
     { weight: 2, arbitrary: fc.record({ kind: fc.constant("leaveOwn" as const), button: pick, isShown: fc.boolean() }) },
     { weight: 3, arbitrary: fc.record({ kind: fc.constant("into" as const), button: pick, list: pick }) },
     { weight: 2, arbitrary: fc.record({ kind: fc.constant("rename" as const), button: pick, text: fc.stringMatching(/^[A-Za-z<&"' ]{0,6}x$/) }) },
@@ -256,8 +258,23 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                             const original = originalsNow[each.button % originalsNow.length];
                             const beside = controls[each.beside % controls.length]!.id;
                             if (original?.canBeEntry) draft = moved(draft, original, { beside, side: each.side });
+                        } else if (each.kind === "customize") {
+                            const originalsNow = [...movableIn(draft, shown(draft)).values()].filter(({ action }) => action === null);
+                            const { id } = originalsNow[each.button % originalsNow.length]!;
+                            const before = shown(draft);
+                            draft = withOwnVersion(draft, id, basis) ?? draft;
+                            // Only the hidden entries of a menu are no longer there.
+                            const there = new Set(everyControl(shown(draft)).map((control) => control.id));
+                            const left = everyControl(before).flatMap((control) => (control.isHidden && !there.has(control.id) ? [control.id] : []));
+                            expect(idsIn(shown(draft))).toEqual(idsIn(before, new Set(left)));
+                        } else if (each.kind === "command") {
+                            draft = withCommandChanged(draft, button, { known: published.commands, prefix: "cmdkit", surroundings }, (ribbon) =>
+                                each.isLess
+                                    ? removeAction(ribbon, button, 0, surroundings)
+                                    : addCondition(ribbon, button, { type: "enable", id: "Mscrm.CanWritePrimary" }, "cmdkit", surroundings),
+                            );
                         } else if (each.kind === "leaveOwn") {
-                            const taken = buttons.filter(movedOriginals(draft));
+                            const taken = buttons.filter(ownVersions(draft));
                             const own = taken[each.button % taken.length];
                             if (!own) continue;
                             draft = withoutOwnVersion(draft, own, each.isShown, basis);
@@ -270,7 +287,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                             const { id, isHidden } = others[each.button % others.length]!;
                             draft = isHidden ? (shownAgain(draft, id, basis) ?? draft) : hide(draft, base, id, "cmdkit", surroundings);
                         } else if (each.kind === "icon") {
-                            const ownNow = new Set(buttons.filter(movedOriginals(draft)).map(({ id }) => id));
+                            const ownNow = new Set(buttons.filter(ownVersions(draft)).map(({ id }) => id));
                             const others = everyControl(shown(draft)).filter(
                                 ({ id, isHidden }) => written.has(id) && !ownNow.has(id) && !isHidden && belongsTo(id, location),
                             );

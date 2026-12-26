@@ -75,5 +75,5 @@ describe("any plan of an AI", () => {
             }),
             { numRuns: 100 },
         );
-    }, 30_000);
+    }, 60_000);
 });

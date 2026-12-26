@@ -26,6 +26,8 @@ export interface Chain {
     button: OwnButton;
     /** The button runs a command this ribbon does not define. */
     foreignCommand: boolean;
+    /** Nobody knows what the command is made of: neither the ribbon defines it, nor does the app tell all of it. */
+    unknownCommand: boolean;
     /** False while the ribbon only names a command or a rule. The bar brings what Microsoft's mean. */
     explained: boolean;
     /** `usedBy` holds the other own buttons with the same condition. */
@@ -63,6 +65,13 @@ function actionOf(action: XmlElement): Action {
     if (name === "Url") return { kind: "url", address: attributes.Address ?? "" };
     return { kind: "other", name };
 }
+
+/** What a click does that runs a command. */
+export const actionsOf = (command: XmlElement): Action[] =>
+    elementsOf(command)
+        .filter(({ name }) => name === "Actions")
+        .flatMap(elementsOf)
+        .map(actionOf);
 
 /** The type of a condition by its element. */
 export const RULE_TYPES: Record<string, Condition["type"]> = { DisplayRule: "display", EnableRule: "enable" };
@@ -103,10 +112,7 @@ export function ownCommands(ribbon: OwnRibbon, known = new Map<string, Condition
                     .flatMap(elementsOf);
             const conditions = (type: Condition["type"], name: string) =>
                 inside(name).map((rule) => (rule.name === FORMULA ? byFormula : conditionOf(type, rule.attributes.Id ?? "")));
-            return [
-                id,
-                { conditions: [...conditions("display", "DisplayRules"), ...conditions("enable", "EnableRules")], actions: inside("Actions").map(actionOf) },
-            ];
+            return [id, { conditions: [...conditions("display", "DisplayRules"), ...conditions("enable", "EnableRules")], actions: actionsOf(xml) }];
         }),
     );
 }
@@ -158,14 +164,16 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
         const command = commands.get(button.command ?? "");
         // Dataverse keeps a button without a command, or with one nobody defines, out of the app. So only finding it there explains it.
         const found = command ?? (button.command === null ? place?.control : controls.find((control) => control.command === button.command));
+        const foreign = command || button.command === null ? undefined : bar?.commands[button.command];
         const conditions = found?.conditions ?? [];
         const onlyNamed = conditions.some((condition) => condition.checks.some((check) => check.kind === "unexplained"));
         return {
             button,
             foreignCommand: button.command !== null && !command,
+            unknownCommand: button.command !== null && !command && !foreign,
             explained: found !== undefined && !onlyNamed,
             conditions,
-            actions: command?.actions ?? [],
+            actions: command?.actions ?? (foreign ? actionsOf(foreign) : []),
             menus: place?.menus ?? [],
             control: place?.control ?? null,
         };

@@ -32,8 +32,12 @@ and takes proposals of an AI.
   (`src/core/ribbon/drafts.ts`), and the next window goes on with it. Two open windows do not see each other's drafts; the last change wins. The preview
   shows the bar the way the app will have it, which the contract suite compares with a real environment. The bar is ordered by the numbers of the buttons
   (`barOrder.ts`). Where two of Microsoft's buttons leave no number between them, a button goes on to the next free place. The preview cannot show a button
-  of Microsoft that comes back because the own one in its place is deleted,
-- moving buttons, menus and menu entries of Microsoft and of installed solutions (`src/core/ribbon/movingOriginals.ts`). The ribbon hides the original and
+  that comes back because the own one in its place is deleted, unless every table has it,
+- editing buttons, menus and menu entries of Microsoft and of installed solutions where they stand: their texts, conditions, click and icon. "Edit" makes an own
+  version (`src/core/ribbon/movingOriginals.ts`) that takes the place of the original. A command of Microsoft becomes an own one with the first change of a
+  condition or a click (`withCommandChanged`), for this button only. It is written from what the app tells, so a command the app does not tell everything about
+  cannot change,
+- moving them. The ribbon hides the original and
   writes the button once more, with the same id and everything the app tells about it, so its conditions and its click stay the ones of Microsoft. Later changes of
   Microsoft to it no longer arrive, which the window says, and the original can come back at any time. Modern commands of others, the buttons at the very top
   and menus with an entry the app does not describe cannot move. An entry of a moved menu that is

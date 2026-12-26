@@ -88,8 +88,8 @@ describe("a new condition", () => {
         expect(lab.state().setCondition(R1, SAVED)).toEqual({ type: "display", id: "cmdkit.cmdkit_lab.FormState.DisplayRule.3" });
     });
 
-    it("cannot be added to a command that is defined elsewhere", async () => {
-        const lab = await openLab((ribbon) => edited(ribbon, R2.action, 'Command="[^"]*"', 'Command="Mscrm.SavePrimary"'));
+    it("cannot be added to a command of Microsoft this bar does not tell about", async () => {
+        const lab = await openLab((ribbon) => edited(ribbon, R2.action, 'Command="[^"]*"', 'Command="Mscrm.HomepageGrid.Deactivate"'));
         expect(lab.state().setCondition(R2, SAVED)).toBeNull();
         expect(lab.changes()).toEqual([]);
     });

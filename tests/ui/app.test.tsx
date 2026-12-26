@@ -256,12 +256,11 @@ describe("rules and commands only the bar explains", () => {
         expect(chain("V3").getByText("gerade zu sehen")).toBeVisible();
     });
 
-    it("names a command it does not find in the own ribbon", async () => {
+    it("tells what a command of Microsoft does", async () => {
         await open(/^Hauptansicht/, foreign);
         await screen.findByRole("article", { name: "V1" });
-        expect(chain("V1").getByText("Befehl von außerhalb")).toBeVisible();
-        expect(chain("V1").getByText("Mscrm.DeleteSelectedRecord")).toBeVisible();
-        expect(chain("V1").queryByText("Macht nichts")).toBeNull();
+        expect(await chain("V1").findByText("deleteRecords")).toBeVisible();
+        expect(chain("V1").queryByText(/Macht nichts|Befehl von außerhalb/)).toBeNull();
     });
 
     it("lets one condition that is not met settle it", async () => {

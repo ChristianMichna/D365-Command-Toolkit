@@ -10,6 +10,7 @@ import {
     removeCondition,
     RULES,
     setAction,
+    withCommandChanged,
     type ConditionName,
     type NewButton,
 } from "../ribbon/commandEditing";
@@ -30,7 +31,17 @@ import { belongsTo, locationOf } from "../ribbon/location";
 import { entriesOf, type OwnButton } from "../ribbon/ownButtons";
 import { FORMULA, RULE_TYPES } from "../ribbon/ownChains";
 import type { OwnRibbon } from "../ribbon/ownRibbon";
-import { isBound, moveAny, movableIn, movedOriginals, shownAgain, takenOriginals, withoutOwnVersion, type Movable } from "../ribbon/movingOriginals";
+import {
+    isBound,
+    moveAny,
+    movableIn,
+    ownVersions,
+    shownAgain,
+    takenOriginals,
+    withoutOwnVersion,
+    withOwnVersion,
+    type Movable,
+} from "../ribbon/movingOriginals";
 import { deleteButton, isMenuOfModern, setApp, type Place } from "../ribbon/placing";
 import type { Parameter } from "../ribbon/parameters";
 import { referenceKey } from "../ribbon/references";
@@ -120,10 +131,32 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         const found = findOwn(draft, name);
         if (found.own) return found.own;
         checkClassic(found.control);
+        throw new PlanError(`"${name}" belongs to Microsoft or an installed solution, so nobody can delete it. Use hide.`);
+    }
+
+    /** Lets everything of a button change. One of Microsoft gets an own version for that. */
+    function withOwn(draft: OwnRibbon, name: string): OwnRibbon {
+        const found = findOwn(draft, name);
+        if (found.own) return draft;
+        checkClassic(found.control);
+        checkHome(found.control.id);
+        if (hiddenPlaces(draft, location).has(found.control.id)) throw new PlanError(`"${name}" cannot change while it is hidden.`);
+        const next = withOwnVersion(draft, found.control.id, basis);
+        if (next) return next;
         throw new PlanError(
-            `"${name}" belongs to Microsoft or an installed solution. It can only be moved, hidden or get another icon. Once it is moved, its texts can change too.`,
+            `"${name}" cannot change here: it belongs to the very top, only comes back once this plan has been published, or the app does not tell everything about it.`,
         );
     }
+
+    /** One of Microsoft stays the original when this changes nothing. */
+    function changed(draft: OwnRibbon, name: string, change: (draft: OwnRibbon) => OwnRibbon): OwnRibbon {
+        const from = withOwn(draft, name);
+        const next = change(from);
+        return changesBetween(from, next).length ? next : draft;
+    }
+
+    const commandChanged = (draft: OwnRibbon, name: string, change: (draft: OwnRibbon) => OwnRibbon): OwnRibbon =>
+        changed(draft, name, (from) => withCommandChanged(from, own(from, name), { known: bar?.commands ?? {}, prefix, surroundings }, change));
 
     function placeIn(draft: OwnRibbon, place: PlannedPlace): Place {
         const name = "into" in place ? place.into : "before" in place ? place.before : place.after;
@@ -155,10 +188,10 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         if (!belongsTo(id, location)) throw new PlanError(`"${id}" cannot change here, because it belongs to the ${locationOf(id)}.`);
     }
 
-    /** Takes the own version of a moved button of Microsoft away. Null for any other button. */
+    /** Takes the own version of a button of Microsoft away. Null for any other button. */
     function withoutMoved(draft: OwnRibbon, name: string, isShown: boolean): OwnRibbon | null {
         // An entry that has only come along with its menu is there already.
-        const isOriginal = isShown ? movedOriginals(draft) : takenOriginals(draft, surroundings);
+        const isOriginal = isShown ? ownVersions(draft) : takenOriginals(draft, surroundings);
         const button = ownOf(draft).find((each) => each.id === name && isOriginal(each));
         if (button && isBound(button)) checkHome(name);
         return button ? withoutOwnVersion(draft, button, isShown, basis) : null;
@@ -169,6 +202,7 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         const found = findOwn(draft, name);
         if (found.own) {
             if (isBound(found.own)) checkHome(found.own.id);
+            if (ownVersions(draft)(found.own)) return { id: found.own.id, action: found.own.list === null ? null : found.own.action };
             if (replacesAnother(draft, found.own)) throw new PlanError(`"${found.own.id}" stands in the place of another button and cannot be moved.`);
             return found.own;
         }
@@ -230,7 +264,7 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         const command = commandOf(draft, button, surroundings);
         if (command) return { button, command: command.xml };
         throw new PlanError(
-            `"${button.id}" runs a command of Microsoft, an installed solution or the ribbon for all tables, or one that is missing. A plan can only change commands of this ribbon.`,
+            `"${button.id}" runs a command the app does not tell everything about, or one that is missing. Nobody can change what it does or when it shows.`,
         );
     }
     const partsOf = (command: ReturnType<typeof commanded>["command"], list: string) =>
@@ -246,8 +280,8 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
 
     function conditionAt(draft: OwnRibbon, name: string, { type, id }: ConditionName): OwnButton {
         const { button, command } = commanded(draft, name);
-        const has = partsOf(command, RULES[type].list).some(({ attributes }) => attributes.Id === id);
-        if (!has) throw new PlanError(`This button has no ${type} condition "${id}".`);
+        const names = partsOf(command, RULES[type].list).map(({ attributes }) => attributes.Id);
+        if (!names.includes(id)) throw new PlanError(`This button has no ${type} condition "${id}". It has: ${names.join(", ") || "none"}.`);
         return button;
     }
 
@@ -332,10 +366,9 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
     /** A button of Microsoft or an installed solution whose icon can change. */
     function othersIcon(draft: OwnRibbon, control: BarControl): IconOwner {
         checkClassic(control);
-        const { id, menu, written } = control;
+        const { id, written } = control;
         const owner = { id, action: null };
         if (hiddenPlaces(draft, location).has(id)) throw new PlanError(`The icon of "${id}" cannot change while it is hidden.`);
-        if (menu) throw new PlanError("The icon of a menu of Microsoft cannot change.");
         checkHome(id);
         if (written) return { ...owner, written };
         if ([draft, published].some((each) => givenImage(each, owner) !== null)) return owner;
@@ -344,6 +377,19 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
                 ? `The icon of "${id}" can only change once this plan has been published and the button is back.`
                 : `The icon of "${id}" cannot change, because only the app knows how this button is written.`,
         );
+    }
+
+    function click(draft: OwnRibbon, { button, at, action }: Extract<PlannedChange, { do: "setAction" }>): OwnRibbon {
+        const parameters = action.kind === "javascript" ? action.parameters : null;
+        checkParameters(parameters ?? []);
+        const wanted = action.kind === "url" ? action : { ...action, parameters: parameters ?? undefined };
+        if (at !== null) return setAction(draft, actionAt(draft, button, at), at, wanted, surroundings);
+        const { button: found, command } = commanded(draft, button);
+        if (found.modern && action.kind === "url")
+            throw new PlanError("A modern command cannot open an address, only call a function. A new button can with classic: true.");
+        if (found.modern && partsOf(command, "Actions").length)
+            throw new PlanError("A modern command does only one thing. Change the one at place 0. A new button can do more with classic: true.");
+        return setAction(draft, found, partsOf(command, "Actions").length, wanted, surroundings);
     }
 
     function apply(draft: OwnRibbon, change: PlannedChange): OwnRibbon {
@@ -355,9 +401,12 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
             case "deleteButton":
                 return withoutMoved(draft, change.button, false) ?? deleteButton(draft, own(draft, change.button), surroundings);
             case "setText":
-                return text(draft, change);
+                return changed(draft, change.button, (from) => text(from, change));
             case "setIcon": {
                 const found = findOwn(draft, change.button);
+                // The app could not fill the menu any more if only its icon were written.
+                if (!found.own && found.control.menu && change.icon !== null)
+                    return changed(draft, change.button, (from) => withIcon(from, published, own(from, change.button), change.icon, prefix, surroundings));
                 return withIcon(draft, published, found.own ?? othersIcon(draft, found.control), change.icon, prefix, surroundings);
             }
             case "hide": {
@@ -378,27 +427,18 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
                 if (!shown) throw new PlanError(`"${change.button}" only comes back once its menu is the original again. Use showAgain for that one first.`);
                 return shown;
             }
-            case "setAction": {
-                const { at, action, button } = change;
-                const parameters = action.kind === "javascript" ? action.parameters : null;
-                checkParameters(parameters ?? []);
-                const wanted = action.kind === "url" ? action : { ...action, parameters: parameters ?? undefined };
-                if (at !== null) return setAction(draft, actionAt(draft, button, at), at, wanted, surroundings);
-                const { button: found, command } = commanded(draft, button);
-                if (found.modern && action.kind === "url")
-                    throw new PlanError("A modern command cannot open an address, only call a function. A new button can with classic: true.");
-                if (found.modern && partsOf(command, "Actions").length)
-                    throw new PlanError("A modern command does only one thing. Change the one at place 0. A new button can do more with classic: true.");
-                return setAction(draft, found, partsOf(command, "Actions").length, wanted, surroundings);
-            }
+            case "setAction":
+                return commandChanged(draft, change.button, (from) => click(from, change));
             case "removeAction":
-                return removeAction(draft, actionAt(draft, change.button, change.at), change.at, surroundings);
+                return commandChanged(draft, change.button, (from) => removeAction(from, actionAt(from, change.button, change.at), change.at, surroundings));
             case "addCondition":
-                return condition(draft, change);
+                return commandChanged(draft, change.button, (from) => condition(from, change));
             case "changeCondition":
-                return otherCondition(draft, change);
+                return commandChanged(draft, change.button, (from) => otherCondition(from, change));
             case "removeCondition":
-                return removeCondition(draft, conditionAt(draft, change.button, change.condition), change.condition, surroundings);
+                return commandChanged(draft, change.button, (from) =>
+                    removeCondition(from, conditionAt(from, change.button, change.condition), change.condition, surroundings),
+                );
         }
     }
 

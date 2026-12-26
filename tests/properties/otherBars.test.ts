@@ -6,7 +6,7 @@ import { everyControl, everyList, type AppBar } from "../../src/core/ribbon/appB
 import { iconOf } from "../../src/core/ribbon/icon";
 import { hiddenPlaces } from "../../src/core/ribbon/hiding";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
-import { movableIn, movedOriginals } from "../../src/core/ribbon/movingOriginals";
+import { movableIn, ownVersions } from "../../src/core/ribbon/movingOriginals";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { asInApp } from "../support/bars";
 import { openLab } from "../support/openLab";
@@ -71,7 +71,7 @@ it("a change in one bar leaves the others alone", async () => {
                     const isInMenu = everyControl(shown()).some(({ menu }) => menu?.some((each) => each.controls.some(({ id }) => id === place.beside)));
                     if (moving && (moving.canBeEntry || !(isInMenu || does === "into")))
                         state().moveButton(moving, does === "into" && list ? { into: list.id } : place);
-                } else if (does === "leave" && mine && movedOriginals(draft())(mine)) state().leaveOwnVersion(mine, isYes);
+                } else if (does === "leave" && mine && ownVersions(draft())(mine)) state().leaveOwnVersion(mine, isYes);
                 else if (does === "hide" && !mine) state().hide(target.id);
                 else if (does === "show" && hiddenPlaces(draft(), bar).size) state().showAgain([...hiddenPlaces(draft(), bar)][0]!);
                 else if (does === "rename" && mine) state().setText(mine, { attribute: "LabelText", language: null }, `Name ${button}`);

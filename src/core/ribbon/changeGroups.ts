@@ -1,9 +1,10 @@
 /** The changes of a draft the way a user thinks of them: by button, and in terms of what the button is and does. */
+import { hasCopiedCommand } from "./commandEditing";
 import { conditionKey, type Condition } from "./conditions";
 import { textsOf, type TextAttribute } from "./editing";
 import { hiddenPlace, placesOfHides } from "./hiding";
 import { belongsTo, isModernGroup } from "./location";
-import { movedOriginals } from "./movingOriginals";
+import { ownVersions } from "./movingOriginals";
 import { ownChains, RULE_TYPES, type Action, type Chain } from "./ownChains";
 import type { OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
@@ -11,15 +12,20 @@ import { definitionsIn, referenceKey, referencesIn } from "./references";
 import { restyledBy } from "./restyling";
 import { changesBetween, type RibbonChange } from "./ribbonChanges";
 
-export type ButtonFact = { button: OwnButton } & (
-    | { kind: "added" | "deleted" | "moved" | "icon" | "app" | "entryOrder" }
-    /** What becomes of a button of Microsoft without the own version of it: nobody sees it, or it is as Microsoft made it. */
-    | { kind: "hidden" | "original" }
-    /** `language` is null when the text has only one, or none. Texts that have changed in the same way are one fact. */
-    | { kind: "text"; attributes: TextAttribute[]; language: string | null; before: string; after: string }
-    | { kind: "conditionAdded" | "conditionRemoved" | "conditionChanged"; condition: Condition }
-    | { kind: "function"; actions: Action[] }
-);
+export type ButtonFact = { button: OwnButton } &
+    /**
+     * `version`: the ribbon has an own version of a button of Microsoft now, in the same place. `command`: that one has its own conditions and
+     * its own click, and how they differ from those of Microsoft the ribbon does not tell.
+     */
+    (
+        | { kind: "added" | "deleted" | "moved" | "version" | "command" | "icon" | "app" | "entryOrder" }
+        /** What becomes of a button of Microsoft without the own version of it: nobody sees it, or it is as Microsoft made it. */
+        | { kind: "hidden" | "original" }
+        /** `language` is null when the text has only one, or none. Texts that have changed in the same way are one fact. */
+        | { kind: "text"; attributes: TextAttribute[]; language: string | null; before: string; after: string }
+        | { kind: "conditionAdded" | "conditionRemoved" | "conditionChanged"; condition: Condition }
+        | { kind: "function"; actions: Action[] }
+    );
 
 export interface ChangeGroup {
     /** The button it is about; for a menu with entries, the menu. Null when no own button needs the changed part. */
@@ -74,6 +80,7 @@ function factsBetween(old: Chain, current: Chain, rules: Set<string>): ButtonFac
     // The menu of somebody else may be for one app only, which the ribbon does not say.
     const isKnown = button.modern?.app || isModernGroup(button.list ?? "");
     if (old.button.modern?.app !== button.modern?.app && isKnown) facts.push({ button, kind: "app" });
+    if (old.foreignCommand && hasCopiedCommand(button)) return [...facts, { button, kind: "command" }];
     const before = new Map(old.conditions.map((condition) => [conditionKey(condition), condition]));
     for (const condition of current.conditions) {
         const key = conditionKey(condition);
@@ -110,7 +117,10 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
     const homeOf = (action: string): string => {
         if (after.parts.some(({ id, xml }) => xml.name === "CustomAction" && id === action)) return action;
         const moved = old.flatMap(({ button }) => (button.action === action ? (currentChains.get(keyOf(button)) ?? []) : []));
-        return moved[0]?.button.action ?? action;
+        // An own version keeps the icon the button had been given before.
+        const restyled = before.parts.flatMap(({ id, xml }) => (id === action ? (restyledBy(xml) ?? []) : []))[0];
+        const version = current.find(({ button }) => button.id === restyled && ownVersions(after)(button));
+        return (moved[0] ?? version)?.button.action ?? action;
     };
 
     /** Who needs each part. It belongs to the first of them. */
@@ -152,23 +162,28 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
             return type ? [conditionKey({ type, id })] : [];
         }),
     );
-    const [wasMoved, isMoved] = [movedOriginals(before), movedOriginals(after)];
+    const [wasVersion, isVersion] = [ownVersions(before), ownVersions(after)];
     const hidden = new Set(placesOfHides(after));
     /** Whether a button is an entry that has only come along with a menu of Microsoft. */
-    const isAlong = ({ button, foreignCommand }: Chain, all: Chain[], hasMoved: typeof isMoved) =>
-        foreignCommand && button.isInline && all.some((each) => each.button.action === button.action && hasMoved(each.button));
+    const isAlong = ({ button, foreignCommand }: Chain, all: Chain[], isOriginal: typeof isVersion) =>
+        (foreignCommand || hasCopiedCommand(button)) && button.isInline && all.some((each) => each.button.action === button.action && isOriginal(each.button));
     const factsOf = (key: string): ButtonFact[] => {
         const [was, is] = [oldChains.get(key), currentChains.get(key)];
         if (!is) {
             if (!was) return [];
             const { button } = was;
-            const wasAlong = isAlong(was, old, wasMoved);
-            if (!wasAlong && !wasMoved(button)) return [{ button, kind: "deleted" }];
+            const wasAlong = isAlong(was, old, wasVersion);
+            if (!wasAlong && !wasVersion(button)) return [{ button, kind: "deleted" }];
             if (hidden.has(button.id) && belongsTo(button.id, button.location)) return [{ button, kind: "hidden" }];
             return wasAlong ? [] : [{ button, kind: "original" }];
         }
-        if (!was) return isAlong(is, current, isMoved) ? [] : [{ button: is.button, kind: isMoved(is.button) ? "moved" : "added" }];
         const { button } = is;
+        if (!was) {
+            const isOriginal = isVersion(button);
+            if (!isOriginal && !isAlong(is, current, isVersion)) return [{ button, kind: "added" }];
+            const place: ButtonFact[] = isOriginal ? [{ button, kind: button.list === null ? "version" : "moved" }] : [];
+            return hasCopiedCommand(button) ? [...place, { button, kind: "command" }] : place;
+        }
         const order = hasNewOrder(
             button,
             old.map((chain) => chain.button),

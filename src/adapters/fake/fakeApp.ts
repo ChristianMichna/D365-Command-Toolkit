@@ -1,5 +1,13 @@
 /** Writes changes of a ribbon into the recorded data of the app, the way Dataverse does it. */
-import { ribbonId, type AppMetadata, type RawCommand, type RawControl, type RawControls, type RawParameter } from "../../core/ribbon/appBar";
+import {
+    MODERN_COMMAND_TYPES,
+    ribbonId,
+    type AppMetadata,
+    type RawCommand,
+    type RawControl,
+    type RawControls,
+    type RawParameter,
+} from "../../core/ribbon/appBar";
 import { placeFor } from "../../core/ribbon/barOrder";
 import { DEPTHS, FORM_STATES, labelIdOf, PRIVILEGES, type RawRule } from "../../core/ribbon/conditions";
 import { APP_CONTEXT, locationOf } from "../../core/ribbon/location";
@@ -66,7 +74,7 @@ const isOwn = (entry: unknown) => (entry as { SolutionUniqueName?: string } | un
 const MENU_SWITCHES = ["PopulateDynamically", "PopulateOnlyOnce", "CacheMenuVersions"] as const;
 
 function rawControl(element: XmlElement): RawControl {
-    const { Id = "", ...attributes } = element.attributes;
+    const { Id = "", ModernCommandType, ...attributes } = element.attributes;
     const [menu] = elementsOf(element).filter((child) => child.name === "Menu");
     const sections = childrenOf(element, "Menu").map((section) => {
         const [list] = elementsOf(section).filter((child) => child.name === "Controls");
@@ -78,7 +86,16 @@ function rawControl(element: XmlElement): RawControl {
     });
     const isMenu = element.name === "FlyoutAnchor" || element.name === "SplitButton";
     const switches = isMenu && Object.fromEntries(MENU_SWITCHES.map((name) => [name, attributes[name] === "true"]));
-    return { ControlType: element.name, ...attributes, ...switches, Id, ...OWN, ...(menu && { Menu: { Id: menu.attributes.Id, MenuSection: sections } }) };
+    const modernType = ModernCommandType !== undefined && { ModernCommandType: MODERN_COMMAND_TYPES.indexOf(ModernCommandType) };
+    return {
+        ControlType: element.name,
+        ...attributes,
+        ...switches,
+        ...modernType,
+        Id,
+        ...OWN,
+        ...(menu && { Menu: { Id: menu.attributes.Id, MenuSection: sections } }),
+    };
 }
 
 const tabsOf = (bar: AppMetadata) => {

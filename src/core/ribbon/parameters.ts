@@ -73,6 +73,12 @@ function fixedValue({ element, value }: Parameter, isClick: boolean): RawParamet
 
 const NAMES = new Map([...NUMBERS].map(([name, number]) => [number, name]));
 
+/** Whether the ribbon can write a parameter the app has. */
+export const isKnownParameter = ({ ParameterType, Value }: RawParameter): boolean => {
+    const name = NAMES.get(ParameterType);
+    return name !== undefined && (!Object.hasOwn(FIXED, name) || Value !== null);
+};
+
 /** The way the ribbon writes a parameter the app has. One nobody knows is named by its number. */
 export function parameterFrom({ ParameterType, Value }: RawParameter): Parameter {
     const name = NAMES.get(ParameterType) ?? String(ParameterType);

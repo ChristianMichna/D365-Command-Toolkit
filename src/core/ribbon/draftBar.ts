@@ -1,6 +1,6 @@
 /** The bar as the app will show it once a draft is published. */
 import { conditionKey, isOldClientRule, type Condition } from "./conditions";
-import { everyControl, everyList, type AppBar, type BarContent, type BarControl, type BarGroup, type BarList } from "./appBar";
+import { everyControl, everyList, IN_EVERY_COMMAND, type AppBar, type BarContent, type BarControl, type BarGroup, type BarList } from "./appBar";
 import { inOrder } from "./barOrder";
 import { textsOf } from "./editing";
 import { hiddenPlaces, placesOfHides } from "./hiding";
@@ -198,8 +198,11 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     };
     const [oldConditions, newConditions] = [conditionsIn(base), conditionsIn(draft)];
 
+    const isInEvery = ({ id }: Condition) => IN_EVERY_COMMAND.includes(id);
     /** Dataverse adds a condition to every command. It stays. */
     function conditionsFor({ conditions }: BarControl, was: OwnButton, is: OwnButton): Condition[] {
+        // The ones of Microsoft go with its command.
+        if (was.command !== is.command && !ownCommands(base).has(was.command ?? "")) return [...newConditions(is), ...conditions.filter(isInEvery)];
         const own = new Set(oldConditions(was).map(conditionKey));
         const all = [...newConditions(is), ...conditions.filter((condition) => !own.has(conditionKey(condition)))];
         return CONDITION_TYPES.flatMap((type) => all.filter((condition) => condition.type === type));
@@ -246,17 +249,24 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
         return { ...list, controls: inOrder([...own(true), ...others.filter(isOfRibbon)], [...added.filter(isOfRibbon), ...modern]) };
     }
 
-    /** A list of the app with the own buttons where they stand now. */
-    function changed({ controls, ...list }: BarList): BarList {
+    const changed = (list: BarList) => withOwn(list, old);
+
+    /**
+     * A list with the own buttons where they stand now.
+     * @param before Those that stand in it until now, so that they go.
+     */
+    function withOwn({ controls, ...list }: BarList, before: Map<string, OwnButton>): BarList {
         const others = controls.flatMap((control) => {
             const button = current.get(control.id);
-            const was = old.get(control.id);
+            const was = before.get(control.id);
             // Everything but the icon is what Microsoft has.
             if (button && isRestyled(button)) return { ...((was && !wasRestyled(was) && originalOf(control.id)) || control), icon: button.icon };
             if (!button && was && wasRestyled(was)) return { ...control, icon: originalOf(control.id)?.icon ?? { kind: "unknown" as const } };
             // It takes the place of another one, and keeps it.
             if (button) return button.list === null ? (controlOf(button, false) ?? []) : [];
-            return was ? [] : { ...control, menu: control.menu?.map(changed) ?? null };
+            const original = was?.list === null && originalOf(control.id);
+            if (original) return { ...original, menu: original.menu?.map((each) => withOwn(each, new Map())) ?? null };
+            return was ? [] : { ...control, menu: control.menu?.map((each) => withOwn(each, before)) ?? null };
         });
         // The app has nothing of what stands in a hidden menu.
         return filled(list, others, !listsInApp.has(list.id));

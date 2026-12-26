@@ -15,6 +15,7 @@ import { element, type XmlElement } from "../xml/xml";
 import { checksOfApp, unknownRule, type Condition, type RawRule } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
 import { APP_CONTEXT, modernGroupOf, type BarLocation } from "./location";
+import { isKnownParameter, parameterFrom } from "./parameters";
 import { idIn, isWholeApp } from "./wholeApp";
 
 export interface AppBar {
@@ -25,6 +26,8 @@ export interface AppBar {
     groups: BarGroup[];
     /** What the references to texts of Microsoft and of installed solutions say, by the text the ribbon has instead. */
     texts: Record<string, string>;
+    /** What the commands of Microsoft and of installed solutions are made of, by their ids, as far as the app tells all of it. */
+    commands: Record<string, XmlElement>;
 }
 
 /** The buttons of a bar, wherever they come from. */
@@ -106,6 +109,8 @@ export interface RawControl {
     ToolTipDescription?: string;
     Alt?: string;
     Sequence?: string;
+    /** Missing for most buttons. */
+    ModernCommandType?: number;
     /** Only a menu has these four. */
     PopulateDynamically?: boolean;
     PopulateQueryCommand?: string;
@@ -222,7 +227,7 @@ export async function loadAppBar(client: DataverseClient, table: Table, location
     // The app leaves out a group without buttons, and new ones need it.
     const isNeeded = location === "top" && !groups.some(({ id }) => id === GROUP_AT_TOP);
     if (isNeeded) groups.unshift({ id: GROUP_AT_TOP, label: "New", list: { id: `${GROUP_AT_TOP}.Controls`, controls: [] } });
-    return { table: table.name, location, language, groups, texts: textsIn(data, table, location) };
+    return { table: table.name, location, language, groups, texts: textsIn(data, table, location), commands: commandsIn(data, table.name) };
 }
 
 const TEXTS = ["LabelText", "ToolTipTitle", "ToolTipDescription"] as const;
@@ -230,6 +235,8 @@ const OF_BUTTONS = [...TEXTS, "Alt", "Sequence", "ModernImage"] as const;
 const OF_MENUS = [...OF_BUTTONS, "PopulateDynamically", "PopulateOnlyOnce", "CacheMenuVersions"] as const;
 /** The names of commands. The app puts the table in front of them. */
 const COMMANDS = ["Command", "PopulateQueryCommand"] as const;
+/** By their numbers in the data of the app. Only "Refresh" of Microsoft was seen with one. */
+export const MODERN_COMMAND_TYPES = ["ControlCommand", "System"];
 const WRITABLE: Record<string, typeof OF_BUTTONS | typeof OF_MENUS> = { Button: OF_BUTTONS, FlyoutAnchor: OF_MENUS, SplitButton: OF_MENUS };
 
 /** Everything the app tells about a control. Measured on a real environment: written like this, the app gets the same again. */
@@ -240,10 +247,50 @@ function writtenAs(raw: RawControl): XmlElement | undefined {
     const attributes: XmlElement["attributes"] = { Id: ribbonId(raw.Id) };
     for (const name of COMMANDS) if (raw[name]) attributes[name] = ribbonId(raw[name]);
     for (const name of names) if (raw[name] !== undefined) attributes[name] = String(raw[name]);
+    const modernType = MODERN_COMMAND_TYPES[raw.ModernCommandType ?? -1];
+    if (modernType && ControlType === "Button") attributes.ModernCommandType = modernType;
     const sections = (Menu?.MenuSection ?? []).map(({ Id = "", Sequence, Item }) =>
         element("MenuSection", { Id: ribbonId(Id), ...(Sequence && { Sequence }) }, [element("Controls", { Id: ribbonId(Item?.Id ?? "") })]),
     );
     return element(ControlType, attributes, sections.length ? [element("Menu", { Id: ribbonId(Menu?.Id ?? "") }, sections)] : []);
+}
+
+/** Dataverse adds these conditions to every command, so nobody has to write them. */
+export const IN_EVERY_COMMAND = ["Mscrm.OutlookRenderTypeWeb", "Mscrm.GlobalTab"];
+
+/**
+ * A command the way a ribbon writes it. Null when the app says something about a click that the tool cannot write.
+ * @param defined The rules there are. Some of Microsoft's commands name one that belongs to another table, and nothing asks for it.
+ */
+function commandAs(id: string, { DisplayRules, EnableRules, Actions }: RawCommand, defined: Record<"display" | "enable", object>): XmlElement | null {
+    const named = (name: string, rules: string[], there: object) =>
+        rules.filter((rule) => Object.hasOwn(there, rule) && !IN_EVERY_COMMAND.includes(rule)).map((Id) => element(name, { Id }));
+    const actions = Actions.map(({ Attributes: { FunctionName, Library, ...others }, Parameters }) => {
+        const isCall = typeof FunctionName === "string" && typeof Library === "string" && Object.keys(others).every((name) => name === "__type");
+        if (!isCall || !Parameters.every(isKnownParameter)) return null;
+        const parameters = Parameters.map(parameterFrom).map(({ element: name, value }) => element(name, { Value: value }));
+        return element("JavaScriptFunction", { FunctionName, Library }, parameters);
+    });
+    const known = actions.filter((action) => action !== null);
+    if (known.length < actions.length) return null;
+    const lists = [
+        element("EnableRules", {}, named("EnableRule", EnableRules, defined.enable)),
+        element("DisplayRules", {}, named("DisplayRule", DisplayRules, defined.display)),
+        element("Actions", {}, known),
+    ];
+    return element("CommandDefinition", { Id: id }, lists);
+}
+
+function commandsIn({ Ribbons }: AppMetadata, table: string): AppBar["commands"] {
+    const ribbon = Ribbons?.[0];
+    const commands = Object.entries(ribbon?.Commands?.[table] ?? {});
+    const defined = { display: ribbon?.DisplayRules?.[table] ?? {}, enable: ribbon?.EnableRules?.[table] ?? {} };
+    return Object.fromEntries(
+        commands.flatMap(([id, command]) => {
+            const written = isCustomized(command) ? null : commandAs(id, command, defined);
+            return written ? [[id, written]] : [];
+        }),
+    );
 }
 
 function textsIn(metadata: AppMetadata, table: Table, location: BarLocation): AppBar["texts"] {
