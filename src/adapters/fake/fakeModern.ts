@@ -15,7 +15,8 @@ const KEYS: Record<string, string> = {
 };
 const GROUP = 3;
 
-const rulesOf = (row: Row) => row[HAS_RULE] as Row[];
+const rulesOf = (row: Row) => (row[HAS_RULE] ?? []) as Row[];
+const text = (value: unknown) => (typeof value === "string" ? value : "");
 const nameOf = (row: unknown) => (row as { uniquename?: string } | null)?.uniquename;
 
 /** Works off the requests on a copy, so that nothing of it stays when one is refused. */
@@ -48,7 +49,7 @@ function apply({ tables }: FakeWorld, { method, url, body = {} }: RowRequest, ac
     if (method === "DELETE") {
         const row = rowAt(url);
         const actions = tables.appactions ?? [];
-        const isUsed = rulesOf(row)?.length || actions.some((each) => nameOf(each.ParentAppActionId) === row.uniquename || rulesOf(each).includes(row));
+        const isUsed = rulesOf(row).length || actions.some((each) => nameOf(each.ParentAppActionId) === row.uniquename || rulesOf(each).includes(row));
         if (isUsed) throw new Error("Sql error: The DELETE statement conflicted with the REFERENCE constraint.");
         for (const set of ["appactions", "appactionrules"]) tables[set] = (tables[set] ?? []).filter((each) => each !== row);
         return;
@@ -58,7 +59,7 @@ function apply({ tables }: FakeWorld, { method, url, body = {} }: RowRequest, ac
     const columns = Object.entries(body).map(([name, value]): [string, unknown] => {
         const [, link] = /^(\w+)@odata\.bind$/.exec(name) ?? [];
         if (!link) return [name, value];
-        return [link, Array.isArray(value) ? value.map((each) => rowAt(String(each))) : value && rowAt(String(value))];
+        return [link, Array.isArray(value) ? value.map((each) => rowAt(String(each))) : typeof value === "string" ? rowAt(value) : null];
     });
     const row: Row = method === "PATCH" ? rowAt(url) : {};
     Object.assign(row, Object.fromEntries(columns));
@@ -66,7 +67,7 @@ function apply({ tables }: FakeWorld, { method, url, body = {} }: RowRequest, ac
         if (tables[url]?.some((each) => each.uniquename === row.uniquename)) throw new Error("A duplicate of the current record already exists.");
         tables[url] = [...(tables[url] ?? []), { ismanaged: false, ...(url === "appactions" && { ...NEW_COMMAND, [HAS_RULE]: [] }), ...row }];
     }
-    if (row.definition) JSON.parse(String(row.definition));
+    if (row.definition) JSON.parse(text(row.definition));
     const parent = tables.appactions?.find((each) => each.uniquename === nameOf(row.ParentAppActionId));
     if (parent && (row.type === GROUP) !== (parent.type !== GROUP)) throw new Error("Flyout and standard can only be child of group parent button.");
 }
@@ -82,7 +83,6 @@ const NEW_COMMAND = {
 
 /** What the app gets besides the ribbon when its request names an app. */
 export function modernMetadata(world: FakeWorld, table: string, context: string, app: string): ModernMetadata {
-    const text = (value: unknown) => String(value ?? "");
     const here = (world.tables.appactions ?? []).filter((row) => {
         const { appmoduleid = app } = (row.AppModuleId ?? {}) as { appmoduleid?: string };
         return row.contextvalue === table && row.location === ROW_CONTEXTS.indexOf(context) && !row.isdisabled && appmoduleid === app;

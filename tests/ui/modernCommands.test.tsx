@@ -1,5 +1,5 @@
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { bar, board, details, openWindow, type } from "../support/openWindow";
 
@@ -42,12 +42,10 @@ describe("an own modern button", () => {
         await click(user, details(), "cmdkit.canRun");
         expect(chain("Freigeben").getByRole("button", { name: /^canRun\s*cmdkit_/ })).toBeVisible();
 
-        const sent: string[] = [];
-        const { execute } = fake.actions;
-        fake.actions.execute = (name, parameters) => (sent.push(name), execute(name, parameters));
+        const execute = vi.spyOn(fake.actions, "execute");
         await publishes(user);
         // Nothing of it is part of the ribbon.
-        expect(sent).toEqual([]);
+        expect(execute).not.toHaveBeenCalled();
     });
 
     it("has a menu that takes modern buttons and new entries, and no classic ones", async () => {

@@ -151,10 +151,7 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
         const entries = chainsIn(menu ?? []);
         const list = menu?.at(-1);
         const to = list === undefined ? null : { label, list, isModern: Boolean(modern), takesIn: chain.status !== "missing" };
-        return [
-            { kind: "chain", chain, entries: entries.length, root, rails },
-            ...below(entries, to, rails, root),
-        ];
+        return [{ kind: "chain", chain, entries: entries.length, root, rails }, ...below(entries, to, rails, root)];
     }
     function below(entries: ChainState[], to: AddingTo | null, rails: boolean[], root: string | null): BoardRow[] {
         const add: BoardRow[] = canEdit && to ? [{ kind: "add", ...to, isEmpty: !entries.length, root, rails: [...rails, false] }] : [];

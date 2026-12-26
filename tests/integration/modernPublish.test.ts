@@ -20,19 +20,22 @@ const modern = (key: string, location = 0) => ({ id: idOf(key, location), action
 const rename = (ribbon: OwnRibbon, key: string, label: string) => setText(ribbon, modern(key), { attribute: "LabelText", language: null }, label, NONE);
 const renameR1 = (ribbon: OwnRibbon) => edited(ribbon, "cmdkit.lab.R1.Label", "Eins", "Uno");
 const everyModern = (ribbon: OwnRibbon) => ownButtons(ribbon).filter((button) => button.modern && !button.isInline);
-/** The rows as Dataverse holds them, without the ids it gives them. */
-const rowsIn = ({ tables }: FakeWorld) => {
-    const said = [...tables.appactions!, ...tables.appactionrules!].filter(({ uniquename }) => String(uniquename).startsWith("cmdkit_"));
-    const nameOf = (row: unknown) => (row as { uniquename?: string; name?: string } | null)?.uniquename ?? (row as { name?: string } | null)?.name ?? null;
-    return said
-        .map((row) => {
-            const isSaid = ([column, value]: [string, unknown]) => value !== null && !["appactionid", "appactionruleid", "ContextEntity"].includes(column);
+/** The rows as Dataverse holds them, without the ids it gives them, by their unique names. */
+const rowsIn = ({ tables }: FakeWorld): Record<string, Record<string, unknown>> => {
+    const nameOf = (row: unknown) => {
+        const { uniquename, name } = row as { uniquename?: string; name?: string };
+        return uniquename ?? name;
+    };
+    const meaningOf = (value: unknown) =>
+        Array.isArray(value) ? value.map(nameOf).sort() : value !== null && typeof value === "object" ? nameOf(value) : value;
+    const isSaid = ([column, value]: [string, unknown]) => value !== null && !["appactionid", "appactionruleid", "ContextEntity"].includes(column);
+    const rows = [...tables.appactions!, ...tables.appactionrules!].filter((row) => nameOf(row)?.startsWith("cmdkit_"));
+    return Object.fromEntries(
+        rows.map((row): [string, Record<string, unknown>] => {
             const says = Object.entries(row).filter(isSaid);
-            return Object.fromEntries(
-                says.map(([column, value]) => [column, Array.isArray(value) ? value.map(nameOf).sort() : typeof value === "object" ? nameOf(value) : value]),
-            );
-        })
-        .sort((a, b) => String(a.uniquename).localeCompare(String(b.uniquename)));
+            return [nameOf(row) ?? "", Object.fromEntries(says.map(([column, value]) => [column, meaningOf(value)]))];
+        }),
+    );
 };
 
 describe("publishing modern commands", () => {
@@ -71,7 +74,7 @@ describe("publishing modern commands", () => {
         const before = rowsIn(world);
         const nothing = everyModern(base).reduce((draft, button) => deleteButton(draft, button, NONE), base);
         expect(proofOf({ result: await run(base, nothing) }).verdict).toBe("proven");
-        expect(rowsIn(world)).toEqual([]);
+        expect(rowsIn(world)).toEqual({});
         expect(proofOf({ result: await run(await stored(), base) }).verdict).toBe("proven");
         expect(rowsIn(world)).toEqual(before);
     });

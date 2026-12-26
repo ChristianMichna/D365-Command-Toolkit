@@ -106,6 +106,8 @@ function rowOfCommand(command: XmlElement | undefined): Pick<ModernRow, "columns
 
 const WEB_RESOURCE = /^\$webresource:/i;
 
+const isRuleName = (name: string): name is keyof typeof RULE_ROW_TYPES => name in RULE_ROW_TYPES;
+
 /** Every row a ribbon stands for, by its unique name. A menu comes before its groups, and a group before its entries. */
 export function rowsOf({ table, parts }: OwnRibbon): Map<string, ModernRow> {
     const modern = parts.filter(isModernPart);
@@ -120,7 +122,7 @@ export function rowsOf({ table, parts }: OwnRibbon): Map<string, ModernRow> {
         const sequence = a.Sequence === undefined ? null : Number(a.Sequence);
         const isPicture = WEB_RESOURCE.test(a.ModernImage ?? "");
         const command = rowOfCommand(isGroup ? undefined : commands.get(id));
-        const kept = Object.entries(KEPT_COLUMNS).map(([column, nothing]) => {
+        const kept = Object.entries(KEPT_COLUMNS).map(([column, nothing]): [string, Value] => {
             const value = a[column];
             if (value === undefined) return [column, nothing];
             return [column, typeof nothing === "boolean" ? value === "true" : column === "buttonsequencepriority" ? Number(value) : value];
@@ -155,8 +157,8 @@ export function rowsOf({ table, parts }: OwnRibbon): Map<string, ModernRow> {
             const [parent, group] = isModernGroup(place) ? [null, numberOfGroup(place)] : [place, null];
             return childrenOf(xml, "CommandUIDefinition").flatMap((control) => rowsIn(control, parent, group, Number(xml.attributes.location)));
         }
-        const type = RULE_ROW_TYPES[xml.name as keyof typeof RULE_ROW_TYPES];
-        if (type === undefined) return [];
+        if (!isRuleName(xml.name)) return [];
+        const type = RULE_ROW_TYPES[xml.name];
         const columns = { definition: definitionOf(xml.attributes.name ?? id, xml) };
         return [{ set: "appactionrules", id, fixed: { ...base(id, xml.attributes), type }, columns, links: {}, rules: [] }];
     });
@@ -266,18 +268,20 @@ export async function requestsFor(
     const linked = new Map(stored.map((row) => [row.uniquename, row[HAS_RULE].map(({ uniquename }) => uniquename)]));
 
     const linksIn = (row: ModernRow, old: ModernRow | null) =>
-        Object.entries(row.links).flatMap(([link, to]) => {
+        Object.entries(row.links).flatMap(([link, to]): Array<[string, Value]> => {
             if (to === (old?.links[link as Link] ?? null)) return [];
             return [[`${link}@odata.bind`, to === null ? null : `/${addressOf(LINKS[link as Link], to)}`]];
         });
     const columnsIn = (row: ModernRow, old: ModernRow | null) =>
         Object.entries(row.columns).filter(([column, value]) => (old ? old.columns[column] !== value : value !== null));
 
+    const says = (row: ModernRow, old: ModernRow | null): Record<string, unknown> => Object.fromEntries([...columnsIn(row, old), ...linksIn(row, old)]);
+
     function create(row: ModernRow): RowRequest {
         const body = {
             [KEYS[row.set]]: idOf(row.set, row.id),
             ...row.fixed,
-            ...Object.fromEntries([...columnsIn(row, null), ...linksIn(row, null)]),
+            ...says(row, null),
             ...(entity && { "ContextEntity@odata.bind": `/entities(${entity.MetadataId})` }),
             ...(row.rules.length && { [`${HAS_RULE}@odata.bind`]: row.rules.map((rule) => `/${addressOf("appactionrules", rule)}`) }),
         };
@@ -285,7 +289,7 @@ export async function requestsFor(
     }
     function update(row: ModernRow, old: ModernRow): RowRequest[] {
         const address = addressOf(row.set, row.id);
-        const body = Object.fromEntries([...columnsIn(row, old), ...linksIn(row, old)]);
+        const body = says(row, old);
         // A button may still have rules that no longer count, because it goes by a formula.
         const added = row.rules.filter((rule) => !linked.get(row.id)?.includes(rule));
         return [

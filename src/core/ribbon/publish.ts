@@ -112,10 +112,8 @@ const together = (ribbon: AppProof | null, modern: AppProof): AppProof => {
 
 /** One look at every place. It is settled when nothing is missing and all answers of the app tell the same. */
 async function prove(client: DataverseClient, { draft, base, solutionId, ribbon, mayShow }: Sent): Promise<{ proof: PublishProof; isSettled: boolean }> {
-    const inApp = async () => {
-        const proofs = [ribbon && proveInApp(client, ofRibbon(draft), ribbon), proveModernInApp(client, draft, mayShow)] as const;
-        return together(...(await Promise.all(proofs)));
-    };
+    const ribbonInApp = async () => ribbon && proveInApp(client, ofRibbon(draft), ribbon);
+    const inApp = async () => together(...(await Promise.all([ribbonInApp(), proveModernInApp(client, draft, mayShow)])));
     // A look that fails proves nothing. It must not hide what the others found.
     const [stored, solution, app] = await Promise.allSettled([
         loadOwnRibbon(client, draft.table),

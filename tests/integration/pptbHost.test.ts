@@ -54,6 +54,12 @@ it("fails when Dataverse refuses one of several changes, which PPTB only tells i
     await expect(actions.transact([{ method: "DELETE", url: "appactions(3)" }])).rejects.toThrow("Flyout and standard");
 });
 
+it("sends no part of several changes where the host cannot send them as one", async () => {
+    const notAsked = () => Promise.reject(new Error("Not asked for."));
+    const actions = createPptbDataverseActions({ execute: notAsked, create: notAsked, delete: notAsked }, address);
+    await expect(actions.transact([{ method: "DELETE", url: "appactions(3)" }])).rejects.toThrow("desktop app");
+});
+
 it("runs an action of Dataverse, and creates and removes a row through PPTB", async () => {
     const asked: unknown[] = [];
     const actions = createPptbDataverseActions(

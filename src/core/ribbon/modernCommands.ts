@@ -33,7 +33,7 @@ import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { parameterFrom } from "./parameters";
 import { element } from "./ribbonEdits";
 
-export interface RuleRow {
+interface RuleRow {
     uniquename: string;
     name?: string;
     type: number;

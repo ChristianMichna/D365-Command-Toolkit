@@ -23,7 +23,7 @@ export function rawParameter(parameter: Parameter, isClick: boolean): RawParamet
 }
 
 /** A rule for Dataverse. Throws for one a modern command cannot have. */
-export function rawRuleOf(rule: XmlElement): RawRule {
+function rawRuleOf(rule: XmlElement): RawRule {
     const { name, attributes: a } = rule;
     const raw = (kind: RuleKind, says: Record<string, unknown>): RawRule => ({
         __type: typeName(kind),
@@ -155,6 +155,6 @@ export function rulesIn(definition: string): XmlElement[] | null {
  * The name the app knows a rule by. It finds the rules of a button by that, and not by the unique name of the row, so no two rules of a table
  * may have the same. Measured on a real environment.
  */
-export const definitionId = (definition: string): string => String((JSON.parse(definition) as { Id?: string }).Id ?? "");
+export const definitionId = (definition: string): string => (JSON.parse(definition) as { Id?: string }).Id ?? "";
 
 export const definitionOf = (name: string, rule: XmlElement): string => JSON.stringify({ Id: name, Rules: elementsOf(rule).map(rawRuleOf) });

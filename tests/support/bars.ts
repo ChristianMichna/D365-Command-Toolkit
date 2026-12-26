@@ -19,7 +19,5 @@ export const asInApp = (bar: AppBar): AppBar =>
     mapped(withoutHidden(bar), (control) => ({
         ...control,
         written: undefined,
-        conditions: control.conditions
-            .filter(({ id }) => id !== "Mscrm.OutlookRenderTypeWeb")
-            .sort((a, b) => (control.modern ? a.id.localeCompare(b.id) : 0)),
+        conditions: control.conditions.filter(({ id }) => id !== "Mscrm.OutlookRenderTypeWeb").sort((a, b) => (control.modern ? a.id.localeCompare(b.id) : 0)),
     }));

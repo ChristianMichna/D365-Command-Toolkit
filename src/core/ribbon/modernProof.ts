@@ -83,7 +83,7 @@ async function loadInApp(client: DataverseClient, table: string, context: string
 }
 
 const nothing = <T>(value: T | null | undefined) => value || null;
-const meaningOf = (json: unknown) => (json ? JSON.stringify(JSON.parse(String(json))) : null);
+const meaningOf = (json: string | undefined) => (json ? JSON.stringify(JSON.parse(json)) : null);
 
 /** Everything a user would notice, the same way for the app and for a row. */
 const lookInApp = ({ command, parent }: { command: RawAppAction; parent: string | null }) => {
@@ -95,10 +95,10 @@ const lookInApp = ({ command, parent }: { command: RawAppAction; parent: string 
         nothing(command.ButtonTooltipTitle),
         nothing(command.ButtonTooltipDesc),
         nothing(command.ButtonAccessibilityText),
-        nothing(command.FontIcon?.replace("$clientsvg:", "")),
+        nothing(command.FontIcon.replace("$clientsvg:", "")),
         nothing(command.IconWebresourceName),
         Number(command.Sequence),
-        Boolean(command.Hidden),
+        command.Hidden,
         command.OnClickEventType,
         isScript && nothing(command.OnClickEventJavaScriptWebResourceName),
         isScript && nothing(command.OnClickEventJavaScriptFunctionName),
@@ -122,7 +122,7 @@ const lookOf = ({ columns, links }: ModernRow) =>
         columns.onclickeventtype,
         columns.onclickeventtype === RUNS.script && nothing(links.OnClickEventJavaScriptWebResourceId),
         columns.onclickeventtype === RUNS.script && nothing(columns.onclickeventjavascriptfunctionname),
-        columns.onclickeventtype === RUNS.script && meaningOf(columns[PARAMETERS]),
+        columns.onclickeventtype === RUNS.script && meaningOf(String(columns[PARAMETERS] ?? "")),
         columns.visibilitytype,
     ]);
 

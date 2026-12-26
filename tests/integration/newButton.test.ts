@@ -56,7 +56,7 @@ describe("a new button", () => {
         const added = [state().addButton("Freigeben", null), state().addButton("Prüfen", null, "menu")];
         const numbers = ownButtons(draft()).flatMap(({ location, sequence }) => (location === "view" ? [sequence] : []));
         expect(new Set(numbers).size).toBe(numbers.length);
-        const inOrder = ownChains(draft(), null).flatMap(({ button }) => (button.location === "view" ? [button.id] : []));
+        const inOrder = ownChains(draft(), null).flatMap(({ button }) => (button.location === "view" && !button.modern ? [button.id] : []));
         expect(inOrder.slice(-2)).toEqual(added);
     });
 

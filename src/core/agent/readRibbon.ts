@@ -55,7 +55,7 @@ interface BarButton {
     id: string;
     label: string;
     isOwn: boolean;
-    /** Only for a modern command. `onlyInApp` names the only app that shows it. A plan cannot change it. */
+    /** Only for a modern command. `onlyInApp` names the only app that shows it. */
     modern?: { onlyInApp: string | null };
     /** Only for a menu. The app fills one of Microsoft without any by itself. */
     entries?: BarButton[];

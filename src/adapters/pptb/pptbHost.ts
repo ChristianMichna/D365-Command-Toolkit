@@ -11,13 +11,18 @@ export const createPptbDataverseClient = (dataverse: Pick<DataverseAPI.API, "que
 
 /** @param loadAddress The address of the environment. */
 export const createPptbDataverseActions = (
-    dataverse: Pick<DataverseAPI.API, "execute" | "create" | "delete" | "executeTransaction">,
+    dataverse: Pick<DataverseAPI.API, "execute" | "create" | "delete"> & Partial<Pick<DataverseAPI.API, "executeTransaction">>,
     loadAddress: () => Promise<string | undefined>,
 ): DataverseWriter & DataverseRows & DataverseRemover => ({
     execute: (operationName, parameters) => dataverse.execute({ operationName, operationType: "action", parameters }),
     create: async (table, row) => (await dataverse.create(table, row)).id,
     remove: (table, id) => dataverse.delete(table, id),
     async transact(requests) {
+        // The extension for VS Code has no transactions, and a part of the changes is worse than none.
+        if (!dataverse.executeTransaction)
+            throw new Error(
+                "This version of the ToolBox cannot send all changes as one. Publish modern commands in the desktop app of the Power Platform ToolBox.",
+            );
         // Dataverse takes the address of a row in a body only as a whole.
         const root = `${await loadAddress()}/api/data/v9.2/`;
         const whole = (body: Record<string, unknown>) => ("@odata.id" in body ? { ...body, "@odata.id": `${root}${String(body["@odata.id"])}` } : body);
