@@ -2,11 +2,13 @@
  * What has to be sent to get from one state of modern commands to another. Dataverse takes all of it in one transaction: everything or
  * nothing. Tried on a real environment.
  */
+import { loadLanguages } from "../languages";
 import type { DataverseClient, RowRequest } from "../ports";
 import { collectionUrl, getRows, textLiteral } from "../webApi";
 import { ownCommands } from "./modernCommands";
-import { BY, HAS_RULE } from "./modernParts";
-import { differencesOf, LINKS, rowsOf, type Link, type ModernRow, type Value } from "./modernRows";
+import { BY, HAS_RULE, TEXT_COLUMNS, type TextColumn } from "./modernParts";
+import { differencesOf, LINKS, rowsOf, textFor, type Link, type ModernRow, type Value } from "./modernRows";
+import { titlesRequest } from "./modernTexts";
 import type { OwnRibbon } from "./ownRibbon";
 
 const COMPONENTS = { appactions: "appaction", appactionrules: "appactionrule" } as const;
@@ -39,6 +41,8 @@ interface Known {
     types: Record<ModernRow["set"], number>;
     /** The id of the definition of the table. */
     tableId: string | undefined;
+    /** Those of the environment. */
+    languages: string[];
 }
 
 async function loadKnown(client: DataverseClient, table: string, { changed, gone, forSolution }: Changes): Promise<Known> {
@@ -60,13 +64,14 @@ async function loadKnown(client: DataverseClient, table: string, { changed, gone
         [HAS_RULE]: Array<{ appactionruleid: string; uniquename: string }>;
     }
     const expand = [`${HAS_RULE}($select=appactionruleid,uniquename)`];
-    const [stored, parentIds, ruleIds, webResourceIds, types, [entity]] = await Promise.all([
+    const [stored, parentIds, ruleIds, webResourceIds, types, [entity], languages] = await Promise.all([
         getRows<Stored>(client, collectionUrl("appactions", { select: ["appactionid", "uniquename"], expand, filter: ownCommands(table) })),
         idsIn("appactions", "appactionid", "uniquename", parents),
         idsIn("appactionrules", "appactionruleid", "uniquename", rules),
         idsIn("webresourceset", "webresourceid", "name", linksTo("webresourceset")),
         loadComponentTypes(client),
         getRows<{ MetadataId: string }>(client, collectionUrl("EntityDefinitions", { select: ["MetadataId"], filter: named("LogicalName", [table]) })),
+        loadLanguages(client),
     ]);
     return {
         ids: {
@@ -79,11 +84,12 @@ async function loadKnown(client: DataverseClient, table: string, { changed, gone
         ),
         types,
         tableId: entity?.MetadataId,
+        languages,
     };
 }
 
 /** The requests in the order Dataverse needs. */
-function requestsOf({ changed, gone, again, forSolution }: Changes, { ids, linked, types, tableId }: Known, solution: string): RowRequest[] {
+function requestsOf({ changed, gone, again, forSolution }: Changes, { ids, linked, types, tableId, languages }: Known, solution: string): RowRequest[] {
     const madeAnew = new Set(again.map(({ id }) => id));
     // A new row gets its id here, so that the others can point to it. One that is made anew keeps its id.
     const added = new Map(changed.flatMap(({ old, row }) => (old || madeAnew.has(row.id) ? [] : [[`${row.set}|${row.id}`, crypto.randomUUID()]])));
@@ -102,6 +108,16 @@ function requestsOf({ changed, gone, again, forSolution }: Changes, { ids, linke
             return [[`${link}@odata.bind`, to === null ? null : `/${addressOf(LINKS[link as Link], to)}`]];
         });
         return Object.fromEntries([...columns, ...links]);
+    };
+    /** The columns only bring the texts into the language of the user. */
+    const inEveryLanguage = (row: ModernRow, old: ModernRow | null): RowRequest[] => {
+        if (row.set !== "appactions" || languages.length < 2) return [];
+        const titlesIn = (each: ModernRow, column: TextColumn) => languages.map((language): [string, string] => [language, textFor(each, column, language)]);
+        return Object.values(TEXT_COLUMNS).flatMap((column) => {
+            const titles = titlesIn(row, column);
+            const isNew = row.columns[column] !== null && (!old || JSON.stringify(titles) !== JSON.stringify(titlesIn(old, column)));
+            return isNew ? [titlesRequest(idOf(row.set, row.id), column, titles)] : [];
+        });
     };
     const create = (row: ModernRow): RowRequest => ({
         method: "POST",
@@ -145,7 +161,10 @@ function requestsOf({ changed, gone, again, forSolution }: Changes, { ids, linke
     const remove = (row: ModernRow): RowRequest => ({ method: "DELETE", url: addressOf(row.set, row.id) });
     return [
         ...[...again].reverse().flatMap((row) => [...(linked.get(row.id) ?? []).map(({ id }) => unlink(row.id, id)), remove(row)]),
-        ...[...inSet("appactionrules"), ...inSet("appactions")].flatMap(({ old, row }) => (old ? update(row, old) : [create(row)])),
+        ...[...inSet("appactionrules"), ...inSet("appactions")].flatMap(({ old, row }) => [
+            ...(old ? update(row, old) : [create(row)]),
+            ...inEveryLanguage(row, old),
+        ]),
         ...unlinked,
         ...removed.map(remove),
         ...forSolution.map((row): RowRequest => ({

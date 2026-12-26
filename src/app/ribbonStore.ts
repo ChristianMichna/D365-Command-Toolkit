@@ -5,7 +5,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { messageOf, ProblemError, type Problem } from "../core/errors";
 import { loadColumns, type Column } from "../core/columns";
-import { loadLanguages } from "../core/languages";
+import { loadLanguages, loadUserLanguage, type Languages } from "../core/languages";
 import { loadApps, type App } from "../core/apps";
 import type { DataverseClient } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
@@ -78,8 +78,7 @@ interface Loaded {
     screens: Screens;
     /** The names of all pictures a button can use as its icon. */
     icons: string[];
-    /** The codes of the languages of the environment. */
-    languages: string[];
+    languages: Languages;
     /** The apps with the open table. */
     apps: App[];
 }
@@ -152,7 +151,7 @@ export interface RibbonState extends Slots {
     loadFunctions: (script: string) => Promise<unknown>;
     /** Reads the columns of the open table and where the users see them, unless they are known. */
     loadColumns: () => Promise<unknown>;
-    /** Reads the languages of the environment, unless they are known. */
+    /** Reads the languages of the environment and of the user, unless they are known. */
     loadLanguages: () => Promise<unknown>;
     /** Reads the apps with the open table, unless they are known. */
     loadApps: () => Promise<unknown>;
@@ -624,7 +623,10 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 await Promise.all([fillOnce("columns", () => loadColumns(client, table.name)), fillOnce("screens", () => loadScreens(client, table.name))]);
             },
             async loadLanguages() {
-                await fillOnce("languages", () => loadLanguages(client));
+                await fillOnce("languages", async () => {
+                    const [installed, own] = await Promise.all([loadLanguages(client), loadUserLanguage(client)]);
+                    return { installed, own };
+                });
             },
             async loadApps() {
                 const { table } = get();

@@ -39,7 +39,7 @@ Steps 1 and 2 of 6 are done: a window that reads and explains, and publishes saf
   the same new window.
 - texts in several languages (`src/core/languages.ts`): where the environment has more than one, experts choose the language they write in. A text without
   a language shows in all of them until somebody changes it in one. The window warns where a text is missing, because the app falls back to no other
-  language and shows a technical name,
+  language for a button of the ribbon and shows a technical name,
 - conditions (`src/core/ribbon/conditionEditing.ts`): a new one asks for the state of the form, the value of a column, the number of selected rows, a privilege or a function of the user, and the tool picks
   the rule for it. Changing one that other buttons have too is only for this button, unless the user says otherwise. Rules of Microsoft never change.
   Experts can ask for the opposite, and for one of several conditions (`OrRule`). The tool picks the type of rule that the schema allows for all of them,
@@ -124,8 +124,10 @@ reads those rows as if the ribbon had them, so everything that works for a butto
   of one app takes no button that is only for another one.
 - A new one in the bar of a subgrid does not show in the lists on the "Related" tab, where one of the ribbon does.
 - A group inside of a menu can have conditions of its own. The tool keeps them but does not show them.
-- A text changes in the language of the user. The other languages keep theirs. A new button, also one that was deleted and is brought back, only has its texts
-  in the language of the user. The window says so before publishing when the environment has more than one.
+- Where a language has no text, the app shows the one of the language the environment was made in, so the tool shows that one too
+  (`src/core/ribbon/modernTexts.ts`). This is from the documentation of Dataverse, because the test environment has only one language.
+  Without the feature for languages, a user of another language than that one only changes the text in their own. A tooltip that somebody empties goes away
+  in every language. That is from the documentation, too: a publish only looks at the languages of texts that are there.
 - What a function gets stays word for word as it is stored when the tool cannot read it.
 - The data of the app does not tell what a formula says. When a formula is new, such as that of a button that is brought back, the publish says so.
 - Those of installed solutions, and those for all tables, are shown and explained, but do not change.

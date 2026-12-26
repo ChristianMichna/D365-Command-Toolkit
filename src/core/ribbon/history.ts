@@ -7,7 +7,8 @@ import { ProblemError } from "../errors";
 import type { LocalStore } from "../ports";
 import { elementsOf, parseXml, writeXml } from "../xml/xml";
 import { groupChanges, type ChangeGroup } from "./changeGroups";
-import { ofModern } from "./modernParts";
+import { ofModern, ofRibbon } from "./modernParts";
+import { changedRows } from "./modernRows";
 import { partOf, type OwnRibbon } from "./ownRibbon";
 import { changesBetween } from "./ribbonChanges";
 import { element } from "./ribbonEdits";
@@ -104,7 +105,10 @@ const sinceLast = (versions: Version[], isIt: (version: Version) => boolean) => 
 
 function holds(version: Pick<Version, "file" | "modern">, ribbon: OwnRibbon): boolean {
     const kept = readable(version);
-    return kept !== null && !changesBetween(kept, ribbon).length;
+    if (!kept || changesBetween(ofRibbon(kept), ofRibbon(ribbon)).length) return false;
+    // The same rows can be written in more than one way.
+    const { changed, gone } = changedRows(kept, ribbon);
+    return !changed.length && !gone.length;
 }
 
 interface PublishStates {

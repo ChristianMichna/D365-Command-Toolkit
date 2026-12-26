@@ -3,6 +3,13 @@ import { ProblemError } from "./errors";
 import type { DataverseClient } from "./ports";
 import { collectionUrl, getRows } from "./webApi";
 
+export interface Languages {
+    /** The one the environment was made in comes first. */
+    installed: string[];
+    /** The one the user has the app in. */
+    own: string;
+}
+
 /** The one the environment was made in. */
 async function loadBaseLanguage(client: DataverseClient): Promise<number> {
     const [organization] = await getRows<{ languagecode: number }>(client, collectionUrl("organizations", { select: ["languagecode"] }));

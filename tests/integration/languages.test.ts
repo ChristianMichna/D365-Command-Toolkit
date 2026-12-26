@@ -33,7 +33,7 @@ async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon, userLanguage
 describe("a text in several languages", () => {
     it("has the old one everywhere until somebody translates it", async () => {
         const { write, label, tooltip, draft, own, run, shown, world, state } = await openWith(plain);
-        expect(state().languages).toEqual({ status: "ready", value: LANGUAGES });
+        expect(state().languages).toEqual({ status: "ready", value: { installed: LANGUAGES, own: ENGLISH } });
         write("LabelText", GERMAN, "Genehmigen");
         const both = { [ENGLISH]: "Approve", [GERMAN]: "Genehmigen" };
         expect([label(), tooltip()]).toEqual([both, both]);

@@ -29,7 +29,9 @@ import {
     RULE_ROW_TYPES,
     RUNS,
     TEXT_COLUMNS,
+    type TextColumn,
 } from "./modernParts";
+import { withLabels } from "./modernTexts";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { element } from "./ribbonEdits";
 import { parametersIn } from "./storedJson";
@@ -43,11 +45,12 @@ interface RuleRow {
 }
 
 type Value = string | number | boolean | null;
-type Kept = Record<(typeof TEXT_COLUMNS)[keyof typeof TEXT_COLUMNS], string | null> &
+type Kept = Record<TextColumn, string | null> &
     Record<keyof typeof KEPT_COLUMNS, Value> &
     Record<(typeof FORMULA_COLUMNS)[keyof typeof FORMULA_COLUMNS][number], string | null>;
 
 interface CommandRow extends Kept {
+    appactionid: string;
     uniquename: string;
     name?: string;
     type: number;
@@ -67,6 +70,7 @@ interface CommandRow extends Kept {
 }
 
 const COLUMNS = [
+    "appactionid",
     "uniquename",
     "name",
     "type",
@@ -198,7 +202,8 @@ export async function loadOwnModern(client: DataverseClient, table: string): Pro
         loadCommands(client, ownCommands(table)),
         getRows<RuleRow>(client, collectionUrl("appactionrules", { select: RULE_COLUMNS, filter: ownRules(table) })),
     ]);
-    return [...partsOf(commands), ...rules.flatMap(rulePart)];
+    const { rows, labels } = await withLabels(client, commands);
+    return [...partsOf(rows), ...rules.flatMap(rulePart), ...labels];
 }
 
 /** The bar of the app with its modern commands, also the ones that only one app shows. */

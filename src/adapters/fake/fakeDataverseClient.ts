@@ -6,7 +6,7 @@
  */
 import type { DataverseClient } from "../../core/ports";
 import { redrawBar, untouched } from "./fakeApp";
-import { modernMetadata, withUsers } from "./fakeModern";
+import { locLabels, modernMetadata, withUsers } from "./fakeModern";
 import recorded from "./fixtures/commandLab.json";
 
 /** The one table whose ribbon was recorded. */
@@ -115,6 +115,10 @@ export function createFakeDataverseClient(world: FakeWorld = demoWorld()): Datav
         if (path === "RetrieveProvisionedLanguages()") return { RetrieveProvisionedLanguages: world.languages };
         if (path === "organizations") return { value: [{ languagecode: world.baseLanguage }] };
         if (url === OWN_SETTINGS) return { value: [{ uilanguageid: world.userLanguage }] };
+        if (path === "RetrieveLocLabels(EntityMoniker=@e,AttributeName=@a,IncludeUnpublished=@u)") {
+            const [, id = ""] = /^\{"@odata\.id":"appactions\(([0-9a-f-]{36})\)"\}$/.exec(parameters.get("@e") ?? "") ?? [];
+            return locLabels(world, id, parameters.get("@a")?.replaceAll("'", "") ?? "");
+        }
         if (path === "WhoAmI()") return { UserId: world.me };
         const [, user, question] = /^systemusers\(([0-9a-f-]{36})\)\/Microsoft\.Dynamics\.CRM\.(\w+)\(\w+=@p\)$/.exec(path) ?? [];
         if (user && question) return rightsAnswer(world, user, question, JSON.parse(parameters.get("@p") ?? "null"));

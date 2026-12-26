@@ -342,7 +342,6 @@ export const de: Messages = {
         formulaHint: "aus dem Befehlsdesigner",
         isOffHint: "Jemand hat diesen Button ausgeschaltet, deshalb zeigt ihn keine App.",
         switchOn: "Einschalten",
-        onlyOwnLanguage: "Das ändert den Text in deiner Sprache. Die anderen Sprachen behalten ihren.",
         hiddenForAll: "Im Ribbon dieser Tabelle für alle ausgeblendet.",
         hide: "Für alle ausblenden",
         menuIconHint: "Das Symbol eines Menüs von Microsoft lässt sich nicht ändern.",
@@ -388,6 +387,8 @@ export const de: Messages = {
         texts: { LabelText: "Beschriftung", ToolTipTitle: "Tooltip", ToolTipDescription: "Weiterer Text im Tooltip" },
         language: "Sprache",
         noText: (language) => `Hier fehlt der Text. Wer ${language} eingestellt hat, sieht in der App womöglich nur einen technischen Namen.`,
+        onlyOwnLanguage:
+            "Das ändert den Text in deiner Sprache, die anderen behalten ihren. Nur ein ganz neuer Tooltip steht in allen Sprachen, und einer, den du leerst, verschwindet in allen.",
         oneLanguage: "In dieser Umgebung ist nur eine Sprache installiert.",
         alwaysEveryLanguage: "Steht in allen Sprachen, auch nach einer Änderung.",
         everyLanguage: "Steht gerade in allen Sprachen.",
@@ -557,8 +558,6 @@ export const de: Messages = {
         checks: { schema: "XML entspricht dem Schema", references: "Alle Verweise sind vorhanden", ids: "Keine Id doppelt" },
         problems: "So lässt sich das nicht veröffentlichen",
         unfinished: (button, what) => `„${button}“: ${what}`,
-        ownLanguageOnly: (buttons) => `Neue moderne Buttons bekommen ihre Texte nur in deiner Sprache, nicht in den anderen dieser Umgebung: ${buttons}.`,
-        languagesLost: (buttons) => `Holst du einen gelöschten modernen Button später zurück, hat er seine Texte nur noch in deiner Sprache: ${buttons}.`,
         safety: "Der jetzige Stand wird vorher gesichert",
         safetyHint:
             "Dauert 30 bis 60 Sekunden, bei modernen Buttons nur ein paar. Hat jemand die Buttons geändert, seit du sie geladen hast, wird nichts gesendet. Auch andere offene Änderungen an der Tabelle gehen mit, zum Beispiel an Formularen.",
@@ -585,6 +584,10 @@ export const de: Messages = {
                 title: () => "Veröffentlicht, aber nicht alles ist in der App zu sehen",
                 hint: "Es fehlt nichts. Bei einem Teil deiner Änderungen verraten die Daten der App aber nicht, ob sie angekommen sind.",
             },
+            ownLanguage: {
+                title: () => "Veröffentlicht, in deiner Sprache auch in der App gesehen",
+                hint: "Alle Änderungen sind in der Umgebung, auch die Texte in anderen Sprachen. Die App zeigt dem Tool aber nur deine Sprache.",
+            },
             notAllInSolution: {
                 title: () => "Veröffentlicht, aber die Solution enthält nicht alles",
                 hint: "Die Umgebung hat deinen Stand. Versuch es nochmal, dann kommen die fehlenden Teile in die Solution.",
@@ -609,6 +612,7 @@ export const de: Messages = {
         inApp: "Die Leiste enthält alle deine Änderungen.",
         notInApp: "Diese Teile hat die Leiste nicht oder noch in alter Form:",
         notVisible: "Nichts verraten ihre Daten über:",
+        onlyOwnLanguage: "Die Leiste zeigt deine Änderungen in deiner Sprache. In einer anderen sieht sie nur, wer diese eingestellt hat:",
         isRepeat: "Die App zeigt diesen Stand. Ob sie vorher einen anderen gezeigt hat, weiß niemand.",
         notRead: "Ließ sich nicht nachsehen:",
         failed: {

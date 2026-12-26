@@ -23,7 +23,10 @@ export const TEXT_COLUMNS = {
     ToolTipTitle: "buttontooltiptitle",
     ToolTipDescription: "buttontooltipdescription",
     Alt: "buttonaccessibilitytext",
+    /** The heading of a group in a menu. The ribbon has no word for it. */
+    grouptitle: "grouptitle",
 } as const;
+export type TextColumn = (typeof TEXT_COLUMNS)[keyof typeof TEXT_COLUMNS];
 /**
  * The ribbon has no word for these. An element keeps them under their own names, so that a deleted button can come back whole. The value is
  * what a row has that says nothing.
@@ -33,7 +36,6 @@ export const KEPT_COLUMNS = {
     isdisabled: false,
     buttonsequencepriority: null,
     clienttype: null,
-    grouptitle: null,
     isgrouptitlehidden: false,
 } as const;
 /** Either of them keeps a command out of the app. */

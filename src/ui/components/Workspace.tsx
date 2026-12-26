@@ -295,7 +295,12 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         return (
             <ButtonEditor
                 key={button.id}
-                languages={{ installed: state.languages, load: () => void loadLanguages(), chosen: language, onChoose: setLanguage }}
+                languages={{
+                    known: state.languages,
+                    load: () => void loadLanguages(),
+                    chosen: language,
+                    onChoose: setLanguage,
+                }}
                 texts={TEXT_ATTRIBUTES.map((attribute) => ({ attribute, values: textsOf(draft, button, attribute) }))}
                 place={isMovable ? placeIn(appBar, button.id, assumptions) : null}
                 appChoice={
@@ -313,6 +318,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 isMenu={button.menu !== null}
                 isModern={button.modern !== undefined}
                 onAddEntry={state.surroundings && list !== undefined ? () => addEntry(list) : null}
+                isNew={added.has(button.id)}
                 isFresh={selection?.isNew ?? false}
                 replaces={replacesAnother(draft, button)}
                 onText={(...change) => state.setText(button, ...change)}

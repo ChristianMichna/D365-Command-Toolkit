@@ -1,6 +1,6 @@
 /** The way back from the parts of a ribbon to the rows of modern commands, and what is different between two states of them. */
-import { elementsOf, type XmlElement } from "../xml/xml";
-import { webResourceName } from "./conditions";
+import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
+import { labelIdOf, webResourceName } from "./conditions";
 import { isModernGroup, numberOfGroup } from "./location";
 import {
     APP,
@@ -17,6 +17,7 @@ import {
     RULE_ROW_TYPES,
     RUNS,
     TEXT_COLUMNS,
+    type TextColumn,
 } from "./modernParts";
 import { definitionOf } from "./modernRules";
 import { FORMULA } from "./ownChains";
@@ -44,6 +45,8 @@ export interface ModernRow {
     /** What Dataverse only takes for a new row. */
     fixed: Record<string, Value>;
     columns: Record<string, Value>;
+    /** What a text says in the languages that have another one than its column, by their codes. */
+    texts: Partial<Record<TextColumn, Record<string, string>>>;
     /** Web resources and other commands by their names, everything else by its id. */
     links: Partial<Record<Link, string | null>>;
     /** The unique names of its rules. */
@@ -95,11 +98,31 @@ function rowOfCommand(command: XmlElement | undefined): Pick<ModernRow, "columns
 
 const isRuleName = (name: string): name is keyof typeof RULE_ROW_TYPES => name in RULE_ROW_TYPES;
 
+/** What a text says to somebody with this language. */
+export const textFor = ({ columns, texts }: ModernRow, column: TextColumn, language: string): string =>
+    texts[column]?.[language] ?? String(columns[column] ?? "");
+
 /** Every row a ribbon stands for, by its unique name. A menu comes before its groups, and a group before its entries. */
 export function rowsOf({ table, parts }: OwnRibbon): Map<string, ModernRow> {
     const modern = parts.filter(isModernPart);
     const commands = new Map(modern.flatMap(({ id, xml }) => (xml.name === "CommandDefinition" ? [[id, xml]] : [])));
+    const labels = new Map(modern.flatMap(({ id, xml }) => (xml.name === "LocLabel" ? [[id, xml]] : [])));
     const base = (id: string, { [ROW_NAME]: name = rowNameOf(id) }: XmlElement["attributes"]) => ({ uniquename: id, name, context: 1, contextvalue: table });
+
+    /** The first language of a label is the one the environment was made in, and counts for everybody who has no other text. */
+    function textsIn(attributes: XmlElement["attributes"]): Pick<ModernRow, "columns" | "texts"> {
+        const [columns, texts]: [ModernRow["columns"], ModernRow["texts"]] = [{}, {}];
+        for (const [attribute, column] of Object.entries(TEXT_COLUMNS)) {
+            const stored = attributes[attribute] || null;
+            const label = labels.get(labelIdOf(stored ?? "") ?? "");
+            const titles = label ? withDescendants(label).filter(({ name }) => name === "Title") : [];
+            const [first, ...others] = titles.map(({ attributes: { languagecode = "", description = "" } }) => [languagecode, description] as const);
+            columns[column] = first ? first[1] : stored;
+            const different = others.filter(([, text]) => text !== first?.[1]);
+            if (different.length) texts[column] = Object.fromEntries(different);
+        }
+        return { columns, texts };
+    }
 
     function rowsIn(control: XmlElement, parent: string | null, group: number | null, location: number): ModernRow[] {
         const { attributes: a, name } = control;
@@ -109,6 +132,7 @@ export function rowsOf({ table, parts }: OwnRibbon): Map<string, ModernRow> {
         const sequence = a.Sequence === undefined ? null : Number(a.Sequence);
         const isPicture = WEB_RESOURCE.test(a.ModernImage ?? "");
         const command = rowOfCommand(commands.get(id));
+        const says = textsIn(a);
         const kept = Object.entries(KEPT_COLUMNS).map(([column, nothing]): [string, Value] => {
             const value = a[column];
             if (value === undefined) return [column, nothing];
@@ -122,10 +146,11 @@ export function rowsOf({ table, parts }: OwnRibbon): Map<string, ModernRow> {
                 type: ROW_TYPES[name as keyof typeof ROW_TYPES],
                 sequence: group === null || sequence === null ? sequence : group * BUTTONS_IN_GROUP + sequence,
                 fonticon: (!isPicture && a.ModernImage) || a[FONT_ICON] || null,
-                ...Object.fromEntries(Object.entries(TEXT_COLUMNS).map(([attribute, column]) => [column, a[attribute] || null])),
+                ...says.columns,
                 ...Object.fromEntries(kept),
                 ...command.columns,
             },
+            texts: says.texts,
             links: {
                 ...command.links,
                 ParentAppActionId: parent,
@@ -147,7 +172,7 @@ export function rowsOf({ table, parts }: OwnRibbon): Map<string, ModernRow> {
         if (!isRuleName(xml.name)) return [];
         const type = RULE_ROW_TYPES[xml.name];
         const columns = { definition: definitionOf(xml.attributes.name ?? id, xml) };
-        return [{ set: "appactionrules", id, fixed: { ...base(id, xml.attributes), type }, columns, links: {}, rules: [] }];
+        return [{ set: "appactionrules", id, fixed: { ...base(id, xml.attributes), type }, columns, texts: {}, links: {}, rules: [] }];
     });
     const byName = new Map(rows.map((row) => [row.id, row]));
     if (byName.size < rows.length) throw new Error("A modern command and one of its rules have the same name.");

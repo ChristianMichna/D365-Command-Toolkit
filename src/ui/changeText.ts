@@ -3,6 +3,7 @@ import type { ButtonFact, ChangeGroup } from "../core/ribbon/changeGroups";
 import type { OwnButton } from "../core/ribbon/ownButtons";
 import { isModernGroup } from "../core/ribbon/location";
 import { placeOf } from "../core/ribbon/references";
+import { TRANSLATION } from "../core/ribbon/modernProof";
 import type { PartName } from "../core/ribbon/ribbonChanges";
 import type { Messages } from "./i18n";
 import { restyledBy } from "../core/ribbon/restyling";
@@ -96,5 +97,6 @@ export function effectText(group: ChangeGroup, m: Messages): { effect: "returns"
 /** Names a part by the button it belongs to, as far as one is known. */
 export function partText({ kind, id }: PartName, buttons: OwnButton[]): string {
     const owner = buttons.find((button) => button.id === id || button.action === id || (kind === "CommandDefinition" && button.command === id));
+    if (owner && kind === TRANSLATION) return owner.label;
     return owner ? `${owner.label} (${kind})` : `${id} (${kind})`;
 }
