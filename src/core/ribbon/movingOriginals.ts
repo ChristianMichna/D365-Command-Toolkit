@@ -6,17 +6,21 @@
 import { element, elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { entriesIn, everyControl, everyList, type AppBar, type BarContent, type BarControl, type BarList } from "./appBar";
 import { hide, placesOfHides, showAgain } from "./hiding";
-import { belongsTo, sameBar } from "./location";
+import { belongsTo, sameBar, type BarLocation } from "./location";
 import { ENTRIES, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { addedTo, inTime, moveButton, takenOut, type Place } from "./placing";
 import { referenceKey, referencesIn } from "./references";
-import { attributesOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
+import { attributesOf, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
-/** The action that writes a button in its own place, as the tool does for another icon and other tools for every change. */
-const inPlaceOf = ({ parts }: OwnRibbon, id: string): RibbonPart | undefined =>
+/**
+ * The action that writes a button of a bar in its own place, as the tool does for another icon and other tools for every change. An entry of
+ * the subgrid with an id of the view has none: that action is the one of the view.
+ */
+const inPlaceOf = ({ parts }: OwnRibbon, id: string, bar: BarLocation): RibbonPart | undefined =>
     parts.find(({ xml }) => {
+        if (!belongsTo(id, bar)) return false;
         const [button, ...others] = xml.name === "CustomAction" ? elementsOf(xml).flatMap(elementsOf) : [];
         return xml.attributes.Location === id && button?.attributes.Id === id && !others.length;
     });
@@ -48,7 +52,7 @@ function writer(ribbon: OwnRibbon, bar: AppBar): (control: BarControl) => XmlEle
     // Own buttons that get into a list by actions of their own find it again by its id.
     const added = new Set(ownButtons(ribbon).flatMap(({ id, list, location }) => (list !== null && sameBar(location, bar.location) ? [id] : [])));
     const write = (control: BarControl): XmlElement | null => {
-        const [given] = elementsOf(inPlaceOf(ribbon, control.id)?.xml ?? element("", {})).flatMap(elementsOf);
+        const [given] = elementsOf(inPlaceOf(ribbon, control.id, bar.location)?.xml ?? element("", {})).flatMap(elementsOf);
         if (given) return given;
         if (!control.written) return null;
         const lists = new Map<string, XmlElement[]>();
@@ -99,8 +103,8 @@ function takenOver(ribbon: OwnRibbon, id: string, { barOf, published, prefix, su
     const control = list?.controls.find((each) => each.id === id);
     const copy = bar && control && writer(ribbon, bar)(control);
     if (!list || !copy) return null;
-    const before = inPlaceOf(ribbon, id);
-    const inCopy = new Set(withEntries(control).flatMap((each) => inPlaceOf(ribbon, each.id) ?? []));
+    const before = inPlaceOf(ribbon, id, bar.location);
+    const inCopy = new Set(withEntries(control).flatMap((each) => inPlaceOf(ribbon, each.id, bar.location) ?? []));
     const rest = hide({ ...ribbon, parts: ribbon.parts.filter((part) => !inCopy.has(part)) }, published, id, prefix, surroundings);
     // The actions that put something into the menu stay as they are when this one comes first.
     const lists = new Set(control.menu?.map((each) => `${each.id}._children`));
@@ -178,8 +182,9 @@ function backInMoved(ribbon: OwnRibbon, id: string, own: OwnButton | null, { id:
     // Whatever the user has changed in the own version goes, as far as Microsoft's is known.
     const isIt = ({ name, attributes }: XmlElement) => name === written?.name && attributes.Id === id;
     const attributes = { ...written?.attributes, ...(placed.sequence !== null && { Sequence: String(placed.sequence) }) };
-    return mapParts(showAgain(back, id), ({ xml }) =>
-        xml.name === "CustomAction" ? mapInside(xml, (each) => (isIt(each) ? { ...each, attributes } : each)) : xml,
+    const isItsAction = isActionOf(placed);
+    return mapParts(showAgain(back, id), (part) =>
+        isItsAction(part) ? mapInside(part.xml, (each) => (isIt(each) ? { ...each, attributes } : each)) : part.xml,
     );
 }
 

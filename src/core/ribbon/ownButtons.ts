@@ -132,12 +132,17 @@ export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
     const definedCommands = new Map(ribbon.parts.flatMap(({ id, xml }) => (xml.name === "CommandDefinition" ? [[id.toLowerCase(), id]] : [])));
     const commandOf = ({ Command: name }: XmlElement["attributes"]) => (name === undefined ? null : (definedCommands.get(name.toLowerCase()) ?? name));
     const inOrder = [...actions].sort((a, b) => Number(a.attributes.Sequence) - Number(b.attributes.Sequence));
-    const buttons = inOrder.flatMap((action) =>
-        controlsIn(action).map(({ control, list, isInline }) => {
+    const buttons = inOrder.flatMap((action) => {
+        const controls = controlsIn(action);
+        const outermost = controls[0]?.control;
+        return controls.map(({ control, list, isInline }) => {
             const { attributes } = control;
             const lists = menuLists(control);
             const isModern = action.attributes[MODERN] !== undefined;
-            const location = isModern ? locationOf(modernPlace(Number(action.attributes.location), 0)) : locationAt(action.attributes.Location ?? "");
+            const location = isModern
+                ? locationOf(modernPlace(Number(action.attributes.location), 0))
+                : // A moved button of Microsoft tells its bar where the place does not, as in a group of an installed solution.
+                  (locationAt(action.attributes.Location ?? "") ?? locationOf(outermost?.attributes.Id ?? ""));
             return {
                 id: attributes.Id ?? "",
                 action: action.attributes.Id ?? "",
@@ -153,8 +158,8 @@ export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
                 ...(isModern && { modern: { app: attributes[APP.name] ?? null, nameInApp: attributes[ROW_NAME] ?? rowNameOf(attributes.Id ?? "") } }),
                 ...(isModern && OFF_COLUMNS.some((column) => attributes[column]) && { isOff: true as const }),
             };
-        }),
-    );
+        });
+    });
     return withAppOfMenu(withoutCircles(buttons));
 }
 

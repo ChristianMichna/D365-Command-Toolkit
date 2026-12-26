@@ -4,6 +4,7 @@ import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverse
 import { everyControl, everyList, loadAppData, rawControls, ribbonId } from "../../src/core/ribbon/appBar";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { sameBar, type BarLocation } from "../../src/core/ribbon/location";
+import { iconOf } from "../../src/core/ribbon/icon";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { ownButtons, type OwnButton } from "../../src/core/ribbon/ownButtons";
 import { ownChains } from "../../src/core/ribbon/ownChains";
@@ -385,17 +386,25 @@ describe("an entry of a menu of Microsoft", () => {
         const [MENU, NEW] = ["ExportToExcel", "NewRecord"].map((key) => `Mscrm.SubGrid.cmdkit_lab.${key}`) as [string, string];
         async function openBoth() {
             const lab = await openMenu(false);
+            const inView = { id: ENTRY, action: null, written: lab.find(ENTRY)!.written! };
+            lab.state().setImage(inView, "Add");
             /** Does something in the subgrid, and tells the entries of the menu there. */
             const inSubgrid = async (change = () => {}) => {
                 await lab.state().selectLocation("subgrid");
                 change();
-                const entries = lab.find(MENU)!.menu![0]!.controls.map(({ id }) => id);
+                const entries = lab.find(MENU)!.menu![0]!.controls.map(({ id, label, icon }) => [id, label, icon]);
                 await lab.state().selectLocation("view");
                 return entries;
             };
-            const before = await inSubgrid(() => lab.move(MENU, { beside: NEW, side: "before" }));
+            const original = await inSubgrid();
+            const before = await inSubgrid(() => {
+                lab.move(MENU, { beside: NEW, side: "before" });
+                lab.state().setText({ id: ENTRY, action: lab.nameOf(ENTRY).action! }, { attribute: "LabelText", language: null }, "Mine");
+            });
+            expect(before).toContainEqual([ENTRY, "Mine", lab.find(EXCEL)!.icon]);
+            expect(lab.find(ENTRY)!.icon).toEqual(iconOf("Add"));
             lab.move(EXCEL, FIRST);
-            return { ...lab, inSubgrid, inBoth: [before, lab.old] };
+            return { ...lab, original, inSubgrid, inBoth: [before, lab.old] };
         }
 
         it("comes back into the one of the view", async () => {
@@ -411,13 +420,13 @@ describe("an entry of a menu of Microsoft", () => {
         });
 
         it("stands once in the subgrid when the menu there goes back", async () => {
-            const { own, draft, move, leave, unnamed, arrives, inSubgrid, inBoth, idsIn } = await openBoth();
+            const { own, draft, move, leave, unnamed, arrives, original, inSubgrid, idsIn } = await openBoth();
             move(ENTRY, FIRST);
             await arrives(unnamed);
-            expect(await inSubgrid(() => leave(MENU, true))).toEqual(inBoth[0]);
+            expect(await inSubgrid(() => leave(MENU, true))).toEqual(original);
             expect(groupChanges(own(), draft())).toMatchObject([{ facts: [{ kind: "original", button: { id: MENU } }] }]);
             await arrives();
-            expect(await inSubgrid()).toEqual(inBoth[0]);
+            expect(await inSubgrid()).toEqual(original);
             expect(idsIn(ENTRY)).toContain(FIRST.beside);
         });
     });

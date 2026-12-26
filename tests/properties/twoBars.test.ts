@@ -1,0 +1,88 @@
+/** The menu for Excel of the subgrid has entries with ids of the view. Whatever the user does in one of the two bars, the other one stays. */
+import fc from "fast-check";
+import { expect, it } from "vitest";
+import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
+import { everyControl, everyList, type AppBar } from "../../src/core/ribbon/appBar";
+import { iconOf } from "../../src/core/ribbon/icon";
+import { hiddenPlaces } from "../../src/core/ribbon/hiding";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
+import { movableIn, movedOriginals } from "../../src/core/ribbon/movingOriginals";
+import { ownButtons } from "../../src/core/ribbon/ownButtons";
+import { asInApp } from "../support/bars";
+import { openLab } from "../support/openLab";
+import { LAB } from "../support/publishing";
+
+const BARS = ["view", "subgrid"] as const;
+const number = fc.nat({ max: 1000 });
+const step = fc.record({
+    bar: fc.constantFrom(...BARS),
+    does: fc.constantFrom("move", "move", "into", "leave", "hide", "show", "icon", "rename", "publish"),
+    button: number,
+    beside: number,
+    isYes: fc.boolean(),
+});
+
+/** The lists of a bar. The app still counts the original of a moved button for the order, the preview does not, so that one may differ. */
+const listsOf = (bar: AppBar) =>
+    everyList(asInApp(bar)).map(({ id, controls }) => ({
+        id,
+        controls: controls.map((control) => ({ ...control, menu: control.menu?.map((list) => list.id) })).sort((a, b) => a.id.localeCompare(b.id)),
+    }));
+
+it("a change in the view leaves the subgrid alone, and the other way round", async () => {
+    await fc.assert(
+        fc.asyncProperty(fc.array(step, { minLength: 3, maxLength: 9 }), async (steps) => {
+            const { state, own, draft, shown, run, world } = await openLab(undefined, "view");
+            const previewOf = async (bar: (typeof BARS)[number]) => {
+                await state().selectLocation(bar);
+                return shown();
+            };
+            const publish = async () => {
+                const before = { view: listsOf(await previewOf("view")), subgrid: listsOf(await previewOf("subgrid")) };
+                const result = await run(own(), draft());
+                expect(result.kind === "written" ? result.proof : result).toMatchObject({ environment: [], solution: [], app: { missing: [] } });
+                for (const bar of BARS) expect(listsOf(await loadBar(createFakeDataverseClient(world), LAB, bar))).toEqual(before[bar]);
+                state().settle(LAB, draft());
+                await state().openTable(LAB, "view");
+            };
+            for (const { bar, does, button, beside, isYes } of steps) {
+                if (does === "publish") {
+                    if (own() !== draft()) await publish();
+                    continue;
+                }
+                const other = bar === "view" ? "subgrid" : "view";
+                const before = asInApp(await previewOf(other));
+                await state().selectLocation(bar);
+                // Most of what can go wrong is around the two menus.
+                const controls = everyControl(shown()).filter(({ modern }) => !modern);
+                const around = controls.filter(({ id }) => /Excel|Worksheet|Workesheet|Pivot|NewRecord$/.test(id));
+                const target = around[button % around.length]!;
+                const buttons = ownButtons(draft()).filter(({ location, list }) => location === bar && list !== null);
+                const mine = buttons.find(({ id }) => id === target.id);
+                if (does === "move" || does === "into") {
+                    const moving = movableIn(draft(), shown()).get(target.id);
+                    const [list] = around.filter(({ id }) => id !== target.id).flatMap(({ menu }) => menu ?? []);
+                    const place = { beside: controls[beside % controls.length]!.id, side: isYes ? ("before" as const) : ("after" as const) };
+                    // The window keeps other kinds of controls out of menus.
+                    const isInMenu = everyControl(shown()).some(({ menu }) => menu?.some((each) => each.controls.some(({ id }) => id === place.beside)));
+                    if (moving && (moving.canBeEntry || !(isInMenu || does === "into")))
+                        state().moveButton(moving, does === "into" && list ? { into: list.id } : place);
+                } else if (does === "leave" && mine && movedOriginals(draft())(mine)) state().leaveOwnVersion(mine, isYes);
+                else if (does === "hide" && !mine) state().hide(target.id);
+                else if (does === "show" && hiddenPlaces(draft(), bar).size) state().showAgain([...hiddenPlaces(draft(), bar)][0]!);
+                else if (does === "rename" && mine) state().setText(mine, { attribute: "LabelText", language: null }, `Name ${button}`);
+                else if (does === "icon" && !target.isHidden && !target.menu) {
+                    const isKnown = mine ?? target.written;
+                    if (isKnown && (mine || bar === "view")) {
+                        state().setImage(mine ?? { id: target.id, action: null, written: target.written }, "Add");
+                        expect(everyControl(shown()).find(({ id }) => id === target.id)!.icon).toEqual(iconOf("Add"));
+                    }
+                }
+                expect(asInApp(await previewOf(other))).toEqual(before);
+                expect(state().findings).toEqual({ status: "ready", value: [] });
+            }
+            if (own() !== draft()) await publish();
+        }),
+        { numRuns: 25 },
+    );
+}, 120_000);
