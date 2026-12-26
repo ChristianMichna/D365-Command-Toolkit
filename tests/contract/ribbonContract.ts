@@ -323,6 +323,8 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             const modernIn = async (location: "form" | "view") =>
                 everyControl(await loadBar(client, lab, location)).filter(({ id, modern }) => modern && id.startsWith("cmdkit_mod."));
             const form = await modernIn("form");
+            // Microsoft brings one for every table.
+            expect(everyControl(await loadBar(client, lab, "form")).map(({ id }) => id)).toContain("msdyn_msdyn_Mscrm.Form.Copilot.Summarize!0");
             const keysOf = (controls: BarControl[]) => controls.map(({ id }) => /\.(\w+)!/.exec(id)![1]).sort();
             expect(keysOf(form)).toEqual(["C1", "C2", "C4", "D1", "K1", "K2", "M1", "M2", "S1", "X1", "X2"]);
             const find = (key: string) => form.find(({ id }) => id.startsWith(`cmdkit_mod.${key}!`))!;

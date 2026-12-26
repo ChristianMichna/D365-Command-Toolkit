@@ -1,5 +1,5 @@
 /** The lab table as the window has it: opened from the in-memory environment, with a draft the user can change. */
-import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
+import { createFakeDataverseClient, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { createRibbonStore } from "../../src/app/ribbonStore";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import type { BarLocation } from "../../src/core/ribbon/location";
@@ -13,10 +13,14 @@ export const buttonOf = (key: string) => ({ id: `cmdkit.lab.${key}.Button`, acti
 
 /**
  * The window with an open bar of the lab table, whose ribbon somebody has prepared before.
- * @param userLanguage The one the user has the app in.
+ * @param meddle Changes the environment besides.
  */
-export async function openLab(prepare: (ribbon: OwnRibbon) => OwnRibbon = (ribbon) => ribbon, location: BarLocation = "form", userLanguage = 1033) {
-    const { world, run, result } = await publish(prepare, { meddle: (each) => void (each.userLanguage = userLanguage) });
+export async function openLab(
+    prepare: (ribbon: OwnRibbon) => OwnRibbon = (ribbon) => ribbon,
+    location: BarLocation = "form",
+    meddle: (world: FakeWorld) => void = () => {},
+) {
+    const { world, run, result } = await publish(prepare, { meddle });
     if (result.kind !== "written") throw new Error(JSON.stringify(result));
     const gated = createGatedClient(createFakeDataverseClient(world));
     const { getState: state } = createRibbonStore({ client: gated.client });

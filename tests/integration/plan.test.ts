@@ -496,7 +496,11 @@ describe("a plan that does not work", () => {
             "value holds a character that is not allowed in XML.",
         ],
         ["a menu that is none", { do: "moveButton", button: R1, place: { into: R3 } }, `"${R3}" is not a menu.`],
-        ["a button beside itself", { do: "moveButton", button: R1, place: { after: R1 } }, "It cannot stand there, or it does already."],
+        [
+            "a button beside itself",
+            { do: "moveButton", button: R1, place: { after: R1 } },
+            "It cannot stand there, or it does already. Menus and groups of modern commands take no other buttons.",
+        ],
         ["a name that is taken", { do: "addButton", name: R1, label: "x" }, `There is a button "${R1}" already. Choose another name.`],
         ["an icon nobody has", { do: "setIcon", button: R1, icon: "Nope" }, /^There is no icon "Nope"\. Microsoft's are: .*Add, /],
         [

@@ -3,23 +3,25 @@
  * `preview.test.ts`.
  */
 import { describe, expect, it } from "vitest";
-import { createFakeDataverseClient, demoWorld } from "../../src/adapters/fake/fakeDataverseClient";
-import { everyControl } from "../../src/core/ribbon/appBar";
+import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { everyControl, type AppBar } from "../../src/core/ribbon/appBar";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { offersFor } from "../../src/core/ribbon/offers";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import { asInApp } from "../support/bars";
+import { hiddenGroup, ownGroup, withParts } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
 import { LAB, PROVEN } from "../support/publishing";
 
 const idOf = (key: string, location = 0) => `cmdkit_mod.${key}!cmdkit_lab!${location}`;
 
 type Row = Record<string, unknown>;
+const rowIn = (world: FakeWorld, key: string): Row => world.tables.appactions!.find(({ name }) => name === `cmdkit.mod.${key}`)!;
 
 /** The modern buttons of a bar of the lab table whose rows somebody has changed before. */
 async function modernIn(location: "form" | "view", change: (rowOf: (key: string) => Row) => void = () => {}) {
     const world = demoWorld();
-    change((key) => world.tables.appactions!.find(({ name }) => name === `cmdkit.mod.${key}`)!);
+    change((key) => rowIn(world, key));
     const controls = everyControl(await loadBar(createFakeDataverseClient(world), LAB, location)).filter(({ modern }) => modern);
     return (key: string) => controls.find(({ id }) => id.startsWith(`cmdkit_mod.${key}!`));
 }
@@ -41,15 +43,74 @@ describe("a modern command", () => {
         expect(find("M1")!.conditions.flatMap(({ checks }) => checks)).toMatchObject([{ kind: "formula" }]);
     });
 
-    it("is left out where it is hidden, inactive or made for another table", async () => {
+    it("keeps the bar readable when one of its rules is not", async () => {
+        const find = await modernIn("form", (rowOf) => {
+            (rowOf("C1").appaction_appactionrule_classicrules as Row[])[0]!.definition = "";
+        });
+        expect(find("C1")!.conditions).toMatchObject([{ type: "display", checks: [{ kind: "unexplained", name: "cmdkit_mod.Big!1!cmdkit_lab" }] }]);
+        expect(find("C2")!.conditions).toMatchObject([{ checks: [{ kind: "formState" }] }]);
+    });
+
+    it("is left out where it is off, made for another table or from a button of the ribbon, but not when it is only inactive", async () => {
         const find = await modernIn("form", (rowOf) => {
             rowOf("M1").hidden = true;
-            rowOf("M2").statecode = 1;
+            rowOf("M2").isdisabled = true;
             rowOf("X1").contextvalue = "account";
+            rowOf("X2").origin = 1;
+            rowOf("C2").statecode = 1;
             rowOf("K1").hidden = true;
         });
-        expect([find("M1"), find("M2"), find("X1"), find("K1")]).toEqual([undefined, undefined, undefined, undefined]);
+        expect(["M1", "M2", "X1", "X2", "K1", "C2"].filter(find)).toEqual(["C2"]);
         expect(find("D1")!.menu!.flatMap(({ controls }) => controls.map(({ label }) => label))).toEqual(["Modern K2"]);
+    });
+});
+
+describe("the place of a modern command", () => {
+    const shownIn = ({ shown }: Awaited<ReturnType<typeof openLab>>) => asInApp(shown());
+    const loadedIn = async ({ world }: Awaited<ReturnType<typeof openLab>>) => asInApp(await loadBar(createFakeDataverseClient(world), LAB, "form"));
+    const labelsBeside = (bar: AppBar, label: string) =>
+        bar.groups.map(({ list }) => list.controls.map((each) => each.label)).find((all) => all.includes(label))!;
+
+    it("is before a button of the ribbon with the same number, also when a hidden button comes back", async () => {
+        const lab = await openLab(undefined, "form", (world) => void (rowIn(world, "X1").sequence = 100100070));
+        for (const isBack of [false, true]) {
+            if (isBack) lab.state().showAgain("Mscrm.Form.cmdkit_lab.SaveAndClose");
+            const labels = labelsBeside(shownIn(lab), "Modern X1");
+            expect(labels.includes("Save & Close")).toBe(isBack);
+            expect(labels.slice(labels.indexOf("Modern X1"), labels.indexOf("Drei") + 1)).toEqual(["Modern X1", "Delete", "Drei"]);
+        }
+    });
+
+    it("is not changed by a group somebody has made in the ribbon", async () => {
+        const own = ownGroup("own.Group").map((xml) => xml.replaceAll('Sequence="110"', 'Sequence="25"'));
+        const lab = await openLab((ribbon) => withParts(ribbon, ...own));
+        const groups = shownIn(lab).groups.map(({ id }) => id);
+        expect(groups).toContain("own.Group");
+        expect(groups.at(-1)).toBe("Modern.Form.10090");
+    });
+
+    it("stays when its group is hidden, and is in there again when the group comes back", async () => {
+        const group = "Mscrm.Form.cmdkit_lab.MainTab.ExportData";
+        const lab = await openLab(
+            (ribbon) => withParts(ribbon, hiddenGroup("ExportData")),
+            "form",
+            (world) => void (rowIn(world, "X1").sequence = 100500007),
+        );
+        const isAlone = (bar: AppBar) => !bar.groups.some(({ id }) => id === group) && labelsBeside(bar, "Modern X1").length === 1;
+        expect(isAlone(shownIn(lab))).toBe(true);
+        const published = lab.own();
+
+        lab.state().showAgain(group);
+        const isBack = shownIn(lab);
+        expect(labelsBeside(isBack, "Modern X1").slice(0, 3)).toEqual(["Word Templates", "Modern X1", "Run Report"]);
+        const draft = lab.draft();
+        expect(await lab.run(published, draft)).toEqual(PROVEN);
+        expect(await loadedIn(lab)).toEqual(isBack);
+
+        lab.state().settle(LAB, draft);
+        await lab.state().openTable(LAB, "form");
+        lab.state().replaceDraft(published);
+        expect(isAlone(shownIn(lab))).toBe(true);
     });
 });
 

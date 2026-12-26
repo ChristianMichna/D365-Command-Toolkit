@@ -36,6 +36,18 @@ export function sortedIn<T extends { sequence: number | null }>(others: T[], add
     return all;
 }
 
+/** Puts modern commands among the buttons of the ribbon. Each stands before the one with the same number, as was measured in the real app. */
+export function withModern<T extends { sequence: number | null; modern?: unknown }>(ofRibbon: T[], modern: T[]): T[] {
+    const all = [...ofRibbon];
+    for (const each of modern) {
+        const orders = ordersOf(all.map(({ sequence }) => sequence));
+        const own = each.sequence ?? 0;
+        const next = orders.findIndex((order, index) => order > own || (order === own && !all[index]?.modern));
+        all.splice(next < 0 ? all.length : next, 0, each);
+    }
+    return all;
+}
+
 /** The distance between own buttons, wherever there is room for it. */
 const STEP = 10;
 

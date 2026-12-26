@@ -1,7 +1,7 @@
 /** The bar as the app will show it once a draft is published. */
 import { conditionKey, isOldClientRule, type Condition } from "./conditions";
 import { everyControl, everyList, type AppBar, type BarContent, type BarControl, type BarGroup, type BarList } from "./appBar";
-import { sortedIn } from "./barOrder";
+import { sortedIn, withModern } from "./barOrder";
 import { textsOf } from "./editing";
 import { hiddenPlaces, placesOfHides } from "./hiding";
 import { isModernGroup, numberOfGroup, sameBar } from "./location";
@@ -63,6 +63,13 @@ const standsIn =
 
 const isSame = (base: OwnRibbon, draft: OwnRibbon) => !changesBetween(base, draft).length;
 
+const isModern = ({ modern }: BarControl) => modern !== undefined;
+const isOfRibbon = (control: BarControl) => !isModern(control);
+
+/** The controls of a list in the order of the app. */
+const inOrder = (others: BarControl[], added: BarControl[]) =>
+    withModern(sortedIn(others.filter(isOfRibbon), added.filter(isOfRibbon)), [...others, ...added].filter(isModern));
+
 function marked(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
     const [before, now] = [hiddenPlaces(base), hiddenPlaces(draft)];
     // What the app shows although the published ribbon hides it, it will go on showing.
@@ -76,8 +83,13 @@ function marked(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): 
             menu: control.menu?.map(inList) ?? null,
         })),
     });
-    // A group is not for the user to hide, so it just goes.
-    const groups = bar.groups.filter(({ id }) => !now.has(id));
+    // A group is not for the user to hide, so it just goes. The modern commands in it stay.
+    const groups = bar.groups.flatMap((group) => {
+        if (!now.has(group.id)) return [group];
+        const { modern, controls } = group.list;
+        const left = controls.filter(isModern);
+        return modern !== undefined && left.length ? [modernOnly(modern, left)] : [];
+    });
     return { ...bar, groups: groups.map((group) => ({ ...group, list: inList(group.list) })) };
 }
 
@@ -110,12 +122,12 @@ function withOriginals(bar: AppBar, hides: { before: Set<string>; now: Set<strin
         const original = lists.get(id) ?? [];
         const missing = ownLists.has(id) ? [] : original.filter((control) => isLeftOut(control) && !controls.some((each) => each.id === control.id));
         const added = new Set(own.filter(standsIn(list)).flatMap((button) => (button.isInline ? [] : [button.id])));
-        const others = controls.filter((control) => !added.has(control.id));
+        const others = controls.filter((control) => !added.has(control.id) && isOfRibbon(control));
         for (const control of missing) others.splice(placeLike(original, others, control), 0, returning(control));
         const all = missing.length
-            ? sortedIn(
+            ? inOrder(
                   others,
-                  controls.filter((control) => added.has(control.id)),
+                  controls.filter((control) => added.has(control.id) || isModern(control)),
               )
             : controls;
         return { ...list, controls: all.map((control) => ({ ...control, menu: control.menu?.map(inList) ?? null })) };
@@ -123,13 +135,20 @@ function withOriginals(bar: AppBar, hides: { before: Set<string>; now: Set<strin
 
     const groups = [...bar.groups];
     let at = 0;
+    /** Until now, the modern commands in there have been a group of their own. */
+    function bringBack(group: BarGroup, controls: BarControl[]) {
+        const index = groups.findIndex(({ id }) => id === group.list.modern);
+        const [modern] = index < 0 ? [] : groups.splice(index, 1);
+        if (index >= 0 && index < at) at--;
+        groups.splice(at++, 0, { ...group, list: { ...group.list, controls: inOrder(controls, modern?.list.controls ?? []) } });
+    }
     for (const group of originals.groups) {
         const index = groups.findIndex(({ id }) => id === group.id);
         if (index >= 0) at = index + 1;
         else if (hides.now.has(group.id)) continue;
-        else if (hides.before.has(group.id)) groups.splice(at++, 0, { ...group, list: allOf(group.list) });
+        else if (hides.before.has(group.id)) bringBack(group, allOf(group.list).controls);
         // The app has no group without buttons.
-        else if (group.list.controls.some(isLeftOut)) groups.splice(at++, 0, { ...group, list: { ...group.list, controls: [] } });
+        else if (group.list.controls.some(isLeftOut)) bringBack(group, []);
     }
     return { ...bar, groups: groups.map((group) => ({ ...group, list: inList(group.list) })) };
 }
@@ -140,10 +159,7 @@ function placeLike(original: BarControl[], others: BarControl[], control: BarCon
     const before = ids.slice(0, ids.indexOf(control.id)).reverse();
     const places = before.map((id) => others.findIndex((other) => other.id === id));
     let at = (places.find((place) => place >= 0) ?? -1) + 1;
-    const isSmaller = ({ id, sequence, modern }: BarControl) => {
-        const [number, own] = [sequence ?? Infinity, control.sequence ?? Infinity];
-        return !ids.includes(id) && (modern ? number < own : number <= own);
-    };
+    const isSmaller = ({ id, sequence }: BarControl) => !ids.includes(id) && (sequence ?? Infinity) <= (control.sequence ?? Infinity);
     for (let next = others[at]; next && isSmaller(next); next = others[at]) at++;
     return at;
 }
@@ -206,23 +222,14 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
 
     const listsOf = ({ menu }: OwnButton, isMenuNew: boolean) => menu?.map((id) => filled({ id }, [], isMenuNew)) ?? null;
 
-    /**
-     * A list with its own buttons. Those that are written into it keep their order, the others find their place by their number. Modern
-     * commands come last, so that they stand behind the buttons of the ribbon with the same number whatever is moved.
-     */
+    /** A list with its own buttons. Those that are written into it keep their order, the others find their place by their number. */
     function filled(list: Omit<BarList, "controls">, others: BarControl[], isMenuNew: boolean): BarList {
         const own = (isInline: boolean) =>
             buttons
                 .filter(standsIn(list))
                 .filter((button) => button.isInline === isInline)
                 .flatMap((button) => controlOf(button, isMenuNew) ?? []);
-        const isModern = ({ modern }: BarControl) => modern !== undefined;
-        const added = own(false);
-        const ofRibbon = sortedIn(
-            [...own(true), ...others.filter((each) => !isModern(each))],
-            added.filter((each) => !isModern(each)),
-        );
-        return { ...list, controls: sortedIn(ofRibbon, [...others, ...added].filter(isModern)) };
+        return { ...list, controls: inOrder([...own(true), ...others], own(false)) };
     }
 
     /** A list of the app with the own buttons where they stand now. */
@@ -243,14 +250,16 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     return { ...bar, groups: withModernGroups(bar.groups, buttons).map((group) => ({ ...group, list: changed(group.list) })) };
 }
 
-/** With the groups only modern commands name, where their numbers put them. */
+const modernOnly = (id: string, controls: BarControl[]): BarGroup => ({ id, label: "", list: { id, modern: id, controls } });
+
+/** With the groups only modern commands name, where their numbers put them. Of a group somebody has made in the ribbon nobody knows that number. */
 function withModernGroups(groups: BarGroup[], buttons: OwnButton[]): BarGroup[] {
     const all = [...groups];
     const places = buttons.flatMap(({ list }) => (list !== null && isModernGroup(list) ? [list] : []));
     for (const modern of places) {
         if (all.some(({ list }) => list.modern === modern)) continue;
-        const next = all.findIndex(({ list }) => list.modern === undefined || numberOfGroup(list.modern) > numberOfGroup(modern));
-        all.splice(next < 0 ? all.length : next, 0, { id: modern, label: "", list: { id: modern, modern, controls: [] } });
+        const before = all.map(({ list }) => list.modern !== undefined && numberOfGroup(list.modern) < numberOfGroup(modern)).lastIndexOf(true);
+        all.splice(before + 1, 0, modernOnly(modern, []));
     }
     return all;
 }

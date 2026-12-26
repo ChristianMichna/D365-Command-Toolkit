@@ -152,12 +152,10 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
         const previous = fixed.filter((index) => index < at).at(-1) ?? -1;
         const next = fixed.find((index) => index >= at) ?? own.length;
         const run = [...own.slice(previous + 1, at), button, ...own.slice(at, next)].filter((each) => each !== undefined);
-        const last = orders[previous] ?? 0;
         const numbers = numbersFor(
             run.map(({ sequence }) => sequence),
             run.indexOf(button),
-            // A modern command stands behind the buttons of the ribbon with its number.
-            others[previous]?.modern ? Math.floor(last) + 1 : Math.ceil(last),
+            Math.ceil(orders[previous] ?? 0),
             Math.ceil(orders[next] ?? Infinity),
         );
         if (numbers) {

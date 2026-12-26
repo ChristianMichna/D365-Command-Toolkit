@@ -137,7 +137,9 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         const moved = moveButton(draft, barOf(draft), button, place, surroundings);
         if (moved === draft)
             throw new PlanError(
-                bar ? "It cannot stand there, or it does already." : `The places in the bar are not known: the app did not tell its bar (${barProblem}).`,
+                bar
+                    ? "It cannot stand there, or it does already. Menus and groups of modern commands take no other buttons."
+                    : `The places in the bar are not known: the app did not tell its bar (${barProblem}).`,
             );
         const all = ownOf(moved);
         const { canBeEntry, list } = all.find(({ id }) => id === button.id) ?? {};

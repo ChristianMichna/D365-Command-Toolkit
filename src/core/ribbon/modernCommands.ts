@@ -19,12 +19,12 @@ import { element } from "./ribbonEdits";
 
 /** The kinds of rows. A menu holds groups, and those hold its entries. */
 const [MENU, SPLIT_BUTTON, GROUP] = [1, 2, 3];
-/** The bars a row can name. The last one is the related tab, which the tool does not show. */
+/** The bars a row can name. There is also 3 for the related tab, which the tool does not show. */
 const ROW_LOCATION: Record<BarLocation, number> = { form: 0, view: 1, subgrid: 2 };
 /** What decides whether the button appears. */
 const [BY_FORMULA, BY_RULES] = [1, 2];
-/** Rows Dataverse has made from buttons of the ribbon. The ribbon has them already. */
-const MADE_HERE = "origin eq 0 and statecode eq 0";
+/** Without the rows Dataverse has made from buttons of the ribbon. The ribbon has them already. */
+const OF_NO_RIBBON = "origin eq 0";
 
 interface RuleRow {
     uniquename: string;
@@ -42,6 +42,7 @@ interface CommandRow {
     buttonlabeltext: string | null;
     fonticon: string | null;
     hidden: boolean | null;
+    isdisabled: boolean | null;
     visibilitytype: number | null;
     ParentAppActionId: { uniquename: string } | null;
     IconWebResourceId: { name: string } | null;
@@ -49,7 +50,7 @@ interface CommandRow {
     appaction_appactionrule_classicrules: RuleRow[];
 }
 
-const COLUMNS = ["uniquename", "type", "sequence", "buttonlabeltext", "fonticon", "hidden", "visibilitytype"];
+const COLUMNS = ["uniquename", "type", "sequence", "buttonlabeltext", "fonticon", "hidden", "isdisabled", "visibilitytype"];
 const EXPANDED = [
     "ParentAppActionId($select=uniquename)",
     "IconWebResourceId($select=name)",
@@ -59,12 +60,22 @@ const EXPANDED = [
 
 /** The commands of one bar: those of the table and those every table gets. */
 function loadCommands(client: DataverseClient, table: string, location: BarLocation): Promise<CommandRow[]> {
-    const here = `${MADE_HERE} and location eq ${ROW_LOCATION[location]}`;
+    const here = `${OF_NO_RIBBON} and location eq ${ROW_LOCATION[location]}`;
     const filter = `${here} and context eq 1 and contextvalue eq ${textLiteral(table)} or ${here} and context eq 0`;
     return getRows(client, collectionUrl("appactions", { select: COLUMNS, expand: EXPANDED, filter }));
 }
 
 const isGroup = ({ type }: CommandRow) => type === GROUP;
+
+/** The checks of a rule. Null when Dataverse holds something nobody can read, so that this rule alone is unknown and not the whole bar. */
+function checksIn({ definition }: RuleRow): XmlElement[] | null {
+    try {
+        const { Rules } = JSON.parse(definition) as { Rules: unknown[] };
+        return Rules.map((each) => element(APP_RULE.name, { [APP_RULE.content]: JSON.stringify(each) }));
+    } catch {
+        return null;
+    }
+}
 
 function commandParts(row: CommandRow): RibbonPart[] {
     const { uniquename: id, visibilitytype } = row;
@@ -77,10 +88,9 @@ function commandParts(row: CommandRow): RibbonPart[] {
     const command = { id, xml: element("CommandDefinition", { Id: id }, lists) };
     return [
         command,
-        ...rules.map((rule) => {
-            const { Rules } = JSON.parse(rule.definition) as { Rules: unknown[] };
-            const checks = Rules.map((each) => element(APP_RULE.name, { [APP_RULE.content]: JSON.stringify(each) }));
-            return { id: rule.uniquename, xml: element(rule.type === 1 ? "DisplayRule" : "EnableRule", { Id: rule.uniquename }, checks) };
+        ...rules.flatMap((rule) => {
+            const checks = checksIn(rule);
+            return checks ? [{ id: rule.uniquename, xml: element(rule.type === 1 ? "DisplayRule" : "EnableRule", { Id: rule.uniquename }, checks) }] : [];
         }),
     ];
 }
@@ -112,7 +122,8 @@ function controlOf(row: CommandRow, sequence: number, rows: CommandRow[]): XmlEl
 const BUTTONS_IN_GROUP = 10_000;
 
 function partsOf(all: CommandRow[], location: BarLocation): RibbonPart[] {
-    const rows = all.filter(({ hidden }) => !hidden);
+    // An inactive one still shows, as was measured in the real app.
+    const rows = all.filter(({ hidden, isdisabled }) => !hidden && !isdisabled);
     const actions = rows
         .filter((row) => row.ParentAppActionId === null && !isGroup(row))
         .map((row) => {

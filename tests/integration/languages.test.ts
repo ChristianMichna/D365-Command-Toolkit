@@ -19,7 +19,9 @@ const PLAIN = 'LabelText="Approve" ToolTipTitle="Approve"';
 const plain = (ribbon: OwnRibbon) => edited(ribbon, R1.action, 'LabelText="[^"]*" ToolTipTitle="[^"]*" ToolTipDescription="[^"]*"', PLAIN);
 
 async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon, userLanguage?: number) {
-    const lab = await openLab(prepare, "form", userLanguage);
+    const lab = await openLab(prepare, "form", (world) => {
+        if (userLanguage) world.userLanguage = userLanguage;
+    });
     await lab.state().loadLanguages();
     const textOf = (attribute: "LabelText" | "ToolTipTitle") =>
         Object.fromEntries(textsOf(lab.draft(), R1, attribute).map((each) => [String(each.language), each.text]));
