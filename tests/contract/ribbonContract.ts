@@ -17,9 +17,10 @@ import { loadBar, ownRules } from "../../src/core/ribbon/modernCommands";
 import { TEXT_COLUMNS, ofRibbon } from "../../src/core/ribbon/modernParts";
 import { loadTitles } from "../../src/core/ribbon/modernTexts";
 import { loadMenus, missingInSolution, proveModernInApp } from "../../src/core/ribbon/modernProof";
-import { loadOwnRibbon, loadSharedParts } from "../../src/core/ribbon/ownRibbon";
+import { loadOwnRibbon, loadRibbonsOfTables, loadSharedParts } from "../../src/core/ribbon/ownRibbon";
 import { referenceKey } from "../../src/core/ribbon/references";
 import { loadAppAccess } from "../../src/core/openApp";
+import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownCommands } from "../../src/core/ribbon/ownChains";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
@@ -371,6 +372,13 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             const installed = await getRows(client, collectionUrl("ribbondiffs", { select: ["diffid"], filter: "ismanaged eq true and entity eq 'account'" }));
             expect(installed.length).toBeGreaterThan(0);
             expect((await loadOwnRibbon(client, "account")).parts).toEqual([]);
+        });
+
+        it("reads the own ribbons of all tables at once, as each of them is", async () => {
+            const ribbons = await loadRibbonsOfTables(client);
+            expect(ribbons.map(({ table }) => table)).toEqual(expect.arrayContaining(["cmdkit_lab"]));
+            const lab = ribbons.find(({ table }) => table === "cmdkit_lab")!;
+            expect(changesBetween(ofRibbon(await loadOwnRibbon(client, "cmdkit_lab")), lab)).toEqual([]);
         });
 
         it("returns the form's bar in the order of the app, with own and standard buttons and without the hidden one", async () => {

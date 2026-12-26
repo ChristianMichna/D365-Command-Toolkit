@@ -414,6 +414,7 @@ export interface Messages {
         missing: Record<Reference["what"], (id: string) => string>;
         duplicate: (id: string) => string;
         tooEarly: (place: string, sequence: number) => string;
+        neededByTables: string;
         unknownElement: (element: string, parent: string) => string;
         arrangement: (element: string) => string;
         unknownAttribute: (element: string, attribute: string) => string;
@@ -1095,6 +1096,7 @@ export const en: Messages = {
         },
         duplicate: (id) => `The id “${id}” is used twice.`,
         tooEarly: (place, sequence) => `The place “${place}” is only there from sequence ${sequence} on. This action needs at least the same.`,
+        neededByTables: "Buttons of a table still use it, so it must stay.",
         unknownElement: (element, parent) => `<${element}> is not allowed inside <${parent}>.`,
         arrangement: (element) => `Something is missing inside <${element}>, or in the wrong order.`,
         unknownAttribute: (element, attribute) => `<${element}> has no attribute “${attribute}”.`,
@@ -1203,7 +1205,7 @@ export const en: Messages = {
         },
         ofWholeApp: {
             safetyHint:
-                "Takes 30 to 90 seconds. If somebody else has changed the buttons since you loaded them, nothing is sent. Your buttons then show in every app.",
+                "Takes 30 to 90 seconds. If somebody else has changed the buttons since you loaded them, nothing is sent. Your buttons then show in every app. The solution takes along everything somebody has given to the whole app or to all tables.",
             publish: { running: "Publishing the top bar", done: "Top bar published", hint: "For every app" },
         },
         background: "Keep working",

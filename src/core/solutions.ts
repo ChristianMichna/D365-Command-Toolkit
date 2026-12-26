@@ -158,11 +158,17 @@ export async function addWholeApp(client: DataverseClient, actions: DataverseAct
     const inSolution = `_solutionid_value eq ${solution.id} and componenttype eq ${RIBBON_COMPONENT} and objectid eq ${ComponentId}`;
     const isThere = async () => (await getRows(client, collectionUrl("solutioncomponents", { select: ["objectid"], filter: inSolution }))).length > 0;
     if (await isThere()) return;
-    await actions.execute("AddSolutionComponent", {
-        ComponentId,
-        ComponentType: RIBBON_COMPONENT,
-        SolutionUniqueName: solution.name,
-        AddRequiredComponents: false,
-    });
-    if (!(await isThere())) throw new Error(`${solution.name} still lacks the ribbon of the whole app.`);
+    // It may have worked even when the answer is an error or never comes, so the solution has the last word.
+    const failure = await actions
+        .execute("AddSolutionComponent", {
+            ComponentId,
+            ComponentType: RIBBON_COMPONENT,
+            SolutionUniqueName: solution.name,
+            AddRequiredComponents: false,
+        })
+        .then(
+            () => null,
+            (error: unknown) => (error instanceof Error ? error : new Error(String(error))),
+        );
+    if (!(await isThere())) throw failure ?? new Error(`${solution.name} still lacks the ribbon of the whole app.`);
 }

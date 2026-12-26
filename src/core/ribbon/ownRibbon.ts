@@ -53,11 +53,15 @@ function readPart(table: string, storedId: string, text: string): RibbonPart {
     }
 }
 
-async function loadParts(client: DataverseClient, table: string): Promise<RibbonPart[]> {
+/** @param owner What a query asks of the column that names the table. */
+async function loadPartsOf(client: DataverseClient, owner: string): Promise<Array<{ table: string; part: RibbonPart }>> {
     const read = async (set: string, idColumn: string, xmlColumn: string) => {
-        const url = collectionUrl(set, { select: [idColumn, xmlColumn], filter: `ismanaged eq false and entity eq ${entityLiteral(table)}` });
-        const rows = await getRows<Record<string, string>>(client, url);
-        return rows.map((row) => readPart(table, row[idColumn] ?? "", row[xmlColumn] ?? ""));
+        const url = collectionUrl(set, { select: [idColumn, xmlColumn, "entity"], filter: `ismanaged eq false and entity ${owner}` });
+        const rows = await getRows<Record<string, string | null>>(client, url);
+        return rows.map((row) => {
+            const table = row.entity ?? WHOLE_APP.name;
+            return { table, part: readPart(table, row[idColumn] ?? "", row[xmlColumn] ?? "") };
+        });
     };
     const parts = await Promise.all([
         read("ribbondiffs", "diffid", "rdx"),
@@ -65,6 +69,19 @@ async function loadParts(client: DataverseClient, table: string): Promise<Ribbon
         read("ribbonrules", "ruleid", "ruledefinition"),
     ]);
     return parts.flat();
+}
+
+const loadParts = async (client: DataverseClient, table: string): Promise<RibbonPart[]> =>
+    (await loadPartsOf(client, `eq ${entityLiteral(table)}`)).map(({ part }) => part);
+
+/** The own ribbons of all tables, without modern commands. */
+export async function loadRibbonsOfTables(client: DataverseClient): Promise<OwnRibbon[]> {
+    const ribbons = new Map<string, OwnRibbon>();
+    for (const { table, part } of await loadPartsOf(client, "ne null")) {
+        const { parts } = ribbons.get(table) ?? { parts: [] };
+        ribbons.set(table, { table, parts: [...parts, part] });
+    }
+    return [...ribbons.values()];
 }
 
 /** With the modern commands of the table. The whole app has none: Dataverse refuses them there. */

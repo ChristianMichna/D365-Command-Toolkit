@@ -329,7 +329,15 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
         return facts === null || facts === oldFacts || inApp.some((entry) => entry.facts === null) ? "unseen" : "arrived";
     }
 
+    const barAt = locationFinder([...parts, ...mayShow.flatMap((before) => before.parts)].flatMap(({ xml }) => (xml.name === "CustomAction" ? [xml] : [])));
+    /** The ribbon of no table can also change the bars of all tables, and nobody looks at those. */
+    const isOutOfSight = (action: XmlElement | null) => {
+        const bar = action && barAt(action.attributes.Location ?? "");
+        return bar !== null && !bars.some(({ location }) => location === bar);
+    };
+
     function evidenceFor({ part, before: old, after: current }: RibbonChange, forAction: (id: string) => Evidence): Evidence {
+        if (isOutOfSight(old) || isOutOfSight(current)) return "unseen";
         // What the app has of a deleted part may be the one of all tables.
         const isTakenOver = old !== null && !current && keysOf([{ id: part.id, xml: old }]).some((key) => shared.has(key));
         if (part.kind === "CustomAction") {

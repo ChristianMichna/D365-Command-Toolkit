@@ -12,6 +12,9 @@ const NAME = "null";
 export const WHOLE_APP: Omit<Table, "displayName"> = { name: NAME, traits: [] };
 export const isWholeApp = (table: string): boolean => table === NAME;
 
+/** What new ids say about where they belong. */
+export const nameInIds = (table: string): string => (isWholeApp(table) ? "TopBar" : table);
+
 export const barsOf = (table: string): readonly BarLocation[] => (isWholeApp(table) ? ["top"] : BAR_LOCATIONS);
 
 /** The way a query names the owner of a part of a ribbon. */

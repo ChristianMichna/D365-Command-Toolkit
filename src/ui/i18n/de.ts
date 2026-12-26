@@ -476,6 +476,7 @@ export const de: Messages = {
         },
         duplicate: (id) => `Die Id „${id}“ ist doppelt vergeben.`,
         tooEarly: (place, sequence) => `Den Ort „${place}“ gibt es erst ab Sequence ${sequence}. Diese Aktion braucht mindestens dieselbe.`,
+        neededByTables: "Buttons einer Tabelle verwenden es noch, deshalb muss es bleiben.",
         unknownElement: (element, parent) => `<${element}> ist in <${parent}> nicht erlaubt.`,
         arrangement: (element) => `In <${element}> fehlt etwas, oder die Reihenfolge stimmt nicht.`,
         unknownAttribute: (element, attribute) => `Das Attribut „${attribute}“ gibt es bei <${element}> nicht.`,
@@ -585,7 +586,7 @@ export const de: Messages = {
         },
         ofWholeApp: {
             safetyHint:
-                "Dauert 30 bis 90 Sekunden. Hat jemand die Buttons geändert, seit du sie geladen hast, wird nichts gesendet. Danach zeigt jede App deine Buttons.",
+                "Dauert 30 bis 90 Sekunden. Hat jemand die Buttons geändert, seit du sie geladen hast, wird nichts gesendet. Danach zeigt jede App deine Buttons. Die Solution nimmt alles mit, was jemand der ganzen App oder allen Tabellen gegeben hat.",
             publish: { running: "Obere Leiste wird veröffentlicht", done: "Obere Leiste veröffentlicht", hint: "Für jede App" },
         },
         background: "Weiterarbeiten",

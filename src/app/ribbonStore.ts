@@ -30,7 +30,7 @@ import type { BarLocation } from "../core/ribbon/location";
 import { loadBar } from "../core/ribbon/modernCommands";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
-import { deleteButton, isMenuOfModern, moveButton, setApp, withRulesOfOthers, type Place } from "../core/ribbon/placing";
+import { deleteButton, isMenuOfModern, moveButton, setApp, withPartsOfOthers, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import { referenceKey } from "../core/ribbon/references";
 import { givenImage, type IconOwner } from "../core/ribbon/restyling";
@@ -657,7 +657,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             loadPicturesOf: (ribbon) => showPictures(ribbon),
             replaceDraft(ribbon) {
                 const { own, surroundings } = get();
-                edit(() => (own.status === "ready" ? withRulesOfOthers(ribbon, own.value, surroundings) : ribbon));
+                edit(() => (own.status === "ready" ? withPartsOfOthers(ribbon, own.value, surroundings) : ribbon));
             },
             settle: (table, published) => void takeStored(table, published, (kept) => rebased(kept, published)),
             takePlan({ published, ribbon: start }, draft) {

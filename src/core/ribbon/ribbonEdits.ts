@@ -3,7 +3,7 @@ import { withDescendants, type XmlElement } from "../xml/xml";
 import { CONTROLS, type OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { definitionsIn, referenceKey, referencesIn, type Reference } from "./references";
-import type { Surroundings } from "./surroundings";
+import { isOfOthersToo, type Surroundings } from "./surroundings";
 
 /** The same id may be in the view and in the subgrid, so the action is needed too. */
 export type ButtonName = Pick<OwnButton, "id" | "action">;
@@ -50,7 +50,7 @@ export function withAttribute(ribbon: OwnRibbon, button: ButtonName, name: strin
 
 /**
  * Takes parts out that nothing in the ribbon points to any more, with everything only they needed.
- * @param surroundings What others define stays: an own version of a command of Microsoft is there for its buttons. While they are
+ * @param surroundings What others define or use stays: an own version of a command of Microsoft is there for its buttons. While they are
  * not known, everything stays.
  */
 export function withoutUnused(ribbon: OwnRibbon, candidates: Reference[], surroundings: Surroundings | null): OwnRibbon {
@@ -59,7 +59,7 @@ export function withoutUnused(ribbon: OwnRibbon, candidates: Reference[], surrou
     const toCheck = [...candidates];
     for (const reference of toCheck) {
         const key = referenceKey(reference);
-        if (surroundings.has(key) || parts.some(({ xml }) => referencesIn(xml).some((each) => referenceKey(each) === key))) continue;
+        if (isOfOthersToo(surroundings, key) || parts.some(({ xml }) => referencesIn(xml).some((each) => referenceKey(each) === key))) continue;
         const isIt = ({ id, xml }: RibbonPart) => xml.name !== "CustomAction" && definitionsIn(id, xml).some((each) => referenceKey(each) === key);
         toCheck.push(...parts.filter(isIt).flatMap(({ xml }) => referencesIn(xml)));
         parts = parts.filter((part) => !isIt(part));

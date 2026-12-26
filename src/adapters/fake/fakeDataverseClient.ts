@@ -50,7 +50,7 @@ export const demoWorld = (): FakeWorld => ({
 
 const OWN_SETTINGS = `usersettingscollection?$select=uilanguageid&$filter=${encodeURIComponent("Microsoft.Dynamics.CRM.EqualUserId(PropertyName='systemuserid')")}`;
 
-/** Reads a filter of the form `a eq 1 and b eq 'x'`, `a eq null or a eq 'y'` or `a eq 1 and contains(b,'x')`. */
+/** Reads a filter of the form `a eq 1 and b eq 'x'`, `a eq null or a eq 'y'`, `a ne null` or `a eq 1 and contains(b,'x')`. */
 function rowFilter(filter: string): (row: Row) => boolean {
     const either = filter.split(" or ");
     if (either.length > 1) return (row) => either.some((part) => rowFilter(part)(row));
@@ -60,13 +60,13 @@ function rowFilter(filter: string): (row: Row) => boolean {
         return (row) => others(row) && String(row[name]).toLowerCase().includes(part.replaceAll("''", "'").toLowerCase());
     }
     const conditions = filter.split(" and ").map((condition) => {
-        const [, column = "", literal = ""] = /^([\w/]+) eq (true|false|null|\d+|'[^']*'|[0-9a-f-]{36})$/.exec(condition) ?? [];
+        const [, column = "", operator, literal = ""] = /^([\w/]+) (eq|ne) (true|false|null|\d+|'[^']*'|[0-9a-f-]{36})$/.exec(condition) ?? [];
         if (!column) throw new Error(`The fake does not understand the filter: ${condition}`);
-        return { column, value: literal.replaceAll("'", "").toLowerCase() };
+        return { column, isEqual: operator === "eq", value: literal.replaceAll("'", "").toLowerCase() };
     });
     // Dataverse compares texts without their case.
     const valueAt = (row: Row, path: string) => path.split("/").reduce<unknown>((value, key) => (value as Row | undefined)?.[key], row);
-    return (row) => conditions.every(({ column, value }) => String(valueAt(row, column)).toLowerCase() === value);
+    return (row) => conditions.every(({ column, isEqual, value }) => (String(valueAt(row, column)).toLowerCase() === value) === isEqual);
 }
 
 const newestFirst = (rows: Row[]) => [...rows].sort((a, b) => String(b.modifiedon).localeCompare(String(a.modifiedon)));
