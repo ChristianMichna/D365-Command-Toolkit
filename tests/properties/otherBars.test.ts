@@ -5,6 +5,7 @@ import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverse
 import { everyControl, everyList, type AppBar } from "../../src/core/ribbon/appBar";
 import { iconOf } from "../../src/core/ribbon/icon";
 import { hiddenPlaces } from "../../src/core/ribbon/hiding";
+import { belongsTo, type BarLocation } from "../../src/core/ribbon/location";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { movableIn, ownVersions } from "../../src/core/ribbon/movingOriginals";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
@@ -16,7 +17,7 @@ const BARS = ["view", "subgrid", "form"] as const;
 const number = fc.nat({ max: 1000 });
 const step = fc.record({
     bar: fc.constantFrom(...BARS),
-    does: fc.constantFrom("move", "move", "into", "leave", "hide", "show", "icon", "rename", "publish"),
+    does: fc.constantFrom("move", "move", "into", "leave", "hide", "show", "icon", "rename", "customize", "publish"),
     button: number,
     beside: number,
     isYes: fc.boolean(),
@@ -42,6 +43,11 @@ it("a change in one bar leaves the others alone", async () => {
                 await state().selectLocation(bar);
                 return shown();
             };
+            /** The buttons of Microsoft that stand in their place in the other bars, in a version of the user. */
+            const versionsBeside = (changed: BarLocation) => {
+                const inPlace = ownButtons(draft()).filter(({ id, list }) => list === null && !belongsTo(id, changed));
+                return inPlace.filter(ownVersions(draft())).map(({ id }) => id);
+            };
             const publish = async () => {
                 const before = await allBut(null, listsOf);
                 const result = await run(own(), draft());
@@ -56,6 +62,7 @@ it("a change in one bar leaves the others alone", async () => {
                     continue;
                 }
                 const before = await allBut(bar, asInApp);
+                const versions = versionsBeside(bar);
                 await state().selectLocation(bar);
                 // Most of what can go wrong is around the two menus for Excel.
                 const controls = everyControl(shown()).filter(({ modern }) => !modern);
@@ -74,7 +81,15 @@ it("a change in one bar leaves the others alone", async () => {
                 } else if (does === "leave" && mine && ownVersions(draft())(mine)) state().leaveOwnVersion(mine, isYes);
                 else if (does === "hide" && !mine) state().hide(target.id);
                 else if (does === "show" && hiddenPlaces(draft(), bar).size) state().showAgain([...hiddenPlaces(draft(), bar)][0]!);
-                else if (does === "rename" && mine) state().setText(mine, { attribute: "LabelText", language: null }, `Name ${button}`);
+                else if (does === "customize") {
+                    if (state().withCustomized(target.id)) {
+                        state().customize(target.id);
+                        const isVersion = ownVersions(draft());
+                        expect(ownButtons(draft()).filter((button) => button.id === target.id && isVersion(button) && belongsTo(button.id, bar))).toHaveLength(
+                            1,
+                        );
+                    }
+                } else if (does === "rename" && mine) state().setText(mine, { attribute: "LabelText", language: null }, `Name ${button}`);
                 else if (does === "icon" && !target.isHidden && !target.menu) {
                     const isKnown = mine ?? target.written;
                     if (isKnown && (mine || bar === "view")) {
@@ -82,6 +97,7 @@ it("a change in one bar leaves the others alone", async () => {
                         expect(everyControl(shown()).find(({ id }) => id === target.id)!.icon).toEqual(iconOf("Add"));
                     }
                 }
+                expect(versionsBeside(bar)).toEqual(versions);
                 expect(await allBut(bar, asInApp)).toEqual(before);
                 expect(state().findings).toEqual({ status: "ready", value: [] });
             }

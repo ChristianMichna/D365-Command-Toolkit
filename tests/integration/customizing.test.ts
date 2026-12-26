@@ -170,4 +170,43 @@ describe("a menu of Microsoft", () => {
         expect(find(id).label).toBe(label);
         await arrives();
     });
+
+    it("leaves nothing behind of an entry that comes back into it", async () => {
+        const { state, find, nameOf, draft } = await open("view");
+        const { id } = find(EXCEL).menu![0]!.controls[1]!;
+        const parts = () => draft().parts.map((part) => part.id);
+        state().customize(EXCEL);
+        const before = parts();
+        state().removeCondition(nameOf(id), find(id).conditions[0]!);
+        state().moveButton(nameOf(id), { beside: EXCEL, side: "before" });
+        state().leaveOwnVersion(nameOf(id), true);
+        expect(parts()).toEqual(before);
+    });
+
+    it.each([
+        ["view", "subgrid"],
+        ["subgrid", "view"],
+    ] as const)("does not take the version of an entry in the %s for one in the %s, where it has the same id", async (first, second) => {
+        const { state, find, facts, draft, arrives } = await open("view");
+        const { id } = find(EXCEL).menu![0]!.controls[1]!;
+        const ids = { view: id, subgrid: "Mscrm.SubGrid.cmdkit_lab.ExportToExcel" };
+        for (const location of [first, second]) {
+            await state().selectLocation(location);
+            state().customize(ids[location]);
+        }
+        expect(new Map(facts() as [string, string[]][])).toEqual(
+            new Map([
+                [id, ["version"]],
+                [ids.subgrid, ["version"]],
+            ]),
+        );
+        await state().selectLocation("view");
+        await arrives();
+        state().leaveOwnVersion(
+            ownButtons(draft()).find((button) => button.id === id && button.list === null)!,
+            true,
+        );
+        expect(facts()).toEqual([[id, ["original"]]]);
+        await arrives();
+    });
 });

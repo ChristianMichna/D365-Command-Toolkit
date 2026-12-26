@@ -34,7 +34,8 @@ type IsOriginal = (button: Pick<OwnButton, "id" | "action" | "list" | "location"
  */
 export function ownVersions(ribbon: OwnRibbon): IsOriginal {
     const hidden = new Set(placesOfHides(ribbon));
-    const added = new Set(ownButtons(ribbon).flatMap(({ id, list }) => (list === null ? [] : [id])));
+    // A version in its place stands in the bar its id names. The same id in a menu of another bar says nothing about it.
+    const added = new Set(ownButtons(ribbon).flatMap(({ id, list, location }) => (list !== null && belongsTo(id, location) ? [id] : [])));
     const replaced = new Map(ribbon.parts.map(({ id, xml }) => [id, restyledBy(xml) === null ? xml.attributes.Location : undefined]));
     return ({ id, action, list, location }) => (list === null ? replaced.get(action) === id && !added.has(id) : hidden.has(id) && belongsTo(id, location));
 }
@@ -213,9 +214,11 @@ function backInMoved(ribbon: OwnRibbon, id: string, own: OwnButton | null, { id:
     const isIt = ({ name, attributes }: XmlElement) => name === written?.name && attributes.Id === id;
     const attributes = { ...written?.attributes, ...(placed.sequence !== null && { Sequence: String(placed.sequence) }) };
     const isItsAction = isActionOf(placed);
-    return mapParts(showAgain(back, id), (part) =>
+    const replaced = back.parts.filter(isItsAction).flatMap((part) => withDescendants(part.xml).filter(isIt));
+    const asBefore = mapParts(showAgain(back, id), (part) =>
         isItsAction(part) ? mapInside(part.xml, (each) => (isIt(each) ? { ...each, attributes } : each)) : part.xml,
     );
+    return withoutUnused(asBefore, replaced.flatMap(referencesIn), surroundings);
 }
 
 /**
