@@ -15,6 +15,7 @@ import { otherChanges, ownChains, ownMenusOf, type Action, type Chain } from "..
 import { loadOwnRibbon, type OwnRibbon } from "../ribbon/ownRibbon";
 import { carryOver, changesBetween, versionOf, type PartName } from "../ribbon/ribbonChanges";
 import { loadSurroundings, type Surroundings } from "../ribbon/surroundings";
+import { isWholeApp } from "../ribbon/wholeApp";
 import type { Table } from "../solutions";
 import { barWith, gapsIn, withHidden, type PublishedBar } from "./shownBar";
 
@@ -62,7 +63,8 @@ interface BarButton {
 }
 
 export interface RibbonReport {
-    table: string;
+    /** Null for the bar at the very top of every app. */
+    table: string | null;
     ownButtons: OwnButtonReport[];
     /**
      * Every button the app has for this bar, whether its conditions hold or not, with the modern commands somebody has made. Null when the app did
@@ -129,7 +131,7 @@ export function reportOf({ table, location, published, ribbon, bar, barProblem }
     const chains = ownChains(ribbon, bar);
     const inThisBar = chains.filter(({ button }) => sameBar(button.location, location));
     return {
-        table: table.name,
+        table: isWholeApp(table.name) ? null : table.name,
         ownButtons: inThisBar.map((chain) => ownButtonReport(ribbon, chain, inThisBar, bar)),
         bar: bar && barReport(bar, new Set(inThisBar.map(({ button }) => button.id))),
         ...(barProblem !== null && { barProblem }),

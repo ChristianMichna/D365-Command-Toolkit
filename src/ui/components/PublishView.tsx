@@ -12,7 +12,7 @@ import { carryOver, type PartName } from "../../core/ribbon/ribbonChanges";
 import { isWholeApp } from "../../core/ribbon/wholeApp";
 import { groupText, partText } from "../changeText";
 import { useMessages } from "../i18n";
-import { problemText } from "../ribbonText";
+import { problemText, tableText } from "../ribbonText";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
 import { OpenApp } from "./OpenApp";
@@ -77,7 +77,8 @@ function Place({ name, isGood, children }: { name: string; isGood: boolean; chil
 const ownLabels = (ribbon: OwnRibbon) => ownChains(ribbon, null).map(({ button }) => button);
 
 function Proof({ proof, publishing: { table, solution, base, draft } }: { proof: PublishProof; publishing: Publishing }) {
-    const m = useMessages().publish;
+    const messages = useMessages();
+    const m = messages.publish;
     const buttons = [draft, base].flatMap(ownLabels);
     const list = (parts: PartName[]) => (
         <ul className="plain">
@@ -116,7 +117,7 @@ function Proof({ proof, publishing: { table, solution, base, draft } }: { proof:
                         {list(missingInSolution)}
                     </>
                 ) : (
-                    <p>{m.inSolution(table.displayName, solution.displayName)}</p>
+                    <p>{m.inSolution(tableText(table, messages), solution.displayName)}</p>
                 )}
             </Place>
             <Place name={m.places.app} isGood={app !== null && !app.missing.length && !app.unseen.length && !app.isRepeat}>

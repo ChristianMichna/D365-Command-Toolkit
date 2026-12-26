@@ -17,6 +17,7 @@ import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
 import { situationsAt } from "./PreviewDock";
 import { RibbonDiff } from "./RibbonDiff";
+import { tableText } from "../ribbonText";
 
 const NONE: ReadonlySet<string> = new Set();
 
@@ -117,9 +118,19 @@ function Outcome({ state, plan, result: { ribbon, bar } }: ContentProps) {
                 {bar ? (
                     <>
                         <h2>{m.proposal.now}</h2>
-                        <BarStrip buttons={before} name={m.proposal.now} markOf={(id) => (shown.has(id) ? (own.has(id) ? "own" : undefined) : "gone")} />
+                        <BarStrip
+                            buttons={before}
+                            isAtTop={location === "top"}
+                            name={m.proposal.now}
+                            markOf={(id) => (shown.has(id) ? (own.has(id) ? "own" : undefined) : "gone")}
+                        />
                         <h2>{m.proposal.then}</h2>
-                        <BarStrip buttons={after} name={m.proposal.then} markOf={(id) => (marks.get(id) === "new" ? "new" : own.has(id) ? "own" : undefined)} />
+                        <BarStrip
+                            buttons={after}
+                            isAtTop={location === "top"}
+                            name={m.proposal.then}
+                            markOf={(id) => (marks.get(id) === "new" ? "new" : own.has(id) ? "own" : undefined)}
+                        />
                         {missingIn(base, ribbon).length > 0 && <p className="notice">{m.proposal.gaps}</p>}
                     </>
                 ) : (
@@ -160,7 +171,7 @@ export function ProposalView({ state, review, proposals, onLeave }: Props) {
                 </h1>
                 <p className="summary">{proposal.summary}</p>
                 <p className="hint">
-                    {ready?.table.displayName ?? proposal.table}, {m.places[proposal.location].name}, {m.history.when(proposal.proposedAt)}
+                    {ready ? tableText(ready.table, m) : proposal.table}, {m.places[proposal.location].name}, {m.history.when(proposal.proposedAt)}
                 </p>
                 {ready && (
                     <div>

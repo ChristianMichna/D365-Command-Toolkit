@@ -128,6 +128,8 @@ export function createFakeDataverseClient(world: FakeWorld = demoWorld()): Datav
             if (!record) throw new Error(`The fake has no record ${path}`);
             return record;
         }
+        const asked = /^EntityDefinitions\(LogicalName='(\w+)'\)/.exec(path)?.[1];
+        if (asked && !world.tables.EntityDefinitions?.some(({ LogicalName }) => LogicalName === asked)) throw new Error(`HTTP 404 for ${url}`);
         // Every table has the columns of the lab table.
         const table = world.tables[path.replace(/^EntityDefinitions\(LogicalName='\w+'\)/, "EntityDefinitions(LogicalName='cmdkit_lab')")];
         if (!table) throw new Error(`The fake does not know: ${url}`);

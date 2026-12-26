@@ -34,7 +34,7 @@ export interface Trial {
 }
 
 /** To be raised with every change of the page. An environment with a newer one keeps it. */
-const VERSION = 5;
+const VERSION = 6;
 const PAGE = "cmdkit_/open.html";
 const PAGE_ID = "5f0b3c0e-6a0f-4c0d-9a52-3f3a5f6f7a10";
 
@@ -82,17 +82,20 @@ export function installPage(actions: DataverseActions): Promise<unknown> {
     );
 }
 
+/** What the page has to open. The bar at the very top is on every page of the app. */
+const pageOf = (app: App, table: Pick<Table, "name">) => ({ app: app.id, ...(!isWholeApp(table.name) && { table: table.name }) });
+
 /** The address of the list of a table in an app, or of the app itself for the bar at the very top, by way of the page when the environment has it. */
 export function appUrl(environmentUrl: string, app: App, table: Pick<Table, "name">, byPage: boolean): string {
     const isAtTop = isWholeApp(table.name);
-    if (byPage) return pageUrl(environmentUrl, { app: app.id, ...(!isAtTop && { table: table.name }) });
+    if (byPage) return pageUrl(environmentUrl, pageOf(app, table));
     return `${environmentUrl}/main.aspx?appid=${app.id}${isAtTop ? "" : `&pagetype=entitylist&etn=${table.name}`}`;
 }
 
 /** The address at which the page runs the app for a trial. */
 export function trialUrl(environmentUrl: string, app: App, table: Pick<Table, "name">, { button, label, place, record, rules, actions }: Trial): string {
     const lists = { rules: rules.join(","), actions: actions.join(",") };
-    return pageUrl(environmentUrl, { app: app.id, table: table.name, ...(record !== null && { record }), button, label, place, ...lists });
+    return pageUrl(environmentUrl, { ...pageOf(app, table), ...(record !== null && { record }), button, label, place, ...lists });
 }
 
 /** Dataverse lets a page have no parameter but this one. */

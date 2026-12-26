@@ -31,7 +31,6 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
     const { solution, solutions, tables } = state;
     // The one from before is out of sight while the user adds another one.
     const chosen = mode === "add" ? null : picked;
-    const wholeApp: Table = { ...WHOLE_APP, displayName: m.start.wholeApp.name };
     return (
         <main className="start">
             <h1>{m.start.title}</h1>
@@ -101,11 +100,11 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
                                 type="button"
                                 className="row whole-app"
                                 aria-pressed={picked !== null && isWholeApp(picked.name)}
-                                onClick={() => setPicked(wholeApp)}
+                                onClick={() => setPicked(WHOLE_APP)}
                             >
                                 <Icon name="top" size={18} />
                                 <span className="row-text wrap">
-                                    <span>{wholeApp.displayName}</span>
+                                    <span>{m.start.wholeApp.name}</span>
                                     <span className="secondary">{m.start.wholeApp.hint}</span>
                                 </span>
                             </button>

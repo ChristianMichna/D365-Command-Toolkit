@@ -12,6 +12,7 @@ import { RULE_TYPES } from "../ribbon/ownChains";
 import { changesBetween } from "../ribbon/ribbonChanges";
 import type { OwnRibbon, RibbonPart } from "../ribbon/ownRibbon";
 import { BUILT_IN, loadSurroundings, loadSurroundingsOfAll, type Surroundings } from "../ribbon/surroundings";
+import { isWholeApp } from "../ribbon/wholeApp";
 import { loadFunctions, loadScripts } from "../scripts";
 import { findTable, type Solution, type Table } from "../solutions";
 import { loadIconNames } from "../webResources";
@@ -95,7 +96,8 @@ function createLookUp(client: DataverseClient, table: Table, published: OwnRibbo
         if (demand.kind === "javascript") await checkFunction(demand);
         if (demand.kind === "privilege" && demand.table !== null && !(await findTable(client, demand.table)))
             throw new PlanError(`there is no table "${demand.table}".`);
-        if (demand.kind !== "value") return;
+        // The whole app has no columns. Whoever makes the plan come true says so.
+        if (demand.kind !== "value" || isWholeApp(table.name)) return;
         const all = await columns();
         const column = all.find(({ name }) => name === demand.column);
         if (!column) throw new PlanError(`a condition cannot ask for the column "${demand.column}". It can for: ${listed(all.map(({ name }) => name))}.`);

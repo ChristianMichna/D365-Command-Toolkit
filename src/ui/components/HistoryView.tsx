@@ -16,6 +16,7 @@ import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
 import { situationsAt } from "./PreviewDock";
 import { RibbonDiff } from "./RibbonDiff";
+import { tableText } from "../ribbonText";
 
 interface Props {
     state: RibbonState;
@@ -212,8 +213,8 @@ export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) 
 
     return (
         <main className="workspace">
-            <nav className="panel side history" aria-label={m.history.of(table.displayName)}>
-                <h1>{m.history.of(table.displayName)}</h1>
+            <nav className="panel side history" aria-label={m.history.of(tableText(table, m))}>
+                <h1>{m.history.of(tableText(table, m))}</h1>
                 <LoadState of={history} what={m.history.failed} onRetry={onLoad} />
                 {history.status === "ready" && !entries.length && <p className="hint">{m.history.none}</p>}
                 {openChanges > 0 && entries.length > 0 && (

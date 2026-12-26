@@ -55,9 +55,9 @@ export function createProposalStore(host: Host, drafts: Pick<DraftState, "load">
     }
 
     async function prepare({ solution: solutionName, table: tableName, location, version, changes }: Proposal) {
-        const { solution, table } = await findTarget(client, solutionName, tableName);
-        const plan = await preparePlan({ client, loadDraft: drafts.load }, { solution, table, location, version, changes });
-        return { solution, plan };
+        const target = await findTarget(client, solutionName, tableName, location);
+        const plan = await preparePlan({ client, loadDraft: drafts.load }, { ...target, version, changes });
+        return { solution: target.solution, plan };
     }
 
     return createStore<ProposalState>((set, get) => {
