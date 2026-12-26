@@ -303,7 +303,7 @@ function AddEntry({ row, buttons, ...props }: { row: Extract<BoardRow, { kind: "
     );
     if (!isOpen)
         return (
-            <div className="add-entry">
+            <div className="add-entry" role="group" aria-label={m.addInto(row.label)}>
                 {add}
                 {canTakeIn && (
                     <button

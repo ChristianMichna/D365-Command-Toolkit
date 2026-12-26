@@ -44,12 +44,13 @@ describe("a plan of an AI", () => {
         expect(bar!.find(({ id }) => id === ofOthers)).toMatchObject({ isOwn: false });
         const { order } = await after([{ do: "moveButton", button: R3, place: { after: "cmdkit_mod.D1!cmdkit_lab!0" } }]);
         expect(order!.at(order!.indexOf("Drei") - 1)).toBe("Modern D1");
+        const canRun = { ...hello, functionName: "cmdkit.canRun" };
         const { find } = await after([
             { do: "setText", button: modern, text: "label", value: "Other" },
-            { do: "setAction", button: modern, at: 0, action: hello },
+            { do: "setAction", button: modern, at: 0, action: canRun },
             { do: "addCondition", button: modern, condition: { kind: "value", column: "cmdkit_kind", value: "2" } },
         ]);
-        expect(find(modern)).toMatchObject({ texts: { label: [{ language: null, text: "Other" }] }, click: [hello] });
+        expect(find(modern)).toMatchObject({ texts: { label: [{ language: null, text: "Other" }] }, click: [canRun] });
         const changes = (button: string): Input[] => [
             { do: "hide", button },
             { do: "setIcon", button, icon: "Edit" },

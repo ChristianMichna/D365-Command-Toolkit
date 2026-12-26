@@ -14,13 +14,28 @@ import { webResourceImage } from "./icon";
 import { APP_CONTEXT, modernPlace, ROW_CONTEXTS, type BarLocation } from "./location";
 import { definitionId, rulesIn } from "./modernRules";
 import { FORMULA } from "./ownChains";
-import { APP, BUTTONS_IN_GROUP, BY, FORMULA_COLUMNS, KEPT_COLUMNS, MODERN, PARAMETERS, ROW_TYPES, RULE_ROW_TYPES, RUNS, TEXT_COLUMNS } from "./modernParts";
+import {
+    APP,
+    BUTTONS_IN_GROUP,
+    BY,
+    FORMULA_COLUMNS,
+    KEPT_COLUMNS,
+    MODERN,
+    PARAMETERS,
+    ROW_NAME,
+    ROW_TYPES,
+    rowNameOf,
+    RULE_ROW_TYPES,
+    RUNS,
+    TEXT_COLUMNS,
+} from "./modernParts";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { parameterFrom } from "./parameters";
 import { element } from "./ribbonEdits";
 
 export interface RuleRow {
     uniquename: string;
+    name?: string;
     type: number;
     /** A rule as the data of the app has it. */
     definition: string;
@@ -33,6 +48,7 @@ type Kept = Record<(typeof TEXT_COLUMNS)[keyof typeof TEXT_COLUMNS], string | nu
 
 interface CommandRow extends Kept {
     uniquename: string;
+    name?: string;
     type: number;
     location: number;
     /** All numbers in one: 100100057 is the button 57 in the group 10 of the tab 100. */
@@ -51,6 +67,7 @@ interface CommandRow extends Kept {
 
 const COLUMNS = [
     "uniquename",
+    "name",
     "type",
     "location",
     "sequence",
@@ -64,14 +81,14 @@ const COLUMNS = [
     ...FORMULA_COLUMNS.click,
     ...FORMULA_COLUMNS.visibility,
 ];
+const RULE_COLUMNS = ["uniquename", "name", "type", "definition"];
 const EXPANDED = [
     "ParentAppActionId($select=uniquename)",
     "IconWebResourceId($select=name)",
     "OnClickEventJavaScriptWebResourceId($select=name)",
     "AppModuleId($select=appmoduleid,name)",
-    "appaction_appactionrule_classicrules($select=uniquename,type,definition)",
+    `appaction_appactionrule_classicrules($select=${RULE_COLUMNS.join(",")})`,
 ];
-const RULE_COLUMNS = ["uniquename", "type", "definition"];
 
 /** Without the rows Dataverse has made from buttons of the ribbon. The ribbon has them already. */
 const OF_NO_RIBBON = "origin eq 0";
@@ -114,11 +131,15 @@ function parametersFrom(stored: string): XmlElement[] | null {
 /** Marks what stands for a row. No ribbon has this attribute. */
 const MARK = { [MODERN]: "true" };
 
-function rulePart({ uniquename: id, type, definition }: RuleRow): RibbonPart[] {
+const nameIn = ({ uniquename, name }: Pick<RuleRow, "uniquename" | "name">): XmlElement["attributes"] =>
+    name && name !== rowNameOf(uniquename) ? { [ROW_NAME]: name } : {};
+
+function rulePart(row: RuleRow): RibbonPart[] {
+    const { uniquename: id, type, definition } = row;
     const rules = rulesIn(definition);
     const kind = type === RULE_ROW_TYPES.DisplayRule ? "DisplayRule" : "EnableRule";
     // Nobody knows what another one asks for. The button goes on naming it.
-    return rules ? [{ id, xml: element(kind, { Id: id, ...MARK, name: definitionId(definition) }, rules) }] : [];
+    return rules ? [{ id, xml: element(kind, { Id: id, ...MARK, name: definitionId(definition), ...nameIn(row) }, rules) }] : [];
 }
 
 function commandPart(row: CommandRow): RibbonPart {
@@ -143,7 +164,7 @@ const KEPT = Object.keys(KEPT_COLUMNS) as Array<keyof typeof KEPT_COLUMNS>;
 function controlOf(row: CommandRow, sequence: number | null, rows: CommandRow[]): XmlElement {
     const { uniquename: id, type, fonticon, IconWebResourceId: icon, AppModuleId: app } = row;
     const image = icon ? webResourceImage(icon.name) : fonticon?.replace("$clientsvg:", "");
-    const says = { ...textsOf(row), ...(sequence !== null && { Sequence: String(sequence) }), ...attributesFrom(row, KEPT) };
+    const says = { ...textsOf(row), ...(sequence !== null && { Sequence: String(sequence) }), ...attributesFrom(row, KEPT), ...nameIn(row) };
     const inside = rows
         .filter((each) => each.ParentAppActionId?.uniquename === id)
         .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0))

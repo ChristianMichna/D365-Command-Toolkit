@@ -53,6 +53,10 @@ export const FORMULA_COLUMNS = {
 } as const;
 /** Holds the parameters of a click word for word where the ribbon cannot say them. */
 export const PARAMETERS = "onclickeventjavascriptparameters";
+/** The name of a row, where somebody has given it another one than the tool would. */
+export const ROW_NAME = "rowname";
+/** The one the tool gives, from the unique name. */
+export const rowNameOf = (id: string): string => id.replace(/!.*/, "");
 /** On a button for only one app: its name and its id. */
 export const APP = { name: "app", id: "appid" };
 

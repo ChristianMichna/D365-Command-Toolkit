@@ -321,7 +321,7 @@ describe("own buttons", () => {
         rdx: `<CustomAction Id="${id}" Location="${location}" Sequence="5"><CommandUIDefinition>${content}</CommandUIDefinition></CustomAction>`,
     });
     const buttonsWith = async (...rows: Array<ReturnType<typeof added>>) => {
-        const { state } = setup((world) => (world.tables.ribbondiffs = rows));
+        const { state } = setup(({ tables }) => Object.assign(tables, { ribbondiffs: rows, appactions: [], appactionrules: [] }));
         await state().openTable(LAB, "form");
         const { own } = state();
         if (own.status !== "ready") throw new Error("own ribbon did not load");

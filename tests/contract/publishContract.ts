@@ -18,6 +18,8 @@ import { iconOf } from "../../src/core/ribbon/icon";
 import { restyle, withoutRestyling } from "../../src/core/ribbon/restyling";
 import { createHistory, ribbonOf } from "../../src/core/ribbon/history";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
+import { modernChanges } from "../../src/core/ribbon/modernProof";
+import { ownChains } from "../../src/core/ribbon/ownChains";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/placing";
@@ -398,6 +400,81 @@ export function describePublishContract(
             await installPage(actions);
             expect(await hasPage()).toBe(true);
         }, 240_000);
+
+        it("brings modern commands into the app the way the preview of the draft did, and takes all changes or none", async () => {
+            const lab = { name: table, displayName: "Command Lab", traits: [] };
+            const start = await loadOwnRibbon(client, table);
+            const surroundings = await loadSurroundings(client, start);
+            const M1 = { id: "cmdkit_mod.M1!cmdkit_lab!0", action: "cmdkit_mod.M1!cmdkit_lab!0" };
+            const R1 = "cmdkit.lab.R1.Button";
+            let bar = await loadBar(client, lab, "form");
+            let base = start;
+            let draft = start;
+            const add = (kind: "button" | "menu", label: string) => {
+                const added = addButton(draft, base, { kind, location: "form", prefix: "cmdkit", label, isModern: true }, surroundings);
+                draft = added.ribbon;
+                return added.button.id;
+            };
+            const button = (id: string) => {
+                const { action, menu } = ownButtons(draft).find((each) => each.id === id)!;
+                return { id, action, list: menu?.[0] };
+            };
+            const move = (id: string, place: Place) => {
+                draft = moveButton(draft, draftBar(bar, base, draft), button(id), place, surroundings);
+            };
+            const arrive = async () => {
+                await publish(() => draft);
+                const preview = asInApp(draftBar(bar, base, draft));
+                expect(asInApp(await loadBar(client, lab, "form"))).toEqual(preview);
+                base = await loadOwnRibbon(client, table);
+                bar = await loadBar(client, lab, "form");
+                draft = base;
+            };
+
+            const menuId = add("menu", "Neues <Menü>");
+            const entry = add("button", "Neuer & „Eintrag“");
+            move(entry, { into: button(menuId).list! });
+            const single = add("button", "Neu");
+            move(single, { beside: R1, side: "after" });
+            draft = setImage(draft, button(single), "$webresource:cmdkit_/star.svg");
+            draft = setText(draft, button(single), { attribute: "ToolTipDescription", language: null }, "Sagt <hallo>", surroundings);
+            const script = { library: "cmdkit_/lab.js", functionName: "cmdkit.canRun" };
+            for (const id of [entry, single]) {
+                draft = setAction(draft, button(id), 0, { kind: "javascript", ...script, parameters: [filledIn("PrimaryControl")] }, surroundings);
+            }
+            const demands: Demand[] = [
+                FORM_STATE_DEMANDS.saved,
+                { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false, inverted: false },
+                { kind: "privilege", privilege: "Append", table, inverted: false },
+                { kind: "javascript", ...script, parameters: [...EVERY_KIND], orUnknown: false, inverted: true },
+            ];
+            for (const demand of demands) draft = makeCondition(draft, button(single), demand, "cmdkit", surroundings)!.ribbon;
+            draft = addCondition(draft, button(entry), { type: "enable", id: "cmdkit.lab.R1.Enable" }, "cmdkit", surroundings);
+            await arrive();
+
+            // The last one does not exist, so the first one must not stay.
+            const [row] = await getRows<{ appactionid: string }>(
+                client,
+                collectionUrl("appactions", { select: ["appactionid"], filter: `uniquename eq '${M1.id}'` }),
+            );
+            const nowhere = { method: "DELETE" as const, url: "appactions(00000000-0000-4000-8000-000000000000)" };
+            const rename = { method: "PATCH" as const, url: `appactions(${row!.appactionid})`, body: { buttonlabeltext: "Nie" } };
+            await expect(actions.transact([rename, nowhere])).rejects.toThrow();
+            expect(modernChanges(base, await loadOwnRibbon(client, table))).toEqual([]);
+
+            move(entry, { beside: R1, side: "before" });
+            move(single, { into: button(menuId).list! });
+            draft = setImage(setText(draft, M1, { attribute: "LabelText", language: null }, "Uno", surroundings), button(single), null);
+            for (const { type, id } of ownChains(draft, null)
+                .find((chain) => chain.button.id === single)!
+                .conditions.slice(0, 2))
+                draft = removeCondition(draft, button(single), { type, id }, surroundings);
+            await arrive();
+
+            draft = start;
+            await arrive();
+            expect(modernChanges(start, base)).toEqual([]);
+        }, 180_000);
 
         it("brings the original of the history back to the letter", async () => {
             const [first] = await history.load(table);

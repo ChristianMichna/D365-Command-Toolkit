@@ -129,8 +129,15 @@ export type BoardRow = {
         | { kind: "menu"; menu: BarControl; isOpen: boolean }
         | { kind: "appEntries"; menu: BarControl; entries: BarControl[] }
         /** The place for the next entry. A menu the app does not have, or will not have any more, takes no button in: nobody would see it any more. */
-        | { kind: "add"; list: string; isEmpty: boolean; takesIn: boolean; isModern: boolean; root: string | null }
+        | ({ kind: "add"; isEmpty: boolean; root: string | null } & AddingTo)
     );
+/** The menu a new entry goes into. */
+interface AddingTo {
+    label: string;
+    list: string;
+    isModern: boolean;
+    takesIn: boolean;
+}
 
 /**
  * The chains as the board shows them: every menu is followed by its entries, and after these comes the place for a new one.
@@ -140,16 +147,17 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
     const chainsIn = (lists: string[]) => chains.filter(({ chain: { button } }) => button.list !== null && lists.includes(button.list));
 
     function withEntries(chain: ChainState, rails: boolean[], root: string | null): BoardRow[] {
-        const { menu } = chain.chain.button;
+        const { menu, label, modern } = chain.chain.button;
         const entries = chainsIn(menu ?? []);
+        const list = menu?.at(-1);
+        const to = list === undefined ? null : { label, list, isModern: Boolean(modern), takesIn: chain.status !== "missing" };
         return [
             { kind: "chain", chain, entries: entries.length, root, rails },
-            ...below(entries, menu?.at(-1), rails, root, Boolean(chain.chain.button.modern), chain.status !== "missing"),
+            ...below(entries, to, rails, root),
         ];
     }
-    function below(entries: ChainState[], list: string | undefined, rails: boolean[], root: string | null, isModern: boolean, takesIn: boolean): BoardRow[] {
-        const add: BoardRow[] =
-            canEdit && list !== undefined ? [{ kind: "add", list, isEmpty: !entries.length, takesIn, isModern, root, rails: [...rails, false] }] : [];
+    function below(entries: ChainState[], to: AddingTo | null, rails: boolean[], root: string | null): BoardRow[] {
+        const add: BoardRow[] = canEdit && to ? [{ kind: "add", ...to, isEmpty: !entries.length, root, rails: [...rails, false] }] : [];
         const goesOn = (index: number) => add.length > 0 || index < entries.length - 1;
         return [...entries.flatMap((entry, index) => withEntries(entry, [...rails, goesOn(index)], root)), ...add];
     }
@@ -161,7 +169,9 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
     function menuOfApp(menu: BarControl, own: ChainState[]): BoardRow[] {
         const isOpen = menu.id === open?.id;
         const entries = isOpen ? entriesIn(menu).filter(({ id }) => !ownIds.has(id)) : [];
-        const rest = below(own, menu.menu?.at(-1)?.id, [], null, menu.modern !== undefined, !menu.isHidden);
+        const list = menu.menu?.at(-1)?.id;
+        const to = list === undefined ? null : { label: menu.label, list, isModern: menu.modern !== undefined, takesIn: !menu.isHidden };
+        const rest = below(own, to, [], null);
         const ofApp: BoardRow[] = entries.length ? [{ kind: "appEntries", menu, entries, rails: [rest.length > 0] }] : [];
         return [{ kind: "menu", menu, isOpen, rails: [] }, ...ofApp, ...rest];
     }

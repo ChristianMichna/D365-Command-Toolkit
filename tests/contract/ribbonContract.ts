@@ -14,6 +14,8 @@ import { checkRibbon } from "../../src/core/ribbon/check";
 import type { Condition } from "../../src/core/ribbon/conditions";
 import { BAR_LOCATIONS } from "../../src/core/ribbon/location";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
+import { ofRibbon } from "../../src/core/ribbon/modernParts";
+import { missingInSolution, proveModernInApp } from "../../src/core/ribbon/modernProof";
 import { loadOwnRibbon, loadSharedParts } from "../../src/core/ribbon/ownRibbon";
 import { referenceKey } from "../../src/core/ribbon/references";
 import { loadAppAccess } from "../../src/core/openApp";
@@ -43,7 +45,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
         });
 
         it("returns the table's own buttons with label, command and place", async () => {
-            const buttons = ownButtons(await loadOwnRibbon(client, lab.name));
+            const buttons = ownButtons(await loadOwnRibbon(client, lab.name)).filter(({ modern }) => !modern);
             const save = { kind: "image", file: "Save" };
             const lists: Record<string, string> = {
                 form: "Mscrm.Form.cmdkit_lab.MainTab.Save.Controls",
@@ -187,7 +189,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             const own = ownButtons(await loadOwnRibbon(client, lab.name)).filter((button) => button.location === "form");
             const bar = new Map(everyControl(await loadBar(client, lab, "form")).map((control) => [control.id, control.icon]));
             expect(own.map((button) => bar.get(button.id))).toEqual(own.map((button) => button.icon));
-            expect(new Set(own.map((button) => button.icon.kind))).toEqual(new Set(["image", "glyph", "webResource"]));
+            expect(new Set(own.map((button) => button.icon.kind))).toEqual(new Set(["image", "glyph", "webResource", "none"]));
         });
 
         it("knows from another table how the buttons look that this one hides", async () => {
@@ -230,8 +232,8 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             const { parts } = await loadOwnRibbon(client, lab.name);
             const count = (kind: string) => parts.filter((part) => part.xml.name === kind).length;
             const kinds = ["CustomAction", "CommandDefinition", "HideCustomAction", "LocLabel", "DisplayRule", "EnableRule"];
-            expect(kinds.map(count)).toEqual([27, 27, 1, 3, 5, 21]);
-            expect(parts).toHaveLength(84);
+            expect(kinds.map(count)).toEqual([37, 39, 1, 3, 6, 23]);
+            expect(parts).toHaveLength(109);
         });
 
         it.each(["form", "view"] as const)("means the same by a rule in the own ribbon and in the data of the app: %s", async (location) => {
@@ -294,13 +296,20 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
 
         it("shows every own part in the data of the app, so a published change can be proven there", async () => {
             const own = await loadOwnRibbon(client, lab.name);
-            const { missing, unseen } = await proveInApp(client, own, {
-                mayShow: [{ table: lab.name, parts: [] }],
-                oldBars: null,
-                sharedParts: await loadSharedParts(client),
-            });
-            expect(missing).toEqual([]);
-            expect(unseen).toEqual([]);
+            const mayShow = [{ table: lab.name, parts: [] }];
+            const sharedParts = await loadSharedParts(client);
+            expect(await proveInApp(client, ofRibbon(own), { mayShow, oldBars: null, sharedParts })).toMatchObject({ missing: [], unseen: [] });
+            expect(await proveModernInApp(client, own, mayShow)).toEqual({ missing: [], unseen: [], isRepeat: false });
+        });
+
+        it("finds the own modern commands in the solution they belong to, and in no other", async () => {
+            const after = await loadOwnRibbon(client, lab.name);
+            const solutions = await loadSolutions(client);
+            const missingIn = (name: string) =>
+                missingInSolution(client, { before: { table: lab.name, parts: [] }, after }, solutions.find((solution) => solution.name === name)!.id);
+            expect(await missingIn("cmdkit_lab")).toEqual([]);
+            const other = solutions.find(({ name }) => name !== "cmdkit_lab")!.name;
+            expect((await missingIn(other)).length).toBe(ownButtons(after).filter(({ modern }) => modern).length + 4);
         });
 
         it("leaves out what installed solutions bring", async () => {

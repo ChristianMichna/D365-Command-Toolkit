@@ -13,11 +13,13 @@ export const withoutHidden = (bar: AppBar): AppBar => mapped(bar, (control) => (
 
 /**
  * Dataverse adds a rule to nearly every command that holds in every browser. The preview of a new button does not have it yet, and how
- * Microsoft writes a button only the app knows.
+ * Microsoft writes a button only the app knows. The rules of a modern command come in any order.
  */
 export const asInApp = (bar: AppBar): AppBar =>
     mapped(withoutHidden(bar), (control) => ({
         ...control,
         written: undefined,
-        conditions: control.conditions.filter(({ id }) => id !== "Mscrm.OutlookRenderTypeWeb"),
+        conditions: control.conditions
+            .filter(({ id }) => id !== "Mscrm.OutlookRenderTypeWeb")
+            .sort((a, b) => (control.modern ? a.id.localeCompare(b.id) : 0)),
     }));

@@ -60,17 +60,25 @@ function apply({ tables }: FakeWorld, { method, url, body = {} }: RowRequest, ac
         if (!link) return [name, value];
         return [link, Array.isArray(value) ? value.map((each) => rowAt(String(each))) : value && rowAt(String(value))];
     });
-    const row = method === "PATCH" ? rowAt(url) : { ParentAppActionId: null, IconWebResourceId: null, OnClickEventJavaScriptWebResourceId: null };
+    const row: Row = method === "PATCH" ? rowAt(url) : {};
     Object.assign(row, Object.fromEntries(columns));
     if (method === "POST") {
         if (tables[url]?.some((each) => each.uniquename === row.uniquename)) throw new Error("A duplicate of the current record already exists.");
-        tables[url] = [...(tables[url] ?? []), { ...NEW_ROW, AppModuleId: null, [HAS_RULE]: [], ...row }];
+        tables[url] = [...(tables[url] ?? []), { ismanaged: false, ...(url === "appactions" && { ...NEW_COMMAND, [HAS_RULE]: [] }), ...row }];
     }
     if (row.definition) JSON.parse(String(row.definition));
     const parent = tables.appactions?.find((each) => each.uniquename === nameOf(row.ParentAppActionId));
     if (parent && (row.type === GROUP) !== (parent.type !== GROUP)) throw new Error("Flyout and standard can only be child of group parent button.");
 }
-const NEW_ROW = { ismanaged: false, statecode: 0, hidden: false, isdisabled: false };
+const NEW_COMMAND = {
+    statecode: 0,
+    hidden: false,
+    isdisabled: false,
+    ParentAppActionId: null,
+    AppModuleId: null,
+    IconWebResourceId: null,
+    OnClickEventJavaScriptWebResourceId: null,
+};
 
 /** What the app gets besides the ribbon when its request names an app. */
 export function modernMetadata(world: FakeWorld, table: string, context: string, app: string): ModernMetadata {

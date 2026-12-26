@@ -153,10 +153,13 @@ describe("editing a button", () => {
 
     it("deletes it and goes on with the next one", async () => {
         const { user } = await openWindow(/^Formular/);
-        await user.click(await details().findByRole("button", { name: "Button löschen" }));
-        expect(board()[0]).toBe("Zwei");
+        const remove = await details().findByRole("button", { name: "Button löschen" });
+        const shown = board();
+        await user.click(remove);
+        const [, next] = shown;
+        expect(board()[0]).toBe(next);
         expect(bar()).not.toContain("Eins & <Zwei>");
-        expect(field("Beschriftung")).toHaveValue("Zwei");
+        expect(field("Beschriftung")).toHaveValue(next);
         expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
         await user.click(undo());
         expect(board()[0]).toBe("Eins & <Zwei>");

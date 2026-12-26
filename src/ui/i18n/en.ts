@@ -114,6 +114,7 @@ export interface Messages {
         hiddenForAll: string;
         addFirst: string;
         addEntry: string;
+        addInto: (menu: string) => string;
         newEntry: string;
         emptyMenu: string;
         takeInTitle: string;
@@ -706,6 +707,7 @@ export const en: Messages = {
         hiddenForAll: "hidden",
         addFirst: "Add the first entry",
         addEntry: "Entry",
+        addInto: (menu) => `More entries for “${menu}”`,
         newEntry: "New entry",
         emptyMenu: "Still empty: no entry",
         takeInTitle: "What goes into the menu?",

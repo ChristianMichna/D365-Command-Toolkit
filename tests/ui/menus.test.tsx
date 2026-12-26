@@ -8,6 +8,8 @@ import { EXPORT_MENU, publish } from "../support/publishing";
 const list = () => within(screen.getByRole("region", { name: "Eigene Buttons" }));
 const chain = (name: string) => within(screen.getByRole("article", { name }));
 const takeIn = () => within(screen.getByRole("group", { name: "Was kommt ins Menü?" }));
+/** The place for the next entry below a menu. */
+const below = (name: string) => within(screen.getByRole("group", { name: `Weitere Einträge für „${name}“` }));
 const opened = (name: string) =>
     within(screen.getByRole("group", { name: `Menü „${name}“` }))
         .getAllByRole("button")
@@ -37,7 +39,7 @@ describe("a new menu", () => {
         expect(bar()).toContain("Dokumente");
         expect(bar()).not.toContain("Zwei");
         expect(opened("Dokumente")).toEqual(["Zwei"]);
-        await click(user, screen, "Eintrag");
+        await click(user, below("Dokumente"), "Eintrag");
         await user.keyboard("Vertrag{Enter}");
         expect(opened("Dokumente")).toEqual(["Zwei", "Vertrag"]);
         const at = board().indexOf("Dokumente");
@@ -61,7 +63,7 @@ describe("a new menu", () => {
     it("lets its entries change places, go back into the bar and be deleted", async () => {
         const { user } = await withMenu();
         await click(user, takeIn(), "Zwei");
-        await click(user, screen, "Vorhandener Button");
+        await click(user, below("Dokumente"), "Vorhandener Button");
         await click(user, takeIn(), "Drei");
         await click(user, list(), /^Drei/);
         expect(details().getByText("2 von 2")).toBeVisible();
@@ -93,7 +95,8 @@ describe("the board", () => {
         await click(user, takeIn(), "V1");
         await click(user, screen, "Nur ausgewählten Button");
         expect(document.activeElement).not.toBe(document.body);
-        const fromMenu = () => board().slice(board().indexOf("Dokumente"));
+        const fromMenu = () => board().slice(board().indexOf("Dokumente"), -1);
+        expect(board().at(-1)).toBe("Modern A1");
         expect(fromMenu()).toEqual(["Dokumente", "V1"]);
         await click(user, screen, "Vorhandener Button");
         expect(document.activeElement).not.toBe(document.body);
@@ -246,7 +249,7 @@ describe("a new button", () => {
         await click(user, screen, /^Hauptansicht/);
         for (const name of ["Neues Menü", "Eintrag", "Neuer Button"]) await click(user, screen, name);
         await user.keyboard("Freigeben{Enter}");
-        expect(board().slice(-3)).toEqual(["Neues Menü", "Neuer Eintrag", "Freigeben"]);
+        expect(board().slice(board().indexOf("Neues Menü"), -1)).toEqual(["Neues Menü", "Neuer Eintrag", "Freigeben"]);
         expect(chain("Neues Menü").getByText("1 Eintrag")).toBeVisible();
     });
 
@@ -255,8 +258,8 @@ describe("a new button", () => {
         const { world } = await publish((ribbon) => withParts(ribbon, kept));
         const { user } = await openWindow(/^Formular/, (demo) => Object.assign(demo, world));
         await click(user, list(), /^A/);
-        expect(screen.getByRole("button", { name: "Eintrag" })).toBeVisible();
-        expect(screen.queryByRole("button", { name: "Vorhandener Button" })).toBeNull();
+        expect(below("Menu").getByRole("button", { name: "Eintrag" })).toBeVisible();
+        expect(below("Menu").queryByRole("button", { name: "Vorhandener Button" })).toBeNull();
         await click(user, list(), "Neuer Button");
         await user.keyboard("Freigeben{Enter}");
         expect(bar()).toContain("Freigeben");

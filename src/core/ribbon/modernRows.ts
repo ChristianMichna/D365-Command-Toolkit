@@ -16,7 +16,9 @@ import {
     isModernPart,
     KEPT_COLUMNS,
     PARAMETERS,
+    ROW_NAME,
     ROW_TYPES,
+    rowNameOf,
     RULE_ROW_TYPES,
     RUNS,
     TEXT_COLUMNS,
@@ -108,7 +110,7 @@ const WEB_RESOURCE = /^\$webresource:/i;
 export function rowsOf({ table, parts }: OwnRibbon): Map<string, ModernRow> {
     const modern = parts.filter(isModernPart);
     const commands = new Map(modern.flatMap(({ id, xml }) => (xml.name === "CommandDefinition" ? [[id, xml]] : [])));
-    const base = (id: string) => ({ uniquename: id, name: id.replace(/!.*/, ""), context: 1, contextvalue: table });
+    const base = (id: string, { [ROW_NAME]: name = rowNameOf(id) }: XmlElement["attributes"]) => ({ uniquename: id, name, context: 1, contextvalue: table });
 
     function rowsIn(control: XmlElement, parent: string | null, group: number | null, location: number): ModernRow[] {
         const { attributes: a, name } = control;
@@ -126,7 +128,7 @@ export function rowsOf({ table, parts }: OwnRibbon): Map<string, ModernRow> {
         const row: ModernRow = {
             set: "appactions",
             id,
-            fixed: { ...base(id), location, origin: 0 },
+            fixed: { ...base(id, a), location, origin: 0 },
             columns: {
                 type: ROW_TYPES[name as keyof typeof ROW_TYPES],
                 sequence: group === null || sequence === null ? sequence : group * BUTTONS_IN_GROUP + sequence,
@@ -156,7 +158,7 @@ export function rowsOf({ table, parts }: OwnRibbon): Map<string, ModernRow> {
         const type = RULE_ROW_TYPES[xml.name as keyof typeof RULE_ROW_TYPES];
         if (type === undefined) return [];
         const columns = { definition: definitionOf(xml.attributes.name ?? id, xml) };
-        return [{ set: "appactionrules", id, fixed: { ...base(id), type }, columns, links: {}, rules: [] }];
+        return [{ set: "appactionrules", id, fixed: { ...base(id, xml.attributes), type }, columns, links: {}, rules: [] }];
     });
     return new Map(rows.map((row) => [row.id, row]));
 }

@@ -19,6 +19,10 @@ const USEFUL = new Set<Check["kind"]>(["formState", "selection", "privilege", "r
 const isUseful = ({ checks: [check, ...others] }: Condition) =>
     check !== undefined && !others.length && USEFUL.has(check.kind) && !(check.kind === "privilege" && check.table !== null);
 
+/** Whether checks say everything a rule does. Of a script they leave out what it gets, and of an unknown rule nearly everything. */
+const tellAll = (checks: Check[]): boolean =>
+    checks.every((check) => (check.kind === "anyOf" ? check.groups.every(tellAll) : !["javascript", "other", "unexplained"].includes(check.kind)));
+
 const meaningOf = ({ checks }: Condition) => JSON.stringify(checks);
 
 /** Each condition once, the most used first. Those with a key in `known` are left out. */
@@ -34,17 +38,21 @@ function offersFrom(conditions: Condition[], keyOf: (condition: Condition) => st
 
 /** @param ribbon The ribbon of the chains. */
 export function offersFor({ button, conditions }: Chain, chains: Chain[], ribbon: OwnRibbon, bar: AppBar | null): { own: Offer[]; microsofts: Offer[] } {
-    const ofOwnButtons = chains
+    // One of the same kind comes first: the buttons can share it.
+    const isOther = (chain: Chain) => Number(Boolean(chain.button.modern) !== Boolean(button.modern));
+    const ofOwnButtons = [...chains]
+        .sort((a, b) => isOther(a) - isOther(b))
         .filter((chain) => chain.button.location === button.location)
         .flatMap((chain) => chain.conditions.filter((condition) => !isOldClientRule(condition)));
-    // Many ribbons have the same rule once for every button. The meaning alone does not tell what a script gets.
+    // Many ribbons have the same rule once for every button.
     const bodies = new Map(
         ribbon.parts.flatMap(({ id, xml }) => {
             const type = RULE_TYPES[xml.name];
             return type ? [[conditionKey({ type, id }), JSON.stringify(elementsOf(xml))]] : [];
         }),
     );
-    const bodyOf = (condition: Condition) => bodies.get(conditionKey(condition)) ?? conditionKey(condition);
+    const bodyOf = (condition: Condition) =>
+        tellAll(condition.checks) ? meaningOf(condition) : (bodies.get(conditionKey(condition)) ?? conditionKey(condition));
     const canHave = ({ type, id }: Condition) => {
         const rule = ribbon.parts.find((part) => RULE_TYPES[part.xml.name] === type && part.id === id);
         return rule ? isModernPart(rule) === Boolean(button.modern) || canBeIn(rule.xml, Boolean(button.modern)) : !button.modern;

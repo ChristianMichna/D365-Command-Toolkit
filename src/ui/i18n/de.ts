@@ -112,6 +112,7 @@ export const de: Messages = {
         hiddenForAll: "ausgeblendet",
         addFirst: "Ersten Eintrag anlegen",
         addEntry: "Eintrag",
+        addInto: (menu) => `Weitere Einträge für „${menu}“`,
         newEntry: "Neuer Eintrag",
         emptyMenu: "Noch leer: Eintrag fehlt",
         takeInTitle: "Was kommt ins Menü?",
