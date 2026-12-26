@@ -2,7 +2,7 @@
     "name": "d365-command-toolkit",
     "version": "0.1.0",
     "private": true,
-    "description": "Edit, check and publish classic ribbon buttons of Dynamics 365 / Dataverse, with proof that they arrived.",
+    "description": "Edit, check and publish command bar buttons of Dynamics 365 / Dataverse, with proof that they arrived.",
     "license": "MIT",
     "type": "module",
     "engines": {

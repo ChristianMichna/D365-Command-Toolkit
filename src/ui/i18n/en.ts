@@ -99,6 +99,9 @@ export interface Messages {
         onClick: string;
         onlySelected: string;
         undo: string;
+        removeAction: string;
+        /** Names the key that does the same. */
+        withKey: (text: string) => string;
         visible: string;
         hidden: string;
         inMenu: (label: string) => string;
@@ -729,6 +732,8 @@ export const en: Messages = {
         onClick: "On click",
         onlySelected: "Selected button only",
         undo: "Undo",
+        removeAction: "Remove action",
+        withKey: (text) => `${text} (Del)`,
         visible: "visible now",
         hidden: "not visible now",
         inMenu: (label) => `in the menu “${label}”`,

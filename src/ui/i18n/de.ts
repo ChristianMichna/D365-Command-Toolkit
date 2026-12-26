@@ -106,6 +106,8 @@ export const de: Messages = {
         onClick: "Beim Klick",
         onlySelected: "Nur ausgewählten Button",
         undo: "Rückgängig",
+        removeAction: "Aktion entfernen",
+        withKey: (text) => `${text} (Entf)`,
         visible: "gerade zu sehen",
         hidden: "gerade nicht zu sehen",
         inMenu: (label) => `im Menü „${label}“`,

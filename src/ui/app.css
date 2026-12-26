@@ -483,6 +483,11 @@ summary {
     min-width: 0;
 }
 
+/* It only takes the focus of something that went away. The selected card is marked. */
+.center:focus {
+    outline: none;
+}
+
 .details {
     display: flex;
     flex: 0 0 300px;

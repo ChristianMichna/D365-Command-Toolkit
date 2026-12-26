@@ -176,7 +176,7 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
             case "blocked":
                 return [m.blocked.title, m.blocked.hint];
             case "notInSolution":
-                return [m.notInSolution.title, m.notInSolution.hint(table.displayName, solution.displayName)];
+                return [m.notInSolution.title, m.notInSolution.hint(tableText(table, messages), solution.displayName)];
             case "otherEnvironment":
                 return [m.otherEnvironment.title, m.otherEnvironment.hint];
             case "conflict":
@@ -231,7 +231,7 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                         <span className={result.problem ? "secondary" : undefined}>{result.message}</span>
                     </div>
                 )}
-                {addFailure && <LoadState of={addFailure} what={messages.addTable.failed(table.displayName)} onRetry={onAddTable} />}
+                {addFailure && <LoadState of={addFailure} what={messages.addTable.failed(tableText(table, messages))} onRetry={onAddTable} />}
                 {result?.kind === "blocked" &&
                     result.findings.map(({ part, problem }, index) => (
                         <p key={index} className="notice">

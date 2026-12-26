@@ -103,6 +103,7 @@ function Outcome({ state, plan, result: { ribbon, bar } }: ContentProps) {
                     selection={chains.some(({ chain }) => chain.button.id === selection?.button) || first === undefined ? selection : { button: first }}
                     onSelect={setSelection}
                     onUndo={null}
+                    removal={null}
                     canEdit={false}
                     offers={[]}
                     onTake={() => {}}
