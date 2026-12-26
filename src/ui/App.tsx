@@ -250,6 +250,7 @@ export function App({ host, locale }: Props) {
                     rights={rights}
                     openApp={trial}
                     environment={environment}
+                    canAddModern={host.actions.transact !== null}
                 />
             );
         return (

@@ -1,6 +1,7 @@
 /** "See it in the app" and the trial run: which app, and whether the environment gets the page that keeps the browser from showing the old command bar. */
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { appUrl, installPage, loadAppAccess, trialUrl, type App, type AppAccess, type Trial } from "../core/openApp";
+import type { App } from "../core/apps";
+import { appUrl, installPage, loadAppAccess, trialUrl, type AppAccess, type Trial } from "../core/openApp";
 import type { DataverseActions, DataverseClient, Environment, OpenPage } from "../core/ports";
 import type { Table } from "../core/solutions";
 import { checkConnection } from "./connection";
@@ -80,7 +81,7 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                     failure: null,
                 };
                 set({ question });
-                const loading = checkConnection(host, timeLimitMs, environment).then(() => loadAppAccess(client, table));
+                const loading = checkConnection(host, timeLimitMs, environment).then(() => loadAppAccess(client, table, trial?.onlyInApp ?? null));
                 const access = await loading.then((value) => ({ status: "ready" as const, value }), failureOf);
                 const hasPage = access.status === "ready" && access.value.hasPage;
                 const way = hasPage ? "page" : mayInstall(environment) ? "ask" : "direct";

@@ -4,7 +4,7 @@ import { libraryReference, type Condition } from "./conditions";
 import { contextOf, firstModernGroup, sameBar, type BarLocation } from "./location";
 import { ownButtons } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
-import { isModernPart, MODERN, PARAMETERS } from "./modernParts";
+import { BUTTONS_IN_GROUP, isModernPart, MODERN, PARAMETERS } from "./modernParts";
 import { FORMULA } from "./ownChains";
 import { withParameters, type Parameter } from "./parameters";
 import { commandsOf, referenceKey } from "./references";
@@ -37,15 +37,20 @@ const emptyCommand = (id: string, marks: Record<string, string> = {}) => ({
 });
 
 /** Adds a modern command. Its button, its action and its command have the same id, because Dataverse keeps them as one. */
-function addModern(ribbon: OwnRibbon, published: OwnRibbon, { kind, location, prefix, label }: NewButton): { ribbon: OwnRibbon; button: ButtonName } {
+function addModern(
+    ribbon: OwnRibbon,
+    published: OwnRibbon,
+    { kind, location, prefix, label }: NewButton,
+    surroundings: Surroundings,
+): { ribbon: OwnRibbon; button: ButtonName } {
     const { table } = ribbon;
     const idOf = (name: string) => `${prefix}_${table}.${name}!${table}!${contextOf(location)}`;
     const start = kind === "menu" ? "Menu" : "Button";
     let count = 1;
-    while (![ribbon, published].every((each) => isFree(each, idOf(`${start}${count}`), null))) count++;
+    while (![ribbon, published].every((each) => isFree(each, idOf(`${start}${count}`), surroundings))) count++;
     const [id, group] = [idOf(`${start}${count}`), idOf(`${start}${count}.Group`)];
     const marks = { [MODERN]: "true" };
-    const says = { Id: id, Command: id, LabelText: label, Sequence: String(nextNumber(ribbon, location)) };
+    const says = { Id: id, Command: id, LabelText: label, Sequence: String(Math.min(nextNumber(ribbon, location), BUTTONS_IN_GROUP - 1)) };
     const section = () => element("MenuSection", { Id: `${group}.Section`, Sequence: "10" }, [element("Controls", { Id: group })]);
     const control = kind === "menu" ? element("FlyoutAnchor", says, [element("Menu", { Id: `${id}.Menu` }, [section()])]) : element("Button", says);
     const place = { Id: id, Location: `${firstModernGroup(location)}._children`, Sequence: "100", ...marks, location: String(contextOf(location)) };
@@ -59,7 +64,7 @@ function addModern(ribbon: OwnRibbon, published: OwnRibbon, { kind, location, pr
  */
 export function addButton(ribbon: OwnRibbon, published: OwnRibbon, wanted: NewButton, surroundings: Surroundings): { ribbon: OwnRibbon; button: ButtonName } {
     const { kind, location, prefix, label, isModern } = wanted;
-    if (isModern) return addModern(ribbon, published, wanted);
+    if (isModern) return addModern(ribbon, published, wanted, surroundings);
     const start = [prefix, ribbon.table, kind === "menu" ? "Menu" : "Button"].filter(Boolean).join(".");
     let count = 1;
     const idOf = (part: string) => `${start}${count}.${part}`;

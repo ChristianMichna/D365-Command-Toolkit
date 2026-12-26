@@ -5,7 +5,7 @@
 import type { DataverseClient } from "../ports";
 import { SCRIPT } from "../scripts";
 import { collectionUrl, getRows, textLiteral } from "../webApi";
-import { ownRules } from "./modernCommands";
+import { ofTable } from "./modernCommands";
 import { HAS_RULE, RULE_ROW_TYPES } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
 import { referenceKey, referencesIn, TABLE_NAME, type Reference } from "./references";
@@ -67,16 +67,31 @@ async function loadWebResources(client: DataverseClient, wanted: Reference[]): P
     };
 }
 
-/** The own rules that a modern command of somebody else goes by as well. They stay when no own button needs them any more. */
-async function loadRulesOfOthers(client: DataverseClient, table: string): Promise<Reference[]> {
-    type User = Record<"ismanaged" | "origin" | "context" | "contextvalue", unknown>;
-    const users = `${HAS_RULE}($select=ismanaged,origin,context,contextvalue)`;
-    const url = collectionUrl("appactionrules", { select: ["uniquename", "type"], expand: [users], filter: ownRules(table) });
-    const rules = await getRows<{ uniquename: string; type: number; [HAS_RULE]: User[] }>(client, url);
-    const isOwn = (user: User) => !user.ismanaged && user.origin === 0 && user.context === 1 && user.contextvalue === table;
-    return rules.flatMap(({ uniquename: id, type, [HAS_RULE]: commands }) =>
-        commands.every(isOwn) ? [] : [{ what: type === RULE_ROW_TYPES.DisplayRule ? ("displayRule" as const) : ("enableRule" as const), id }],
-    );
+/**
+ * The modern commands and rules of others for a table, and the own rules that a command of somebody else goes by as well. Those stay when no
+ * own button needs them any more, and no new one can have the name of any of them.
+ */
+async function loadModernOfOthers(client: DataverseClient, table: string): Promise<Reference[]> {
+    type Row = Record<"ismanaged" | "origin" | "context" | "contextvalue", unknown>;
+    const columns = ["ismanaged", "origin", "context", "contextvalue"];
+    const [commands, rules] = await Promise.all([
+        getRows<Row & { uniquename: string }>(client, collectionUrl("appactions", { select: ["uniquename", ...columns], filter: ofTable(table) })),
+        getRows<{ uniquename: string; type: number; ismanaged: boolean; [HAS_RULE]: Row[] }>(
+            client,
+            collectionUrl("appactionrules", {
+                select: ["uniquename", "type", "ismanaged"],
+                expand: [`${HAS_RULE}($select=${columns.join(",")})`],
+                filter: ofTable(table),
+            }),
+        ),
+    ]);
+    const isOwn = (row: Row) => !row.ismanaged && row.origin === 0 && row.context === 1 && row.contextvalue === table;
+    return [
+        ...commands.filter((row) => !isOwn(row)).map(({ uniquename: id }) => ({ what: "place" as const, id })),
+        ...rules
+            .filter((rule) => rule.ismanaged || !rule[HAS_RULE].every(isOwn))
+            .map(({ uniquename: id, type }) => ({ what: type === RULE_ROW_TYPES.DisplayRule ? ("displayRule" as const) : ("enableRule" as const), id })),
+    ];
 }
 
 const referencesOf = ({ parts }: OwnRibbon) => parts.flatMap(({ xml }) => referencesIn(xml));
@@ -104,7 +119,7 @@ export async function loadSurroundingsOfAll(client: DataverseClient, table: stri
         // The id does not tell whether it is a text or a template.
         read("ribbondiffs", "diffid", () => ["label", "template"]),
         read("ribbontabtocommandmaps", "controlid", () => ["place"]),
-        loadRulesOfOthers(client, table),
+        loadModernOfOthers(client, table),
     ]);
     const always = [...found.flat(), ...ROOTS.map((id) => ({ what: "place" as const, id }))].map(referenceKey);
     return (ribbon) => new Set([...always, ...webResources(referencesOf(ribbon)).map(referenceKey)]);

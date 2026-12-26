@@ -10,7 +10,7 @@ import { conditionText, parametersText, problemText, reasonText, recordText, scr
 import { useFeature } from "../features";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
-import { columnsIn, type ChainState, type ConditionState } from "../workspace";
+import { columnsIn, onlyAppOf, type ChainState, type ConditionState } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
 import { FeatureHint } from "./FeatureHint";
 import { Icon } from "./Icon";
@@ -230,22 +230,26 @@ export function OwnButtonDetails({
     state: { chain, status, visibility },
     findings,
     onSwitchOn,
+    canChooseApp,
     children,
 }: {
     state: ChainState;
     findings: Finding[];
     /** Null while it is not switched off. */
     onSwitchOn: (() => void) | null;
+    /** Whether the user can still say which apps show it. */
+    canChooseApp: boolean;
     /** What the user can change. */
     children: ReactNode;
 }) {
     const m = useMessages();
     const around = chain.menus.at(-1);
+    const { modern } = chain.button;
     const kicker = around ? m.details.entryOf(around.label) : chain.button.menu ? m.details.menu : m.chain.button;
     return (
         <Panel kicker={kicker} title={chain.button.label} icon={chain.button.icon}>
             <Findings of={findings} />
-            {chain.button.modern && <ModernHint app={chain.button.modern.app ?? chain.menus.find(({ modern }) => modern?.app)?.modern?.app ?? null} />}
+            {modern && !canChooseApp && <ModernHint app={onlyAppOf(chain)} />}
             {onSwitchOn ? (
                 <>
                     <p className="notice">{m.details.isOffHint}</p>

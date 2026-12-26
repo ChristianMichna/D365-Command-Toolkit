@@ -204,7 +204,7 @@ describe("the history of a table", () => {
         await click(window, "Verlauf");
         await heading(/^Stand/);
         expect(versions()).toEqual([
-            expect.stringMatching(/^3 Freigeben: Neu \d/),
+            expect.stringMatching(/^3 Freigeben: Neu, in jeder App \d/),
             expect.stringMatching(/^2 Uno: .*gesendet, aber nicht bestätigt/),
             expect.stringMatching(/^1 /),
         ]);
@@ -277,7 +277,7 @@ describe("the history of a table", () => {
         await openTable(/^Account/);
         await click(window, "Neuer Button");
         await window.user.keyboard("Freigeben{Enter}");
-        const held = vi.spyOn(window.fake.actions, "execute").mockReturnValue(new Promise(() => {}));
+        Object.assign(window.fake.actions, { transact: () => new Promise(() => {}) });
         await click(window, "Veröffentlichen 1");
         await click(window, "In Contoso veröffentlichen");
         await click(window, "Weiterarbeiten");
@@ -286,7 +286,6 @@ describe("the history of a table", () => {
         expect(await screen.findByRole("button", { name: /^2 .*in der App nicht bestätigt/ })).toBeVisible();
         expect(screen.getByRole("button", { name: "Vergleichen und zurückkehren" })).toBeDisabled();
         expect(screen.getByText("Sieh dir zuerst das Ergebnis des letzten Veröffentlichens an.")).toBeVisible();
-        held.mockRestore();
     });
 
     it("publishes a state again that the app did not show", async () => {

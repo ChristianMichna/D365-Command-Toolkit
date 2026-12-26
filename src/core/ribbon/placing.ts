@@ -1,4 +1,5 @@
 /** Moves own buttons and menu entries, and deletes them. Every function returns a new ribbon, or the same one when there is nothing to change. */
+import type { App } from "../apps";
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { everyControl, everyList, type AppBar, type BarList } from "./appBar";
 import { numbersFor, ordersOf } from "./barOrder";
@@ -114,8 +115,11 @@ function settled(ribbon: OwnRibbon, name: ButtonName): OwnRibbon {
 const menuWith = (list: string | undefined, own: OwnButton[], bar: AppBar | null) =>
     own.find(({ menu }) => menu?.some((id) => id === list)) ?? (bar ? everyControl(bar) : []).find(({ menu }) => menu?.some(({ id }) => id === list));
 
-/** Whether a list belongs to the menu of a modern command. Only modern ones can stand there. */
-export const isMenuOfModern = (ribbon: OwnRibbon, bar: AppBar | null, list: string): boolean => Boolean(menuWith(list, ownButtons(ribbon), bar)?.modern);
+/** Whether a list belongs to the menu of a modern command. Only modern ones can stand there. Null for a list of no menu. */
+export function isMenuOfModern(ribbon: OwnRibbon, bar: AppBar | null, list: string): boolean | null {
+    const menu = menuWith(list, ownButtons(ribbon), bar);
+    return menu ? Boolean(menu.modern) : null;
+}
 
 /** The place an own button names to get into a list. Undefined where it cannot stand: a modern one needs the number of a group. */
 const placeIn = ({ id, modern }: BarList, button: { modern?: unknown }): string | undefined => (button.modern ? modern : isModernGroup(id) ? undefined : id);
@@ -138,6 +142,21 @@ interface BarOrder {
     isModern: boolean;
 }
 
+/** Whether no button is only for another app. An entry for another one than its menu would show nowhere. */
+const areFor = (ribbon: OwnRibbon, buttons: OwnButton[], app: string): boolean =>
+    buttons.every((each) => [undefined, app].includes(attributesOf(ribbon, each)[APP.name]));
+const entriesWithin = (button: OwnButton, all: OwnButton[]) => all.filter((each) => isWithin(each.list, button, all));
+
+/** Whether an app can show everything in the menu of a button. */
+export function fitsApp(ribbon: OwnRibbon, name: ButtonName, app: App): boolean {
+    const { button, all } = withNeighbours(ribbon, name) ?? { all: [] };
+    return button !== undefined && areFor(ribbon, entriesWithin(button, all), app.name);
+}
+
+/** Lets only one app show a new modern command, or every app. Dataverse takes no other one once the command is there. */
+export const setApp = (ribbon: OwnRibbon, button: ButtonName, app: App | null): OwnRibbon =>
+    withAttribute(withAttribute(ribbon, button, APP.name, app?.name ?? null), button, APP.id, app?.id ?? null);
+
 /**
  * Puts a button beside another one of the bar or of a menu, or into a list. Where the numbers of Microsoft's buttons leave no room, or the
  * button cannot stand, it goes on to the next place on that side. Without any, it stays. A menu only takes entries of its own kind.
@@ -155,9 +174,8 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
     // Dataverse keeps the bar a modern command was made for.
     if (!button || button.list === null || (button.modern && !button.location)) return ribbon;
     if (menuId === undefined || (menu && Boolean(menu.modern) !== Boolean(button.modern))) return ribbon;
-    // Dataverse keeps the app, too. An entry for another one than its menu would show nowhere.
-    const inside = [button, ...all.filter((each) => isWithin(each.list, button, all))];
-    if (menu?.modern?.app && inside.some((each) => ![undefined, menu.modern?.app].includes(attributesOf(start, each)[APP.name]))) return ribbon;
+    // Dataverse keeps the app, too.
+    if (menu?.modern?.app && !areFor(start, [button, ...entriesWithin(button, all)], menu.modern.app)) return ribbon;
     const inApp = bar && meant && !menu ? nextGroup(bar, meant.id, isBefore, button) : meant;
     const list = menu ? menuId : inApp ? placeIn(inApp, button) : undefined;
     if (list === undefined || isWithin(list, button, all)) return ribbon;
@@ -238,10 +256,13 @@ export function withRulesOfOthers(version: OwnRibbon, published: OwnRibbon, surr
 
 /** Deletes a button with its entries, its command, its rules and its texts, unless something else uses them. */
 export function deleteButton(ribbon: OwnRibbon, name: ButtonName, surroundings: Surroundings | null): OwnRibbon {
+    const before = withNeighbours(ribbon, name);
     let rest = settled(ribbon, name);
     const { button, all } = withNeighbours(rest, name) ?? { all: [] };
-    if (!button) return ribbon;
-    const inMenus = all.filter((each) => !each.isInline && isWithin(each.list, button, all));
+    if (!button || !before) return ribbon;
+    // In a broken ribbon, where two menus have the same list, settling may give it to the other one.
+    const inside = entriesWithin(before.button, before.all).map(({ id }) => id);
+    const inMenus = entriesWithin(button, all).filter(({ id, isInline }) => !isInline && inside.includes(id));
     const unused = [...inMenus, button].flatMap((each) => {
         const taken = takenOut(rest, each);
         rest = taken?.rest ?? rest;

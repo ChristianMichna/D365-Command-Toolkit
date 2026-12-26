@@ -18,6 +18,8 @@ export default defineConfig({
                     include: ["tests/ui/**/*.test.tsx", "tests/helper/**/*.test.ts"],
                     environment: "jsdom",
                     setupFiles: ["tests/support/uiSetup.ts"],
+                    // A whole way through the window takes some seconds, and longer on a busy computer.
+                    testTimeout: 20_000,
                 },
             },
             {

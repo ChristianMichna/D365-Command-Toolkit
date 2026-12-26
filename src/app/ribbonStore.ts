@@ -6,6 +6,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { messageOf, ProblemError, type Problem } from "../core/errors";
 import { loadColumns, type Column } from "../core/columns";
 import { loadLanguages } from "../core/languages";
+import { loadApps, type App } from "../core/apps";
 import type { DataverseClient } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
 import { everyControl, loadOriginals, type AppBar, type BarContent } from "../core/ribbon/appBar";
@@ -29,7 +30,7 @@ import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
 import { loadBar } from "../core/ribbon/modernCommands";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
-import { deleteButton, isMenuOfModern, moveButton, withRulesOfOthers, type Place } from "../core/ribbon/placing";
+import { deleteButton, isMenuOfModern, moveButton, setApp, withRulesOfOthers, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import { referenceKey } from "../core/ribbon/references";
 import { givenImage, type IconOwner } from "../core/ribbon/restyling";
@@ -79,6 +80,8 @@ interface Loaded {
     icons: string[];
     /** The codes of the languages of the environment. */
     languages: string[];
+    /** The apps with the open table. */
+    apps: App[];
 }
 type Slots = { [Slot in keyof Loaded]: Loadable<Loaded[Slot]> };
 
@@ -112,6 +115,8 @@ export interface RibbonState extends Slots {
     setText(button: ButtonName, field: TextField, value: string, isTyping?: boolean, languages?: string[]): void;
     /** @param image What the ribbon calls the icon. Null for none; a button of Microsoft then has its own one again. */
     setImage(button: IconOwner, image: string | null): void;
+    /** Lets only one app show a new modern button. Null: every app. */
+    setApp(button: ButtonName, app: App | null): void;
     /**
      * A picture is new in the environment. The button gets it, unless the user has chosen another icon meanwhile.
      * @param replaces The icon the button had when they chose the picture.
@@ -129,7 +134,7 @@ export interface RibbonState extends Slots {
      * Adds a button or a menu to the open bar, at the wanted place if that is possible.
      * @returns Its id, or null while it is not known which ids are taken.
      */
-    addButton(label: string, place: Place | null, kind?: NewButton["kind"]): string | null;
+    addButton(label: string, place: Place | null, kind?: NewButton["kind"], isModern?: boolean): string | null;
     /** Lets a click do something, instead of what stands at that place or behind the last. The place counts from 0. */
     setAction(button: ButtonName, place: number, action: NewAction): void;
     removeAction(button: ButtonName, place: number): void;
@@ -149,6 +154,8 @@ export interface RibbonState extends Slots {
     loadColumns: () => Promise<unknown>;
     /** Reads the languages of the environment, unless they are known. */
     loadLanguages: () => Promise<unknown>;
+    /** Reads the apps with the open table, unless they are known. */
+    loadApps: () => Promise<unknown>;
     loadIcons: () => Promise<unknown>;
     /** Loads pictures that are not known yet. */
     loadPictures: (names: string[]) => Promise<void>;
@@ -488,6 +495,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             functions: IDLE,
             columns: IDLE,
             screens: IDLE,
+            apps: IDLE,
             edits: null,
             restored: null,
             surroundings: null,
@@ -501,6 +509,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 latest.delete("findings");
                 latest.delete("bar");
                 latest.delete("columns");
+                latest.delete("apps");
                 latest.delete("screens");
                 const closed = {
                     table: null,
@@ -509,6 +518,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                     bar: IDLE,
                     columns: IDLE,
                     screens: IDLE,
+                    apps: IDLE,
                     edits: null,
                     restored: null,
                     surroundings: null,
@@ -526,12 +536,13 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 originalsAsked = new Set();
                 latest.delete("findings");
                 latest.delete("columns");
+                latest.delete("apps");
                 latest.delete("screens");
                 const kept = open.get(table.name);
                 // Somebody who has taken every change back starts afresh.
                 if (kept?.edits && !changesBetween(kept.own, kept.edits.draft).length) open.delete(table.name);
                 const edits = open.get(table.name)?.edits ?? null;
-                const fresh = { own: LOADING, findings: IDLE, columns: IDLE, screens: IDLE, originals: {}, restored: null, surroundings: null };
+                const fresh = { own: LOADING, findings: IDLE, columns: IDLE, screens: IDLE, apps: IDLE, originals: {}, restored: null, surroundings: null };
                 set({ table, location, bar: seenBar(table, location), edits, ...fresh });
                 await Promise.all([fillOwn(table), fillBar(table, location)]);
             },
@@ -541,6 +552,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 if (table) await Promise.all([showPictures(), fillBar(table, location)]);
             },
             setText: (button, field, value, isTyping = false, languages = []) => typeText(button, field, value, isTyping, languages),
+            setApp: (button, app) => edit((draft) => setApp(draft, button, app)),
             setImage(button, image) {
                 edit((draft) => withImage(draft, button, image));
             },
@@ -567,12 +579,14 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 if (own.status === "ready") edit((draft) => hide(draft, own.value, id, solution?.prefix ?? "", surroundings));
             },
             showAgain: (id) => edit((draft) => showAgain(draft, id)),
-            addButton(label, place, kind = "button") {
+            addButton(label, place, kind = "button", isModern = false) {
                 const { own, location, solution, surroundings } = get();
                 const draft = draftOf(get());
                 if (own.status !== "ready" || !draft || !surroundings) return null;
-                const isModern = place !== null && "into" in place && isMenuOfModern(draft, barWith(draft), place.into);
-                const { ribbon, button } = addButton(draft, own.value, { kind, location, prefix: solution?.prefix ?? "", label, isModern }, surroundings);
+                // An entry is of the kind of its menu.
+                const isInModern = place && "into" in place ? isMenuOfModern(draft, barWith(draft), place.into) : null;
+                const wanted = { kind, location, prefix: solution?.prefix ?? "", label, isModern: isInModern ?? isModern };
+                const { ribbon, button } = addButton(draft, own.value, wanted, surroundings);
                 const placed = place ? moveButton(ribbon, barWith(ribbon), button, place, surroundings) : ribbon;
                 // A button of the bar may stand anywhere there, but an entry must not end up outside of its menu.
                 if (place && "into" in place && placed === ribbon) return null;
@@ -611,6 +625,10 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             },
             async loadLanguages() {
                 await fillOnce("languages", () => loadLanguages(client));
+            },
+            async loadApps() {
+                const { table } = get();
+                if (table) await fillOnce("apps", async () => (await loadApps(client, table)).apps);
             },
             loadIcons() {
                 const { icons } = get();

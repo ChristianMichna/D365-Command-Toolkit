@@ -22,10 +22,10 @@ import { modernChanges } from "../../src/core/ribbon/modernProof";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
-import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/placing";
+import { deleteButton, moveButton, setApp, type Place } from "../../src/core/ribbon/placing";
 import { publishRibbon } from "../../src/core/ribbon/publish";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
-import { mapInside, mapParts, withAttribute } from "../../src/core/ribbon/ribbonEdits";
+import { mapInside, mapParts } from "../../src/core/ribbon/ribbonEdits";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { addTable, loadMissingTables, loadSolutions, loadTables } from "../../src/core/solutions";
 import { collectionUrl, getRows } from "../../src/core/webApi";
@@ -441,11 +441,10 @@ export function describePublishContract(
                 client,
                 collectionUrl("appmodules", { select: ["appmoduleid", "name"], filter: "statecode eq 0" }),
             );
-            for (const [attribute, value] of [
-                ["app", apps.at(-1)!.name],
-                ["appid", apps.at(-1)!.appmoduleid],
-            ] as const)
-                draft = withAttribute(draft, button(menuId), attribute, value);
+            const onlyIn = ({ appmoduleid: id, name }: (typeof apps)[number]) => {
+                draft = setApp(draft, button(menuId), { id, name });
+            };
+            onlyIn(apps.at(-1)!);
             const group = button(menuId).list!;
             const isGroup = ({ attributes }: XmlElement) => attributes.Id === `${group}.Section`;
             const asking = mapParts(draft, ({ xml }) =>
@@ -484,6 +483,8 @@ export function describePublishContract(
 
             move(entry, { beside: R1, side: "before" });
             move(single, { into: button(menuId).list! });
+            // Dataverse only takes this for a new menu, so it is made anew with everything in it.
+            onlyIn(apps[0]!);
             draft = setImage(setText(draft, M1, { attribute: "LabelText", language: null }, "Uno", surroundings), button(single), null);
             for (const { type, id } of ownChains(draft, null)
                 .find((chain) => chain.button.id === single)!

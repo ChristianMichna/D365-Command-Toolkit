@@ -165,11 +165,22 @@ const isSame = (a: ModernRow, b: ModernRow) => meaningOf(a) === meaningOf(b);
 /** What is different between the rows of two states. A row is new where it has no old one. */
 export function differencesOf(current: OwnRibbon, draft: OwnRibbon) {
     const [before, after] = [rowsOf(current), rowsOf(draft)];
+    // Dataverse keeps the app of a row, so one for another app has to be made anew, with everything in its menu.
+    const again = new Set<string>();
+    for (const { id, links } of before.values()) {
+        const row = after.get(id);
+        if ((row && row.links.AppModuleId !== links.AppModuleId) || again.has(links.ParentAppActionId ?? "")) again.add(id);
+    }
     const changed = [...after.values()].flatMap((row) => {
-        const old = before.get(row.id) ?? null;
+        const old = (!again.has(row.id) && before.get(row.id)) || null;
         return old && isSame(old, row) ? [] : [{ old, row }];
     });
-    return { changed, gone: [...before.values()].filter(({ id }) => !after.has(id)) };
+    return {
+        changed,
+        gone: [...before.values()].filter(({ id }) => !after.has(id)),
+        /** The old rows that go before anything else comes. A menu comes before its entries. */
+        again: [...before.values()].filter(({ id }) => again.has(id)),
+    };
 }
 
 /**

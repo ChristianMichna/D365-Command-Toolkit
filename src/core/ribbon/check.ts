@@ -95,8 +95,8 @@ function problemsOfModern(xml: XmlElement): RibbonProblem[] {
 /** Dataverse itself makes sure that these are there, and `requestsFor` that no publish takes them away. A rule of somebody else is no part of this ribbon. */
 const KEPT_BY_DATAVERSE = new Set<Reference["what"]>(["place", "enableRule", "displayRule"]);
 
-/** @param published A publish does not send the modern commands that are the same there. So what is wrong with them does not hold it up. Without it, everything counts. */
-export function checkRibbon(ribbon: OwnRibbon, surroundings: Surroundings, published: OwnRibbon = { ...ribbon, parts: [] }): Finding[] {
+/** @param published A publish does not send the modern commands that are the same there. So what is wrong with them does not hold it up. */
+export function checkRibbon(ribbon: OwnRibbon, surroundings: Surroundings, published: OwnRibbon): Finding[] {
     const { parts } = ribbon;
     const changed = new Set(changesBetween(published, ribbon).map(({ part }) => `${part.kind}|${part.id}`));
     const defined = new Set(parts.flatMap(({ id, xml }) => definitionsIn(id, xml).map(referenceKey)));

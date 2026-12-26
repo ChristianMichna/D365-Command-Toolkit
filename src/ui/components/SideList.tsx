@@ -1,5 +1,5 @@
 /** The places of the table and the buttons of the open one. */
-import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import type { NewButton } from "../../core/ribbon/commandEditing";
 import type { Finding } from "../../core/ribbon/check";
 import { BAR_LOCATIONS, type BarLocation } from "../../core/ribbon/location";
@@ -32,7 +32,9 @@ interface Props {
     onLocation: (location: BarLocation) => void;
     onSelect: (selection: Selection) => void;
     /** Null while no button can be added. */
-    onAdd: ((kind: NewButton["kind"]) => void) | null;
+    onAdd: ((wanted: Pick<NewButton, "kind" | "isModern">) => void) | null;
+    /** The kinds of commands the user can add. With more than one the list asks. */
+    addable: ReadonlyArray<"modern" | "classic">;
     /** Null while nothing can change. */
     onShowAgain: ((id: string) => void) | null;
     /** The ids of the buttons nobody has published yet. */
@@ -98,6 +100,41 @@ export function SideList({ location, own, onLocation, ...props }: Props) {
     );
 }
 
+function AddButton({ kind, addable, onAdd }: { kind: NewButton["kind"] } & Pick<Props, "addable" | "onAdd">) {
+    const { list: m } = useMessages();
+    const [isAsking, setIsAsking] = useState(false);
+    const add = (command: Props["addable"][number]) => {
+        setIsAsking(false);
+        onAdd?.({ kind, isModern: command === "modern" });
+    };
+    const [only, ...others] = addable;
+    const name = kind === "menu" ? m.addMenu : m.add;
+    return (
+        <>
+            <button
+                type="button"
+                className="row add"
+                disabled={!onAdd}
+                aria-expanded={others.length ? isAsking : undefined}
+                onClick={() => (others.length ? setIsAsking(!isAsking) : only && add(only))}
+            >
+                <Icon name="plus" />
+                {name}
+            </button>
+            {isAsking && (
+                <div className="kinds" role="group" aria-label={name}>
+                    {addable.map((command) => (
+                        <button key={command} type="button" className="kind" onClick={() => add(command)}>
+                            <strong>{m.kindsToAdd[command].name}</strong>
+                            <span className="hint">{m.kindsToAdd[command].hint}</span>
+                        </button>
+                    ))}
+                </div>
+            )}
+        </>
+    );
+}
+
 function Lists({
     buttons,
     chains,
@@ -109,6 +146,7 @@ function Lists({
     selection,
     onSelect,
     onAdd,
+    addable,
     onShowAgain,
     added,
 }: NonNullable<Props["own"]> & Omit<Props, "own" | "location" | "onLocation">) {
@@ -140,10 +178,7 @@ function Lists({
             <section aria-label={m.list.own}>
                 <h2 className="list-title">{m.list.own}</h2>
                 {(["button", "menu"] as const).map((kind) => (
-                    <button key={kind} type="button" className="row add" disabled={!onAdd} onClick={() => onAdd?.(kind)}>
-                        <Icon name="plus" />
-                        {kind === "menu" ? m.list.addMenu : m.list.add}
-                    </button>
+                    <AddButton key={kind} kind={kind} addable={addable} onAdd={onAdd} />
                 ))}
                 {checking && <p className="hint">{m.findings.checking}</p>}
                 {!chains.length && <p className="hint">{m.list.none}</p>}

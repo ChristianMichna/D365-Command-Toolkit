@@ -61,6 +61,28 @@ describe("the trial run", () => {
         expect(handedOver(opened[0])).toMatchObject({ button: "cmdkit.mod.C2", label: "Modern C2", actions: "cmdkit.hello" });
     });
 
+    it("offers only the app that shows a modern button, or says that the table is not in it", async () => {
+        const [lab, sales] = demoWorld().tables.appmodules!;
+        const rowIn = ({ tables }: FakeWorld, key: string) => tables.appactions!.find(({ name }) => name === `cmdkit.mod.${key}`)!;
+        const { user, tryIt, press, opened } = await openWithTrial({
+            change: (world) => {
+                withPage("99.0.0.0")(world);
+                world.tables.appmodulecomponents!.push({ ...world.tables.appmodulecomponents![0], _appmoduleidunique_value: sales!.appmoduleidunique });
+                rowIn(world, "M2").AppModuleId = lab;
+                rowIn(world, "M1").AppModuleId = world.tables.appmodules![2];
+            },
+        });
+        await user.click(screen.getAllByRole("button", { name: /^Modern M2/ })[0]!);
+        await tryIt();
+        await vi.waitFor(() => expect(opened).toHaveLength(1));
+        expect(handedOver(opened[0])).toMatchObject({ app: APP });
+        await user.click(screen.getAllByRole("button", { name: /^Modern M1/ })[0]!);
+        await press("Ausprobieren");
+        await press(START);
+        expect(await screen.findByText(/^Nur die App „Power Platform Environment Settings“ zeigt diesen Button/)).toBeVisible();
+        expect(opened).toHaveLength(1);
+    });
+
     it("says nothing of a call that only loads a script", async () => {
         const loadFirst = (world: FakeWorld) => {
             withPage("99.0.0.0")(world);

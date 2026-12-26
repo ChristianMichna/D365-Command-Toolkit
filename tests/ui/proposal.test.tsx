@@ -63,7 +63,7 @@ it("shows what an AI proposes while the window is open, and takes over what the 
     await user.click(label);
 
     // The icon is nothing without its button.
-    await user.click(within(choices().getByRole("group", { name: "Neuling" })).getByRole("checkbox", { name: "Neu" }));
+    await user.click(within(choices().getByRole("group", { name: "Neuling" })).getByRole("checkbox", { name: "Neu, in jeder App" }));
     expect(choices().getByRole("checkbox", { name: /^Anderes Symbol/ })).toBeDisabled();
     expect(choices().getByText("Braucht eine Änderung, die du abgewählt hast.")).toBeVisible();
     expect(labelsIn("Danach")).not.toContain("Neuling");

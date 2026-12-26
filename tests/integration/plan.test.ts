@@ -66,7 +66,7 @@ describe("a plan of an AI", () => {
     it("builds a new button from nothing to a click", async () => {
         connect();
         const { order, find, newButtons } = await after([
-            { do: "addButton", name: "release", label: "Release", place: { after: ACTIVATE } },
+            { do: "addButton", name: "release", label: "Release", classic: true, place: { after: ACTIVATE } },
             { do: "setText", button: "release", text: "tooltip", value: "Releases the record" },
             { do: "setIcon", button: "release", icon: "$webresource:cmdkit_/star.svg" },
             { do: "setAction", button: "release", action: { ...hello, parameters: [{ element: "CrmParameter", value: "PrimaryControl" }] } },
@@ -90,10 +90,37 @@ describe("a plan of an AI", () => {
         });
     });
 
+    it("makes a new button a modern one that may be for one app, unless it says otherwise", async () => {
+        connect();
+        const app = "Command Lab App";
+        const {
+            find,
+            newButtons,
+            order,
+            after: result,
+        } = await after([
+            { do: "addButton", name: "more", label: "More", menu: true, onlyInApp: app, place: { after: R1 } },
+            { do: "addButton", name: "inside", label: "Inside", place: { into: "more" } },
+            { do: "setAction", button: "inside", action: hello },
+            { do: "addButton", name: "classic", label: "Classic", classic: true },
+        ]);
+        expect(order!.at(order!.indexOf("More") - 1)).toBe("Eins & <Zwei>");
+        expect(result.bar!.find(({ id }) => id === newButtons.more)).toMatchObject({ modern: { onlyInApp: app } });
+        expect(find(newButtons.inside)).toMatchObject({ inMenus: [newButtons.more] });
+        expect(result.bar!.find(({ id }) => id === newButtons.classic)).not.toHaveProperty("modern");
+        const add = { do: "addButton", name: "new", label: "New" };
+        const says = (text: string) => ({ problem: expect.stringContaining(text) as string });
+        expect(await problemsOf([{ ...add, onlyInApp: "Nothing" }])).toMatchObject([says(`There is no app "Nothing" for this table, only ${app}.`)]);
+        expect(await problemsOf([{ ...add, classic: true, onlyInApp: app }])).toMatchObject([says("Every app shows a button of the ribbon")]);
+        expect(await problemsOf([add, { do: "setAction", button: "new", action: { kind: "url", address: "https://example.com" } }])).toMatchObject([
+            says("A new button can with classic: true"),
+        ]);
+    });
+
     it("fills a new menu with new and old buttons, and puts one into a menu of Microsoft", async () => {
         connect();
         const { order, find, newButtons } = await after([
-            { do: "addButton", name: "more", label: "More", menu: true, place: { before: SAVE } },
+            { do: "addButton", name: "more", label: "More", menu: true, classic: true, place: { before: SAVE } },
             { do: "addButton", name: "inside", label: "Inside", place: { into: "more" } },
             { do: "moveButton", button: R1, place: { into: "more" } },
             { do: "moveButton", button: R3, place: { before: "inside" } },
@@ -164,7 +191,7 @@ describe("a plan of an AI", () => {
         });
         const set = (button: string, text: string, language?: string) => ({ do: "setText", button, text, value: "Nur deutsch", language });
         const problem = expect.stringMatching(/^This text is not there yet or belongs to Microsoft/) as string;
-        const add = { do: "addButton", name: "new", label: "New" };
+        const add = { do: "addButton", name: "new", label: "New", classic: true };
         expect(await problemsOf([add, set("new", "tooltip", "1031"), set("own.M.Menu", "label", "1031")])).toEqual([
             { change: 1, problem },
             { change: 2, problem },
@@ -185,7 +212,11 @@ describe("a plan of an AI", () => {
     it("takes a text for every language, also where it says that already", async () => {
         connect((world) => (world.languages = [1033, 1031]));
         const label = (value: string, language: string) => ({ do: "setText", button: "new", text: "label", value, language });
-        const { find, newButtons } = await after([{ do: "addButton", name: "new", label: "Release" }, label("Release", "1033"), label("Freigeben", "1031")]);
+        const { find, newButtons } = await after([
+            { do: "addButton", name: "new", label: "Release", classic: true },
+            label("Release", "1033"),
+            label("Freigeben", "1031"),
+        ]);
         expect(find(newButtons.new)!.texts.label).toEqual([
             { language: "1033", text: "Release" },
             { language: "1031", text: "Freigeben" },
