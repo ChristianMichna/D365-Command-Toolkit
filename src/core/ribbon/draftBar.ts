@@ -1,7 +1,7 @@
 /** The bar as the app will show it once a draft is published. */
 import { conditionKey, isOldClientRule, type Condition } from "./conditions";
 import { everyControl, everyList, type AppBar, type BarContent, type BarControl, type BarGroup, type BarList } from "./appBar";
-import { sortedIn, withModern } from "./barOrder";
+import { inOrder } from "./barOrder";
 import { textsOf } from "./editing";
 import { hiddenPlaces, placesOfHides } from "./hiding";
 import { isModernGroup, numberOfGroup, sameBar } from "./location";
@@ -66,10 +66,6 @@ const isSame = (base: OwnRibbon, draft: OwnRibbon) => !changesBetween(base, draf
 const isModern = ({ modern }: BarControl) => modern !== undefined;
 const isOfRibbon = (control: BarControl) => !isModern(control);
 
-/** The controls of a list in the order of the app. */
-const inOrder = (others: BarControl[], added: BarControl[]) =>
-    withModern(sortedIn(others.filter(isOfRibbon), added.filter(isOfRibbon)), [...others, ...added].filter(isModern));
-
 function marked(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
     const [before, now] = [hiddenPlaces(base), hiddenPlaces(draft)];
     // What the app shows although the published ribbon hides it, it will go on showing.
@@ -81,7 +77,7 @@ function marked(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): 
             ...(now.has(control.id) && { isHidden: true as const }),
             menu: control.menu?.map(inList) ?? null,
         }));
-        return { ...list, controls: all.some(({ isHidden }) => isHidden) ? withModern(all.filter(isOfRibbon), all.filter(isModern)) : all };
+        return { ...list, controls: all.some(({ isHidden }) => isHidden) ? inOrder(all, []) : all };
     };
     // A group is not for the user to hide, so it just goes. The modern commands in it stay.
     const groups = bar.groups.flatMap((group) => {

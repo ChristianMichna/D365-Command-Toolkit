@@ -2,7 +2,7 @@
 import type { App } from "../apps";
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { everyControl, everyList, type AppBar, type BarControl, type BarList } from "./appBar";
-import { numbersFor, ordersOf } from "./barOrder";
+import { inOrder, numbersFor, ordersOf } from "./barOrder";
 import { isModernGroup, sameBar } from "./location";
 import { APP, BUTTONS_IN_GROUP, isModernPart } from "./modernParts";
 import { CONTROLS, entriesOf, ownButtons, type OwnButton } from "./ownButtons";
@@ -76,7 +76,7 @@ function isWithin(list: string | null, button: OwnButton, all: OwnButton[], seen
  */
 function writeInto(ribbon: OwnRibbon, list: string, action: string, entries: OwnButton[], added?: number): OwnRibbon {
     const known = entries.map(({ sequence }) => sequence);
-    const numbers = added === undefined ? known : numbersFor(known, added, 0, Infinity);
+    const numbers = added === undefined ? known : numbersFor(known, added, 0, Infinity)[0];
     // Those that are there already may share a number, as they did before: a modern one goes by the numbers.
     const isInOrder = numbers?.every((number, each) => number !== null && number >= (numbers[each - 1] ?? -1) + (added === undefined ? 0 : 1));
     let rest = ribbon;
@@ -134,7 +134,7 @@ export function nextGroup({ groups }: AppBar, list: string, isBefore: boolean, b
 }
 
 /** The free numbers behind one button and before another one, the last not included. With the same number, a modern one stands first. */
-const roomBetween = (previous: BarOrder | undefined, next: BarOrder | undefined, first: OwnButton | undefined, last: OwnButton | undefined) => ({
+const roomBetween = (previous: BarOrder | undefined, next: BarOrder | undefined, first: Entry | undefined, last: Entry | undefined) => ({
     from: !previous ? 0 : first?.modern ? Math.floor(previous.order) + 1 : Math.ceil(previous.order),
     to: !next ? Infinity : last?.modern && !next.isModern ? Math.floor(next.order) + 1 : Math.ceil(next.order),
 });
@@ -143,36 +143,35 @@ interface BarOrder {
     isModern: boolean;
 }
 
-/**
- * The free numbers for own buttons that stand next to each other. The app gets no hidden button, so one that is modern goes by the others only,
- * while one of the ribbon goes by all.
- * @param previous Where the last one before them stands that keeps its number, or -1.
- * @param next Where the first one behind them does.
- */
-function roomFor(run: OwnButton[], others: BarControl[], previous: number, next: number) {
-    const ordersIn = (controls: BarControl[]) => {
-        const orders = ordersOf(controls.map(({ sequence }) => sequence));
-        return new Map(controls.map((control, index): [BarControl, BarOrder] => [control, { order: orders[index] ?? 0, isModern: Boolean(control.modern) }]));
-    };
-    const [all, inApp] = [ordersIn(others), ordersIn(others.filter(({ isHidden }) => !isHidden))];
-    const orderIn = (orders: typeof all, control: BarControl | undefined) => control && orders.get(control);
-    const [before, behind] = [others[previous], others[next]];
-    const isModern = run.some(({ modern }) => modern);
-    const isOfRibbon = run.some(({ modern }) => !modern);
-    const last = run.at(-1);
-    const { from } = roomBetween(orderIn(isOfRibbon || before?.isHidden ? all : inApp, before), undefined, run[0], last);
-    const ends = [
-        ...(isOfRibbon || behind?.isHidden ? [orderIn(all, behind)] : []),
-        ...(isModern
-            ? [
-                  orderIn(
-                      inApp,
-                      others.slice(next).find(({ isHidden }) => !isHidden),
-                  ),
-              ]
-            : []),
-    ];
-    return { from, to: Math.min(...ends.map((end) => roomBetween(undefined, end, run[0], last).to)) };
+/** A button in a list of the bar. */
+interface Entry extends Pick<BarControl, "id" | "sequence" | "modern" | "isHidden"> {
+    /** Null for one whose number is given. */
+    own: OwnButton | null;
+}
+
+/** The numbers that could bring an own button between others, by the ids. The own ones next to it may get other ones, too. */
+function numbersWith(button: Entry, before: Entry[], behind: Entry[]): Array<Map<string, number>> {
+    const orders = ordersOf([...before, ...behind].map(({ sequence }) => sequence));
+    const orderAt = (index: number, entry: Entry | undefined): BarOrder | undefined =>
+        entry && { order: orders[index] ?? 0, isModern: entry.modern !== undefined };
+    const previous = before.map(({ own }) => own === null).lastIndexOf(true);
+    const next = behind.findIndex(({ own }) => own === null);
+    const run = [...before.slice(previous + 1), button, ...(next < 0 ? behind : behind.slice(0, next))];
+    const { from, to } = roomBetween(orderAt(previous, before[previous]), orderAt(before.length + next, behind[next]), run[0], run.at(-1));
+    const sequences = run.map(({ sequence }) => sequence);
+    return numbersFor(sequences, run.indexOf(button), from, to).map((numbers) => new Map(run.map(({ id }, index) => [id, numbers[index] ?? 0])));
+}
+
+const withNumbers = (ribbon: OwnRibbon, entries: Entry[], numbers: Map<string, number>): OwnRibbon =>
+    entries.reduce((result, { id, own }) => (own && numbers.has(id) ? withAttribute(result, own, "Sequence", String(numbers.get(id))) : result), ribbon);
+
+/** Whether the app would show a list in this order. */
+function isOrder(entries: Entry[]): boolean {
+    const inApp = inOrder(
+        entries.filter(({ own }) => !own),
+        entries.filter(({ own }) => own),
+    );
+    return inApp.every((entry, index) => entry === entries[index]) && entries.every(({ own, sequence }) => !own?.modern || (sequence ?? 0) < BUTTONS_IN_GROUP);
 }
 
 /** Whether no button is only for another app. An entry for another one than its menu would show nowhere. */
@@ -220,33 +219,39 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
         return index < 0 ? others.length : isBefore ? index : index + 1;
     };
 
+    const entryOf = ({ id, sequence, modern, isHidden }: BarControl): Entry => {
+        const own = all.find((each) => each.id === id && (each.list === inApp?.id || each.list === inApp?.modern));
+        return { id, sequence, modern, isHidden, own: own ?? null };
+    };
+    const entries = inApp?.controls.filter(({ id }) => id !== button.id).map(entryOf) ?? [];
+    const moved: Entry = { id: button.id, sequence: button.sequence, modern: button.modern, own: button };
+
     const writtenIn = all.find((each) => each.menu?.includes(list) || (each.isInline && each.list === list))?.action;
     if (writtenIn !== undefined) {
-        const entries = entriesOf(all, list).filter((each) => each !== button);
-        const index = indexIn(entries);
-        const written = writeInto(start, list, writtenIn, [...entries.slice(0, index), button, ...entries.slice(index)], index);
-        return written === start ? ribbon : written;
+        const ofRibbon = entriesOf(all, list).filter((each) => each !== button);
+        const isMixed = entries.some(({ modern }) => modern);
+        const at = indexIn(entries);
+        const wanted = [...entries.slice(0, at), moved, ...entries.slice(at)];
+        const index = isMixed ? entries.slice(0, at).filter(({ own }) => own && ofRibbon.includes(own)).length : indexIn(ofRibbon);
+        const written = writeInto(start, list, writtenIn, [...ofRibbon.slice(0, index), button, ...ofRibbon.slice(index)], index);
+        if (written === start) return ribbon;
+        const numbers = new Map(ownButtons(written).map(({ id, sequence }) => [id, sequence]));
+        // The modern ones there go by the numbers, which may be other ones now.
+        if (!isMixed || isOrder(wanted.map((entry) => ({ ...entry, sequence: numbers.get(entry.id) ?? entry.sequence })))) return written;
+        return withNumbers(written, wanted, new Map(wanted.map(({ id }, each) => [id, (each + 1) * 10])));
     }
 
     if (!bar || !inApp) return ribbon;
-    const others = inApp.controls.filter(({ id }) => id !== button.id);
-    const own = others.map(({ id }) => all.find((each) => each.id === id && (each.list === inApp.id || each.list === inApp.modern)));
-    /** The places of the buttons whose numbers are given. */
-    const fixed = own.flatMap((each, index) => (each ? [] : [index]));
-    for (let at = indexIn(others); at >= 0 && at <= others.length; at += isBefore ? -1 : 1) {
-        const previous = fixed.filter((index) => index < at).at(-1) ?? -1;
-        const next = fixed.find((index) => index >= at) ?? own.length;
-        const run = [...own.slice(previous + 1, at), button, ...own.slice(at, next)].filter((each) => each !== undefined);
-        const { from, to } = roomFor(run, others, previous, next);
-        const numbers = numbersFor(
-            run.map(({ sequence }) => sequence),
-            run.indexOf(button),
-            from,
-            to,
+    for (let at = indexIn(entries); at >= 0 && at <= entries.length; at += isBefore ? -1 : 1) {
+        const [before, behind] = [entries.slice(0, at), entries.slice(at)];
+        // The app gets no hidden button, so modern ones may only fit when those do not count.
+        const isShown = ({ isHidden }: Entry) => !isHidden;
+        const numbers = [...numbersWith(moved, before, behind), ...numbersWith(moved, before.filter(isShown), behind.filter(isShown))];
+        const fitting = numbers.find((each) =>
+            isOrder([...before, moved, ...behind].map((entry) => ({ ...entry, sequence: each.get(entry.id) ?? entry.sequence }))),
         );
-        if (numbers?.every((number, index) => !run[index]?.modern || number < BUTTONS_IN_GROUP)) {
-            const numbered = run.reduce((result, each, index) => withAttribute(result, each, "Sequence", String(numbers[index])), start);
-            return addedTo(numbered, list, button, surroundings);
+        if (fitting) {
+            return addedTo(withNumbers(start, [...entries, moved], fitting), list, button, surroundings);
         }
     }
     return ribbon;

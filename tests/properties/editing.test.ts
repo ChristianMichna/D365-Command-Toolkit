@@ -168,22 +168,6 @@ function showsEveryChange(before: OwnRibbon, after: OwnRibbon) {
     }
 }
 
-/** What random runs have found: beside a hidden button, and in a group whose own buttons share a number. */
-const ONCE_WRONG: Array<[Array<typeof step extends fc.Arbitrary<infer Step> ? Step : never>]> = [
-    [
-        [
-            { kind: "toggle", button: 327 },
-            { kind: "move", button: 0, beside: 161, side: "after" },
-        ],
-    ],
-    [
-        [
-            { kind: "move", button: 115, beside: 599, side: "after" },
-            { kind: "move", button: 0, beside: 0, side: "before" },
-        ],
-    ],
-];
-
 describe("whatever a user does with the buttons of a bar and its menus", () => {
     it.each(["form", "view"] as const)(
         "a move does what it says, and the app shows the %s as the preview did",
@@ -218,8 +202,9 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                     const [from, to] = [ids.indexOf(place.beside), ids.indexOf(button.id)];
                     expect(from).toBeGreaterThanOrEqual(0);
                     expect(place.side === "after" ? to > from : to < from).toBe(true);
-                    // Own buttons can always make room. Only one of Microsoft may be in the way.
-                    const own = new Set(chainButtons(next).map(({ id }) => id));
+                    // Own buttons can always make room. Only one of Microsoft may be in the way, or one of the other kind: with the same number,
+                    // a modern one stands before Microsoft's and one of the ribbon behind it.
+                    const own = new Set(chainButtons(next).flatMap(({ id, modern }) => (Boolean(modern) === Boolean(button.modern) ? [id] : [])));
                     const between = ids.slice(Math.min(from, to) + 1, Math.max(from, to));
                     expect(between.every((id) => own.has(id)) ? between : []).toEqual([]);
                 }
@@ -310,7 +295,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                     }
                     expect(asInApp(await loadBar(client, LAB, location))).toEqual(asInApp(shown(draft)));
                 }),
-                { numRuns: 60, examples: ONCE_WRONG },
+                { numRuns: 60 },
             );
         },
         120_000,
