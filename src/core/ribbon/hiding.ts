@@ -52,7 +52,7 @@ export function coveredPlaces(ribbon: OwnRibbon): Set<string> {
 export function hide(ribbon: OwnRibbon, published: OwnRibbon, id: string, prefix: string, surroundings: Surroundings | null): OwnRibbon {
     // Written once more, the button would stay.
     const rest = withoutRestyling(ribbon, id);
-    if (hiddenPlaces(rest).has(id)) return rest;
+    if (placesOfHides(rest).includes(id)) return rest;
     const before = published.parts.filter((part) => hiddenPlace(part, ribbon.table) === id);
     if (before.length) return { ...rest, parts: [...rest.parts, ...before] };
     const HideActionId = newId(ribbon, `${prefix}.${id}.Hide`, surroundings);

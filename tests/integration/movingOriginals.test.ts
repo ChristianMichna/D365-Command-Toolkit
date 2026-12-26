@@ -11,7 +11,7 @@ import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import type { Place } from "../../src/core/ribbon/placing";
 import { WHOLE_APP } from "../../src/core/ribbon/wholeApp";
 import { asInApp } from "../support/bars";
-import { withParts } from "../support/drafts";
+import { menu, withParts } from "../support/drafts";
 import { openLab } from "../support/openLab";
 import { inExportMenu, LAB, PROVEN } from "../support/publishing";
 
@@ -226,6 +226,42 @@ describe("a menu of Microsoft", () => {
     });
 });
 
+describe("the original of a moved button", () => {
+    const FIRST = { beside: inView("NewRecord"), side: "before" } as const;
+    const hides = (draft: OwnRibbon) => draft.parts.filter(({ xml }) => xml.name === "HideCustomAction" && xml.attributes.Location?.includes("HomepageGrid"));
+
+    const ownMenu = menu("own.Extra", "A")
+        .replace("Mscrm.Form.cmdkit_lab.MainTab.Save", inView("MainTab.Management"))
+        .replaceAll("cmdkit.lab.R1", "cmdkit.lab.V1");
+
+    it.each([
+        ["published before", true],
+        ["not published yet", false],
+    ])("is hidden once when the button goes on into another menu, %s", async (_, isPublished) => {
+        const button = inView("Edit");
+        const { draft, find, move, arrives } = await open("view", (ribbon) => withParts(ribbon, ownMenu));
+        move(button, FIRST);
+        if (isPublished) await arrives();
+        const [list] = find("own.Extra.Menu")!.menu!;
+        move(button, { into: list!.id });
+        expect(find("own.Extra.Menu")!.menu![0]!.controls.map(({ id }) => id)).toContain(button);
+        expect(hides(draft())).toHaveLength(1);
+        await arrives();
+    });
+
+    it("is hidden once when an entry goes back into its moved menu", async () => {
+        const entry = inView("StaticWorksheetAll");
+        const { draft, find, move, arrives } = await open("view");
+        move(EXCEL, FIRST);
+        move(entry, FIRST);
+        await arrives([`cmdkit.${entry}.Hide`]);
+        move(entry, { into: find(EXCEL)!.menu![0]!.id });
+        expect(find(EXCEL)!.menu![0]!.controls.at(-1)!.id).toBe(entry);
+        expect(hides(draft())).toHaveLength(2);
+        await arrives();
+    });
+});
+
 describe("an entry of a menu of Microsoft", () => {
     const ENTRY = inView("StaticWorksheetAll");
     const FIRST = { beside: inView("NewRecord"), side: "before" } as const;
@@ -375,10 +411,12 @@ describe("an entry of a menu of Microsoft", () => {
         });
 
         it("stands once in the subgrid when the menu there goes back", async () => {
-            const { move, leave, unnamed, arrives, inSubgrid, inBoth, idsIn } = await openBoth();
+            const { own, draft, move, leave, unnamed, arrives, inSubgrid, inBoth, idsIn } = await openBoth();
             move(ENTRY, FIRST);
-            expect(await inSubgrid(() => leave(MENU, true))).toEqual(inBoth[0]);
             await arrives(unnamed);
+            expect(await inSubgrid(() => leave(MENU, true))).toEqual(inBoth[0]);
+            expect(groupChanges(own(), draft())).toMatchObject([{ facts: [{ kind: "original", button: { id: MENU } }] }]);
+            await arrives();
             expect(await inSubgrid()).toEqual(inBoth[0]);
             expect(idsIn(ENTRY)).toContain(FIRST.beside);
         });

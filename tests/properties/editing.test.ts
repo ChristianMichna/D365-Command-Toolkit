@@ -17,9 +17,9 @@ import { addButton } from "../../src/core/ribbon/commandEditing";
 import type { Condition } from "../../src/core/ribbon/conditions";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setText, textsOf } from "../../src/core/ribbon/editing";
-import { hide } from "../../src/core/ribbon/hiding";
+import { hide, placesOfHides } from "../../src/core/ribbon/hiding";
 import { iconOf } from "../../src/core/ribbon/icon";
-import { isModernGroup, locationOf, sameBar } from "../../src/core/ribbon/location";
+import { belongsTo, isModernGroup, sameBar } from "../../src/core/ribbon/location";
 import { ownChains, type Chain } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { deleteButton, type Place } from "../../src/core/ribbon/placing";
@@ -247,7 +247,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                                 surroundings,
                             ).ribbon;
                         else if (each.kind === "delete")
-                            draft = takenOriginals(draft, surroundings).has(button.id)
+                            draft = takenOriginals(draft, surroundings)(button)
                                 ? withoutOwnVersion(draft, button, false, basis)
                                 : deleteButton(draft, button, surroundings);
                         else if (each.kind === "moveOriginal") {
@@ -257,7 +257,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                             const beside = controls[each.beside % controls.length]!.id;
                             if (original?.canBeEntry) draft = moved(draft, original, { beside, side: each.side });
                         } else if (each.kind === "leaveOwn") {
-                            const taken = buttons.filter(({ id }) => movedOriginals(draft).has(id));
+                            const taken = buttons.filter(movedOriginals(draft));
                             const own = taken[each.button % taken.length];
                             if (!own) continue;
                             draft = withoutOwnVersion(draft, own, each.isShown, basis);
@@ -270,8 +270,9 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                             const { id, isHidden } = others[each.button % others.length]!;
                             draft = isHidden ? (shownAgain(draft, id, basis) ?? draft) : hide(draft, base, id, "cmdkit", surroundings);
                         } else if (each.kind === "icon") {
+                            const ownNow = new Set(buttons.filter(movedOriginals(draft)).map(({ id }) => id));
                             const others = everyControl(shown(draft)).filter(
-                                ({ id, isHidden }) => written.has(id) && !movedOriginals(draft).has(id) && !isHidden && sameBar(locationOf(id), location),
+                                ({ id, isHidden }) => written.has(id) && !ownNow.has(id) && !isHidden && belongsTo(id, location),
                             );
                             const control = others[each.button % others.length]!;
                             draft =
@@ -324,6 +325,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                             draft = moved(draft, button, { beside: controls[each.beside % controls.length]!.id, side: each.side });
                         }
                         expect(checkRibbon(draft, surroundings, { ...draft, parts: [] })).toEqual([]);
+                        expect(new Set(placesOfHides(draft)).size).toBe(placesOfHides(draft).length);
                     }
                     showsEveryChange(base, draft);
                     const current = await stored();

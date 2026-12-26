@@ -21,22 +21,23 @@ const inPlaceOf = ({ parts }: OwnRibbon, id: string): RibbonPart | undefined =>
         return xml.attributes.Location === id && button?.attributes.Id === id && !others.length;
     });
 
-/** The buttons of Microsoft this ribbon has moved: it hides the originals and has buttons with the same ids. */
-export function movedOriginals(ribbon: OwnRibbon): Set<string> {
+type IsOriginal = (button: Pick<OwnButton, "id" | "action" | "list" | "location" | "isInline">) => boolean;
+
+/** Tells whether an own button is one of Microsoft this ribbon has moved: it hides the original in that bar and has a button with the same id. */
+export function movedOriginals(ribbon: OwnRibbon): IsOriginal {
     const hidden = new Set(placesOfHides(ribbon));
-    return new Set(ownButtons(ribbon).flatMap(({ id, list, location }) => (list !== null && hidden.has(id) && belongsTo(id, location) ? [id] : [])));
+    return ({ id, list, location }) => list !== null && hidden.has(id) && belongsTo(id, location);
 }
 
 /**
- * The buttons of Microsoft in own actions: the moved ones, and what has come along in their menus.
+ * Tells whether an own button is one of Microsoft: a moved one, or one that has come along in its menu.
  * @param surroundings Null as long as nobody can tell the entries apart that the user has added.
  */
-export function takenOriginals(ribbon: OwnRibbon, surroundings: Surroundings | null): Set<string> {
-    const moved = movedOriginals(ribbon);
-    const buttons = ownButtons(ribbon);
-    const actions = new Set(buttons.flatMap(({ id, action }) => (moved.has(id) ? [action] : [])));
+export function takenOriginals(ribbon: OwnRibbon, surroundings: Surroundings | null): IsOriginal {
+    const isMoved = movedOriginals(ribbon);
+    const actions = new Set(ownButtons(ribbon).flatMap((button) => (isMoved(button) ? [button.action] : [])));
     const isOfOthers = (id: string) => !surroundings || surroundings.has(referenceKey({ what: "place", id }));
-    return new Set(buttons.flatMap(({ id, action, isInline }) => (moved.has(id) || (isInline && actions.has(action) && isOfOthers(id)) ? [id] : [])));
+    return (button) => isMoved(button) || (button.isInline && actions.has(button.action) && isOfOthers(button.id));
 }
 
 /** Whether an entry has to stay in the menu it has come along with, because nothing can hide the original once the menu is back. */
@@ -122,7 +123,7 @@ export function moveAny(ribbon: OwnRibbon, { id, action }: Omit<Movable, "canBeE
     if (own && own.list !== null) {
         if (isBound(own)) return ribbon;
         const moved = moveButton(ribbon, barOf(ribbon), own, place, surroundings);
-        const hasLeft = moved !== ribbon && takenOriginals(ribbon, surroundings).has(id) && !isInAction(moved, own);
+        const hasLeft = moved !== ribbon && takenOriginals(ribbon, surroundings)(own) && !isInAction(moved, own);
         // It may as well be an entry the user has added, which nothing must hide.
         if (hasLeft && !surroundings) return ribbon;
         // From now on it would stand twice in the app when its menu goes back.
@@ -138,10 +139,11 @@ const isInAction = (ribbon: OwnRibbon, { id, action }: ButtonName) => ownButtons
 
 /** Where an entry of Microsoft stands in its menu, if this ribbon has moved that. Null for any other button, and where nobody knows. */
 function placeInMoved(ribbon: OwnRibbon, id: string, { barOf, published, originals, surroundings }: Base): BarList | null {
-    const taken = takenOriginals(ribbon, surroundings);
-    const lists = new Set(ownButtons(ribbon).flatMap((button) => (taken.has(button.id) && button.id !== id ? (button.menu ?? []) : [])));
+    const isTaken = takenOriginals(ribbon, surroundings);
+    const lists = new Set(ownButtons(ribbon).flatMap((button) => (isTaken(button) && button.id !== id ? (button.menu ?? []) : [])));
     // An entry that is published somewhere else does not tell where it comes from.
-    const bars = [originals, movedOriginals(published).has(id) ? null : barOf(published)];
+    const wasMoved = ownButtons(published).some((button) => button.id === id && movedOriginals(published)(button));
+    const bars = [originals, wasMoved ? null : barOf(published)];
     const all = bars.flatMap((bar) => (bar ? everyList(bar) : []));
     return all.find((list) => lists.has(list.id) && list.controls.some((control) => control.id === id)) ?? null;
 }
@@ -216,10 +218,8 @@ export function withoutOwnVersion(ribbon: OwnRibbon, { id, action }: ButtonName,
     const inCopy = new Set(withDescendants(copy.control).map(({ attributes }) => attributes.Id));
     const buttons = ownButtons(ribbon).filter((button) => button.action === action && inCopy.has(button.id));
     // The original of an entry that has been moved here stays hidden, so its own version is needed.
-    const moved = movedOriginals(ribbon);
-    const taken = takenOriginals(ribbon, surroundings);
-    const hasMoved = (button: OwnButton) => moved.has(button.id) && belongsTo(button.id, button.location);
-    const isOriginal = (button: OwnButton) => button.id === id || (taken.has(button.id) && !hasMoved(button));
+    const [isMoved, isTaken] = [movedOriginals(ribbon), takenOriginals(ribbon, surroundings)];
+    const isOriginal = (button: OwnButton) => button.id === id || (isTaken(button) && !isMoved(button));
     const lists = buttons.filter(isOriginal).flatMap(({ menu }) => menu ?? []);
     const kept = buttons.reduce(
         (draft, button) =>

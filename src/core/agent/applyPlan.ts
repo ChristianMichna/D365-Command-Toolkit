@@ -158,8 +158,8 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
     /** Takes the own version of a moved button of Microsoft away. Null for any other button. */
     function withoutMoved(draft: OwnRibbon, name: string, isShown: boolean): OwnRibbon | null {
         // An entry that has only come along with its menu is there already.
-        const originals = isShown ? movedOriginals(draft) : takenOriginals(draft, surroundings);
-        const button = originals.has(name) && ownOf(draft).find(({ id }) => id === name);
+        const isOriginal = isShown ? movedOriginals(draft) : takenOriginals(draft, surroundings);
+        const button = ownOf(draft).find((each) => each.id === name && isOriginal(each));
         if (button && isBound(button)) checkHome(name);
         return button ? withoutOwnVersion(draft, button, isShown, basis) : null;
     }

@@ -46,7 +46,7 @@ interface Props {
     /** The ids of the buttons nobody has published yet. */
     added: ReadonlySet<string>;
     /** Those of Microsoft that are part of the own ribbon now. */
-    taken: ReadonlySet<string>;
+    isTaken: (button: OwnButton) => boolean;
 }
 
 function Row({
@@ -115,7 +115,7 @@ export function SideList({ bars, location, own, onLocation, ...props }: Props) {
                         <span className="row-text">{m.places[each].name}</span>
                         {own && (
                             <span className="count">
-                                {m.list.ownCount(own.buttons.filter(({ id, location: at }) => at === each && !props.taken.has(id)).length)}
+                                {m.list.ownCount(own.buttons.filter((button) => button.location === each && !props.isTaken(button)).length)}
                             </span>
                         )}
                     </button>
@@ -177,7 +177,7 @@ function Lists({
     onShowAgain,
     canShowAgain,
     added,
-    taken,
+    isTaken,
 }: NonNullable<Props["own"]> & Omit<Props, "own" | "location" | "onLocation">) {
     const m = useMessages();
     const isAtTop = bars.includes("top");
@@ -228,7 +228,7 @@ function Lists({
                             depth={depth}
                             note={chain.button.isOff ? m.chain.isOff : menu ? m.chain.inMenu(menu.label) : chain.button.menu ? m.list.menu : ""}
                             isNew={added.has(chain.button.id)}
-                            isTaken={taken.has(chain.button.id)}
+                            isTaken={isTaken(chain.button)}
                             isModern={chain.button.modern !== undefined}
                             problems={findingsOf(chain, findings).length}
                             off={status === "hidden" || status === "missing"}

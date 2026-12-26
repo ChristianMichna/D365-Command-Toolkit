@@ -8,8 +8,9 @@ import { checkRibbon, type Finding } from "../ribbon/check";
 import { demandIn, type Demand } from "../ribbon/conditionEditing";
 import type { Condition } from "../ribbon/conditions";
 import { imageOf, textsOf, type ButtonText } from "../ribbon/editing";
-import { hiddenPlaces, placesOfHides } from "../ribbon/hiding";
+import { hiddenPlaces } from "../ribbon/hiding";
 import { sameBar, type BarLocation } from "../ribbon/location";
+import { movedOriginals } from "../ribbon/movingOriginals";
 import { loadBar } from "../ribbon/modernCommands";
 import { otherChanges, ownChains, ownMenusOf, type Action, type Chain } from "../ribbon/ownChains";
 import { loadOwnRibbon, type OwnRibbon } from "../ribbon/ownRibbon";
@@ -91,7 +92,7 @@ function ownButtonReport(ribbon: OwnRibbon, chain: Chain, chains: Chain[], bar: 
             tooltip: textsOf(ribbon, button, "ToolTipDescription"),
         },
         icon: imageOf(ribbon, button),
-        isMoved: placesOfHides(ribbon).includes(button.id),
+        isMoved: movedOriginals(ribbon)(button),
         bar: button.location,
         isMenu: button.menu !== null,
         inApp: bar && chain.control !== null,

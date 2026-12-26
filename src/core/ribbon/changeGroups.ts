@@ -2,7 +2,7 @@
 import { conditionKey, type Condition } from "./conditions";
 import { textsOf, type TextAttribute } from "./editing";
 import { hiddenPlace, placesOfHides } from "./hiding";
-import { isModernGroup } from "./location";
+import { belongsTo, isModernGroup } from "./location";
 import { movedOriginals } from "./movingOriginals";
 import { ownChains, RULE_TYPES, type Action, type Chain } from "./ownChains";
 import type { OwnButton } from "./ownButtons";
@@ -132,7 +132,7 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
         // A button of Microsoft that has been moved is hidden and added again.
         for (const part of parts) {
             const place = hiddenPlace(part, after.table);
-            const moved = [...current, ...old].find(({ button }) => button.id === place);
+            const moved = [...current, ...old].find(({ button }) => button.id === place && belongsTo(place, button.location));
             if (moved) take(part, homeOf(moved.button.action));
         }
     }
@@ -152,22 +152,22 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
             return type ? [conditionKey({ type, id })] : [];
         }),
     );
-    const [oldOriginals, originals] = [movedOriginals(before), movedOriginals(after)];
-    const isHidden = new Set(placesOfHides(after));
+    const [wasMoved, isMoved] = [movedOriginals(before), movedOriginals(after)];
+    const hidden = new Set(placesOfHides(after));
     /** Whether a button is an entry that has only come along with a menu of Microsoft. */
-    const isAlong = ({ button, foreignCommand }: Chain, all: Chain[], moved: Set<string>) =>
-        foreignCommand && button.isInline && all.some((each) => each.button.action === button.action && moved.has(each.button.id));
+    const isAlong = ({ button, foreignCommand }: Chain, all: Chain[], hasMoved: typeof isMoved) =>
+        foreignCommand && button.isInline && all.some((each) => each.button.action === button.action && hasMoved(each.button));
     const factsOf = (key: string): ButtonFact[] => {
         const [was, is] = [oldChains.get(key), currentChains.get(key)];
         if (!is) {
             if (!was) return [];
             const { button } = was;
-            const wasAlong = isAlong(was, old, oldOriginals);
-            if (!wasAlong && !oldOriginals.has(button.id)) return [{ button, kind: "deleted" }];
-            if (isHidden.has(button.id)) return [{ button, kind: "hidden" }];
+            const wasAlong = isAlong(was, old, wasMoved);
+            if (!wasAlong && !wasMoved(button)) return [{ button, kind: "deleted" }];
+            if (hidden.has(button.id) && belongsTo(button.id, button.location)) return [{ button, kind: "hidden" }];
             return wasAlong ? [] : [{ button, kind: "original" }];
         }
-        if (!was) return isAlong(is, current, originals) ? [] : [{ button: is.button, kind: originals.has(is.button.id) ? "moved" : "added" }];
+        if (!was) return isAlong(is, current, isMoved) ? [] : [{ button: is.button, kind: isMoved(is.button) ? "moved" : "added" }];
         const { button } = is;
         const order = hasNewOrder(
             button,
