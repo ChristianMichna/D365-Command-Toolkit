@@ -77,11 +77,25 @@ describe("a plan for the bar at the very top of every app", () => {
         expect(await problemOf(asks({ kind: "value", column: "cmdkit_kind", value: "2" }))).toContain(nothing);
         expect(await problemOf(asks({ kind: "privilege", privilege: "Write" }))).toContain("must name a table");
         expect(await problemOf(asks({ kind: "privilege", privilege: "Write", table: "cmdkit_lab" }))).toBeNull();
+        for (const value of ["SelectedControlSelectedItemIds", "PrimaryControl"]) {
+            const asksWith = { ...hello, parameters: [{ element: "CrmParameter", value }] };
+            const isEmpty = `At the very top "${value}" is always empty`;
+            expect(await problemOf([add, { do: "setAction", button: "new", action: asksWith }])).toContain(isEmpty);
+            expect(await problemOf(asks(asksWith))).toContain(isEmpty);
+        }
         expect(await problemOf([{ ...add, onlyInApp: "Sales" }])).toContain("Every app shows a button of the ribbon");
         expect(await call({ action: "read", bar: "top", table: "cmdkit_lab" })).toEqual({
             status: "error",
             error: "The bar at the very top belongs to no table. Leave table out.",
         });
+        // The tool keeps it under the name "null", which stands for no bar of a table.
+        const plan = { solution: "cmdkit_lab", version: "1", summary: "New", changes: [add] };
+        for (const action of ["read", "check", "propose"])
+            for (const bar of [{}, { bar: "form" }, { bar: "view" }])
+                expect(await call({ action, ...plan, table: "null", ...bar })).toEqual({
+                    status: "error",
+                    error: 'There is no table "null". For the bar at the very top set bar to "top" and leave table out.',
+                });
     });
 });
 

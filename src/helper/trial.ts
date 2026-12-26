@@ -140,7 +140,9 @@ function watchBar({ button, label, place }: Trial, { frame, showState }: Panel, 
             if (shownPage) showState("", texts.looking);
         }
         shownPage = search;
-        if (page.querySelector(`[role=menubar] ${place === "top" ? AT_TOP : OF_TABLE}`)) barSince = Math.min(barSince, now);
+        // The one at the top is there first. Neither needs to hold a command, as one without room for any has only the button for the others.
+        const isBar = (bar: Element) => bar.querySelector("button") !== null && (bar.closest("#topBar") !== null) === (place === "top");
+        if ([...page.querySelectorAll("[role=menubar]")].some(isBar)) barSince = Math.min(barSince, now);
         const found = [...page.querySelectorAll<HTMLElement>("[data-id]")].find((each) => lastPart(each) === button);
         if (found) {
             // Inside of the button, because the bar at the very top cuts off the rest. The white is for its dark ground.

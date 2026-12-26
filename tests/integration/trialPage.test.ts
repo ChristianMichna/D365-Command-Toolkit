@@ -160,6 +160,15 @@ describe("the page of the trial run", () => {
         expect(panel()).toContain("Der Button ist nicht in der Leiste");
     });
 
+    it("finds a bar that has room for no command", async () => {
+        const { window, look, panel } = await openTrial({ app: '<body><div role="menubar"><button data-id="OverflowButton">⋮</button></div></body>' });
+        const now = vi.spyOn(window.performance, "now").mockReturnValue(1000);
+        look();
+        now.mockReturnValue(5000);
+        look();
+        expect(panel()).toContain("Der Button ist nicht in der Leiste");
+    });
+
     const LIST_BAR = BAR.replace(BUTTON, "Mscrm.NewRecord");
     it.each([
         ["form", "Öffne in der App einen Datensatz", "auf dem Formular"],
@@ -197,7 +206,7 @@ describe("the page of the trial run", () => {
         /** As in a real environment: the buttons show only an icon, and their names are written in another way than in the bars of a table. */
         const inTopBar = (id: string, label: string) =>
             `<button id="||contoso.Commandcrm_header_global-button" data-id="${id}" aria-label="${label}\n\nMehr"></button>`;
-        const TOP = `<div id="topBar"><ul role="menubar">${inTopBar(BUTTON, "Freigeben")}${inTopBar("quickCreateLauncher", "Neu")}</ul></div>`;
+        const TOP = `<div id="topBar"><ul role="menubar">${inTopBar(BUTTON, "Freigeben")}${inTopBar("quickCreateLauncher", "Neu")}<button id="helpLauncher-button" data-id="helpLauncher"></button></ul></div>`;
         const asked = { app: APP, button: BUTTON, label: "Freigeben", place: "top", actions: "Contoso.approve" };
 
         it("opens the app on its first page, marks the button and logs its click", async () => {

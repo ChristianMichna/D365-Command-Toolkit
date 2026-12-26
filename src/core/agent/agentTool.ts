@@ -2,7 +2,7 @@
 import { messageOf } from "../errors";
 import type { DataverseClient } from "../ports";
 import { EVERY_LOCATION, type BarLocation } from "../ribbon/location";
-import { isWholeApp, WHOLE_APP } from "../ribbon/wholeApp";
+import { barsOf, isWholeApp, WHOLE_APP } from "../ribbon/wholeApp";
 import { findTable, loadSolutions, loadTables, type Solution, type Table } from "../solutions";
 import { checkPlan, type Plan, type PlanReport } from "./checkPlan";
 import { flag, text } from "./planLanguage";
@@ -27,10 +27,20 @@ function barOf(input: Input): BarLocation {
     return bar;
 }
 
+/** The whole app has only the bar at the very top, and no table has that one. */
+function checkBar(tableName: string, bar: BarLocation) {
+    if (!barsOf(tableName).includes(bar))
+        throw new Error(`There is no table "${tableName}". For the bar at the very top set bar to "top" and leave table out.`);
+}
+
 /** The table a bar belongs to. The one at the very top has none, so nobody has to name what stands for it. */
 function tableNameOf(input: Input): string | null {
     const name = textOf(input, "table");
-    if (barOf(input) !== "top") return name;
+    const bar = barOf(input);
+    if (bar !== "top") {
+        if (name) checkBar(name, bar);
+        return name;
+    }
     if (name) throw new Error("The bar at the very top belongs to no table. Leave table out.");
     return WHOLE_APP.name;
 }
@@ -83,13 +93,16 @@ async function read(host: ToolHost, input: Input): Promise<unknown> {
     return { solution: solution.name, tables: (await loadTables(client, solution.id)).map(named) };
 }
 
-/** The solution and the table a plan is for. */
-export async function findTarget(client: DataverseClient, solutionName: string, tableName: string): Promise<Pick<Plan, "solution" | "table">> {
+type Target = Pick<Plan, "solution" | "table" | "location">;
+
+/** The solution, the table and the bar a plan is for. */
+export async function findTarget(client: DataverseClient, solutionName: string, tableName: string, location: BarLocation): Promise<Target> {
+    checkBar(tableName, location);
     const solution = pick(await loadSolutions(client), solutionName);
-    if (isWholeApp(tableName)) return { solution, table: WHOLE_APP };
+    if (isWholeApp(tableName)) return { solution, table: WHOLE_APP, location };
     const table = (await loadTables(client, solution.id)).find(({ name }) => name === tableName);
     if (!table) throw new Error(`There is no table "${tableName}" in the solution "${solutionName}". Call read with the solution to list its tables.`);
-    return { solution, table };
+    return { solution, table, location };
 }
 
 async function planIn({ client }: AgentHost, input: Input): Promise<Plan> {
@@ -98,8 +111,7 @@ async function planIn({ client }: AgentHost, input: Input): Promise<Plan> {
     const version = text(input.version, "version");
     const { changes } = input;
     if (!Array.isArray(changes) || !changes.length) throw new Error("changes must be a list with at least one change.");
-    const location = barOf(input);
-    return { ...(await findTarget(client, solutionName, tableName)), location, version, changes };
+    return { ...(await findTarget(client, solutionName, tableName, barOf(input))), version, changes };
 }
 
 const check = async (host: AgentHost, input: Input): Promise<PlanReport> => checkPlan(host, await planIn(host, input));

@@ -31,6 +31,7 @@ import { entriesOf, type OwnButton } from "../ribbon/ownButtons";
 import { FORMULA, RULE_TYPES } from "../ribbon/ownChains";
 import type { OwnRibbon } from "../ribbon/ownRibbon";
 import { deleteButton, isMenuOfModern, moveButton, setApp, type Place } from "../ribbon/placing";
+import type { Parameter } from "../ribbon/parameters";
 import { referenceKey } from "../ribbon/references";
 import { givenImage, type IconOwner } from "../ribbon/restyling";
 import { changesBetween } from "../ribbon/ribbonChanges";
@@ -223,8 +224,15 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         return demand.kind === "formState" && location === "view" && !demand.inverted;
     }
 
+    /** What the app fills in from a list or a form never arrives at the very top. */
+    function checkParameters(parameters: Parameter[]) {
+        const empty = parameters.find(({ element, value }) => element === "CrmParameter" && /Selected|^PrimaryControl/.test(value));
+        if (location === "top" && empty) throw new PlanError(`At the very top "${empty.value}" is always empty, so a function cannot use it there.`);
+    }
+
     /** The very top has only the page around it. */
     function checkAtTop(demand: SingleDemand) {
+        if (demand.kind === "javascript") checkParameters(demand.parameters);
         if (demand.kind === "selection" || demand.kind === "value")
             throw new PlanError("At the very top there are no selected rows and no record whose columns a condition could ask for.");
         if (demand.kind === "privilege" && demand.table === null) throw new PlanError("At the very top a condition about a privilege must name a table.");
@@ -330,6 +338,7 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
             case "setAction": {
                 const { at, action, button } = change;
                 const parameters = action.kind === "javascript" ? action.parameters : null;
+                checkParameters(parameters ?? []);
                 const wanted = action.kind === "url" ? action : { ...action, parameters: parameters ?? undefined };
                 if (at !== null) return setAction(draft, actionAt(draft, button, at), at, wanted, surroundings);
                 const { button: found, command } = commanded(draft, button);
