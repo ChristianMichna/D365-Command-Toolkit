@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
-import { addClassic, bar, details, openWindow } from "../support/openWindow";
+import { addClassic, bar, choice, details, field, openWindow, type } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
 const [LAB_APP, SALES] = demoWorld().tables.appmodules!.map(({ name }) => String(name)) as [string, string];
@@ -65,6 +65,16 @@ describe("a new button", () => {
         await click(user, own(), /^Freigeben/);
         expect(details().getByText(`Ein moderner Button. Nur die App „${SALES}“ zeigt ihn.`)).toBeVisible();
         expect(details().queryByRole("group", { name: "Zu sehen in" })).toBeNull();
+    });
+
+    it("has its name in every language until it is published, however often the user changes it", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => Object.assign(world, { languages: [1033, 1031], userLanguage: 1031 }));
+        await add(user, "Neuer Button", "Freigebne");
+        await type(user, "Beschriftung", "Freigeben{Enter}");
+        expect(details().getAllByText("Steht in allen Sprachen, auch nach einer Änderung.")).not.toHaveLength(0);
+        await click(user, details(), "Sprachen einblenden");
+        await user.click(choice("Sprache", "Englisch"));
+        expect(field("Beschriftung")).toHaveValue("Freigeben");
     });
 
     it("can go back to every app", async () => {

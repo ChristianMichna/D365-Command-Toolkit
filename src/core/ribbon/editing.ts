@@ -159,12 +159,16 @@ function withText(
             return { ...each, children: [...each.children, element("Title", { description: text, languagecode: language })] };
         return each.name === "Title" && each.attributes.languagecode === language ? { ...each, attributes: { ...each.attributes, description: text } } : each;
     };
+    const changed = mapInside(label.xml, inTitles);
+    // A modern button has a text for every language, so one that says the same in all of them is one for everybody again.
+    if (isModernPart(label) && titlesOf(changed).every(({ attributes: { description } }) => description === text))
+        return withoutUnused(pointedTo(text), [{ what: "label", id: label.id }], surroundings);
     const uses = ribbon.parts.flatMap(({ xml }) => withDescendants(xml)).flatMap((element) => Object.values(element.attributes));
     if (uses.filter((value) => labelIdOf(value) === label.id).length === attributes.length)
-        return mapParts(ribbon, ({ xml }) => (xml === label.xml ? mapInside(xml, inTitles) : xml));
+        return mapParts(ribbon, ({ xml }) => (xml === label.xml ? changed : xml));
     // Another button says the same, or another attribute of this one. They keep their text.
     const id = newId(ribbon, `${button.id}.${attribute}`, surroundings);
-    const own = mapInside({ ...label.xml, attributes: { ...label.xml.attributes, Id: id } }, inTitles);
+    const own = { ...changed, attributes: { ...changed.attributes, Id: id } };
     const pointed = pointedTo(`$LocLabels:${id}`);
     return { ...pointed, parts: [...pointed.parts, { id, xml: own }] };
 }

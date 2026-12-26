@@ -228,7 +228,7 @@ export async function proveModernInApp(client: DataverseClient, draft: OwnRibbon
             const old = before.get(row.id);
             return Object.values(TEXT_COLUMNS).some((column) => {
                 const others = Object.keys({ ...row.texts[column], ...old?.texts[column] }).filter((each) => each !== language);
-                const readsAnother = row.texts[column]?.[language] !== undefined;
+                const readsAnother = [row, old].some((each) => each?.texts[column]?.[language] !== undefined);
                 return (
                     (readsAnother && row.columns[column] !== old?.columns[column]) ||
                     others.some((each) => !old || textFor(row, column, each) !== textFor(old, column, each))

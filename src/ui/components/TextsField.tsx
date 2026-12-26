@@ -26,19 +26,22 @@ export interface TextsProps {
     languages: LanguageChoice;
     /** Whoever has no text in their language then reads the one of the first language. A button of the ribbon shows them no text at all. */
     isModern: boolean;
+    /** Nobody has published the button yet. */
+    isNew: boolean;
     /** The user has just added the button. */
     isFresh: boolean;
     onText: (field: Field, value: string, isTyping: boolean, languages: string[]) => void;
 }
 
-export function TextsField({ texts, languages: { known, load, chosen, onChoose }, isModern, isFresh, onText }: TextsProps) {
+export function TextsField({ texts, languages: { known, load, chosen, onChoose }, isModern, isNew, isFresh, onText }: TextsProps) {
     const { details: m, locale } = useMessages();
     const canTranslate = useFeature("languages");
     const { installed: ofEnvironment, own } = known.status === "ready" ? known.value : { installed: [], own: null };
     const used = texts.flatMap(({ values }) => values.flatMap(({ language }) => language ?? []));
     const all = [...new Set([...(canTranslate ? ofEnvironment : []), ...used])];
-    // Without asking for languages, a user only writes in their own one. In the first one they write for everybody who has no other text.
-    const isOnlyForOwn = isModern && !canTranslate && own !== null && ofEnvironment.indexOf(own) > 0;
+    // Without asking for languages, a user only writes in their own one. In the first one they write for everybody who has no other text, and
+    // a button that is not published yet has no text somebody could lose.
+    const isOnlyForOwn = isModern && !isNew && !canTranslate && own !== null && ofEnvironment.indexOf(own) > 0;
     const language = all.find((each) => each === chosen) ?? (isOnlyForOwn ? own : all.find((each) => each === own)) ?? all[0] ?? null;
     // The language of a field must not change under the hands of somebody who types. A modern button would show the change to everybody.
     const isWaiting = known.status === "idle" || known.status === "loading";
