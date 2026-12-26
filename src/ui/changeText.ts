@@ -1,6 +1,7 @@
 /** The changes of a draft in the words of the user. */
 import type { ButtonFact, ChangeGroup } from "../core/ribbon/changeGroups";
 import type { OwnButton } from "../core/ribbon/ownButtons";
+import { isModernGroup } from "../core/ribbon/location";
 import { placeOf } from "../core/ribbon/references";
 import type { PartName } from "../core/ribbon/ribbonChanges";
 import type { Messages } from "./i18n";
@@ -11,9 +12,13 @@ import { conditionText, parametersText, shortFunction, shortId } from "./ribbonT
 function factText(fact: ButtonFact, m: Messages): string {
     switch (fact.kind) {
         case "added": {
-            const { modern } = fact.button;
-            return !modern ? m.changes.added : modern.app === null ? m.changes.addedInEveryApp : m.changes.addedInApp(modern.app);
+            const { modern, list } = fact.button;
+            if (modern?.app) return m.changes.addedInApp(modern.app);
+            // An entry shows where its menu does, which may belong to somebody else.
+            return modern && isModernGroup(list ?? "") ? m.changes.addedInEveryApp : m.changes.added;
         }
+        case "app":
+            return fact.button.modern?.app ? m.changes.onlyInApp(fact.button.modern.app) : m.changes.inEveryApp;
         case "deleted":
         case "moved":
         case "icon":

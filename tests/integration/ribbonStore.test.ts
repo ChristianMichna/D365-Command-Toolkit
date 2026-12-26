@@ -178,6 +178,19 @@ describe("when Dataverse is slow or fails", () => {
         expect(requests.filter((url) => url.includes("StateAttributeMetadata") && url.includes("'account'"))).toHaveLength(1);
     });
 
+    it("never offers the apps of a table the user has left", async () => {
+        const { state, hold } = setup();
+        await state().openTable(LAB, "form");
+        const release = hold("LogicalName eq 'cmdkit_lab'");
+        const late = state().loadApps();
+        await state().openTable(ACCOUNT, "form");
+        release();
+        await late;
+        expect(state().apps).toEqual({ status: "idle" });
+        await state().loadApps();
+        expect(state().apps).toMatchObject({ status: "ready", value: expect.arrayContaining([expect.objectContaining({ name: "Sales" })]) as unknown });
+    });
+
     it("ignores the late bar of a location the user has left", async () => {
         const { state, hold } = setup();
         const release = hold('"MetadataNames":["Form"]');

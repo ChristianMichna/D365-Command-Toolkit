@@ -483,6 +483,8 @@ export const de: Messages = {
         added: "Neu",
         addedInEveryApp: "Neu, in jeder App",
         addedInApp: (app) => `Neu, nur in ${app}`,
+        inEveryApp: "Jetzt in jeder App zu sehen",
+        onlyInApp: (app) => `Jetzt nur in ${app} zu sehen`,
         deleted: "Gelöscht",
         changed: "Geändert",
         moved: "Anderer Platz",

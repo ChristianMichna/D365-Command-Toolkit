@@ -83,9 +83,10 @@ async function loadKnown(client: DataverseClient, table: string, { changed, gone
 }
 
 /** The requests in the order Dataverse needs. */
-function requestsOf({ changed, gone, forSolution }: Changes, { ids, linked, types, tableId }: Known, solution: string): RowRequest[] {
-    // A new row gets its id here, so that the others can point to it.
-    const added = new Map(changed.flatMap(({ old, row }) => (old ? [] : [[`${row.set}|${row.id}`, crypto.randomUUID()]])));
+function requestsOf({ changed, gone, again, forSolution }: Changes, { ids, linked, types, tableId }: Known, solution: string): RowRequest[] {
+    const madeAnew = new Set(again.map(({ id }) => id));
+    // A new row gets its id here, so that the others can point to it. One that is made anew keeps its id.
+    const added = new Map(changed.flatMap(({ old, row }) => (old || madeAnew.has(row.id) ? [] : [[`${row.set}|${row.id}`, crypto.randomUUID()]])));
     const idOf = (set: string, name: string) => {
         const known = ids[set];
         const id = added.get(`${set}|${name}`) ?? (known ? known.get(set === "webresourceset" ? name.toLowerCase() : name) : name);
@@ -128,20 +129,25 @@ function requestsOf({ changed, gone, forSolution }: Changes, { ids, linked, type
     };
 
     const goneIds = new Set(gone.map(({ id }) => id));
+    const unlink = (command: string, id: string): RowRequest => ({ method: "DELETE", url: `${addressOf("appactions", command)}/${HAS_RULE}(${id})/$ref` });
     const unlinked = [...linked].flatMap(([command, rules]) => {
+        if (madeAnew.has(command)) return [];
         const change = changed.find(({ row }) => row.id === command);
         // One that went by a formula or by nothing may still have rules from before. They would count again now.
         const isCounting = change?.row.columns.visibilitytype === BY.rules;
         const isLeft = ({ name }: { name: string }) =>
             goneIds.has(name) || goneIds.has(command) || (change && !change.row.rules.includes(name) && (isCounting || change.old?.rules.includes(name)));
-        return rules.filter(isLeft).map(({ id }): RowRequest => ({ method: "DELETE", url: `${addressOf("appactions", command)}/${HAS_RULE}(${id})/$ref` }));
+        return rules.filter(isLeft).map(({ id }) => unlink(command, id));
     });
     const inSet = (set: ModernRow["set"]) => changed.filter(({ row }) => row.set === set);
-    const removed = [...gone.filter(({ set }) => set === "appactions").reverse(), ...gone.filter(({ set }) => set === "appactionrules")];
+    const left = gone.filter(({ id }) => !madeAnew.has(id));
+    const removed = [...left.filter(({ set }) => set === "appactions").reverse(), ...left.filter(({ set }) => set === "appactionrules")];
+    const remove = (row: ModernRow): RowRequest => ({ method: "DELETE", url: addressOf(row.set, row.id) });
     return [
+        ...[...again].reverse().flatMap((row) => [...(linked.get(row.id) ?? []).map(({ id }) => unlink(row.id, id)), remove(row)]),
         ...[...inSet("appactionrules"), ...inSet("appactions")].flatMap(({ old, row }) => (old ? update(row, old) : [create(row)])),
         ...unlinked,
-        ...removed.map((row): RowRequest => ({ method: "DELETE", url: addressOf(row.set, row.id) })),
+        ...removed.map(remove),
         ...forSolution.map((row): RowRequest => ({
             method: "POST",
             url: "AddSolutionComponent",
@@ -160,13 +166,13 @@ export async function requestsFor(
     { base, current, draft }: Record<"base" | "current" | "draft", OwnRibbon>,
     solution: string,
 ): Promise<RowRequest[]> {
-    const { changed, gone } = differencesOf(current, draft);
+    const { changed, gone, again } = differencesOf(current, draft);
     const inUse = new Set([...rowsOf(draft).values()].flatMap(({ rules }) => rules));
     const needed = gone.find(({ id }) => inUse.has(id));
     // Without it, the button would show for everybody.
     if (needed) throw new Error(`The draft has deleted the rule ${needed.id}, but one of its buttons still goes by it.`);
     const forSolution = [...new Map([...differencesOf(base, draft).changed, ...changed].map(({ row }) => [row.id, row])).values()];
     if (!forSolution.length && !gone.length) return [];
-    const changes = { changed, gone, forSolution };
+    const changes = { changed, gone, again, forSolution };
     return requestsOf(changes, await loadKnown(client, draft.table, changes), solution);
 }

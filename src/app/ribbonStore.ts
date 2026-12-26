@@ -509,6 +509,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 latest.delete("findings");
                 latest.delete("bar");
                 latest.delete("columns");
+                latest.delete("apps");
                 latest.delete("screens");
                 const closed = {
                     table: null,
@@ -535,6 +536,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 originalsAsked = new Set();
                 latest.delete("findings");
                 latest.delete("columns");
+                latest.delete("apps");
                 latest.delete("screens");
                 const kept = open.get(table.name);
                 // Somebody who has taken every change back starts afresh.

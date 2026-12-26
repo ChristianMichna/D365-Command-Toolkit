@@ -418,6 +418,8 @@ export interface Messages {
         added: string;
         addedInEveryApp: string;
         addedInApp: (app: string) => string;
+        inEveryApp: string;
+        onlyInApp: (app: string) => string;
         deleted: string;
         changed: string;
         moved: string;
@@ -1089,6 +1091,8 @@ export const en: Messages = {
         added: "New",
         addedInEveryApp: "New, in every app",
         addedInApp: (app) => `New, only in ${app}`,
+        inEveryApp: "Now shows in every app",
+        onlyInApp: (app) => `Now only shows in ${app}`,
         deleted: "Deleted",
         changed: "Changed",
         moved: "Another place",

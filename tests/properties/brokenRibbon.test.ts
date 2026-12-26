@@ -59,6 +59,22 @@ const controlsOf = ({ parts }: OwnRibbon) =>
         .sort();
 
 describe("a broken ribbon", () => {
+    it("keeps what stands in the other menu when one of two with the same list is deleted", async () => {
+        const { stored } = await publish((ribbon) => ribbon);
+        const action = (id: string, place: string, control: string) =>
+            `<CustomAction Id="${id}.Action" Location="${place}._children" Sequence="100"><CommandUIDefinition>${control}</CommandUIDefinition></CustomAction>`;
+        const menu = (id: string, sequence: number, list: string, entry = "") =>
+            `<FlyoutAnchor Id="${id}" Sequence="${sequence}"><Menu Id="${id}.Menu"><MenuSection Id="${id}.Section"><Controls Id="${list}">${entry}</Controls></MenuSection></Menu></FlyoutAnchor>`;
+        const base = withParts(
+            await stored(),
+            action("own.Y", "own.Outer", menu("own.Y", 50, "own.L")),
+            action("own.P", BAR, menu("own.P", 10, "own.Outer", menu("own.X", 20, "own.L"))),
+            action("own.E", "own.L", '<Button Id="own.E" Sequence="10" />'),
+        );
+        const left = controlsOf(deleteButton(base, { id: "own.X", action: "own.P.Action" }, new Set()));
+        expect(controlsOf(base).filter((id) => !left.includes(id))).toEqual(["own.X"]);
+    });
+
     it("is shown with every button once, and no edit loses or doubles one", async () => {
         const { stored, world } = await publish((ribbon) => ribbon);
         const intact = await stored();

@@ -112,6 +112,8 @@ function createLookUp(client: DataverseClient, table: Table, published: OwnRibbo
         for (const [path, demand] of demandsIn(change)) await checkDemand(demand).catch(says(path));
         if (change.do === "addButton" && change.onlyInApp !== null) {
             const names = (await apps()).map(({ name }) => name);
+            if (names.indexOf(change.onlyInApp) !== names.lastIndexOf(change.onlyInApp))
+                throw new PlanError(`There is more than one app "${change.onlyInApp}". Only the user can choose one of them, in the window.`);
             if (!names.includes(change.onlyInApp)) throw new PlanError(`There is no app "${change.onlyInApp}" for this table, only ${listed(names)}.`);
         }
         if (change.do === "setAction" && change.action.kind === "javascript") await checkFunction(change.action).catch(says("action"));

@@ -95,6 +95,34 @@ describe("a new button", () => {
         expect(rowIn(world, "Dokumente").AppModuleId).toMatchObject({ name: SALES });
     });
 
+    it("offers no app to an entry of a menu that has one, also while the menu is switched off", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => {
+            inBothApps(world);
+            Object.assign(rowIn(world, "Modern D1"), { AppModuleId: world.tables.appmodules![0], isdisabled: true });
+        });
+        await click(user, own(), /^Modern D1/);
+        await click(user, details(), "Neuer Eintrag");
+        await user.keyboard("Vertrag{Enter}");
+        expect(details().getByText(`Ein moderner Button. Nur die App „${LAB_APP}“ zeigt ihn.`)).toBeVisible();
+        expect(details().queryByRole("group", { name: "Zu sehen in" })).toBeNull();
+    });
+
+    it("in the menu of an installed solution promises no app before it is published", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => {
+            inBothApps(world);
+            rowIn(world, "Modern D1").AppModuleId = world.tables.appmodules![0];
+            for (const label of ["Modern D1", "Modern G1", "Modern K1", "Modern K2"]) rowIn(world, label).ismanaged = true;
+        });
+        await click(user, within(screen.getByRole("group", { name: "Leiste" })), /^Modern D1|weitere/);
+        await click(user, within(screen.getByRole("group", { name: "Leiste" })), "Modern D1");
+        await click(user, details(), "Neuer Eintrag");
+        await user.keyboard("Vertrag{Enter}");
+        expect(details().getByText(`Ein moderner Button. Nur die App „${LAB_APP}“ zeigt ihn.`)).toBeVisible();
+        await click(user, screen, /^Veröffentlichen/);
+        expect(await screen.findByText("Neu")).toBeVisible();
+        expect(screen.queryByText(/jeder App/)).toBeNull();
+    });
+
     it("says for a subgrid that it does not show on the tab with related records", async () => {
         const { user } = await openWindow(/^Subgrid/);
         await add(user, "Neuer Button", "Freigeben");

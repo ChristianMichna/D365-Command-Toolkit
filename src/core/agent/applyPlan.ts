@@ -173,7 +173,8 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         const into = place && placeIn(draft, place);
         const neighbours =
             into && "beside" in into ? [...(shown ? everyList(shown) : [])].find(({ controls }) => controls.some(({ id }) => id === into.beside)) : null;
-        const list = into && "into" in into ? into.into : neighbours?.id;
+        const ownNeighbour = into && "beside" in into ? ownOf(draft).find(({ id }) => id === into.beside)?.list : null;
+        const list = into && "into" in into ? into.into : (neighbours?.id ?? ownNeighbour ?? undefined);
         const isModern = (list === undefined ? null : isMenuOfModern(draft, shown, list)) ?? !classic;
         if (onlyInApp !== null && !isModern) throw new PlanError("Every app shows a button of the ribbon. Only a modern command can be for one app.");
         const wanted: NewButton = { kind: menu ? "menu" : "button", location, prefix, label, isModern };

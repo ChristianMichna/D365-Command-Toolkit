@@ -14,7 +14,7 @@ import { conditionKey, scriptsIn, type Condition } from "../../core/ribbon/condi
 import { draftBar } from "../../core/ribbon/draftBar";
 import { imageOf, replacesAnother, textsOf } from "../../core/ribbon/editing";
 import { hiddenPlace, hiddenPlaces } from "../../core/ribbon/hiding";
-import { locationOf, sameBar } from "../../core/ribbon/location";
+import { isModernGroup, locationOf, sameBar } from "../../core/ribbon/location";
 import { offersFor } from "../../core/ribbon/offers";
 import { entriesIn, everyControl, type BarControl } from "../../core/ribbon/appBar";
 import { otherChanges, ownChains, ownMenusOf, type Chain } from "../../core/ribbon/ownChains";
@@ -44,7 +44,6 @@ import {
     withAnswer,
     type Selection,
     onlyAppOf,
-    appOfMenus,
 } from "../workspace";
 import { ActionPicker } from "./ActionPicker";
 import { ButtonEditor, IconField } from "./ButtonEditor";
@@ -282,8 +281,13 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     };
     const addEntry = (list: string) => pickNew(state.addButton(m.chain.newEntry, { into: list }));
 
-    /** An entry shows where its menu does. */
-    const canChooseApp = (chain: Chain) => chain.button.modern !== undefined && added.has(chain.button.id) && appOfMenus(chain) === null;
+    /** An entry of a menu for one app shows in that app only. It has to be known what its menu is for. */
+    const canChooseApp = (chain: Chain) => {
+        const { modern, id, list } = chain.button;
+        if (!modern || !added.has(id)) return false;
+        const menus = [...chain.menus, ...ownMenusOf(chain, everyChain).map(({ button }) => button)];
+        return isModernGroup(list ?? "") || (menus.length > 0 && menus.every((menu) => !menu.modern?.app));
+    };
     const editor = (draft: OwnRibbon, chain: Chain) => {
         const { button } = chain;
         const isMovable = button.list !== null && appBar !== null;

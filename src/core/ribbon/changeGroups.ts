@@ -2,6 +2,7 @@
 import { conditionKey, type Condition } from "./conditions";
 import { textsOf, type TextAttribute } from "./editing";
 import { hiddenPlace } from "./hiding";
+import { isModernGroup } from "./location";
 import { ownChains, RULE_TYPES, type Action, type Chain } from "./ownChains";
 import type { OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
@@ -10,7 +11,7 @@ import { restyledBy } from "./restyling";
 import { changesBetween, type RibbonChange } from "./ribbonChanges";
 
 export type ButtonFact = { button: OwnButton } & (
-    | { kind: "added" | "deleted" | "moved" | "icon" | "entryOrder" }
+    | { kind: "added" | "deleted" | "moved" | "icon" | "app" | "entryOrder" }
     /** `language` is null when the text has only one, or none. Texts that have changed in the same way are one fact. */
     | { kind: "text"; attributes: TextAttribute[]; language: string | null; before: string; after: string }
     | { kind: "conditionAdded" | "conditionRemoved" | "conditionChanged"; condition: Condition }
@@ -67,6 +68,9 @@ function factsBetween(old: Chain, current: Chain, rules: Set<string>): ButtonFac
     const hasNewNumber = old.button.sequence !== button.sequence && !(old.button.isInline && button.isInline);
     if (old.button.list !== button.list || hasNewNumber) facts.push({ button, kind: "moved" });
     if (!isSame(old.button.icon, button.icon)) facts.push({ button, kind: "icon" });
+    // The menu of somebody else may be for one app only, which the ribbon does not say.
+    const isKnown = button.modern?.app || isModernGroup(button.list ?? "");
+    if (old.button.modern?.app !== button.modern?.app && isKnown) facts.push({ button, kind: "app" });
     const before = new Map(old.conditions.map((condition) => [conditionKey(condition), condition]));
     for (const condition of current.conditions) {
         const key = conditionKey(condition);
