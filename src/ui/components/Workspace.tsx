@@ -22,7 +22,7 @@ import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
 import { previewBar, previewOf, situationWith, type PreviewButton, type Situation } from "../../core/ribbon/preview";
-import { moveButton } from "../../core/ribbon/placing";
+import { fitsApp, moveButton } from "../../core/ribbon/placing";
 import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyling";
 import { BUILT_IN } from "../../core/ribbon/surroundings";
 import { valuesIn } from "../../core/records";
@@ -43,6 +43,8 @@ import {
     screensAt,
     withAnswer,
     type Selection,
+    onlyAppOf,
+    appOfMenus,
 } from "../workspace";
 import { ActionPicker } from "./ActionPicker";
 import { ButtonEditor, IconField } from "./ButtonEditor";
@@ -76,9 +78,11 @@ interface Props {
     rights: RightsState;
     openApp: OpenAppState;
     environment: Environment | null | undefined;
+    /** Whether the host can send modern commands. The extension for VS Code cannot. */
+    canAddModern: boolean;
 }
 
-export function Workspace({ state, table, drafts, uploads, records, rights, openApp, environment }: Props) {
+export function Workspace({ state, table, drafts, uploads, records, rights, openApp, environment, canAddModern }: Props) {
     const m = useMessages();
     const { own, bar: published, location } = state;
     const [chosenSituation, setChosenSituation] = useState<Situation>(situationsAt(location)[0]);
@@ -107,6 +111,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const [answeredNo, setAnsweredNo] = useState(NONE);
     const canCombine = useFeature("combining");
     const canTry = useFeature("trial");
+    const canAddClassic = useFeature("classicButtons") || !canAddModern;
     const [picked, setPicked] = useState<Selection | null>(null);
     const isNarrow = useIsNarrow();
     /** Whether the user wants to see the details where they lie over the chains. */
@@ -176,6 +181,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
             button: button.modern?.nameInApp ?? button.id,
             label: button.label,
             place: location,
+            onlyInApp: onlyAppOf(chain),
             record: location === "form" && record ? record.name.id : null,
             rules: names(conditions.flatMap(({ checks }) => scriptsIn(checks))),
             actions: names(actions.filter((action) => action.kind === "javascript")),
@@ -265,17 +271,21 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         (center.current?.querySelector<HTMLElement>('article [aria-pressed="true"]') ?? center.current)?.focus();
     };
     const pickNew = (id: string | null) => id !== null && open({ button: id, isNew: true });
-    const add = (kind: NewButton["kind"]) => {
+    const add = ({ kind, isModern }: Pick<NewButton, "kind" | "isModern">) => {
         // New ones go into the bar. For the entries of a menu there is a place of its own.
         const inThisBar = chains.map(({ chain }) => chain);
         const ownMenu = selected && ownMenusOf(selected.chain, inThisBar)[0]?.button.id;
         const inApp = outermost ?? (appBar && openMenus(appBar, ownMenu)[0]);
         const beside = inApp?.id ?? ownMenu ?? selection?.button;
-        pickNew(state.addButton(kind === "menu" ? m.list.addMenu : m.list.add, beside === undefined ? null : { beside, side: "after" }, kind));
+        const place = beside === undefined ? null : ({ beside, side: "after" } as const);
+        pickNew(state.addButton(kind === "menu" ? m.list.addMenu : m.list.add, place, kind, isModern));
     };
     const addEntry = (list: string) => pickNew(state.addButton(m.chain.newEntry, { into: list }));
 
-    const editor = (draft: OwnRibbon, button: OwnButton) => {
+    /** An entry shows where its menu does. */
+    const canChooseApp = (chain: Chain) => chain.button.modern !== undefined && added.has(chain.button.id) && appOfMenus(chain) === null;
+    const editor = (draft: OwnRibbon, chain: Chain) => {
+        const { button } = chain;
         const isMovable = button.list !== null && appBar !== null;
         const list = button.menu?.at(-1);
         return (
@@ -284,6 +294,18 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 languages={{ installed: state.languages, load: () => void loadLanguages(), chosen: language, onChoose: setLanguage }}
                 texts={TEXT_ATTRIBUTES.map((attribute) => ({ attribute, values: textsOf(draft, button, attribute) }))}
                 place={isMovable ? placeIn(appBar, button.id, assumptions) : null}
+                appChoice={
+                    canChooseApp(chain)
+                        ? {
+                              app: onlyAppOf(chain),
+                              isInSubgrid: button.location === "subgrid",
+                              apps: state.apps,
+                              load: state.loadApps,
+                              fits: (app) => fitsApp(draft, button, app),
+                              onChange: (app) => state.setApp(button, app),
+                          }
+                        : null
+                }
                 isMenu={button.menu !== null}
                 isModern={button.modern !== undefined}
                 onAddEntry={state.surroundings && list !== undefined ? () => addEntry(list) : null}
@@ -442,8 +464,13 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const condition = chain.conditions.find((each) => conditionKey(each.condition) === selection?.condition);
         if (!condition)
             return (
-                <OwnButtonDetails state={chain} findings={findingsOf(chain.chain, findings)} onSwitchOn={button.isOff ? () => state.switchOn(button) : null}>
-                    {ribbon && editor(ribbon, button)}
+                <OwnButtonDetails
+                    state={chain}
+                    findings={findingsOf(chain.chain, findings)}
+                    onSwitchOn={button.isOff ? () => state.switchOn(button) : null}
+                    canChooseApp={canChooseApp(chain.chain)}
+                >
+                    {ribbon && editor(ribbon, chain.chain)}
                 </OwnButtonDetails>
             );
         const name = condition.condition;
@@ -508,6 +535,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 }}
                 onSelect={find}
                 onAdd={state.surroundings && add}
+                addable={[...(canAddModern ? (["modern"] as const) : []), ...(canAddClassic ? (["classic"] as const) : [])]}
                 onShowAgain={ribbon && state.showAgain}
                 added={added}
             />

@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFakeHost } from "../../src/adapters/fake/fakeHost";
 import { demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
-import type { Environment } from "../../src/core/ports";
+import type { DataverseRows, Environment } from "../../src/core/ports";
 import { App } from "../../src/ui/App";
 import { createGatedClient } from "./gatedClient";
 
@@ -19,11 +19,17 @@ export const field = (name: string) => details().getByRole("textbox", { name });
 
 type Hold = ReturnType<typeof createGatedClient>["hold"];
 
-export async function openWindow(place: RegExp, change: (world: FakeWorld, hold: Hold) => void = () => {}, firstEnvironment?: () => Promise<Environment>) {
+export async function openWindow(
+    place: RegExp,
+    change: (world: FakeWorld, hold: Hold) => void = () => {},
+    firstEnvironment?: () => Promise<Environment>,
+    actions: Partial<DataverseRows> = {},
+) {
     const world = demoWorld();
     const gated = createGatedClient({ getJson: (url) => fake.client.getJson(url) });
     change(world, gated.hold);
     const fake = createFakeHost(world);
+    Object.assign(fake.actions, actions);
     const user = userEvent.setup();
     /** The addresses the window has opened in the browser. */
     const opened: string[] = [];
@@ -52,3 +58,13 @@ export const type = async (user: ReturnType<typeof userEvent.setup>, name: strin
     await user.clear(field(name));
     await user.type(field(name), text);
 };
+
+/** Lets the window offer new buttons of the ribbon, too, and adds one. */
+export async function addClassic(user: ReturnType<typeof userEvent.setup>, name: "Neuer Button" | "Neues Menü") {
+    await user.click(screen.getByRole("button", { name: "Einstellungen" }));
+    const offer = screen.getByRole("switch", { name: "Klassische Buttons anlegen" });
+    if (offer.getAttribute("aria-checked") !== "true") await user.click(offer);
+    await user.click(screen.getByRole("button", { name: "Fertig" }));
+    await user.click(await screen.findByRole("button", { name }));
+    await user.click(within(screen.getByRole("group", { name })).getByRole("button", { name: /^Klassisch/ }));
+}

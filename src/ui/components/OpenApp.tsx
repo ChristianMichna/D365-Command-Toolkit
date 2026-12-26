@@ -23,7 +23,7 @@ function Asking({ question, look, install, skipPage, open }: OpenAppState & { qu
                     {m.failed} <span>{failure.reason === "error" ? failure.message : load.problems[failure.reason]}</span>
                 </p>
             )}
-            {access.status === "ready" && !access.value.apps.length && <p>{m.noApp}</p>}
+            {access.status === "ready" && !access.value.apps.length && <p>{trial?.onlyInApp ? t.notInItsApp(trial.onlyInApp) : m.noApp}</p>}
             {access.status === "ready" && access.value.apps.length > 0 && isAboutPage && (
                 <>
                     <h2>{m.pageTitle(environment.name)}</h2>

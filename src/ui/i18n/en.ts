@@ -73,6 +73,7 @@ export interface Messages {
         none: string;
         add: string;
         addMenu: string;
+        kindsToAdd: Record<"modern" | "classic", { name: string; hint: string }>;
         /** Marks a button that opens a menu. */
         menu: string;
         /** Marks a button that is not published yet. */
@@ -276,6 +277,11 @@ export interface Messages {
         close: string;
         otherButton: string;
         modernButton: string;
+        shownIn: string;
+        inEveryApp: string;
+        inOneApp: (app: string) => string;
+        shownInHint: string;
+        notOnRelatedTab: string;
         everyApp: string;
         onlyInApp: (app: string) => string;
         modernHint: string;
@@ -410,6 +416,8 @@ export interface Messages {
         none: string;
         inDoubt: string;
         added: string;
+        addedInEveryApp: string;
+        addedInApp: (app: string) => string;
         deleted: string;
         changed: string;
         moved: string;
@@ -541,6 +549,7 @@ export interface Messages {
         /** The preview goes by the rights of `user`, the real app cannot. */
         ownRights: (user: string) => string;
         publishFirst: string;
+        notInItsApp: (app: string) => string;
         onlyDev: string;
         page: string;
     };
@@ -644,6 +653,11 @@ export const en: Messages = {
             actions: { name: "Several actions per button", hint: "A click can also open addresses", term: "Actions, Url" },
             trial: { name: "Trial run", hint: "Click the real button in the app without saving anything", term: "Debug" },
             technicalNames: { name: "Show technical names", hint: "Ids and sequence numbers next to the button", term: "Id, Sequence" },
+            classicButtons: {
+                name: "Create classic buttons",
+                hint: "“New button” also offers buttons of the ribbon. You can always edit the ones that are there",
+                term: "RibbonDiffXml",
+            },
             noAnswer: { name: "Behaviour on errors", hint: "What counts when a condition gets no answer", term: "Default" },
         },
         done: "Done",
@@ -676,6 +690,10 @@ export const en: Messages = {
         none: "No own buttons here",
         add: "New button",
         addMenu: "New menu",
+        kindsToAdd: {
+            modern: { name: "Modern", hint: "Published in seconds, also for one app only. A click calls one function." },
+            classic: { name: "Classic", hint: "Part of the ribbon, for every app. A click can call several functions or open an address." },
+        },
         menu: "Menu",
         isNew: "new",
         modern: "modern",
@@ -918,6 +936,11 @@ export const en: Messages = {
         close: "Close details",
         otherButton: "From Microsoft or another solution",
         modernButton: "Modern button",
+        shownIn: "Shown in",
+        inEveryApp: "Every app",
+        inOneApp: (app) => `Only ${app}`,
+        shownInHint: "You can only choose this until the button is first published.",
+        notOnRelatedTab: "Modern buttons for subgrids do not show in the lists on the “Related” tab. Classic ones do.",
         everyApp: "A modern button. Every app shows it.",
         onlyInApp: (app) => `A modern button. Only the app “${app}” shows it.`,
         modernHint: "It belongs to an installed solution or to all tables, so it cannot be changed here.",
@@ -1064,6 +1087,8 @@ export const en: Messages = {
         inDoubt:
             "The draft has no changes. But the last publish was not confirmed, and what it sent may be live. Publish once more to bring this state back for sure.",
         added: "New",
+        addedInEveryApp: "New, in every app",
+        addedInApp: (app) => `New, only in ${app}`,
         deleted: "Deleted",
         changed: "Changed",
         moved: "Another place",
@@ -1229,6 +1254,7 @@ export const en: Messages = {
         withoutDraft: "You try what is published, without the changes in your draft.",
         ownRights: (user) => `You try it with your own rights, not with those of ${user}.`,
         publishFirst: "The app does not have this button yet. Publish it first, then you can try it here.",
+        notInItsApp: (app) => `Only the app “${app}” shows this button, and the table is not part of it.`,
         onlyDev: "You can only do this in a development environment, because it needs a helper page there.",
         page: "The app runs inside this page. It blocks everything that would save something, and shows you step by step what the button does.",
     },

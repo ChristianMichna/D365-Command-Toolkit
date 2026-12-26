@@ -1179,6 +1179,30 @@ summary {
     color: var(--accent-text);
 }
 
+.kinds {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.kind {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-raised);
+    text-align: left;
+}
+
+.kind .hint {
+    padding: 0;
+}
+
+.kind:hover {
+    border-color: var(--accent);
+}
+
 .dashed {
     border: 1px dashed var(--border);
     background: none;

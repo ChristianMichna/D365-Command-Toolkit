@@ -93,7 +93,7 @@ const EXPANDED = [
 
 /** Without the rows Dataverse has made from buttons of the ribbon. The ribbon has them already. */
 const OF_NO_RIBBON = "origin eq 0";
-const ofTable = (table: string) => `context eq 1 and contextvalue eq ${textLiteral(table)}`;
+export const ofTable = (table: string) => `context eq 1 and contextvalue eq ${textLiteral(table)}`;
 /** What somebody has made for a table in this environment. */
 export const ownCommands = (table: string) => `${OF_NO_RIBBON} and ismanaged eq false and ${ofTable(table)}`;
 export const ownRules = (table: string) => `ismanaged eq false and ${ofTable(table)}`;

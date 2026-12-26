@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { bar, board, details, field, openWindow, undo } from "../support/openWindow";
+import { addClassic, bar, board, details, field, openWindow, undo } from "../support/openWindow";
 
 const list = () => within(screen.getByRole("region", { name: "Eigene Buttons" }));
 const chain = (name: string) => within(screen.getByRole("article", { name }));
@@ -19,7 +19,7 @@ describe("a new button", () => {
         await addButton(user);
         // Typing went right into the label.
         expect(field("Beschriftung")).toHaveValue("Freigeben");
-        expect(list().getByRole("button", { name: /^Freigeben\s*neu/ })).toHaveAttribute("aria-pressed", "true");
+        expect(list().getByRole("button", { name: /^Freigeben\s*modern\s*neu/ })).toHaveAttribute("aria-pressed", "true");
         expect(bar().slice(bar().indexOf("Eins & <Zwei>"))[1]).toBe("Freigeben");
         expect(screen.getByText(INCOMPLETE)).toBeVisible();
 
@@ -87,7 +87,8 @@ describe("a new button", () => {
 describe("the conditions a button can take over", () => {
     it("come from the buttons of the same bar, the user's own first, and none is offered twice", async () => {
         const { user } = await openWindow(/^Hauptansicht/);
-        await addButton(user);
+        await addClassic(user, "Neuer Button");
+        await user.keyboard("Freigeben{Enter}");
         await user.click(chain("Freigeben").getByRole("button", { name: "Bedingung hinzufügen" }));
         const offered = (name: string) =>
             within(details().getByRole("region", { name }))

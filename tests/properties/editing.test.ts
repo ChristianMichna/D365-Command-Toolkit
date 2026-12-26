@@ -284,7 +284,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                             const controls = everyControl(shown(draft));
                             draft = moved(draft, button, { beside: controls[each.beside % controls.length]!.id, side: each.side });
                         }
-                        expect(checkRibbon(draft, surroundings)).toEqual([]);
+                        expect(checkRibbon(draft, surroundings, { ...draft, parts: [] })).toEqual([]);
                     }
                     showsEveryChange(base, draft);
                     const current = await stored();

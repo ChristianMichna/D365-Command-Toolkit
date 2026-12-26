@@ -3,7 +3,7 @@ import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import type { ModernFacts } from "./appBar";
 import { labelIdOf } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
-import { locationOf, sameBar, type BarLocation } from "./location";
+import { locationOf, modernPlace, sameBar, type BarLocation } from "./location";
 import { sortedIn } from "./barOrder";
 import { APP, MODERN, OFF_COLUMNS, ROW_NAME, rowNameOf } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
@@ -143,7 +143,7 @@ export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
                 label: labelOf(control),
                 icon: iconOf(attributes.ModernImage, isModern),
                 command: commandOf(attributes),
-                location: locationAt(action.attributes.Location ?? ""),
+                location: isModern ? locationOf(modernPlace(Number(action.attributes.location), 0)) : locationAt(action.attributes.Location ?? ""),
                 sequence: attributes.Sequence === undefined ? null : Number(attributes.Sequence),
                 list,
                 isInline,

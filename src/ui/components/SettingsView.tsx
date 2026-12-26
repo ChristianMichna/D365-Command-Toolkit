@@ -9,6 +9,7 @@ const GROUP_OF: Record<Feature, "daily" | "rare"> = {
     actions: "daily",
     trial: "daily",
     technicalNames: "daily",
+    classicButtons: "rare",
     noAnswer: "rare",
 };
 const featuresIn = (group: "daily" | "rare") => FEATURES.filter((feature) => GROUP_OF[feature] === group);

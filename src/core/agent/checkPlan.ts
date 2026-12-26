@@ -1,4 +1,5 @@
 /** Checks a plan of an AI against the environment, with everything the window checks before it publishes, and shows what would come out. */
+import { loadApps } from "../apps";
 import { loadColumns } from "../columns";
 import { ProblemError } from "../errors";
 import { loadLanguages } from "../languages";
@@ -68,6 +69,7 @@ function createLookUp(client: DataverseClient, table: Table, published: OwnRibbo
     const icons = once(() => loadIconNames(client));
     const scripts = once(() => loadScripts(client));
     const languages = once(() => loadLanguages(client));
+    const apps = once(async () => (await loadApps(client, table)).apps);
     const functions = new Map<string, Promise<string[]>>();
     const functionsOf = (script: string) => {
         const loading = functions.get(script) ?? loadFunctions(client, script);
@@ -108,6 +110,10 @@ function createLookUp(client: DataverseClient, table: Table, published: OwnRibbo
             throw error instanceof PlanError ? new PlanError(`${path}: ${error.message}`) : error;
         };
         for (const [path, demand] of demandsIn(change)) await checkDemand(demand).catch(says(path));
+        if (change.do === "addButton" && change.onlyInApp !== null) {
+            const names = (await apps()).map(({ name }) => name);
+            if (!names.includes(change.onlyInApp)) throw new PlanError(`There is no app "${change.onlyInApp}" for this table, only ${listed(names)}.`);
+        }
         if (change.do === "setAction" && change.action.kind === "javascript") await checkFunction(change.action).catch(says("action"));
         if (change.do === "setText" && change.language !== null) {
             const installed = await languages();
@@ -119,7 +125,7 @@ function createLookUp(client: DataverseClient, table: Table, published: OwnRibbo
             if (!(await icons()).includes(name)) throw new PlanError(`There is no picture "${name}". Only SVG web resources can be icons.`);
         }
     }
-    return { check, languages };
+    return { check, languages, apps };
 }
 
 /** A plan with everything it takes to make its changes, or only some of them. */
@@ -161,7 +167,9 @@ export async function preparePlan(host: AgentHost, { solution, table, location, 
     ]);
     const namesLanguage = planned.some((change) => "do" in change && change.do === "setText" && change.language !== null);
     const languages = namesLanguage ? await lookUp.languages() : [];
-    const base = { ...withOriginals, ribbon: start, prefix: solution.prefix, surroundings, languages };
+    const namesApp = planned.some((change) => "do" in change && change.do === "addButton" && change.onlyInApp !== null);
+    const apps = namesApp ? await lookUp.apps() : [];
+    const base = { ...withOriginals, ribbon: start, prefix: solution.prefix, surroundings, languages, apps };
     // The changes may name something new, and without one of them something may stay that it would have taken away.
     const states = [start, ...applyPlan(base, planned).steps.map(({ ribbon }) => ribbon)];
     return { table, base, changes: planned, aroundOf: await loadSurroundingsOfAll(client, table.name, states) };

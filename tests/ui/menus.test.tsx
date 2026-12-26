@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { menu, withParts } from "../support/drafts";
-import { bar, board, details, field, openWindow, undo } from "../support/openWindow";
+import { addClassic, bar, board, details, field, openWindow, undo } from "../support/openWindow";
 import { EXPORT_MENU, publish } from "../support/publishing";
 
 const list = () => within(screen.getByRole("region", { name: "Eigene Buttons" }));
@@ -19,7 +19,7 @@ const click = async (user: Awaited<ReturnType<typeof openWindow>>["user"], scope
 
 async function withMenu() {
     const window = await openWindow(/^Formular/);
-    await click(window.user, list(), "Neues Menü");
+    await addClassic(window.user, "Neues Menü");
     await window.user.keyboard("Dokumente{Enter}");
     return window;
 }
@@ -88,7 +88,7 @@ describe("the board", () => {
         const { user, hold } = await openWindow(/^Formular/);
         hold("GetClientMetadata");
         await click(user, screen, /^Hauptansicht/);
-        await click(user, list(), "Neues Menü");
+        await addClassic(user, "Neues Menü");
         await user.keyboard("Dokumente{Enter}");
         expect(screen.getByText("Noch leer: Eintrag fehlt")).toBeVisible();
         await click(user, screen, "Nur ausgewählten Button");
@@ -139,7 +139,7 @@ describe("the board", () => {
             const row = world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.F2.CustomAction")!;
             row.rdx = String(row.rdx).replace("<Button", "<SplitButton");
         });
-        await click(user, list(), "Neues Menü");
+        await addClassic(user, "Neues Menü");
         expect(takeIn().getByRole("button", { name: /F1$/ })).toBeVisible();
         expect(takeIn().queryByRole("button", { name: /F2$/ })).toBeNull();
     });
@@ -247,7 +247,9 @@ describe("a new button", () => {
         const { user, hold } = await openWindow(/^Formular/);
         hold("GetClientMetadata");
         await click(user, screen, /^Hauptansicht/);
-        for (const name of ["Neues Menü", "Eintrag", "Neuer Button"]) await click(user, screen, name);
+        await addClassic(user, "Neues Menü");
+        await click(user, screen, "Eintrag");
+        await addClassic(user, "Neuer Button");
         await user.keyboard("Freigeben{Enter}");
         expect(board().slice(board().indexOf("Neues Menü"), -1)).toEqual(["Neues Menü", "Neuer Eintrag", "Freigeben"]);
         expect(chain("Neues Menü").getByText("1 Eintrag")).toBeVisible();
@@ -269,7 +271,7 @@ describe("a new button", () => {
         const { user } = await withMenu();
         await click(user, takeIn(), "Zwei");
         await click(user, list(), /^Zwei/);
-        await click(user, list(), "Neuer Button");
+        await addClassic(user, "Neuer Button");
         await user.keyboard("Freigeben{Enter}");
         expect(bar().slice(bar().indexOf("Dokumente"))[1]).toBe("Freigeben");
     });

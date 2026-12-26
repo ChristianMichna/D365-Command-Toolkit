@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { bar, details, openWindow, undo } from "../support/openWindow";
+import { addClassic, bar, details, openWindow, undo } from "../support/openWindow";
 
 const group = (name: string) => within(screen.getByRole("group", { name }));
 const inBar = (name: string) => group("Leiste").getByRole("button", { name });
@@ -56,7 +56,7 @@ describe("dragging in the preview", () => {
         expect(drag(inBar("Drei"), inBar("Drei"), "after")).toBe(false);
         expect(bar()).toEqual(before);
 
-        await user.click(screen.getByRole("button", { name: "Neues Menü" }));
+        await addClassic(user, "Neues Menü");
         await user.keyboard("Dokumente{Enter}");
         await user.click(group("Was kommt ins Menü?").getByRole("button", { name: "Zwei" }));
         expect(drag(inBar("Dokumente"), inMenu("Dokumente", "Zwei"), "after")).toBe(false);

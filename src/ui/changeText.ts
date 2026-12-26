@@ -10,7 +10,10 @@ import { conditionText, parametersText, shortFunction, shortId } from "./ribbonT
 
 function factText(fact: ButtonFact, m: Messages): string {
     switch (fact.kind) {
-        case "added":
+        case "added": {
+            const { modern } = fact.button;
+            return !modern ? m.changes.added : modern.app === null ? m.changes.addedInEveryApp : m.changes.addedInApp(modern.app);
+        }
         case "deleted":
         case "moved":
         case "icon":

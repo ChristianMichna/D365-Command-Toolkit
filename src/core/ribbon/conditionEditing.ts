@@ -183,13 +183,15 @@ interface Changed {
 }
 
 /** The part for a new rule of a modern command. The app finds it by its name, which no other rule of the table may have. */
-function modernRule({ parts, table }: OwnRibbon, type: ConditionName["type"], wanted: string, prefix: string): RibbonPart {
-    const { rule } = RULES[type];
+function modernRule({ parts, table }: OwnRibbon, type: ConditionName["type"], wanted: string, prefix: string, surroundings: Surroundings): RibbonPart {
+    const { rule, what } = RULES[type];
     const idOf = (name: string) => `${name}!${RULE_ROW_TYPES[rule]}!${table}`;
     const start = `${prefix}_${table}.${wanted}`;
+    const isTaken = (name: string) =>
+        surroundings.has(referenceKey({ what, id: idOf(name) })) ||
+        parts.some(({ id, xml }) => [id, xml.attributes.name].some((each) => each === name || each === idOf(name)));
     let name = start;
-    for (let count = 2; parts.some(({ id, xml }) => [id, xml.attributes.name].some((each) => each === name || each === idOf(name))); count++)
-        name = `${start}.${count}`;
+    for (let count = 2; isTaken(name); count++) name = `${start}.${count}`;
     return { id: idOf(name), xml: element(rule, { Id: idOf(name), [MODERN]: "true", name }) };
 }
 
@@ -206,7 +208,7 @@ interface NewRule {
 function withRule(ribbon: OwnRibbon, { type, about, rules, isModern: isForModern }: NewRule, prefix: string, surroundings: Surroundings): Changed {
     const { rule } = RULES[type];
     const idInRibbon = () => newId(ribbon, [prefix, ribbon.table, about, rule].filter(Boolean).join("."), surroundings);
-    const { id, xml } = isForModern ? modernRule(ribbon, type, about, prefix) : { id: idInRibbon(), xml: element(rule, { Id: idInRibbon() }) };
+    const { id, xml } = isForModern ? modernRule(ribbon, type, about, prefix, surroundings) : { id: idInRibbon(), xml: element(rule, { Id: idInRibbon() }) };
     return { ribbon: { ...ribbon, parts: [...ribbon.parts, { id, xml: { ...xml, children: rules } }] }, name: { type, id } };
 }
 

@@ -129,7 +129,7 @@ describe("publishing a ribbon", () => {
         const world = demoWorld();
         for (const ribbon of imported) {
             const surroundings = await loadSurroundings(createFakeDataverseClient(world), ribbon);
-            expect(checkRibbon(ribbon, surroundings).filter((finding) => finding.blocks)).toEqual([]);
+            expect(checkRibbon(ribbon, surroundings, { ...ribbon, parts: [] }).filter((finding) => finding.blocks)).toEqual([]);
         }
         const button = writeXml(imported[0]!.parts.find((part) => part.id === "cmdkit.lab.R1.CustomAction")!.xml);
         expect(button).toContain('LabelText="Eins &amp; &lt;Zwei&gt;"');

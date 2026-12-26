@@ -161,8 +161,8 @@ export async function requestsFor(
     solution: string,
 ): Promise<RowRequest[]> {
     const { changed, gone } = differencesOf(current, draft);
-    const isNeeded = ({ id }: ModernRow) => [...rowsOf(draft).values()].some(({ rules }) => rules.includes(id));
-    const needed = gone.find(isNeeded);
+    const inUse = new Set([...rowsOf(draft).values()].flatMap(({ rules }) => rules));
+    const needed = gone.find(({ id }) => inUse.has(id));
     // Without it, the button would show for everybody.
     if (needed) throw new Error(`The draft has deleted the rule ${needed.id}, but one of its buttons still goes by it.`);
     const forSolution = [...new Map([...differencesOf(base, draft).changed, ...changed].map(({ row }) => [row.id, row])).values()];

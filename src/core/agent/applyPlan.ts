@@ -30,12 +30,13 @@ import { locationOf, sameBar } from "../ribbon/location";
 import { entriesOf, type OwnButton } from "../ribbon/ownButtons";
 import { FORMULA, RULE_TYPES } from "../ribbon/ownChains";
 import type { OwnRibbon } from "../ribbon/ownRibbon";
-import { deleteButton, isMenuOfModern, moveButton, type Place } from "../ribbon/placing";
+import { deleteButton, isMenuOfModern, moveButton, setApp, type Place } from "../ribbon/placing";
 import { referenceKey } from "../ribbon/references";
 import { givenImage, type IconOwner } from "../ribbon/restyling";
 import { changesBetween } from "../ribbon/ribbonChanges";
 import type { ButtonName } from "../ribbon/ribbonEdits";
 import type { Surroundings } from "../ribbon/surroundings";
+import type { App } from "../apps";
 import { PlanError, type PlannedChange, type PlannedPlace } from "./planLanguage";
 import { barWith, gapsIn, ownIn, type PublishedBar } from "./shownBar";
 
@@ -48,6 +49,8 @@ export interface PlanBase extends PublishedBar {
     surroundings: Surroundings;
     /** The languages of the environment. Only a plan that names a language needs them. */
     languages: string[];
+    /** The apps with the table. Only a plan that names one needs them. */
+    apps: App[];
 }
 
 /** A change that cannot be made. */
@@ -83,7 +86,7 @@ const TEXTS: Record<"label" | "tooltipTitle" | "tooltip", TextAttribute> = {
  * Makes the changes one after the other. One that does not work is left out, and the others go on without it.
  */
 export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusable>): PlanOutcome {
-    const { published, location, bar, barProblem, prefix, surroundings, languages } = base;
+    const { published, location, bar, barProblem, prefix, surroundings, languages, apps } = base;
     const newButtons = new Map<string, string>();
     /** The names of new buttons that are not there, and why. */
     const missing = new Map<string, string>();
@@ -162,7 +165,7 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         return moved;
     }
 
-    function add(draft: OwnRibbon, { name, label, menu, place }: Extract<PlannedChange, { do: "addButton" }>): OwnRibbon {
+    function add(draft: OwnRibbon, { name, label, menu, classic, onlyInApp, place }: Extract<PlannedChange, { do: "addButton" }>): OwnRibbon {
         const shown = barOf(draft);
         const isTaken = [...ownOf(draft), ...(shown ? everyControl(shown) : [])].some(({ id }) => id === name);
         if (isTaken || newButtons.has(name)) throw new PlanError(`There is a button "${name}" already. Choose another name.`);
@@ -171,10 +174,13 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         const neighbours =
             into && "beside" in into ? [...(shown ? everyList(shown) : [])].find(({ controls }) => controls.some(({ id }) => id === into.beside)) : null;
         const list = into && "into" in into ? into.into : neighbours?.id;
-        const isModern = list !== undefined && isMenuOfModern(draft, shown, list);
+        const isModern = (list === undefined ? null : isMenuOfModern(draft, shown, list)) ?? !classic;
+        if (onlyInApp !== null && !isModern) throw new PlanError("Every app shows a button of the ribbon. Only a modern command can be for one app.");
         const wanted: NewButton = { kind: menu ? "menu" : "button", location, prefix, label, isModern };
         const { ribbon, button } = addButton(draft, published, wanted, surroundings);
-        const placed = place ? move(ribbon, button, place) : ribbon;
+        const app = apps.find((each) => each.name === onlyInApp);
+        const limited = app ? setApp(ribbon, button, app) : ribbon;
+        const placed = place ? move(limited, button, place) : limited;
         newButtons.set(name, button.id);
         missing.delete(name);
         return placed;
@@ -318,8 +324,10 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
                 const wanted = action.kind === "url" ? action : { ...action, parameters: parameters ?? undefined };
                 if (at !== null) return setAction(draft, actionAt(draft, button, at), at, wanted, surroundings);
                 const { button: found, command } = commanded(draft, button);
-                if (found.modern && action.kind === "url") throw new PlanError("A modern command cannot open an address, only call a function.");
-                if (found.modern && partsOf(command, "Actions").length) throw new PlanError("A modern command does only one thing. Change the one at place 0.");
+                if (found.modern && action.kind === "url")
+                    throw new PlanError("A modern command cannot open an address, only call a function. A new button can with classic: true.");
+                if (found.modern && partsOf(command, "Actions").length)
+                    throw new PlanError("A modern command does only one thing. Change the one at place 0. A new button can do more with classic: true.");
                 return setAction(draft, found, partsOf(command, "Actions").length, wanted, surroundings);
             }
             case "removeAction":

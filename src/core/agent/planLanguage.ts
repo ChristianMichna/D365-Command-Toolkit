@@ -147,11 +147,16 @@ const icon: Reader<string | null> = (value, path) => {
 
 const button = text;
 const CHANGES = {
-    /** `name` is what the other changes call the new button. The tool makes the id. */
+    /**
+     * `name` is what the other changes call the new button. The tool makes the id. It becomes a modern command unless `classic` says otherwise.
+     * `onlyInApp` is the name of the only app that shows it.
+     */
     addButton: {
         name: text,
         label: text,
         menu: flag,
+        classic: flag,
+        onlyInApp: optional(text),
         place: optional(place),
     },
     moveButton: { button, place },

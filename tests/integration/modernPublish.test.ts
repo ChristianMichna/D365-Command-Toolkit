@@ -429,6 +429,51 @@ describe("publishing modern commands", () => {
         expect(proofOf(done).verdict).toBe("proven");
     });
 
+    it("moves an own entry of such a menu again", async () => {
+        const setUp = (world: FakeWorld) => {
+            for (const key of ["D1", "G1", "K1"]) rowOf(world, key).ismanaged = true;
+            const added = {
+                ...rowOf(world, "K1"),
+                appactionid: "a0000000-0000-4000-8000-000000000001",
+                uniquename: idOf("K3"),
+                name: "K3",
+                buttonlabeltext: "Drei",
+                ismanaged: false,
+            };
+            world.tables.appactions!.push({ ...added, sequence: 30, appaction_appactionrule_classicrules: [] });
+            rowOf(world, "K2").sequence = 40;
+        };
+        const { world } = await publish((ribbon) => ribbon, { setUp });
+        const bar = await loadBar(createFakeDataverseClient(world), LAB, "form");
+        const done = await publish((ribbon) => moveButton(ribbon, bar, modern("K3"), { beside: idOf("K2"), side: "after" }, NONE), { setUp });
+        expect(proofOf(done).verdict).toBe("proven");
+        const menu = (await done.inApp()).get(idOf("D1"))!.menu!;
+        expect(menu.flatMap(({ controls }) => controls.map(({ label }) => label))).toEqual(["Modern K1", "Modern K2", "Drei"]);
+    });
+
+    it("gives a new one no name that an installed solution has taken", async () => {
+        const taken = "cmdkit_cmdkit_lab.Button1!cmdkit_lab!0";
+        const rule = "cmdkit_cmdkit_lab.FormState!1!cmdkit_lab";
+        const setUp = (world: FakeWorld) => {
+            const row = { ismanaged: true, uniquename: taken, name: "Button1", hidden: true, appaction_appactionrule_classicrules: [] };
+            world.tables.appactions!.push({ ...rowOf(world, "M1"), ...row, appactionid: "installed" });
+            world.tables.appactionrules!.push({
+                ...world.tables.appactionrules![0],
+                uniquename: rule,
+                name: rule,
+                ismanaged: true,
+                type: 1,
+                appactionruleid: "installed",
+            });
+        };
+        const { state, draft } = await openLab(undefined, "form", setUp);
+        const id = state().addButton("Neu", null, "button", true)!;
+        expect(id).toBe("cmdkit_cmdkit_lab.Button2!cmdkit_lab!0");
+        const button = ownButtons(draft()).find((each) => each.id === id)!;
+        const condition = state().setCondition(button, { kind: "formState", state: "Create", inverted: false })!;
+        expect(condition.id).toBe("cmdkit_cmdkit_lab.FormState.2!1!cmdkit_lab");
+    });
+
     it("says that no app shows an entry whose menu and group are for different ones", async () => {
         const setUp = (world: FakeWorld) => {
             menuOfSecond(world);

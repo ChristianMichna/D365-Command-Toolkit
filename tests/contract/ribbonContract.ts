@@ -98,17 +98,22 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
                     changes,
                 });
             const hello = { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.hello" };
-            const report = await ask(
-                { do: "addButton", name: "new", label: "New", place: { after: "cmdkit.lab.R1.Button" } },
+            const added = (classic: boolean) => [
+                { do: "addButton", name: "new", label: "New", classic, place: { after: "cmdkit.lab.R1.Button" } },
                 { do: "setIcon", button: "new", icon: "$webresource:cmdkit_/star.svg" },
                 { do: "setAction", button: "new", action: hello },
                 { do: "addCondition", button: "new", condition: { kind: "value", column: "cmdkit_kind", value: "1" } },
                 { do: "addCondition", button: "new", condition: { kind: "privilege", privilege: "Read", table: "cmdkit_lab" } },
-                { do: "setText", button: "new", text: "label", value: "Neu", language: "1033" },
-            );
-            expect(report).toMatchObject({ valid: true, after: { problems: [] } });
-            const labels = report.valid ? report.after.bar!.map(({ label }) => label) : [];
-            expect(labels[labels.indexOf("Neu") - 1]).toBe("Eins & <Zwei>");
+            ];
+            const reports = [
+                await ask(...added(false), { do: "setText", button: "new", text: "label", value: "Neu" }),
+                await ask(...added(true), { do: "setText", button: "new", text: "label", value: "Neu", language: "1033" }),
+            ];
+            for (const report of reports) {
+                expect(report).toMatchObject({ valid: true, after: { problems: [] } });
+                const labels = report.valid ? report.after.bar!.map(({ label }) => label) : [];
+                expect(labels[labels.indexOf("Neu") - 1]).toBe("Eins & <Zwei>");
+            }
             const problems = await ask(
                 { do: "setAction", button: "cmdkit.lab.R1.Button", action: { ...hello, functionName: "cmdkit.nothing" } },
                 { do: "setAction", button: "cmdkit.lab.R1.Button", action: { ...hello, library: "cmdkit_/nothing.js" } },
@@ -252,7 +257,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
         it("knows everything the ribbon points to: Microsoft's rules and places, and web resources", async () => {
             const own = await loadOwnRibbon(client, lab.name);
             const surroundings = await loadSurroundings(client, own);
-            expect(checkRibbon(own, surroundings)).toEqual([]);
+            expect(checkRibbon(own, surroundings, { ...own, parts: [] })).toEqual([]);
             const microsofts = [
                 { what: "command", id: "Mscrm.SavePrimary" },
                 { what: "command", id: "Mscrm.Form.cmdkit_lab.MainTab" },
@@ -267,7 +272,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
                 expect(places.filter(({ id }) => !surroundings.has(referenceKey({ what: "place", id })))).toEqual([]);
             }
             // Without them, the same ribbon points nowhere. So they are really there and not just not looked for.
-            const missing = checkRibbon(own, new Set()).map(({ problem }) => (problem.kind === "missing" ? problem.what : problem.kind));
+            const missing = checkRibbon(own, new Set(), { ...own, parts: [] }).map(({ problem }) => (problem.kind === "missing" ? problem.what : problem.kind));
             expect(new Set(missing)).toEqual(new Set(["place", "enableRule", "webResource"]));
         });
 
@@ -291,7 +296,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             // Microsoft's own pair: only the second script has the function.
             const command = `<CommandDefinition Id="c"><EnableRules /><DisplayRules /><Actions><JavaScriptFunction Library="$webresource:AppCommon/Telemetry/TelemetryLibrary.js" FunctionName="ClientUtility.ClientUtil.isUCI" /></Actions></CommandDefinition>`;
             const ribbon = { table: lab.name, parts: [{ id: "c", xml: parseXml(command) }] };
-            expect(checkRibbon(ribbon, await loadSurroundings(client, ribbon))).toEqual([]);
+            expect(checkRibbon(ribbon, await loadSurroundings(client, ribbon), { ...ribbon, parts: [] })).toEqual([]);
         });
 
         it("shows every own part in the data of the app, so a published change can be proven there", async () => {
@@ -340,6 +345,15 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             expect(users.map(({ uniquename }) => uniquename)).toEqual(["cmdkit_mod.C1!cmdkit_lab!0"]);
             const surroundings = await loadSurroundings(client, { table: lab.name, parts: [] });
             expect([...surroundings].filter((key) => key.includes("cmdkit_mod."))).toEqual([]);
+        });
+
+        it("knows the names the modern commands and rules of installed solutions have taken", async () => {
+            const surroundings = await loadSurroundings(client, { table: "account", parts: [] });
+            const taken = [
+                { what: "place", id: "msdyn_Mscrm.HomepageGrid.account.MergeRecords!account!1" },
+                { what: "displayRule", id: "msdyn_Mscrm.CanWriteAccount!1!account" },
+            ] as const;
+            expect(taken.filter((reference) => !surroundings.has(referenceKey(reference)))).toEqual([]);
         });
 
         it("leaves out what installed solutions bring", async () => {

@@ -111,6 +111,9 @@ They can also get another icon, and their own one back (`src/core/ribbon/restyli
 everything else as the app has it. A menu keeps its icon: the app would no longer fill a copy of it. Some entries for Excel have the same id in the view and
 in the subgrid. Only the one of the view can change.
 
+A new button or menu is a modern one. One of the ribbon is there for users who switch it on in the settings, and in the extension for VS Code, which cannot
+send modern ones. What exists can always be changed, whatever the settings say. An entry is of the kind of its menu.
+
 Modern commands stand among the other buttons, marked as such (`src/core/ribbon/modernCommands.ts`). Dataverse keeps each as a row of its own, and the tool
 reads those rows as if the ribbon had them, so everything that works for a button of the ribbon works for an own modern one too. What is different:
 
@@ -119,6 +122,7 @@ reads those rows as if the ribbon had them, so everything that works for a butto
 - Buttons of both kinds cannot stand in the same menu, and a modern one cannot stand in a group somebody has made in the ribbon.
 - Which app shows it, and in which bar it stands, can only be chosen for a new one. The app shows an entry of a menu only where it shows the menu, so the menu
   of one app takes no button that is only for another one.
+- A new one in the bar of a subgrid does not show in the lists on the "Related" tab, where one of the ribbon does.
 - A group inside of a menu can have conditions of its own. The tool keeps them but does not show them.
 - A text changes in the language of the user. The other languages keep theirs. A new button, also one that was deleted and is brought back, only has its texts
   in the language of the user. The window says so before publishing when the environment has more than one.

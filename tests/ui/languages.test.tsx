@@ -1,7 +1,7 @@
 /** Texts in the languages of the environment. */
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { bar, board, choice, details, field, openWindow, type, undo } from "../support/openWindow";
+import { addClassic, bar, board, choice, details, field, openWindow, type, undo } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
 const open = (user: User, name: RegExp) => user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name }));
@@ -33,7 +33,7 @@ describe("the languages of a button", () => {
     it("of a new button say the same until the user translates them", async () => {
         const { user } = await openWindow(/^Formular/);
         await user.click(await details().findByRole("button", { name: "Sprachen einblenden" }));
-        await open(user, /^Neuer Button/);
+        await addClassic(user, "Neuer Button");
         await user.keyboard("Approve{Enter}");
         await user.click(choice("Sprache", "Deutsch"));
         expect(field("Beschriftung")).toHaveValue("Approve");

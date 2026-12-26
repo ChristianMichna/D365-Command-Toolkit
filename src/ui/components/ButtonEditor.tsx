@@ -4,6 +4,7 @@ import type { Place } from "../../core/ribbon/placing";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 import type { ButtonPlace } from "../workspace";
+import { AppField, type AppChoice } from "./AppField";
 import { ButtonIcon } from "./ButtonIcon";
 import { Icon, type IconName } from "./Icon";
 import { TextsField, type TextsProps } from "./TextsField";
@@ -11,6 +12,8 @@ import { TextsField, type TextsProps } from "./TextsField";
 interface Props extends TextsProps {
     /** Null when it cannot be moved: the bar does not have it, or it takes the place of another button. */
     place: ButtonPlace | null;
+    /** Null when nobody can choose which apps show it, or not any more. */
+    appChoice: AppChoice | null;
     isMenu: boolean;
     /** What the ribbon calls the icon. Null for none. */
     image: string | null;
@@ -24,7 +27,7 @@ interface Props extends TextsProps {
     onDelete: (() => void) | null;
 }
 
-export function ButtonEditor({ place, isMenu, replaces, image, onAddEntry, onChangeIcon, onMove, onDelete, ...texts }: Props) {
+export function ButtonEditor({ place, appChoice, isMenu, replaces, image, onAddEntry, onChangeIcon, onMove, onDelete, ...texts }: Props) {
     const { details: m, chain } = useMessages();
     return (
         <>
@@ -38,6 +41,7 @@ export function ButtonEditor({ place, isMenu, replaces, image, onAddEntry, onCha
                 <TextsField {...texts} />
                 <IconField icon={iconOf(image ?? "", texts.isModern)} name={image} onChange={onChangeIcon} />
                 {place && <PlaceField place={place} onMove={onMove} />}
+                {appChoice && <AppField {...appChoice} />}
             </div>
             {replaces && <p className="hint">{m.replacesHint}</p>}
             {place?.inMenu && (

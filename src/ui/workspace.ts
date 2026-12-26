@@ -111,6 +111,11 @@ export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions:
     });
 }
 
+/** The app of the menus around a button. An entry shows nowhere else. */
+export const appOfMenus = ({ menus }: Chain): string | null => menus.find(({ modern }) => modern?.app)?.modern?.app ?? null;
+/** The name of the only app that shows a button. */
+export const onlyAppOf = (chain: Chain): string | null => chain.button.modern?.app ?? appOfMenus(chain);
+
 /** The menu a selected button is or stands in, with the menus around it. The outermost comes first. */
 export function openMenus(bar: AppBar, id: string | undefined): BarControl[] {
     const place = everyPlace(bar).find(({ control }) => control.id === id);

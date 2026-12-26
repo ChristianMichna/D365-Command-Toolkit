@@ -4,21 +4,14 @@
  * lets the user try a button in the real app without saving anything.
  */
 import page from "virtual:helper-page";
+import { loadApps, type App, type AppsOfTable } from "./apps";
 import type { DataverseActions, DataverseClient } from "./ports";
 import { importSolution, OWN_SOLUTIONS, packageFile } from "./solutionPackage";
 import type { BarLocation } from "./ribbon/location";
 import type { Table } from "./solutions";
 import { collectionUrl, getRows, textLiteral } from "./webApi";
 
-export interface App {
-    id: string;
-    name: string;
-}
-
-export interface AppAccess {
-    /** The apps that hold the table, or all of them when none does. */
-    apps: App[];
-    isTableInApp: boolean;
+export interface AppAccess extends AppsOfTable {
     /** Whether the environment has the page that empties the store of the app. */
     hasPage: boolean;
 }
@@ -30,6 +23,8 @@ export interface Trial {
     label: string;
     /** The bar it sits in. */
     place: BarLocation;
+    /** The name of the only app that shows it. */
+    onlyInApp: string | null;
     /** Null for the list of the table. */
     record: string | null;
     /** The functions its conditions ask, and those its click runs. */
@@ -41,33 +36,16 @@ export interface Trial {
 const VERSION = 4;
 const PAGE = "cmdkit_/open.html";
 const PAGE_ID = "5f0b3c0e-6a0f-4c0d-9a52-3f3a5f6f7a10";
-/** Apps in the current look, the only ones with this command bar. */
-const UNIFIED_CLIENT = 4;
-const TABLE_COMPONENT = 1;
 
-export async function loadAppAccess(client: DataverseClient, table: Pick<Table, "name">): Promise<AppAccess> {
-    const holdersOf = async () => {
-        const [definition] = await getRows<{ MetadataId: string }>(
-            client,
-            collectionUrl("EntityDefinitions", { select: ["MetadataId"], filter: `LogicalName eq ${textLiteral(table.name)}` }),
-        );
-        if (!definition) return [];
-        const filter = `objectid eq ${definition.MetadataId} and componenttype eq ${TABLE_COMPONENT}`;
-        return getRows<{ _appmoduleidunique_value: string }>(client, collectionUrl("appmodulecomponents", { select: ["_appmoduleidunique_value"], filter }));
-    };
-    const [rows, components, installed] = await Promise.all([
-        getRows<{ appmoduleid: string; appmoduleidunique: string; name: string }>(
-            client,
-            collectionUrl("appmodules", { select: ["appmoduleid", "appmoduleidunique", "name"], filter: `clienttype eq ${UNIFIED_CLIENT} and statecode eq 0` }),
-        ),
-        holdersOf(),
+/** @param onlyIn The name of the only app that is of use. */
+export async function loadAppAccess(client: DataverseClient, table: Pick<Table, "name">, onlyIn: string | null = null): Promise<AppAccess> {
+    const [{ apps, isTableInApp }, installed] = await Promise.all([
+        loadApps(client, table),
         getRows<{ version: string }>(client, collectionUrl("solutions", { select: ["version"], filter: `uniquename eq ${textLiteral(OWN_SOLUTIONS.page)}` })),
     ]);
-    const holders = new Set(components.map((component) => component._appmoduleidunique_value));
-    const holding = rows.filter((app) => holders.has(app.appmoduleidunique));
     return {
-        apps: (holding.length ? holding : rows).map((app) => ({ id: app.appmoduleid, name: app.name })).sort((a, b) => a.name.localeCompare(b.name)),
-        isTableInApp: holding.length > 0,
+        apps: onlyIn === null ? apps : apps.filter(({ name }) => name === onlyIn),
+        isTableInApp,
         hasPage: installed.some(({ version }) => Number.parseInt(version) >= VERSION),
     };
 }

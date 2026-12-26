@@ -4330,6 +4330,38 @@
       "type": 0
      }
     ]
+   },
+   {
+    "appactionid": "114b17ef-3b45-4eb7-ab19-35ad573a643f",
+    "buttontooltipdescription": null,
+    "contextvalue": "account",
+    "name": "Mscrm.HomepageGrid.account.MergeRecords",
+    "isgrouptitlehidden": false,
+    "onclickeventjavascriptfunctionname": "XrmCore.Commands.Merge.mergeRecords",
+    "hidden": false,
+    "buttonaccessibilitytext": "Merge",
+    "type": 0,
+    "sequence": 1000100059,
+    "isdisabled": false,
+    "location": 1,
+    "buttonsequencepriority": null,
+    "fonticon": "$clientsvg:MergeCase",
+    "visibilitytype": 2,
+    "buttontooltiptitle": "Merge",
+    "statecode": 0,
+    "origin": 1,
+    "ismanaged": true,
+    "buttonlabeltext": "Merge",
+    "context": 1,
+    "uniquename": "msdyn_Mscrm.HomepageGrid.account.MergeRecords!account!1",
+    "onclickeventjavascriptparameters": "[{\"type\":12,\"value\":null},{\"type\":24,\"value\":null},{\"type\":8,\"value\":null}]",
+    "grouptitle": null,
+    "onclickeventtype": 2,
+    "ParentAppActionId": null,
+    "IconWebResourceId": null,
+    "OnClickEventJavaScriptWebResourceId": null,
+    "AppModuleId": null,
+    "appaction_appactionrule_classicrules": []
    }
   ],
   "comments": [],
@@ -4463,6 +4495,16 @@
     "appactionruleid": "fb5baf7c-b800-f211-b017-7c1e52065e4d",
     "name": "cmdkit.mod.Big",
     "definition": "{\"Id\":\"cmdkit.mod.Big\",\"Rules\":[{\"__type\":\"ValueRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon\",\"DefaultValue\":false,\"InvertResult\":false,\"RuleType\":3,\"Field\":\"cmdkit_kind\",\"Value\":\"2\"}]}",
+    "type": 1
+   },
+   {
+    "contextvalue": "account",
+    "uniquename": "msdyn_Mscrm.CanWriteAccount!1!account",
+    "ismanaged": true,
+    "context": 1,
+    "appactionruleid": "2e7e142a-4177-4d05-a0c2-f78b8fecee62",
+    "name": "Mscrm.CanWriteAccount",
+    "definition": "{\"Id\":\"Mscrm.CanWriteAccount\",\"Rules\":[]}",
     "type": 1
    }
   ],
