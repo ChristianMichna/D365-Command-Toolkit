@@ -1,5 +1,6 @@
 /** The apps of the environment. */
 import type { DataverseClient } from "./ports";
+import { isWholeApp } from "./ribbon/wholeApp";
 import type { Table } from "./solutions";
 import { collectionUrl, getRows, textLiteral } from "./webApi";
 
@@ -9,7 +10,7 @@ export interface App {
 }
 
 export interface AppsOfTable {
-    /** The apps that hold the table, or all of them when none does. */
+    /** The apps that hold the table, or all of them when none does or no table is meant. */
     apps: App[];
     isTableInApp: boolean;
 }
@@ -19,7 +20,9 @@ const UNIFIED_CLIENT = 4;
 const TABLE_COMPONENT = 1;
 
 export async function loadApps(client: DataverseClient, table: Pick<Table, "name">): Promise<AppsOfTable> {
+    const isAnyOfUse = isWholeApp(table.name);
     const holdersOf = async () => {
+        if (isAnyOfUse) return [];
         const [definition] = await getRows<{ MetadataId: string }>(
             client,
             collectionUrl("EntityDefinitions", { select: ["MetadataId"], filter: `LogicalName eq ${textLiteral(table.name)}` }),
@@ -39,6 +42,6 @@ export async function loadApps(client: DataverseClient, table: Pick<Table, "name
     const holding = rows.filter((app) => holders.has(app.appmoduleidunique));
     return {
         apps: (holding.length ? holding : rows).map((app) => ({ id: app.appmoduleid, name: app.name })).sort((a, b) => a.name.localeCompare(b.name)),
-        isTableInApp: holding.length > 0,
+        isTableInApp: isAnyOfUse || holding.length > 0,
     };
 }

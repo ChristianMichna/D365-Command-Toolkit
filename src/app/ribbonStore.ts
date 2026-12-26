@@ -26,16 +26,17 @@ import { draftBar, lacksOriginals } from "../core/ribbon/draftBar";
 import { setText, switchOn, textFrom, textsOf, type TextField } from "../core/ribbon/editing";
 import { hide, showAgain } from "../core/ribbon/hiding";
 import { webResourceImage } from "../core/ribbon/icon";
-import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
+import type { BarLocation } from "../core/ribbon/location";
 import { loadBar } from "../core/ribbon/modernCommands";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
-import { deleteButton, isMenuOfModern, moveButton, setApp, withRulesOfOthers, type Place } from "../core/ribbon/placing";
+import { deleteButton, isMenuOfModern, moveButton, setApp, withPartsOfOthers, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import { referenceKey } from "../core/ribbon/references";
 import { givenImage, type IconOwner } from "../core/ribbon/restyling";
 import type { ButtonName } from "../core/ribbon/ribbonEdits";
 import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon/surroundings";
+import { barsOf, isWholeApp } from "../core/ribbon/wholeApp";
 import { loadFunctions, loadScripts } from "../core/scripts";
 import { loadScreens, type Screens } from "../core/screens";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
@@ -456,7 +457,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             newer.delete(table.name);
             setOpen(table.name, left && { own: stored, edits: left });
             // The bars of the app belong to the old state.
-            for (const place of BAR_LOCATIONS) seenBars.delete(`${table.name}|${place}`);
+            for (const place of barsOf(table.name)) seenBars.delete(`${table.name}|${place}`);
             if (!isOpen) return true;
             asked = new Set();
             set({ own: { status: "ready", value: stored }, edits: left, restored: null, bar: LOADING });
@@ -619,7 +620,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             },
             async loadColumns() {
                 const { table } = get();
-                if (!table) return;
+                if (!table || isWholeApp(table.name)) return;
                 await Promise.all([fillOnce("columns", () => loadColumns(client, table.name)), fillOnce("screens", () => loadScreens(client, table.name))]);
             },
             async loadLanguages() {
@@ -656,7 +657,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             loadPicturesOf: (ribbon) => showPictures(ribbon),
             replaceDraft(ribbon) {
                 const { own, surroundings } = get();
-                edit(() => (own.status === "ready" ? withRulesOfOthers(ribbon, own.value, surroundings) : ribbon));
+                edit(() => (own.status === "ready" ? withPartsOfOthers(ribbon, own.value, surroundings) : ribbon));
             },
             settle: (table, published) => void takeStored(table, published, (kept) => rebased(kept, published)),
             takePlan({ published, ribbon: start }, draft) {

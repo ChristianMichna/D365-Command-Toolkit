@@ -1,6 +1,7 @@
 /** What a click on a button does and when the button appears. Both belong to its command. */
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { libraryReference, type Condition } from "./conditions";
+import { GROUP_AT_TOP } from "./appBar";
 import { contextOf, firstModernGroup, sameBar, type BarLocation } from "./location";
 import { ownButtons } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
@@ -9,13 +10,15 @@ import { FORMULA } from "./ownChains";
 import { withParameters, type Parameter } from "./parameters";
 import { commandsOf, referenceKey } from "./references";
 import { attributesOf, element, isActionOf, isFree, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
-import type { Surroundings } from "./surroundings";
+import { isOfOthersToo, type Surroundings } from "./surroundings";
+import { nameInIds } from "./wholeApp";
 
-/** Where new buttons go: into the group of the most common buttons. Every table has it. */
+/** Where new buttons go: into the group of the most common buttons. Every table has it. At the very top there is one for own buttons. */
 const LISTS: Record<BarLocation, (table: string) => string> = {
     form: (table) => `Mscrm.Form.${table}.MainTab.Save.Controls`,
     view: (table) => `Mscrm.HomepageGrid.${table}.MainTab.Management.Controls`,
     subgrid: (table) => `Mscrm.SubGrid.${table}.MainTab.Management.Controls`,
+    top: () => `${GROUP_AT_TOP}.Controls`,
 };
 /** A number behind most buttons of Microsoft and all own ones. */
 const nextNumber = (ribbon: OwnRibbon, location: BarLocation) =>
@@ -65,7 +68,7 @@ function addModern(
 export function addButton(ribbon: OwnRibbon, published: OwnRibbon, wanted: NewButton, surroundings: Surroundings): { ribbon: OwnRibbon; button: ButtonName } {
     const { kind, location, prefix, label, isModern } = wanted;
     if (isModern) return addModern(ribbon, published, wanted, surroundings);
-    const start = [prefix, ribbon.table, kind === "menu" ? "Menu" : "Button"].filter(Boolean).join(".");
+    const start = [prefix, nameInIds(ribbon.table), kind === "menu" ? "Menu" : "Button"].filter(Boolean).join(".");
     let count = 1;
     const idOf = (part: string) => `${start}${count}.${part}`;
     const isUnused = (part: string) => [ribbon, published].every((each) => isFree(each, idOf(part), surroundings));
@@ -86,7 +89,8 @@ export function commandOf(ribbon: OwnRibbon, button: ButtonName, surroundings: S
     const command = ribbon.parts.find(({ id, xml }) => xml.name === "CommandDefinition" && id.toLowerCase() === name);
     if (!command) return null;
     const runs = ribbon.parts.flatMap(({ xml }) => withDescendants(xml)).flatMap(commandsOf);
-    const isShared = runs.filter((each) => each.toLowerCase() === name).length > 1 || surroundings.has(referenceKey({ what: "command", id: command.id }));
+    const isShared =
+        runs.filter((each) => each.toLowerCase() === name).length > 1 || isOfOthersToo(surroundings, referenceKey({ what: "command", id: command.id }));
     return { ...command, isShared };
 }
 

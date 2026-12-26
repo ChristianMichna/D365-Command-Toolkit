@@ -8,8 +8,10 @@ export function useUnderOpener<T extends HTMLElement>() {
         const around = menu?.parentElement;
         const opener = around?.querySelector('[aria-expanded="true"][aria-pressed]');
         if (!menu || !around || !opener) return;
-        const wanted = opener.getBoundingClientRect().left - around.getBoundingClientRect().left;
-        menu.style.marginLeft = `${Math.max(0, Math.min(wanted, around.clientWidth - menu.scrollWidth))}px`;
+        menu.style.marginLeft = "0";
+        const { left, width } = menu.getBoundingClientRect();
+        const end = around.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(around).paddingRight || "0");
+        menu.style.marginLeft = `${Math.max(0, Math.min(opener.getBoundingClientRect().left, end - width) - left)}px`;
     });
     return ref;
 }

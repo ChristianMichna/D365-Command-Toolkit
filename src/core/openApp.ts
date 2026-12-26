@@ -8,6 +8,7 @@ import { loadApps, type App, type AppsOfTable } from "./apps";
 import type { DataverseActions, DataverseClient } from "./ports";
 import { importSolution, OWN_SOLUTIONS, packageFile } from "./solutionPackage";
 import type { BarLocation } from "./ribbon/location";
+import { isWholeApp } from "./ribbon/wholeApp";
 import type { Table } from "./solutions";
 import { collectionUrl, getRows, textLiteral } from "./webApi";
 
@@ -33,7 +34,7 @@ export interface Trial {
 }
 
 /** To be raised with every change of the page. An environment with a newer one keeps it. */
-const VERSION = 4;
+const VERSION = 5;
 const PAGE = "cmdkit_/open.html";
 const PAGE_ID = "5f0b3c0e-6a0f-4c0d-9a52-3f3a5f6f7a10";
 
@@ -81,10 +82,11 @@ export function installPage(actions: DataverseActions): Promise<unknown> {
     );
 }
 
-/** The address of the list of a table in an app, by way of the page when the environment has it. */
+/** The address of the list of a table in an app, or of the app itself for the bar at the very top, by way of the page when the environment has it. */
 export function appUrl(environmentUrl: string, app: App, table: Pick<Table, "name">, byPage: boolean): string {
-    if (!byPage) return `${environmentUrl}/main.aspx?appid=${app.id}&pagetype=entitylist&etn=${table.name}`;
-    return pageUrl(environmentUrl, { app: app.id, table: table.name });
+    const isAtTop = isWholeApp(table.name);
+    if (byPage) return pageUrl(environmentUrl, { app: app.id, ...(!isAtTop && { table: table.name }) });
+    return `${environmentUrl}/main.aspx?appid=${app.id}${isAtTop ? "" : `&pagetype=entitylist&etn=${table.name}`}`;
 }
 
 /** The address at which the page runs the app for a trial. */

@@ -12,6 +12,8 @@ import { TextsField, type TextsProps } from "./TextsField";
 interface Props extends TextsProps {
     /** Null when it cannot be moved: the bar does not have it, or it takes the place of another button. */
     place: ButtonPlace | null;
+    /** The bar is the one at the very top. */
+    isAtTop: boolean;
     /** Null when nobody can choose which apps show it, or not any more. */
     appChoice: AppChoice | null;
     isMenu: boolean;
@@ -27,7 +29,7 @@ interface Props extends TextsProps {
     onDelete: (() => void) | null;
 }
 
-export function ButtonEditor({ place, appChoice, isMenu, replaces, image, onAddEntry, onChangeIcon, onMove, onDelete, ...texts }: Props) {
+export function ButtonEditor({ place, isAtTop, appChoice, isMenu, replaces, image, onAddEntry, onChangeIcon, onMove, onDelete, ...texts }: Props) {
     const { details: m, chain } = useMessages();
     return (
         <>
@@ -39,8 +41,8 @@ export function ButtonEditor({ place, appChoice, isMenu, replaces, image, onAddE
             )}
             <div className="editor">
                 <TextsField {...texts} />
-                <IconField icon={iconOf(image ?? "", texts.isModern)} name={image} onChange={onChangeIcon} />
-                {place && <PlaceField place={place} onMove={onMove} />}
+                <IconField icon={iconOf(image ?? "", { isModern: texts.isModern, isAtTop })} name={image} onChange={onChangeIcon} />
+                {place && <PlaceField place={place} first={isAtTop ? m.firstAtTop : m.placeFirst} onMove={onMove} />}
                 {appChoice && <AppField {...appChoice} />}
             </div>
             {replaces && <p className="hint">{m.replacesHint}</p>}
@@ -96,7 +98,7 @@ export function IconField({ icon, name, onChange }: { icon: IconReference; name:
     );
 }
 
-function PlaceField({ place: { position, before, toBefore, toAfter, inMenu }, onMove }: { place: ButtonPlace; onMove: Props["onMove"] }) {
+function PlaceField({ place: { position, before, toBefore, toAfter, inMenu }, first, onMove }: { place: ButtonPlace; first: string; onMove: Props["onMove"] }) {
     const { details: m } = useMessages();
     // An arrow that has nowhere to go keeps the focus, unlike a disabled button.
     const arrow = (name: string, icon: IconName, place: Place | undefined) => (
@@ -107,7 +109,7 @@ function PlaceField({ place: { position, before, toBefore, toAfter, inMenu }, on
     const back = toBefore && ({ beside: toBefore.id, side: "before" } as const);
     const forth = toAfter && ({ beside: toAfter.id, side: "after" } as const);
     const title = inMenu ? m.placeInMenu : m.place;
-    const inBar = before ? m.placeAfter(position, before.label) : m.placeFirst;
+    const inBar = before ? m.placeAfter(position, before.label) : first;
     return (
         <div role="group" aria-label={title}>
             <span className="label">{title}</span>

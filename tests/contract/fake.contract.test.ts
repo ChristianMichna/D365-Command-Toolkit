@@ -12,8 +12,8 @@ describePublishContract("fake", createFakeDataverseClient(world), createFakeData
         return Promise.resolve();
     },
     async withEmptySolution(work) {
-        const solution = { id: crypto.randomUUID(), name: "cmdkit_empty", displayName: "Empty", prefix: "cmdkit" };
-        world.tables.solutions!.push({ solutionid: solution.id, uniquename: solution.name });
+        const solution = { id: crypto.randomUUID(), name: `cmdkit_empty${world.tables.solutions!.length}`, displayName: "Empty", prefix: "cmdkit" };
+        world.tables.solutions!.push({ solutionid: solution.id, uniquename: solution.name, friendlyname: "Empty", isvisible: true, ismanaged: false });
         await work(solution);
     },
 });

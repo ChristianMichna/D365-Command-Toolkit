@@ -1,6 +1,7 @@
 /** The way to a ribbon: the user picks a solution, then one of its tables. */
 import { messageOf } from "./errors";
 import type { DataverseActions, DataverseClient } from "./ports";
+import { entityLiteral, WHOLE_APP } from "./ribbon/wholeApp";
 import { OWN_SOLUTIONS } from "./solutionPackage";
 import { collectionUrl, getRows, textLiteral } from "./webApi";
 
@@ -140,4 +141,34 @@ export async function addTable(client: DataverseClient, actions: DataverseAction
     });
     if (!tables.some(({ name }) => name === table.name)) throw failure ?? new Error(`${solution.name} still lacks ${table.name}.`);
     return tables;
+}
+
+/** The component type of an own ribbon, here the one of the whole app. That of a table comes along with the table. */
+const RIBBON_COMPONENT = 50;
+
+/** Puts the ribbon of the whole app into a solution, unless it is in there. Every environment has one, even when nobody has customized it. */
+export async function addWholeApp(client: DataverseClient, actions: DataverseActions, solution: Solution): Promise<void> {
+    const filter = `entity eq ${entityLiteral(WHOLE_APP.name)} and ismanaged eq false`;
+    const [ribbon] = await getRows<{ ribboncustomizationid: string }>(
+        client,
+        collectionUrl("ribboncustomizations", { select: ["ribboncustomizationid"], filter }),
+    );
+    if (!ribbon) throw new Error("The environment has no ribbon for the whole app.");
+    const ComponentId = ribbon.ribboncustomizationid;
+    const inSolution = `_solutionid_value eq ${solution.id} and componenttype eq ${RIBBON_COMPONENT} and objectid eq ${ComponentId}`;
+    const isThere = async () => (await getRows(client, collectionUrl("solutioncomponents", { select: ["objectid"], filter: inSolution }))).length > 0;
+    if (await isThere()) return;
+    // It may have worked even when the answer is an error or never comes, so the solution has the last word.
+    const failure = await actions
+        .execute("AddSolutionComponent", {
+            ComponentId,
+            ComponentType: RIBBON_COMPONENT,
+            SolutionUniqueName: solution.name,
+            AddRequiredComponents: false,
+        })
+        .then(
+            () => null,
+            (error: unknown) => (error instanceof Error ? error : new Error(String(error))),
+        );
+    if (!(await isThere())) throw failure ?? new Error(`${solution.name} still lacks the ribbon of the whole app.`);
 }

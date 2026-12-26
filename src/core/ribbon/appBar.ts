@@ -15,7 +15,7 @@ import type { XmlElement } from "../xml/xml";
 import { checksOfApp, unknownRule, type Condition, type RawRule } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
 import { APP_CONTEXT, modernGroupOf, type BarLocation } from "./location";
-import { TABLE_NAME } from "./references";
+import { idIn, isWholeApp } from "./wholeApp";
 
 export interface AppBar {
     table: string;
@@ -206,9 +206,16 @@ export function placesOf(metadata: AppMetadata, location: BarLocation): { groups
     return { groups: groups.map((group) => ribbonId(group.Id)), all: new Map(paths.map((path) => [path.at(-1) ?? "", path])) };
 }
 
+/** The group for own buttons at the very top. It stands before the one of Microsoft. */
+export const GROUP_AT_TOP = "Mscrm.GlobalTab.New";
+
 export async function loadAppBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
     const [data, language] = await Promise.all([loadAppData(client, table.name, location), loadUserLanguage(client)]);
-    return { table: table.name, location, language, groups: groupsFrom(data, table, location) };
+    const groups = groupsFrom(data, table, location);
+    // The app leaves out a group without buttons, and new ones need it.
+    const isNeeded = location === "top" && !groups.some(({ id }) => id === GROUP_AT_TOP);
+    if (isNeeded) groups.unshift({ id: GROUP_AT_TOP, label: "New", list: { id: `${GROUP_AT_TOP}.Controls`, controls: [] } });
+    return { table: table.name, location, language, groups };
 }
 
 const ATTRIBUTES = ["LabelText", "Alt", "ToolTipTitle", "ToolTipDescription", "Sequence", "ModernImage"] as const;
@@ -233,7 +240,7 @@ function groupsFrom(metadata: AppMetadata, table: Table, location: BarLocation):
         return {
             id: ribbonId(raw.Id),
             label: readable(raw.LabelText ?? ribbonId(raw.Id)),
-            icon: iconOf(raw.ModernImage),
+            icon: iconOf(raw.ModernImage, { isAtTop: location === "top" }),
             command,
             sequence: raw.Sequence === undefined ? null : Number(raw.Sequence),
             conditions: command === null ? [] : conditionsOf(command),
@@ -271,13 +278,14 @@ function withoutCustomized(data: AppMetadata, table: string): AppMetadata {
 /**
  * The same bar of another table, with the ids it would have here. The data of the app only names the buttons a table hides. How the ones
  * look that Microsoft gives to every table, a table that does not hide them knows. Every environment has these two. What somebody has added
- * to that table or changed in it stays out.
+ * to that table or changed in it stays out. There is no other whole app to look at.
  */
 export async function loadOriginals(client: DataverseClient, table: Table, location: BarLocation): Promise<BarContent> {
+    if (isWholeApp(table.name)) return { groups: [] };
     const other = table.name === "contact" ? "account" : "contact";
     const ofEveryTable = collectionUrl("ribbontabtocommandmaps", { select: ["controlid"], filter: "entity eq null" });
     const [data, rows] = await Promise.all([loadAppData(client, other, location), getRows<{ controlid: string }>(client, ofEveryTable)]);
-    const originals = new Set(rows.map(({ controlid }) => controlid.replaceAll(TABLE_NAME, table.name)));
+    const originals = new Set(rows.map(({ controlid }) => idIn(table.name, controlid)));
     const customized = new Set(rawControls(data, location).flatMap(({ control }) => (isCustomized(control) ? [ribbonId(control.Id)] : [])));
 
     const groups = groupsFrom(withoutCustomized(data, other), { ...table, name: other }, location);

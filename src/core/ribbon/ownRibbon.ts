@@ -4,9 +4,10 @@
  */
 import { messageOf, ProblemError } from "../errors";
 import type { DataverseClient } from "../ports";
-import { collectionUrl, getRows, textLiteral } from "../webApi";
+import { collectionUrl, getRows } from "../webApi";
 import { parseXml, type XmlElement } from "../xml/xml";
 import { loadOwnModern } from "./modernCommands";
+import { entityLiteral, isWholeApp, WHOLE_APP } from "./wholeApp";
 
 /** One entry of a RibbonDiffXml, kept word for word. */
 export interface RibbonPart {
@@ -41,19 +42,26 @@ export function partOf(xml: XmlElement): RibbonPart {
 }
 
 /** Throws for a part the tool cannot keep safely: leaving it out would delete it with the next publish. */
-function readPart(owner: string, storedId: string, text: string): RibbonPart {
+function readPart(table: string, storedId: string, text: string): RibbonPart {
     try {
         return partOf(parseXml(text));
     } catch (error) {
-        throw new ProblemError("unreadable", `The ribbon part "${storedId}" of ${owner} cannot be read: ${messageOf(error)}`);
+        throw new ProblemError(
+            "unreadable",
+            `The ribbon part "${storedId}" of ${isWholeApp(table) ? "all tables" : table} cannot be read: ${messageOf(error)}`,
+        );
     }
 }
 
-async function loadParts(client: DataverseClient, owner: string, entity: string): Promise<RibbonPart[]> {
+/** @param owner What a query asks of the column that names the table. */
+async function loadPartsOf(client: DataverseClient, owner: string): Promise<Array<{ table: string; part: RibbonPart }>> {
     const read = async (set: string, idColumn: string, xmlColumn: string) => {
-        const url = collectionUrl(set, { select: [idColumn, xmlColumn], filter: `ismanaged eq false and entity eq ${entity}` });
-        const rows = await getRows<Record<string, string>>(client, url);
-        return rows.map((row) => readPart(owner, row[idColumn] ?? "", row[xmlColumn] ?? ""));
+        const url = collectionUrl(set, { select: [idColumn, xmlColumn, "entity"], filter: `ismanaged eq false and entity ${owner}` });
+        const rows = await getRows<Record<string, string | null>>(client, url);
+        return rows.map((row) => {
+            const table = row.entity ?? WHOLE_APP.name;
+            return { table, part: readPart(table, row[idColumn] ?? "", row[xmlColumn] ?? "") };
+        });
     };
     const parts = await Promise.all([
         read("ribbondiffs", "diffid", "rdx"),
@@ -63,11 +71,25 @@ async function loadParts(client: DataverseClient, owner: string, entity: string)
     return parts.flat();
 }
 
-/** With the modern commands of the table. */
+const loadParts = async (client: DataverseClient, table: string): Promise<RibbonPart[]> =>
+    (await loadPartsOf(client, `eq ${entityLiteral(table)}`)).map(({ part }) => part);
+
+/** The own ribbons of all tables, without modern commands. */
+export async function loadRibbonsOfTables(client: DataverseClient): Promise<OwnRibbon[]> {
+    const ribbons = new Map<string, OwnRibbon>();
+    for (const { table, part } of await loadPartsOf(client, "ne null")) {
+        const { parts } = ribbons.get(table) ?? { parts: [] };
+        ribbons.set(table, { table, parts: [...parts, part] });
+    }
+    return [...ribbons.values()];
+}
+
+/** With the modern commands of the table. The whole app has none: Dataverse refuses them there. */
 export async function loadOwnRibbon(client: DataverseClient, table: string): Promise<OwnRibbon> {
-    const parts = await Promise.all([loadParts(client, table, textLiteral(table)), loadOwnModern(client, table)]);
+    const parts = await Promise.all([loadParts(client, table), loadOwnModern(client, table)]);
     return { table, parts: parts.flat() };
 }
 
-/** What somebody customized in the ribbon for all tables. This table gets it too. */
-export const loadSharedParts = (client: DataverseClient) => loadParts(client, "all tables", "null");
+/** What somebody customized for all tables, as far as it is no part of this ribbon itself. */
+export const loadSharedParts = (client: DataverseClient, table: string): Promise<RibbonPart[]> =>
+    isWholeApp(table) ? Promise.resolve([]) : loadParts(client, WHOLE_APP.name);

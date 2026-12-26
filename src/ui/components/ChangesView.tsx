@@ -5,6 +5,7 @@ import { groupChanges } from "../../core/ribbon/changeGroups";
 import { ownChains } from "../../core/ribbon/ownChains";
 import type { Environment } from "../../core/ports";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
+import { isWholeApp } from "../../core/ribbon/wholeApp";
 import { groupText, partText } from "../changeText";
 import { useMessages } from "../i18n";
 import { problemText } from "../ribbonText";
@@ -130,7 +131,7 @@ export function ChangesView({ state, before, draft, environment, isInDoubt, onCo
                     <Icon name="save" size={18} />
                     <div className="row-text wrap">
                         <span>{m.publish.safety}</span>
-                        <span className="secondary">{m.publish.safetyHint}</span>
+                        <span className="secondary">{isWholeApp(draft.table) ? m.publish.ofWholeApp.safetyHint : m.publish.safetyHint}</span>
                     </div>
                     <div className="buttons">
                         <button type="button" className="button" onClick={onBack}>

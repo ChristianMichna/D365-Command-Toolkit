@@ -7,8 +7,9 @@ import { SCRIPT } from "../scripts";
 import { collectionUrl, getRows, textLiteral } from "../webApi";
 import { ofTable } from "./modernCommands";
 import { HAS_RULE, RULE_ROW_TYPES } from "./modernParts";
-import type { OwnRibbon } from "./ownRibbon";
-import { referenceKey, referencesIn, TABLE_NAME, type Reference } from "./references";
+import { loadRibbonsOfTables, type OwnRibbon } from "./ownRibbon";
+import { definitionsIn, referenceKey, referencesIn, TABLE_NAME, type Reference } from "./references";
+import { entityLiteral, idIn, isWholeApp } from "./wholeApp";
 
 const RULE_KINDS: Record<number, Array<Reference["what"]>> = { 1: ["enableRule"], 2: ["displayRule"] };
 /** The two roots of the page, which no table lists. */
@@ -16,8 +17,14 @@ const ROOTS = ["Mscrm.Tabs", "Mscrm.Jewel"];
 
 type Row = Record<string, string | number | null> & { entity: string | null; ismanaged: boolean };
 
-/** The keys of everything that is defined around the ribbon. */
+/** The keys of everything that is defined around the ribbon, and of what the ribbons of tables need from the one of no table. */
 export type Surroundings = ReadonlySet<string>;
+
+const neededKey = (key: string) => `needed|${key}`;
+/** Whether a table uses a part it does not have itself, so that it must come from the ribbon of no table. */
+export const isNeededByTables = (surroundings: Surroundings, key: string): boolean => surroundings.has(neededKey(key));
+/** Whether something outside of this ribbon defines a part too, or uses this one. */
+export const isOfOthersToo = (surroundings: Surroundings, key: string): boolean => surroundings.has(key) || isNeededByTables(surroundings, key);
 
 /** What every browser offers. Calling one of these is the usual way to load a script without doing anything else. */
 export const BUILT_IN: readonly string[] = ["isNaN", "isFinite", "parseInt", "parseFloat"];
@@ -94,6 +101,22 @@ async function loadModernOfOthers(client: DataverseClient, table: string): Promi
     ];
 }
 
+/** The keys of what the ribbons of tables use and do not define. The ribbon of no table writes the places of tables with the placeholder. */
+async function loadNeededByTables(client: DataverseClient): Promise<string[]> {
+    const ribbons = await loadRibbonsOfTables(client);
+    return ribbons.flatMap(({ table, parts }) => {
+        const own = new Set(parts.flatMap(({ id, xml }) => definitionsIn(id, xml).map(referenceKey)));
+        return (
+            parts
+                // Hiding something that is not there changes nothing.
+                .filter(({ xml }) => xml.name !== "HideCustomAction")
+                .flatMap(({ xml }) => referencesIn(xml))
+                .filter((reference) => !own.has(referenceKey(reference)))
+                .flatMap(({ what, id }) => [id, id.replaceAll(table, TABLE_NAME)].map((each) => referenceKey({ what, id: each })))
+        );
+    });
+}
+
 const referencesOf = ({ parts }: OwnRibbon) => parts.flatMap(({ xml }) => referencesIn(xml));
 
 /** What a ribbon points to that is looked up by its name. The surroundings of another ribbon do not tell whether it is there. */
@@ -105,14 +128,15 @@ export const lookedUpFor = (ribbon: OwnRibbon): string[] =>
 /** For several states of the ribbon of one table at once. The answer tells what is around one of them. */
 export async function loadSurroundingsOfAll(client: DataverseClient, table: string, ribbons: OwnRibbon[]): Promise<(ribbon: OwnRibbon) => Surroundings> {
     const read = async (set: string, idColumn: string, kindsOf: (row: Row) => Array<Reference["what"]>, more: string[] = []) => {
-        const filter = `entity eq null or entity eq ${textLiteral(table)}`;
+        const filter = ["null", entityLiteral(table)].map((entity) => `entity eq ${entity}`).join(" or ");
         const rows = await getRows<Row>(client, collectionUrl(set, { select: [idColumn, ...more, "entity", "ismanaged"], filter }));
-        // The own parts of the table are what gets checked, so they do not count as known.
-        const others = rows.filter((row) => row.entity === null || row.ismanaged);
-        return others.flatMap((row) => kindsOf(row).map((what) => ({ what, id: String(row[idColumn]).replaceAll(TABLE_NAME, table) })));
+        // The own parts of the ribbon are what gets checked, so they do not count as known.
+        const others = rows.filter((row) => row.ismanaged || (row.entity === null && !isWholeApp(table)));
+        return others.flatMap((row) => kindsOf(row).map((what) => ({ what, id: idIn(table, String(row[idColumn])) })));
     };
     const parts = [...new Set(ribbons.flatMap((ribbon) => ribbon.parts))];
-    const [webResources, ...found] = await Promise.all([
+    const [needed, webResources, ...found] = await Promise.all([
+        isWholeApp(table) ? loadNeededByTables(client) : [],
         loadWebResources(client, referencesOf({ table, parts })),
         read("ribboncommands", "command", () => ["command"]),
         read("ribbonrules", "ruleid", (row) => RULE_KINDS[Number(row.ruletype)] ?? [], ["ruletype"]),
@@ -121,7 +145,7 @@ export async function loadSurroundingsOfAll(client: DataverseClient, table: stri
         read("ribbontabtocommandmaps", "controlid", () => ["place"]),
         loadModernOfOthers(client, table),
     ]);
-    const always = [...found.flat(), ...ROOTS.map((id) => ({ what: "place" as const, id }))].map(referenceKey);
+    const always = [...[...found.flat(), ...ROOTS.map((id) => ({ what: "place" as const, id }))].map(referenceKey), ...needed.map(neededKey)];
     return (ribbon) => new Set([...always, ...webResources(referencesOf(ribbon)).map(referenceKey)]);
 }
 

@@ -9,7 +9,7 @@ import { CONTROLS, entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { definitionsIn, placeOf, referenceKey, referencesIn } from "./references";
 import { attributesOf, element, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
-import type { Surroundings } from "./surroundings";
+import { isNeededByTables, isOfOthersToo, type Surroundings } from "./surroundings";
 
 /** Next to another button or entry, or at the end of a group or menu list. */
 export type Place = { beside: string; side: "before" | "after" } | { into: string };
@@ -285,11 +285,19 @@ function addedTo(ribbon: OwnRibbon, list: string, button: ButtonName, surroundin
     return inTime({ ...rest, parts: [...rest.parts, { id, xml }] }, id);
 }
 
-/** A version from the history, without deleting a rule that commands of somebody else go by meanwhile. */
-export function withRulesOfOthers(version: OwnRibbon, published: OwnRibbon, surroundings: Surroundings | null): OwnRibbon {
-    const isThere = ({ id, xml }: RibbonPart) => version.parts.some((part) => part.id === id && part.xml.name === xml.name);
-    const isShared = ({ id, xml }: RibbonPart) => definitionsIn(id, xml).some((each) => surroundings?.has(referenceKey(each)));
-    const kept = published.parts.filter((part) => isModernPart(part) && isShared(part) && !isThere(part));
+/** A version from the history, without deleting what others use meanwhile: modern rules, and what tables need from the ribbon of no table. */
+export function withPartsOfOthers(version: OwnRibbon, published: OwnRibbon, surroundings: Surroundings | null): OwnRibbon {
+    if (!surroundings) return version;
+    const keysIn = ({ id, xml }: RibbonPart) => definitionsIn(id, xml).map(referenceKey);
+    const isShared = (part: RibbonPart) =>
+        keysIn(part).some((key) => (isModernPart(part) ? isOfOthersToo(surroundings, key) : isNeededByTables(surroundings, key)));
+    const lacking = published.parts.filter(({ id, xml }) => !version.parts.some((part) => part.id === id && part.xml.name === xml.name));
+    const kept = lacking.filter(isShared);
+    // A command needs its rules. The loop goes on over what it adds.
+    for (const { xml } of kept) {
+        const needed = new Set(referencesIn(xml).map(referenceKey));
+        kept.push(...lacking.filter((part) => !kept.includes(part) && keysIn(part).some((key) => needed.has(key))));
+    }
     return kept.length ? { ...version, parts: [...version.parts, ...kept] } : version;
 }
 

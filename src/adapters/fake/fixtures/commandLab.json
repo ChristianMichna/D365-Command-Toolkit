@@ -130,6 +130,11 @@
     "_solutionid_value": "8184b0df-acff-f111-a2cd-7c1e52064f96",
     "componenttype": 10359,
     "objectid": "fb5baf7c-b800-f211-b017-7c1e52065e4d"
+   },
+   {
+    "_solutionid_value": "fd140aaf-4df4-11dd-bd17-0019b9312238",
+    "componenttype": 50,
+    "objectid": "fac88479-0ee0-f111-84e8-6045bdf971ce"
    }
   ],
   "EntityDefinitions": [
@@ -3426,6 +3431,36 @@
     "ismanaged": true,
     "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.ExportSelectedToExcel",
     "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.GlobalTab.New",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.GlobalTab.New.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.GlobalTab.Tools",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.GlobalTab.Tools.Controls",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "msdyn_Mscrm.GlobalTab.Copilot.LaunchAppCopilot",
+    "entity": null
+   },
+   {
+    "ismanaged": true,
+    "controlid": "Mscrm.TeamsChatCommandButton",
+    "entity": null
    }
   ],
   "appmodules": [
@@ -4516,6 +4551,18 @@
    {
     "name": "appactionrule",
     "solutioncomponenttype": 10359
+   }
+  ],
+  "ribboncustomizations": [
+   {
+    "ribboncustomizationid": "b6de6c24-0de0-f111-84e8-6045bdf971ce",
+    "entity": null,
+    "ismanaged": true
+   },
+   {
+    "ribboncustomizationid": "fac88479-0ee0-f111-84e8-6045bdf971ce",
+    "entity": null,
+    "ismanaged": false
    }
   ]
  },

@@ -8,11 +8,12 @@ import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { loadAppData, placesOf, rawControls, ribbonId, type RawControl } from "./appBar";
 import { factsOfCommand, factsOfRule, factsOfXml, type Facts } from "./facts";
 import { isOldClientRule } from "./conditions";
-import { BAR_LOCATIONS, locationOf, sameBar, type BarLocation } from "./location";
+import { locationOf, sameBar, type BarLocation } from "./location";
 import { CONTROLS, locationFinder } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
-import { definitionsIn, placeOf, referenceKey, TABLE_NAME } from "./references";
+import { definitionsIn, placeOf, referenceKey } from "./references";
 import { changesBetween, type PartName, type RibbonChange } from "./ribbonChanges";
+import { barsOf, idIn } from "./wholeApp";
 
 export interface AppProof {
     /** What the app does not know yet, or still draws in its old form. */
@@ -104,10 +105,7 @@ const isInside = (action: XmlElement) => placeOf(action) !== action.attributes.L
  */
 function expectations(ribbon: OwnRibbon, bars: Bar[], shared: RibbonPart[], oldBars: Bar[]) {
     const of = (kind: string) => [...shared, ...ribbon.parts].map(({ xml }) => xml).filter((xml) => xml.name === kind);
-    const hidden = new Set([
-        ...of("HideCustomAction").map((hide) => placeOf(hide).replaceAll(TABLE_NAME, ribbon.table)),
-        ...bars.flatMap((bar) => bar.hiddenByOthers),
-    ]);
+    const hidden = new Set([...of("HideCustomAction").map((hide) => idIn(ribbon.table, placeOf(hide))), ...bars.flatMap((bar) => bar.hiddenByOthers)]);
     const needsOldClient = (command: XmlElement) =>
         withDescendants(command).some(({ name, attributes }) => name === "DisplayRule" && isOldClientRule({ type: "display", id: attributes.Id ?? "" }));
     // The table's own command takes the place of the one for all tables.
@@ -237,7 +235,7 @@ function actionLookup(bars: Bar[], before: OwnControl[], after: OwnControl[], is
 }
 
 export const loadBars = (client: DataverseClient, table: string): Promise<Bar[]> =>
-    Promise.all(BAR_LOCATIONS.map((location) => loadBar(client, table, location)));
+    Promise.all(barsOf(table).map((location) => loadBar(client, table, location)));
 
 /** What is known from before the publish. */
 export interface Before {
@@ -253,8 +251,7 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
     const { table, parts } = after;
     const bars = await loadBars(client, table);
     // What the ribbon for all tables defines is in the app as well, and looks as if it came from this table.
-    const keysOf = (ribbon: RibbonPart[]) =>
-        ribbon.flatMap(({ id, xml }) => definitionsIn(id, xml).map((definition) => referenceKey(definition).replaceAll(TABLE_NAME, table)));
+    const keysOf = (ribbon: RibbonPart[]) => ribbon.flatMap(({ id, xml }) => definitionsIn(id, xml).map((definition) => idIn(table, referenceKey(definition))));
     const shared = new Set(keysOf(sharedParts));
     const isSharedPlace = (id: string) => shared.has(referenceKey({ what: "place", id }));
 
@@ -332,7 +329,15 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
         return facts === null || facts === oldFacts || inApp.some((entry) => entry.facts === null) ? "unseen" : "arrived";
     }
 
+    const barAt = locationFinder([...parts, ...mayShow.flatMap((before) => before.parts)].flatMap(({ xml }) => (xml.name === "CustomAction" ? [xml] : [])));
+    /** The ribbon of no table can also change the bars of all tables, and nobody looks at those. */
+    const isOutOfSight = (action: XmlElement | null) => {
+        const bar = action && barAt(action.attributes.Location ?? "");
+        return bar !== null && !bars.some(({ location }) => location === bar);
+    };
+
     function evidenceFor({ part, before: old, after: current }: RibbonChange, forAction: (id: string) => Evidence): Evidence {
+        if (isOutOfSight(old) || isOutOfSight(current)) return "unseen";
         // What the app has of a deleted part may be the one of all tables.
         const isTakenOver = old !== null && !current && keysOf([{ id: part.id, xml: old }]).some((key) => shared.has(key));
         if (part.kind === "CustomAction") {

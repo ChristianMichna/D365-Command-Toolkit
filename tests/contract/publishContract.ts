@@ -30,6 +30,7 @@ import { mapInside, mapParts } from "../../src/core/ribbon/ribbonEdits";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { addTable, loadMissingTables, loadSolutions, loadTables } from "../../src/core/solutions";
 import { collectionUrl, getRows } from "../../src/core/webApi";
+import { WHOLE_APP } from "../../src/core/ribbon/wholeApp";
 import { parseXml, type XmlElement } from "../../src/core/xml/xml";
 import { loadIconNames, loadPictures, uploadIcon } from "../../src/core/webResources";
 import { asInApp } from "../support/bars";
@@ -57,8 +58,9 @@ export function describePublishContract(
             original = await loadOwnRibbon(client, table);
         });
         /** Publishes on top of what the environment holds, and expects every change to be found, but for those the app cannot show. */
-        const publish = async (change: (current: OwnRibbon) => OwnRibbon, unseen: string[] = []) => {
-            const base = await loadOwnRibbon(client, table);
+        const publish = async (change: (current: OwnRibbon) => OwnRibbon, unseen: string[] = [], place = { table, solutionId }) => {
+            const { solutionId } = place;
+            const base = await loadOwnRibbon(client, place.table);
             const draft = change(base);
             const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
             const result = await publishRibbon({ client, actions, history, wait, onStep: () => {} }, { solutionId, base, draft });
@@ -382,6 +384,34 @@ export function describePublishContract(
             });
         }, 60_000);
 
+        it("brings buttons to the very top of every app, puts them into the solution, and takes them away again", async () => {
+            const top = { ...WHOLE_APP, displayName: "Whole app" };
+            const before = await loadOwnRibbon(client, top.name);
+            const barBefore = await loadBar(client, top, "top");
+            const surroundings = await loadSurroundings(client, before);
+            const add = (ribbon: OwnRibbon, kind: "button" | "menu", label: string) =>
+                addButton(ribbon, before, { kind, location: "top", prefix: "cmdkit", label, isModern: false }, surroundings);
+            const help = add(before, "button", "Hilfe & <mehr>");
+            const more = add(help.ribbon, "menu", "Mehr");
+            const entry = add(more.ribbon, "button", "Eintrag");
+            const list = ownButtons(entry.ribbon).find(({ id }) => id === more.button.id)!.menu![0]!;
+            let draft = moveButton(entry.ribbon, draftBar(barBefore, before, entry.ribbon), entry.button, { into: list }, surroundings);
+            draft = setImage(draft, help.button, "$webresource:cmdkit_/star.svg");
+            draft = makeCondition(draft, help.button, FORM_STATE_DEMANDS.saved, "cmdkit", surroundings)!.ribbon;
+            draft = hide(draft, before, "Mscrm.TeamsChatCommandButton", "cmdkit", surroundings);
+            await withEmptySolution(async (solution) => {
+                const place = { table: top.name, solutionId: solution.id };
+                await publish(() => draft, [], place);
+                const inApp = asInApp(await loadBar(client, top, "top"));
+                expect(inApp).toEqual(asInApp(draftBar(barBefore, before, draft)));
+                expect(everyControl(inApp).map(({ label }) => label)).toEqual(expect.arrayContaining(["Hilfe & <mehr>", "Mehr", "Eintrag"]));
+                const inSolution = collectionUrl("solutioncomponents", { select: ["componenttype"], filter: `_solutionid_value eq ${solution.id}` });
+                expect(await getRows(client, inSolution)).toMatchObject([{ componenttype: 50 }]);
+                await publish(() => before, [], place);
+            });
+            expect(asInApp(await loadBar(client, top, "top"))).toEqual(asInApp(barBefore));
+        }, 280_000);
+
         const removeOwn = async (what: Added["what"]) => {
             for (const each of await loadAdded(client)) if (each.what === what) await removeAdded(actions, each);
             expect((await loadAdded(client)).map((each) => each.what)).not.toContain(what);
@@ -518,9 +548,9 @@ export function describePublishContract(
             await publish(() => ribbonOf(first!));
             expect(changesBetween(original, await loadOwnRibbon(client, table))).toEqual([]);
             // Without a change everything is looked up, and the app must hold nothing own beyond that.
-            expect((await proveInApp(client, original, { mayShow: [original], oldBars: null, sharedParts: await loadSharedParts(client) })).missing).toEqual(
-                [],
-            );
+            expect(
+                (await proveInApp(client, original, { mayShow: [original], oldBars: null, sharedParts: await loadSharedParts(client, table) })).missing,
+            ).toEqual([]);
         }, 180_000);
     });
 }

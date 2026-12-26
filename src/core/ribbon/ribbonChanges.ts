@@ -2,7 +2,8 @@
 import type { XmlElement, XmlNode } from "../xml/xml";
 import { isModernPart } from "./modernParts";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
-import { definitionsIn, referenceKey, referencesIn, TABLE_NAME, WEB_RESOURCE } from "./references";
+import { definitionsIn, referenceKey, referencesIn, WEB_RESOURCE } from "./references";
+import { idIn } from "./wholeApp";
 
 /** Names a part of a ribbon: its element, e.g. "CommandDefinition", and its id. */
 export interface PartName {
@@ -86,7 +87,7 @@ function byArrival(base: OwnRibbon, draft: OwnRibbon, current: OwnRibbon) {
 
 /** The places a ribbon writes anew more than once, or hides as well. Only one of both can have an effect. */
 function contestedPlaces({ parts, table }: OwnRibbon): string[] {
-    const placesIn = (kind: string) => parts.flatMap(({ xml }) => (xml.name === kind ? [(xml.attributes.Location ?? "").replaceAll(TABLE_NAME, table)] : []));
+    const placesIn = (kind: string) => parts.flatMap(({ xml }) => (xml.name === kind ? [idIn(table, xml.attributes.Location ?? "")] : []));
     const written = placesIn("CustomAction").filter((place) => !place.endsWith("._children"));
     const hidden = new Set(placesIn("HideCustomAction"));
     return written.filter((place, index) => hidden.has(place) || written.indexOf(place) !== index);

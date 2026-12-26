@@ -9,14 +9,16 @@ import type { OwnRibbon } from "./ownRibbon";
 import { definitionsIn, placeOf, referenceKey, referencesIn, type Reference } from "./references";
 import { changesBetween } from "./ribbonChanges";
 import { schemaProblems, type SchemaProblem } from "./schema";
-import type { Surroundings } from "./surroundings";
+import { isNeededByTables, type Surroundings } from "./surroundings";
 
 export type RibbonProblem =
     | SchemaProblem
     | { kind: "missing"; what: Reference["what"]; id: string }
     | { kind: "duplicate"; id: string }
     /** The action is worked off before the own one that creates its place. */
-    | { kind: "tooEarly"; place: string; sequence: number };
+    | { kind: "tooEarly"; place: string; sequence: number }
+    /** A part of the ribbon of no table that is gone in the draft, while buttons of tables use it. */
+    | { kind: "neededByTables" };
 
 export interface Finding {
     /** The part with the problem: its element, e.g. "CommandDefinition", and its id. */
@@ -95,6 +97,14 @@ function problemsOfModern(xml: XmlElement): RibbonProblem[] {
 /** Dataverse itself makes sure that these are there, and `requestsFor` that no publish takes them away. A rule of somebody else is no part of this ribbon. */
 const KEPT_BY_DATAVERSE = new Set<Reference["what"]>(["place", "enableRule", "displayRule"]);
 
+/** What the ribbon takes away from the tables that use it. Those then have the broken ribbon. */
+function takenFromTables(published: OwnRibbon, defined: Set<string>, surroundings: Surroundings): Finding[] {
+    const isLost = (key: string) => isNeededByTables(surroundings, key) && !defined.has(key) && !surroundings.has(key);
+    return published.parts
+        .filter(({ id, xml }) => definitionsIn(id, xml).map(referenceKey).some(isLost))
+        .map(({ id, xml }) => ({ part: { kind: xml.name, id }, problem: { kind: "neededByTables" }, blocks: true }));
+}
+
 /** @param published A publish does not send the modern commands that are the same there. So what is wrong with them does not hold it up. */
 export function checkRibbon(ribbon: OwnRibbon, surroundings: Surroundings, published: OwnRibbon): Finding[] {
     const { parts } = ribbon;
@@ -102,7 +112,7 @@ export function checkRibbon(ribbon: OwnRibbon, surroundings: Surroundings, publi
     const defined = new Set(parts.flatMap(({ id, xml }) => definitionsIn(id, xml).map(referenceKey)));
     const doubled = doubledIds(parts);
 
-    return parts.flatMap(({ id, xml }, index) => {
+    const found = parts.flatMap(({ id, xml }, index) => {
         const isModern = isModernPart({ xml });
         const problems: RibbonProblem[] = isModern ? problemsOfModern(xml) : schemaProblems(xml);
         for (const each of doubled[index] ?? []) problems.push({ kind: "duplicate", id: each });
@@ -120,4 +130,5 @@ export function checkRibbon(ribbon: OwnRibbon, surroundings: Surroundings, publi
             blocks: blocks(xml, problem) && (!isModern || changed.has(`${xml.name}|${id}`)),
         }));
     });
+    return [...found, ...takenFromTables(published, defined, surroundings)];
 }

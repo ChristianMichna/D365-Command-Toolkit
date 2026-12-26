@@ -1,14 +1,15 @@
 /** Hides buttons and menu entries of Microsoft or an installed solution for everybody, and shows them again. */
 import { withDescendants, type XmlElement } from "../xml/xml";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
-import { placeOf, TABLE_NAME } from "./references";
+import { placeOf } from "./references";
 import { restyledBy, withoutRestyling } from "./restyling";
 import { newId } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
+import { idIn } from "./wholeApp";
 
 /** The place a part hides, or null for a part that hides nothing. */
 export const hiddenPlace = ({ xml }: Pick<RibbonPart, "xml">, table: string): string | null =>
-    xml.name === "HideCustomAction" ? placeOf(xml).replaceAll(TABLE_NAME, table) : null;
+    xml.name === "HideCustomAction" ? idIn(table, placeOf(xml)) : null;
 
 /** Every place the parts of a ribbon hide, also those of buttons that have only been moved. */
 export const placesOfHides = (ribbon: OwnRibbon): string[] => ribbon.parts.flatMap((part) => hiddenPlace(part, ribbon.table) ?? []);
@@ -28,7 +29,7 @@ export function hiddenPlaces(ribbon: OwnRibbon): Set<string> {
 export function coveredPlaces(ribbon: OwnRibbon): Set<string> {
     const taken = ribbon.parts.flatMap(({ xml }) => {
         const isTaking = xml.name === "CustomAction" && !xml.attributes.Location?.endsWith("._children") && restyledBy(xml) === null;
-        return isTaking ? [placeOf(xml).replaceAll(TABLE_NAME, ribbon.table)] : [];
+        return isTaking ? [idIn(ribbon.table, placeOf(xml))] : [];
     });
     return new Set([...placesOfHides(ribbon), ...taken]);
 }

@@ -1,0 +1,367 @@
+{
+ "Ribbons": [
+  {
+   "Layout": {
+    "Tabs": {
+     "Tab": [
+      {
+       "Groups": {
+        "Group": [
+         {
+          "Controls": {
+           "Items": [
+            {
+             "ControlType": "Button",
+             "Alt": "$LocLabels:msdyn_Mscrm.GlobalTab.Copilot.LaunchAppCopilot.Button.LabelText",
+             "Command": "|NoRelationship||msdyn_Mscrm.GlobalTab.Copilot.LaunchAppCopilot",
+             "Id": "msdyn_Mscrm.GlobalTab.Copilot.LaunchAppCopilot",
+             "LabelText": "$LocLabels:msdyn_Mscrm.GlobalTab.Copilot.LaunchAppCopilot.Button.LabelText",
+             "Sequence": "1",
+             "ToolTipTitle": "$LocLabels:msdyn_Mscrm.GlobalTab.Copilot.LaunchAppCopilot.Button.LabelText",
+             "ToolTipDescription": "$LocLabels:msdyn_Mscrm.GlobalTab.Copilot.LaunchAppCopilot.Button.LabelText",
+             "ModernImage": "$webresource:msdyn_CopilotIconNoColor.svg",
+             "SolutionUniqueName": "msdyn_AppCopilotFeatures"
+            },
+            {
+             "ControlType": "Button",
+             "Alt": "$Resources:TeamsChat.TeamsChatTitle",
+             "Command": "|NoRelationship||Mscrm.GlobalTab.LaunchTeamsChat",
+             "Id": "Mscrm.TeamsChatCommandButton",
+             "LabelText": "$Resources:TeamsChat.TeamsChatTitle",
+             "Sequence": "15",
+             "ToolTipTitle": "$Resources:TeamsChat.TeamsChatTitle",
+             "ToolTipDescription": "$Resources:TeamsChat.TeamsChatTooltip",
+             "ModernImage": "Chat",
+             "SolutionUniqueName": "msdynce_ActivitiesPatch"
+            }
+           ],
+           "Id": "Mscrm.GlobalTab.Tools.Controls"
+          },
+          "Command": "|NoRelationship||Mscrm.Enabled",
+          "Description": "$Resources:Ribbon.Jewel.ToolsMenu",
+          "Id": "Mscrm.GlobalTab.Tools",
+          "Image32by32Popup": "/_imgs/ribbon/importdata32.png",
+          "Sequence": "20",
+          "Template": "Mscrm.Templates.Flexible",
+          "Title": "$Resources:Ribbon.Jewel.ToolsMenu",
+          "TabSequence": "10"
+         }
+        ]
+       },
+       "Id": "Mscrm.CommandBar",
+       "Sequence": "1"
+      }
+     ]
+    },
+    "ContextualTabs": {}
+   },
+   "Commands": {
+    "null": {
+     "msdyn_Mscrm.GlobalTab.Copilot.LaunchAppCopilot": {
+      "Id": "msdyn_Mscrm.GlobalTab.Copilot.LaunchAppCopilot",
+      "EnableRules": [
+       "Mscrm.IsAppCopilotEnabled"
+      ],
+      "DisplayRules": [
+       "Mscrm.EnableLaunchAppCopilotButton",
+       "Mscrm.NewCopilotButtonNotEnabled",
+       "Mscrm.GlobalTab"
+      ],
+      "Actions": [
+       {
+        "ActionType": 3,
+        "Attributes": {
+         "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+         "FunctionName": "OpenAppCopilotSidePane",
+         "Library": "$webresource:msdyn_CopilotLibrary.js"
+        },
+        "Parameters": []
+       }
+      ],
+      "SolutionUniqueName": "msdyn_AppCopilotFeatures"
+     },
+     "Mscrm.GlobalTab.LaunchTeamsChat": {
+      "Id": "Mscrm.GlobalTab.LaunchTeamsChat",
+      "EnableRules": [
+       "Mscrm.IsTeamsChatButtonVisible"
+      ],
+      "DisplayRules": [
+       "Mscrm.IsTeamsChatEnabled",
+       "Mscrm.DontShowInOutlook",
+       "Mscrm.ShowOnlyOnModern",
+       "Mscrm.GlobalTab"
+      ],
+      "Actions": [
+       {
+        "ActionType": 3,
+        "Attributes": {
+         "__type": "JavaScriptFunctionAttributes:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+         "FunctionName": "Activities.TeamsChat.openPane",
+         "Library": "$webresource:Activities/SystemLibraries/Chat_main_system_library.js"
+        },
+        "Parameters": []
+       }
+      ],
+      "SolutionUniqueName": "msdynce_ActivitiesPatch"
+     }
+    }
+   },
+   "EnableRules": {
+    "null": {
+     "Mscrm.IsAppCopilotEnabled": {
+      "Id": "Mscrm.IsAppCopilotEnabled",
+      "Rules": [
+       {
+        "__type": "JavaScriptRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": false,
+        "InvertResult": false,
+        "RuleType": 4,
+        "FunctionName": "isAppCopilotEnabled",
+        "Library": "$webresource:msdyn_AppCopilotEnablementCheck.js",
+        "Parameters": []
+       }
+      ],
+      "SolutionUniqueName": "msdyn_AppCopilotFeatures"
+     },
+     "Mscrm.IsTeamsChatButtonVisible": {
+      "Id": "Mscrm.IsTeamsChatButtonVisible",
+      "Rules": [
+       {
+        "__type": "JavaScriptRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": false,
+        "RuleType": 4,
+        "FunctionName": "Activities.TeamsChatCommands.IsTeamsChatButtonVisible",
+        "Library": "$webresource:Activities/SystemLibraries/Chat_main_system_library.js",
+        "Parameters": []
+       }
+      ],
+      "SolutionUniqueName": "msdynce_ActivitiesPatch"
+     }
+    }
+   },
+   "DisplayRules": {
+    "null": {
+     "Mscrm.GlobalTab": {
+      "Id": "Mscrm.GlobalTab",
+      "Rules": [
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/advancedfind/advfind.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/advancedfind/fetchdata.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/tools/formeditor/formeditor.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/tools/webresourceeditor/edit.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/tools/dashboardeditor/dashboardeditor.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/tools/dashboardeditor/dashboardeditoric.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/_root/homepage.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/_root/hierarchy.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/userdefined/edit.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/userdefined/areas.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/workplace/home_dashboards.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/dashboards/dashboard.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/sm/home_apptbook.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/tools/documentmanagement/areas.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/tools/visualizationdesigner/visualizationdesigner.aspx"
+       },
+       {
+        "__type": "PageRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 12,
+        "Address": "/_root/wopiframe.aspx"
+       },
+       {
+        "__type": "EntityRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 1,
+        "EntityLogicalName": "",
+        "AppliesTo": 0,
+        "EntityContextName": "Form"
+       }
+      ],
+      "SolutionUniqueName": "System"
+     },
+     "Mscrm.EnableLaunchAppCopilotButton": {
+      "Id": "Mscrm.EnableLaunchAppCopilotButton",
+      "Rules": [
+       {
+        "__type": "FeatureControlRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": false,
+        "RuleType": 35,
+        "ExpectedValue": true,
+        "FeatureControlBit": "FCB.EnableLaunchAppCopilotButton"
+       }
+      ],
+      "SolutionUniqueName": "msdyn_AppCopilotFeatures"
+     },
+     "Mscrm.NewCopilotButtonNotEnabled": {
+      "Id": "Mscrm.NewCopilotButtonNotEnabled",
+      "Rules": [
+       {
+        "__type": "FeatureControlRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": false,
+        "RuleType": 35,
+        "ExpectedValue": false,
+        "FeatureControlBit": "FCB.EnableNewCopilotFlyout"
+       }
+      ],
+      "SolutionUniqueName": "msdyn_AppCopilotFeatures"
+     },
+     "Mscrm.IsTeamsChatEnabled": {
+      "Id": "Mscrm.IsTeamsChatEnabled",
+      "Rules": [
+       {
+        "__type": "FeatureControlRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": false,
+        "RuleType": 35,
+        "ExpectedValue": true,
+        "FeatureControlBit": "FCB.TeamsChatIntegration"
+       }
+      ],
+      "SolutionUniqueName": "msdynce_ActivitiesPatch"
+     },
+     "Mscrm.DontShowInOutlook": {
+      "Id": "Mscrm.DontShowInOutlook",
+      "Rules": [
+       {
+        "__type": "ClientRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": true,
+        "RuleType": 8,
+        "ClientType": 2
+       }
+      ],
+      "SolutionUniqueName": "msdynce_ActivitiesPatch"
+     },
+     "Mscrm.ShowOnlyOnModern": {
+      "Id": "Mscrm.ShowOnlyOnModern",
+      "Rules": [
+       {
+        "__type": "CommandClientTypeRulePart:#Microsoft.Crm.Application.SharedObjects.Ribbon",
+        "DefaultValue": true,
+        "InvertResult": false,
+        "RuleType": 26,
+        "ClientType": 1
+       }
+      ],
+      "SolutionUniqueName": "System"
+     }
+    }
+   },
+   "HideCustomActions": {}
+  }
+ ],
+ "Labels": [
+  {
+   "LabelColumnName": "msdyn_Mscrm.GlobalTab.Copilot.LaunchAppCopilot.Button.LabelText",
+   "Value": "Copilot"
+  }
+ ],
+ "ResourceStrings": [
+  [
+   {
+    "Key": "Ribbon.Jewel.ToolsMenu",
+    "Value": "Tools"
+   },
+   {
+    "Key": "TeamsChat.TeamsChatTitle",
+    "Value": "Teams Chat"
+   },
+   {
+    "Key": "TeamsChat.TeamsChatTooltip",
+    "Value": "Chat with coworkers on record-connected Teams chats inside the app."
+   }
+  ]
+ ]
+}

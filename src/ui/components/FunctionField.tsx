@@ -13,11 +13,12 @@ import { ParametersField } from "./ParametersField";
 import { PickList } from "./PickList";
 import { TextField } from "./TextField";
 
-/** What a new function gets. */
-const USUAL: Record<BarLocation, FilledIn> = {
+/** What a new function gets. At the very top there is nothing it always needs. */
+const USUAL: Record<BarLocation, FilledIn | null> = {
     form: "PrimaryControl",
     view: "SelectedControlSelectedItemIds",
     subgrid: "SelectedControlSelectedItemIds",
+    top: null,
 };
 
 export interface Scripts extends Pick<RibbonState, "scripts" | "functions" | "loadScripts" | "loadFunctions"> {
@@ -47,8 +48,9 @@ export function FunctionField({ location, current, scripts: { scripts, functions
     useEffect(() => void (file === null ? loadScripts() : loadFunctions(file)), [file, loadScripts, loadFunctions]);
 
     const pick = (functionName: string) => {
+        const usual = USUAL[location];
         if (file !== null && functionName.trim())
-            onPick({ library: file, functionName: functionName.trim(), ...(!current && { parameters: [filledIn(USUAL[location])] }) });
+            onPick({ library: file, functionName: functionName.trim(), ...(!current && { parameters: usual ? [filledIn(usual)] : [] }) });
     };
     const isIn = (name: string) => current !== null && current.library === file && current.functionName === name;
 

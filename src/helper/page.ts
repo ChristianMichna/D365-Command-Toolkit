@@ -41,10 +41,11 @@ const place = PLACES.find((each) => each === asked.get("place")) ?? "view";
 const button = asked.get("button");
 
 document.documentElement.lang = texts === textsFor("de") ? "de" : "en";
-if (!app || !table) say(texts.about);
+if (!app || (!table && asked.has("table"))) say(texts.about);
 else {
     const page = record ? `entityrecord&etn=${table}&id=${record}` : `entitylist&etn=${table}`;
-    const url = `/main.aspx?appid=${app}&pagetype=${page}`;
+    // The bar at the very top belongs to no table.
+    const url = `/main.aspx?appid=${app}${table && `&pagetype=${page}`}`;
     say(texts.opening);
     void forgetApp().then(() => {
         if (button === null) location.replace(url);

@@ -425,6 +425,11 @@ button[aria-disabled="true"] {
     background: var(--surface-raised);
 }
 
+.row.whole-app {
+    flex: none;
+    min-height: 44px;
+}
+
 .pick-list:has(.place) {
     gap: 8px;
 }
@@ -1000,6 +1005,48 @@ summary {
     color: var(--app-own);
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* The bar at the very top: Microsoft's own buttons, then the ones of the ribbon, all of them without a label */
+.bar.at-top {
+    --app-own: var(--app-header-own);
+    --app-selected: var(--app-header-selected);
+
+    gap: 4px;
+    align-items: center;
+    background: var(--app-header);
+    color: var(--app-header-text);
+}
+
+.bar.at-top .app-name {
+    flex: 1;
+    min-width: 40px;
+    margin-left: 6px;
+    padding-left: 10px;
+    border-left: 1px solid var(--app-header-selected);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bar.at-top .bar-buttons {
+    flex: 0 1 auto;
+}
+
+.bar.at-top .bar-buttons button,
+.bar.at-top li,
+.bar.at-top .app-button {
+    display: grid;
+    flex: none;
+    width: 40px;
+    height: 34px;
+    padding: 0;
+    place-items: center;
+}
+
+.bar.at-top .button-icon {
+    margin: 0;
+    color: inherit;
 }
 
 /* An own button on its way to another place */
@@ -2206,9 +2253,9 @@ button.version:hover {
         display: none;
     }
 
-    /* The hint is a tooltip too. */
-    .dock-head > h2,
-    .dock-head > .secondary {
+    /* The hint is a tooltip too. At the very top there are no situations, so it has room. */
+    .dock-head:has(.segments) > h2,
+    .dock-head:has(.segments) > .secondary {
         position: absolute;
         clip-path: inset(50%);
         width: 1px;

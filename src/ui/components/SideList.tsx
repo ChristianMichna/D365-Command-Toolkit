@@ -2,7 +2,7 @@
 import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import type { NewButton } from "../../core/ribbon/commandEditing";
 import type { Finding } from "../../core/ribbon/check";
-import { BAR_LOCATIONS, type BarLocation } from "../../core/ribbon/location";
+import type { BarLocation } from "../../core/ribbon/location";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { RibbonPart } from "../../core/ribbon/ownRibbon";
 import type { PreviewButton } from "../../core/ribbon/preview";
@@ -20,6 +20,8 @@ interface OtherChange extends RibbonPart {
 }
 
 interface Props {
+    /** The bars of the table. */
+    bars: readonly BarLocation[];
     location: BarLocation;
     /** Null until the own ribbon is there: nothing is known about own or other buttons before. */
     own: { buttons: OwnButton[]; chains: ChainState[]; changes: OtherChange[]; others: PreviewButton[] } | null;
@@ -82,12 +84,12 @@ function Row({
     );
 }
 
-export function SideList({ location, own, onLocation, ...props }: Props) {
+export function SideList({ bars, location, own, onLocation, ...props }: Props) {
     const m = useMessages();
     return (
         <nav className="panel side" tabIndex={-1}>
             <div className="segments vertical" role="group" aria-label={m.list.place}>
-                {BAR_LOCATIONS.map((each) => (
+                {bars.map((each) => (
                     <button key={each} type="button" aria-pressed={each === location} onClick={() => onLocation(each)}>
                         <Icon name={each} />
                         <span className="row-text">{m.places[each].name}</span>
@@ -95,7 +97,7 @@ export function SideList({ location, own, onLocation, ...props }: Props) {
                     </button>
                 ))}
             </div>
-            {own && <Lists {...own} {...props} />}
+            {own && <Lists {...own} {...props} bars={bars} />}
         </nav>
     );
 }
@@ -136,6 +138,7 @@ function AddButton({ kind, addable, onAdd }: { kind: NewButton["kind"] } & Pick<
 }
 
 function Lists({
+    bars,
     buttons,
     chains,
     changes,
@@ -151,7 +154,11 @@ function Lists({
     added,
 }: NonNullable<Props["own"]> & Omit<Props, "own" | "location" | "onLocation">) {
     const m = useMessages();
-    const elsewhere = buttons.filter((button) => button.location === null);
+    const isAtTop = bars.includes("top");
+    // The ribbon of the whole app also holds what somebody has given to all tables.
+    const elsewhere = buttons.filter(({ location }) => location === null || !bars.includes(location));
+    const elsewhereTitle = isAtTop ? m.list.forAllTables : m.list.elsewhere;
+    const othersTitle = isAtTop ? m.list.atTop.title : m.list.others;
     const ownIds = new Set(buttons.map(({ id }) => id));
     /** What the user has hidden keeps its place among the others: it is there to be shown again. */
     const isListed = ({ control, visibility }: PreviewButton) => visibility.visible || control.isHidden === true;
@@ -204,8 +211,8 @@ function Lists({
                 })}
             </section>
             {elsewhere.length > 0 && (
-                <section aria-label={m.list.elsewhere}>
-                    <h2 className="list-title">{m.list.elsewhere}</h2>
+                <section aria-label={elsewhereTitle}>
+                    <h2 className="list-title">{elsewhereTitle}</h2>
                     <ul className="plain">
                         {elsewhere.map((button) => (
                             <li key={button.id}>{button.label}</li>
@@ -252,9 +259,10 @@ function Lists({
                     </details>
                 </section>
             )}
-            {others.length > 0 && (
-                <section aria-label={m.list.others}>
-                    <h2 className="list-title">{m.list.others}</h2>
+            {(others.length > 0 || isAtTop) && (
+                <section aria-label={othersTitle}>
+                    <h2 className="list-title">{othersTitle}</h2>
+                    {isAtTop && <p className="hint">{m.list.atTop.hint}</p>}
                     {others.filter(isListed).map((button) => row(button))}
                     {hidden.length > 0 && (
                         <details>

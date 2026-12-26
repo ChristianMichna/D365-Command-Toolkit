@@ -31,6 +31,10 @@ describe("the page that opens an app with its current command bar", () => {
         expect((await visit(asking(`app=${APP}&table=cmdkit_lab`))).log).toEqual(["worker", "local storage", LIST]);
     });
 
+    it("opens the app itself for the bar at the very top, which belongs to no table", async () => {
+        expect((await visit(asking(`app=${APP}`))).log).toEqual(["worker", "local storage", `go /main.aspx?appid=${APP}`]);
+    });
+
     it.each(["none that ends", "not supported"] as const)(
         "goes on when the service worker is %s",
         async (workers) => {

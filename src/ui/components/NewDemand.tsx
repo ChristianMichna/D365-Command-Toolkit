@@ -25,6 +25,8 @@ export const KINDS: Record<BarLocation, Kind[]> = {
     form: ["value", "formState", "privilege", "javascript"],
     view: ["selection", "privilege", "javascript"],
     subgrid: ["selection", "privilege", "javascript"],
+    // A privilege is one for a table, and there is none here.
+    top: ["formState", "javascript"],
 };
 
 /** These have nothing usual to begin with, so the user chooses first. */

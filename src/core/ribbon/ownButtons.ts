@@ -137,13 +137,14 @@ export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
             const { attributes } = control;
             const lists = menuLists(control);
             const isModern = action.attributes[MODERN] !== undefined;
+            const location = isModern ? locationOf(modernPlace(Number(action.attributes.location), 0)) : locationAt(action.attributes.Location ?? "");
             return {
                 id: attributes.Id ?? "",
                 action: action.attributes.Id ?? "",
                 label: labelOf(control),
-                icon: iconOf(attributes.ModernImage, isModern),
+                icon: iconOf(attributes.ModernImage, { isModern, isAtTop: location === "top" }),
                 command: commandOf(attributes),
-                location: isModern ? locationOf(modernPlace(Number(action.attributes.location), 0)) : locationAt(action.attributes.Location ?? ""),
+                location,
                 sequence: attributes.Sequence === undefined ? null : Number(attributes.Sequence),
                 list,
                 isInline,

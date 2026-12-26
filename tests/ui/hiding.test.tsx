@@ -14,7 +14,7 @@ describe("a button of Microsoft", () => {
         const { user } = await openWindow(/^Formular/);
         await user.click(others().getByRole("button", { name: "Delete" }));
         await user.click(details().getByRole("button", { name: "Für alle ausblenden" }));
-        expect(details().getByText("Im Ribbon dieser Tabelle für alle ausgeblendet.")).toBeVisible();
+        expect(details().getByText("In diesem Ribbon für alle ausgeblendet.")).toBeVisible();
         expect(bar()).not.toContain("Delete");
         // It keeps its place in the list, so that the user finds it again.
         expect(others().getByRole("button", { name: /^Delete\s*aus$/ })).toHaveAttribute("aria-pressed", "true");

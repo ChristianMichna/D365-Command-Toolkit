@@ -1,8 +1,8 @@
 /** Lets the user choose the icon of a button: a picture of the environment or one of Microsoft's. Every one is shown as the app draws it. */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { UploadState } from "../../app/uploadStore";
 import type { RibbonState } from "../../app/ribbonStore";
-import { iconOf, MICROSOFT_ICONS, webResourceImage } from "../../core/ribbon/icon";
+import { iconOf, MICROSOFT_ICONS, MICROSOFT_ICONS_AT_TOP, webResourceImage } from "../../core/ribbon/icon";
 import { useMessages } from "../i18n";
 import { ButtonIcon } from "./ButtonIcon";
 import { DoneButton, Panel } from "./Details";
@@ -20,6 +20,8 @@ const shortName = (name: string) => name.replace(/^.*\/(?=.)/, "").replace(/\.sv
 
 interface Props {
     button: string;
+    /** The bar at the very top draws Microsoft's icons in its own way. */
+    isAtTop: boolean;
     /** What the button has now. Null for no icon, or one nobody knows. */
     current: string | null;
     /** Whether a button of Microsoft has its own icon. Missing for own buttons. */
@@ -38,7 +40,21 @@ interface Props {
     onDone: () => void;
 }
 
-export function IconPicker({ button, current, isOriginal, icons, loadIcons, loadPictures, upload, solution, onUpload, isLikely, onPick, onDone }: Props) {
+export function IconPicker({
+    button,
+    isAtTop,
+    current,
+    isOriginal,
+    icons,
+    loadIcons,
+    loadPictures,
+    upload,
+    solution,
+    onUpload,
+    isLikely,
+    onPick,
+    onDone,
+}: Props) {
     const { iconPicker: m, pickList } = useMessages();
     const [source, setSource] = useState<"webResources" | "microsoft">(() =>
         current === null || iconOf(current).kind === "webResource" ? "webResources" : "microsoft",
@@ -70,7 +86,7 @@ export function IconPicker({ button, current, isOriginal, icons, loadIcons, load
     const rank = (name: string) => (isFirst(name) ? 0 : isLikely(name) ? 1 : 2);
     const entries =
         source === "microsoft"
-            ? MICROSOFT_ICONS.map((image) => ({ image, name: image, below: image }))
+            ? (isAtTop ? MICROSOFT_ICONS_AT_TOP : MICROSOFT_ICONS).map((image) => ({ image, name: image, below: image }))
             : [...names]
                   .sort((a, b) => rank(a) - rank(b))
                   .map((name) => ({
@@ -85,8 +101,9 @@ export function IconPicker({ button, current, isOriginal, icons, loadIcons, load
     useEffect(() => void (wanted && loadPictures(wanted.split("\n"))), [wanted, loadPictures]);
 
     // Several names may stand for the same picture, and the app finds a file whatever its case.
-    const keyOf = (image: string) => JSON.stringify(iconOf(image)).toLowerCase();
-    const picked = useMemo(() => (current === null ? null : keyOf(current)), [current]);
+    const drawn = (image: string) => iconOf(image, { isAtTop });
+    const keyOf = (image: string) => JSON.stringify(drawn(image)).toLowerCase();
+    const picked = current === null ? null : keyOf(current);
     /** Another name of the same picture would only be a change nobody sees. */
     const pick = (image: string) => {
         if (keyOf(image) !== picked) onPick(image);
@@ -138,7 +155,7 @@ export function IconPicker({ button, current, isOriginal, icons, loadIcons, load
                         aria-pressed={keyOf(image) === picked}
                         onClick={() => pick(image)}
                     >
-                        <ButtonIcon icon={iconOf(image)} />
+                        <ButtonIcon icon={drawn(image)} />
                         <span>{below}</span>
                     </button>
                 ))}

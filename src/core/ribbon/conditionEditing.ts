@@ -9,7 +9,8 @@ import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { parametersOf, withParameters, type Parameter } from "./parameters";
 import { referenceKey, referencesIn, type Reference } from "./references";
 import { element, mapParts, newId, withoutUnused, type ButtonName } from "./ribbonEdits";
-import type { Surroundings } from "./surroundings";
+import { isOfOthersToo, type Surroundings } from "./surroundings";
+import { nameInIds } from "./wholeApp";
 
 type FormStateDemand = Extract<Check, { kind: "formState" }>;
 
@@ -168,12 +169,12 @@ function usersOf({ parts }: OwnRibbon, rule: Reference): RibbonPart[] {
 
 /**
  * Whether buttons of Microsoft or an installed solution go by a rule: theirs has the same id, or an own version of one of their commands
- * names it.
+ * names it. The same goes for buttons of tables that use a rule of the ribbon of no table.
  */
 export function isOthersToo(ribbon: OwnRibbon, { type, id }: ConditionName, surroundings: Surroundings): boolean {
     const rule: Reference = { what: RULES[type].what, id };
     const commands = usersOf(ribbon, rule).map((user): Reference => ({ what: "command", id: user.id }));
-    return [rule, ...commands].some((each) => surroundings.has(referenceKey(each)));
+    return [rule, ...commands].some((each) => isOfOthersToo(surroundings, referenceKey(each)));
 }
 
 /** What a changed ribbon is now, and the condition the button has in it. */
@@ -207,7 +208,7 @@ interface NewRule {
 /** Adds a rule under an id of its own. */
 function withRule(ribbon: OwnRibbon, { type, about, rules, isModern: isForModern }: NewRule, prefix: string, surroundings: Surroundings): Changed {
     const { rule } = RULES[type];
-    const idInRibbon = () => newId(ribbon, [prefix, ribbon.table, about, rule].filter(Boolean).join("."), surroundings);
+    const idInRibbon = () => newId(ribbon, [prefix, nameInIds(ribbon.table), about, rule].filter(Boolean).join("."), surroundings);
     const { id, xml } = isForModern ? modernRule(ribbon, type, about, prefix, surroundings) : { id: idInRibbon(), xml: element(rule, { Id: idInRibbon() }) };
     return { ribbon: { ...ribbon, parts: [...ribbon.parts, { id, xml: { ...xml, children: rules } }] }, name: { type, id } };
 }
