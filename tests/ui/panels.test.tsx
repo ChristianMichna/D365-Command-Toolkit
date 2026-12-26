@@ -98,6 +98,18 @@ describe("a panel the user puts away", () => {
         expect(details().getByRole("heading")).toBeVisible();
     });
 
+    it("goes also when the user has clicked something in or beside it before", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(card("Zwei"));
+        await user.click(button(/^Details ausblenden/));
+        expect(screen.queryByRole("complementary", { name: "Details" })).toBeNull();
+        await user.click(card("Drei"));
+        await user.keyboard("{Control>}{Alt>}b{/Alt}{/Control}");
+        expect(button(/^Details ausblenden/)).toBeVisible();
+        await user.keyboard("{Control>}{Alt>}b{/Alt}{/Control}");
+        expect(screen.queryByRole("complementary", { name: "Details" })).toBeNull();
+    });
+
     it("still shows the details of what the user clicks on, and only then", async () => {
         const { user } = await openWindow(/^Formular/);
         await user.click(button(/^Details ausblenden/));

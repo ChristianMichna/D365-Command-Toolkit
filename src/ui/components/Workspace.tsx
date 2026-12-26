@@ -124,9 +124,15 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const areDetailsClosed = useIsClosed("details");
     /** Then they only come when the user needs them, and lie over the chains. */
     const isDrawer = isNarrow || areDetailsClosed;
-    const togglePanel = useLayout((layout) => layout.toggle);
     /** Whether the user wants to see the details where they lie over the chains. */
     const [isOpen, setIsOpen] = useState(false);
+    const [wasDrawer, setWasDrawer] = useState(isDrawer);
+    // Whoever puts the details away does not want to see them come back at once.
+    if (wasDrawer !== isDrawer) {
+        setWasDrawer(isDrawer);
+        setIsOpen(false);
+    }
+    const togglePanel = useLayout((layout) => layout.toggle);
     const main = useRef<HTMLElement>(null);
     const center = useRef<HTMLDivElement>(null);
     /** It stays while the user goes from button to button. */

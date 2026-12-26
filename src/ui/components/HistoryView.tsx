@@ -254,7 +254,7 @@ export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) 
                     </button>
                 ))}
             </nav>
-            <Splitter panel="history" />
+            {selected?.ribbon && <Splitter panel="history" />}
             {selected?.ribbon && (
                 <Entry
                     key={selected.number}

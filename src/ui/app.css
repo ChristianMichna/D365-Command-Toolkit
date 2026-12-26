@@ -1609,6 +1609,11 @@ summary {
     overflow: hidden;
 }
 
+/* Beside a list the user has made wide. */
+.workspace > .diff-panel {
+    min-width: min(380px, 50%);
+}
+
 .diff-panel > footer {
     display: flex;
     flex: none;
