@@ -1,12 +1,14 @@
 /** Modern commands in an environment with several languages. Dataverse keeps their texts apart by language. */
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDataverseActions";
+import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import type { DataverseClient } from "../../src/core/ports";
 import { addButton } from "../../src/core/ribbon/commandEditing";
 import { setText, textIn, textsOf, type TextAttribute, type TextField } from "../../src/core/ribbon/editing";
 import { ribbonOf } from "../../src/core/ribbon/history";
-import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import { loadTitles, titlesRequest } from "../../src/core/ribbon/modernTexts";
+import { loadOwnRibbon, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { deleteButton } from "../../src/core/ribbon/placing";
 import { proofOf, publish, type Actions, type Change } from "../support/publishing";
 
@@ -75,6 +77,29 @@ describe("the texts of a modern command", () => {
         const before = (await history.load("cmdkit_lab")).map(ribbonOf).find(({ parts }) => parts.some((part) => part.id === id))!;
         expect(proofOf({ result: await run(await stored(), before) }).environment).toEqual([]);
         expect(labels(await stored(), button)).toEqual(["Approve", "Genehmigen", "Approve"]);
+    });
+
+    it("come back with a deleted menu, also the heading of a group in it", async () => {
+        const GERMAN = "Deutscher Titel";
+        const group = ({ tables }: FakeWorld) => tables.appactions!.find(({ uniquename }) => uniquename === modern("G1").id)!;
+        const translate = (world: FakeWorld) => {
+            inThree(world);
+            return createFakeDataverseActions(world).transact!([titlesRequest(String(group(world).appactionid), "grouptitle", [["1031", GERMAN]])]);
+        };
+        const done = await publish((ribbon) => deleteButton(ribbon, modern("D1"), NONE), { setUp: (world) => void translate(world) });
+        expect(proofOf(done).verdict).toBe("proven");
+        expect(group(done.world)).toBeUndefined();
+        const [original] = await done.history.load("cmdkit_lab");
+        const back = await done.run(await done.stored(), ribbonOf(original!));
+        expect(proofOf({ result: back }).environment).toEqual([]);
+        const titles = await loadTitles(createFakeDataverseClient(done.world), String(group(done.world).appactionid), "grouptitle");
+        expect(titles.get("1031")).toBe(GERMAN);
+    });
+
+    it("are never left out when the languages of the environment cannot be read", async () => {
+        const world = demoWorld();
+        Reflect.deleteProperty(world, "languages");
+        await expect(loadOwnRibbon(createFakeDataverseClient(world), "cmdkit_lab")).rejects.toThrow("incomplete");
     });
 
     it("are missing in the proof when one language did not arrive", async () => {

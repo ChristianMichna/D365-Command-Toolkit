@@ -23,6 +23,8 @@ export const TEXT_COLUMNS = {
     ToolTipTitle: "buttontooltiptitle",
     ToolTipDescription: "buttontooltipdescription",
     Alt: "buttonaccessibilitytext",
+    /** The heading of a group in a menu. The ribbon has no word for it. */
+    grouptitle: "grouptitle",
 } as const;
 export type TextColumn = (typeof TEXT_COLUMNS)[keyof typeof TEXT_COLUMNS];
 /**
@@ -34,7 +36,6 @@ export const KEPT_COLUMNS = {
     isdisabled: false,
     buttonsequencepriority: null,
     clienttype: null,
-    grouptitle: null,
     isgrouptitlehidden: false,
 } as const;
 /** Either of them keeps a command out of the app. */

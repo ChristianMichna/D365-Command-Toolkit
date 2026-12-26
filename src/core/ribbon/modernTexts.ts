@@ -1,6 +1,7 @@
 /**
  * The texts of modern commands in every language. Dataverse keeps them apart from the rows, whose columns only have the language of the user.
- * Whoever has no text in their own language reads the one of the language the environment was made in. Tried on a real environment.
+ * Whoever has no text in their own language reads the one of the language the environment was made in. That is what the documentation says; the
+ * environment for the tests only has one language.
  */
 import { loadLanguages } from "../languages";
 import type { DataverseClient, RowRequest } from "../ports";

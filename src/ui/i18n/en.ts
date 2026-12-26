@@ -289,6 +289,7 @@ export interface Messages {
         formulaHint: string;
         isOffHint: string;
         switchOn: string;
+        onlyOwnLanguage: string;
         hiddenForAll: string;
         hide: string;
         /** Changing it would mean to copy the menu, and the app could not fill it any more. */
@@ -493,7 +494,6 @@ export interface Messages {
         checks: { schema: string; references: string; ids: string };
         problems: string;
         unfinished: (button: string, what: string) => string;
-        /** For modern buttons in an environment with several languages. */
         safety: string;
         safetyHint: string;
         back: string;
@@ -993,6 +993,7 @@ export const en: Messages = {
         texts: { LabelText: "Label", ToolTipTitle: "Tooltip", ToolTipDescription: "More text in the tooltip" },
         language: "Language",
         noText: (language) => `The text is missing here. Whoever uses ${language} may only see a technical name in the app.`,
+        onlyOwnLanguage: "This changes the text in your language, the others keep theirs. Only a tooltip that you empty goes away in every language.",
         oneLanguage: "This environment has only one language installed.",
         alwaysEveryLanguage: "Shows in every language, also after a change.",
         everyLanguage: "Shows in every language right now.",

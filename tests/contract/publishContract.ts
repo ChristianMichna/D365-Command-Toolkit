@@ -490,6 +490,10 @@ export function describePublishContract(
             await actions.transact!([inEnglish("Ein „Text“")]);
             expect(await readTitles()).toEqual(new Map([["1033", "Ein „Text“"]]));
             expect(everyControl(await loadBar(client, lab, "form")).find(({ id }) => id === M1.id)!.label).toBe("Ein „Text“");
+            // An empty column takes the text away in every language.
+            const tooltip = (text: string | null) => ({ method: "PATCH" as const, url: rename.url, body: { buttontooltiptitle: text } });
+            await actions.transact!([tooltip("Tipp"), tooltip(null)]);
+            expect(await loadTitles(client, row!.appactionid, "buttontooltiptitle")).toEqual(new Map());
             await actions.transact!([inEnglish(before)]);
             expect(modernChanges(base, await loadOwnRibbon(client, table))).toEqual([]);
 

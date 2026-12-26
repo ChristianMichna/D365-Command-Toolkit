@@ -16,6 +16,8 @@ interface Languages {
     /** Those of the environment. */
     installed: Loadable<string[]>;
     load: () => void;
+    /** The one the user has the app in. Null when nobody knows. */
+    own: string | null;
     /** Null until the user chooses. */
     chosen: string | null;
     onChoose: (language: string) => void;
@@ -24,29 +26,33 @@ interface Languages {
 export interface TextsProps {
     texts: Array<{ attribute: TextAttribute; values: ButtonText[] }>;
     languages: Languages;
+    /** Whoever has no text in their language then reads the one of the first language. A button of the ribbon shows them no text at all. */
+    isModern: boolean;
     /** The user has just added the button. */
     isFresh: boolean;
     onText: (field: Field, value: string, isTyping: boolean, languages: string[]) => void;
 }
 
-export function TextsField({ texts, languages: { installed, load, chosen, onChoose }, isFresh, onText }: TextsProps) {
+export function TextsField({ texts, languages: { installed, load, own, chosen, onChoose }, isModern, isFresh, onText }: TextsProps) {
     const { details: m, locale } = useMessages();
     const canTranslate = useFeature("languages");
     const ofEnvironment = installed.status === "ready" ? installed.value : [];
     const used = texts.flatMap(({ values }) => values.flatMap(({ language }) => language ?? []));
     const all = [...new Set([...(canTranslate ? ofEnvironment : []), ...used])];
-    const language = all.find((each) => each === chosen) ?? all[0] ?? null;
+    // Without asking for languages, a user only writes in their own one. In the first one they write for everybody who has no other text.
+    const isOnlyForOwn = isModern && !canTranslate && own !== null && ofEnvironment.indexOf(own) > 0;
+    const language = all.find((each) => each === chosen) ?? (isOnlyForOwn ? own : all.find((each) => each === own)) ?? all[0] ?? null;
     // The language of a field must not change under the hands of somebody who types.
-    if (canTranslate && (installed.status === "idle" || installed.status === "loading")) return <LoadState of={installed} onRetry={load} />;
+    if ((canTranslate || isModern) && (installed.status === "idle" || installed.status === "loading")) return <LoadState of={installed} onRetry={load} />;
 
     const nameOf = (code: string) => languageName(code, locale);
     /** Nobody may lose a text, so it can only begin to differ once all languages are known. */
-    const offered = canTranslate && ofEnvironment.length ? all : [];
+    const offered = canTranslate && ofEnvironment.length ? all : isOnlyForOwn ? ofEnvironment : [];
     // A text for everybody is taken for one in the language the environment was made in.
-    const others = ofEnvironment.filter((each) => !(used.length ? used : ofEnvironment.slice(0, 1)).includes(each));
+    const others = ofEnvironment.filter((each) => !(used.length ? used : isOnlyForOwn ? [own] : ofEnvironment.slice(0, 1)).includes(each));
     return (
         <>
-            {canTranslate && <LoadState of={installed} what={m.language} onRetry={load} />}
+            {(canTranslate || isModern) && <LoadState of={installed} what={m.language} onRetry={load} />}
             {all.length > 1 && (
                 <Choices
                     name={m.language}
@@ -72,13 +78,14 @@ export function TextsField({ texts, languages: { installed, load, chosen, onChoo
                             onChange={(value) => onText(field, value, false, offered)}
                         />
                         {isFollowed && <p className="hint">{m.sameTooltip}</p>}
-                        {isPlain && text && all.length > 1 && (
+                        {isPlain && text && (all.length > 1 || (isModern && ofEnvironment.length > 1 && !isOnlyForOwn)) && (
                             <p className="hint">{offered.length && !isReference(text) ? m.everyLanguage : m.alwaysEveryLanguage}</p>
                         )}
                         {!text && !isPlain && language !== null && <p className="notice">{m.noText(nameOf(language))}</p>}
                     </div>
                 );
             })}
+            {isOnlyForOwn && all.length < 2 && <p className="hint">{m.onlyOwnLanguage}</p>}
             {canTranslate && ofEnvironment.length === 1 && <p className="hint">{m.oneLanguage}</p>}
             {!canTranslate && others.length > 0 && <FeatureHint feature="languages" text={m.moreLanguages(others.map(nameOf).join(", "))} />}
         </>

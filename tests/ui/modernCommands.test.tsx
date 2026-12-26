@@ -95,6 +95,37 @@ describe("an own modern button", () => {
         expect(field("Beschriftung")).toHaveValue("Modern M1 drei");
     });
 
+    it("changes only for the language of a user who has another one than the environment", async () => {
+        const { user, world } = await openWindow(/^Formular/, (each) => Object.assign(each, { languages: [1033, 1031], userLanguage: 1031 }));
+        await click(user, own(), /^Modern M1/);
+        expect(await details().findByText(/^Das ändert den Text in deiner Sprache, die anderen behalten ihren/)).toBeVisible();
+        await type(user, "Beschriftung", "Freigeben{Enter}");
+        expect(bar()).toContain("Freigeben");
+        // Now there are two texts, and the one of the user stays open.
+        expect(choice("Sprache", "Deutsch")).toHaveAttribute("aria-pressed", "true");
+        expect(field("Beschriftung")).toHaveValue("Freigeben");
+        await user.click(choice("Sprache", "Englisch"));
+        expect(field("Beschriftung")).toHaveValue("Modern M1 drei");
+        await publishes(user);
+        expect(rowIn(world, "M1").buttonlabeltext).toBe("Freigeben");
+
+        await click(user, screen, "Weiterarbeiten");
+        await click(user, own(), /^Freigeben/);
+        expect(field("Beschriftung")).toHaveValue("Freigeben");
+        await type(user, "Beschriftung", "Genehmigen{Enter}");
+        await publishes(user);
+        await click(user, screen, "Weiterarbeiten");
+        await click(user, own(), /^Genehmigen/);
+        await user.click(choice("Sprache", "Englisch"));
+        expect(field("Beschriftung")).toHaveValue("Modern M1 drei");
+    });
+
+    it("tells who else gets a text that is the same in every language", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => void (world.languages = [1033, 1031]));
+        await click(user, own(), /^Modern M1/);
+        expect(await details().findByText("Steht in allen Sprachen, auch nach einer Änderung.")).toBeVisible();
+    });
+
     it("shows what a function gets that the tool cannot read, until the user replaces it", async () => {
         const text = '[{"type":99,"value":null}]';
         const { user, world } = await openWindow(/^Formular/, (each) => void (rowIn(each, "M1").onclickeventjavascriptparameters = text));

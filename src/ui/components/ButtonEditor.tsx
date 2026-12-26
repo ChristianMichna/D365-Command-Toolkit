@@ -15,7 +15,6 @@ interface Props extends TextsProps {
     /** Null when nobody can choose which apps show it, or not any more. */
     appChoice: AppChoice | null;
     isMenu: boolean;
-    isModern: boolean;
     /** What the ribbon calls the icon. Null for none. */
     image: string | null;
     /** Null for a button without a menu, and while nothing can be added. */
@@ -28,7 +27,7 @@ interface Props extends TextsProps {
     onDelete: (() => void) | null;
 }
 
-export function ButtonEditor({ place, appChoice, isMenu, isModern, replaces, image, onAddEntry, onChangeIcon, onMove, onDelete, ...texts }: Props) {
+export function ButtonEditor({ place, appChoice, isMenu, replaces, image, onAddEntry, onChangeIcon, onMove, onDelete, ...texts }: Props) {
     const { details: m, chain } = useMessages();
     return (
         <>
@@ -40,7 +39,7 @@ export function ButtonEditor({ place, appChoice, isMenu, isModern, replaces, ima
             )}
             <div className="editor">
                 <TextsField {...texts} />
-                <IconField icon={iconOf(image ?? "", isModern)} name={image} onChange={onChangeIcon} />
+                <IconField icon={iconOf(image ?? "", texts.isModern)} name={image} onChange={onChangeIcon} />
                 {place && <PlaceField place={place} onMove={onMove} />}
                 {appChoice && <AppField {...appChoice} />}
             </div>

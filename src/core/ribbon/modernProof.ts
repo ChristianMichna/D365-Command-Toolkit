@@ -25,6 +25,7 @@ export interface RawAppAction {
     ButtonTooltipTitle: string;
     ButtonTooltipDesc: string;
     ButtonAccessibilityText: string;
+    GroupTitle: string;
     FontIcon: string;
     IconWebresourceName: string;
     /** e.g. "100100057.0000000000" */
@@ -102,6 +103,7 @@ const lookInApp = ({ command, parent }: { command: RawAppAction; parent: string 
         nothing(command.ButtonTooltipTitle),
         nothing(command.ButtonTooltipDesc),
         nothing(command.ButtonAccessibilityText),
+        nothing(command.GroupTitle),
         nothing(command.FontIcon),
         inAnyCase(command.IconWebresourceName),
         Number(command.Sequence),
