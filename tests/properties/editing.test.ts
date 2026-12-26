@@ -168,6 +168,22 @@ function showsEveryChange(before: OwnRibbon, after: OwnRibbon) {
     }
 }
 
+/** What random runs have found: beside a hidden button, and in a group whose own buttons share a number. */
+const ONCE_WRONG: Array<[Array<typeof step extends fc.Arbitrary<infer Step> ? Step : never>]> = [
+    [
+        [
+            { kind: "toggle", button: 327 },
+            { kind: "move", button: 0, beside: 161, side: "after" },
+        ],
+    ],
+    [
+        [
+            { kind: "move", button: 115, beside: 599, side: "after" },
+            { kind: "move", button: 0, beside: 0, side: "before" },
+        ],
+    ],
+];
+
 describe("whatever a user does with the buttons of a bar and its menus", () => {
     it.each(["form", "view"] as const)(
         "a move does what it says, and the app shows the %s as the preview did",
@@ -294,7 +310,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                     }
                     expect(asInApp(await loadBar(client, LAB, location))).toEqual(asInApp(shown(draft)));
                 }),
-                { numRuns: 60 },
+                { numRuns: 60, examples: ONCE_WRONG },
             );
         },
         120_000,

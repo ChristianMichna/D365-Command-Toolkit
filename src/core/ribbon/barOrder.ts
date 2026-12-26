@@ -36,14 +36,24 @@ export function sortedIn<T extends { sequence: number | null }>(others: T[], add
     return all;
 }
 
-/** Puts modern commands among the buttons of the ribbon. Each stands before the one with the same number, as was measured in the real app. */
-export function withModern<T extends { sequence: number | null; modern?: unknown }>(ofRibbon: T[], modern: T[]): T[] {
+/**
+ * Puts modern commands among the buttons of the ribbon. Each stands before the one with the same number, as was measured in the real app.
+ * The app gets no hidden button, so it stands by its number among the others first, and only then among the hidden ones between those two.
+ */
+export function withModern<T extends { sequence: number | null; modern?: unknown; isHidden?: true }>(ofRibbon: T[], modern: T[]): T[] {
     const all = [...ofRibbon];
     for (const each of modern) {
-        const orders = ordersOf(all.map(({ sequence }) => sequence));
         const own = each.sequence ?? 0;
-        const next = orders.findIndex((order, index) => order > own || (order === own && !all[index]?.modern));
-        all.splice(next < 0 ? all.length : next, 0, each);
+        const nextIn = (others: T[]) => {
+            const orders = ordersOf(others.map(({ sequence }) => sequence));
+            return others.find((other, index) => (orders[index] ?? 0) > own || (orders[index] === own && !other.modern));
+        };
+        const inApp = all.filter(({ isHidden }) => !isHidden);
+        const next = nextIn(inApp);
+        const previous = inApp[next ? inApp.indexOf(next) - 1 : inApp.length - 1];
+        const place = (other: T | undefined) => (other ? all.indexOf(other) : all.length);
+        const first = previous ? all.indexOf(previous) + 1 : 0;
+        all.splice(Math.max(first, Math.min(place(next), place(nextIn(all)))), 0, each);
     }
     return all;
 }

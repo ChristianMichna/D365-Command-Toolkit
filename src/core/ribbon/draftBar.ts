@@ -75,14 +75,14 @@ function marked(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): 
     // What the app shows although the published ribbon hides it, it will go on showing.
     const shown = [...everyControl(inApp), ...inApp.groups].map(({ id }) => id);
     for (const id of shown) if (before.has(id)) now.delete(id);
-    const inList = ({ controls, ...list }: BarList): BarList => ({
-        ...list,
-        controls: controls.map((control) => ({
+    const inList = ({ controls, ...list }: BarList): BarList => {
+        const all = controls.map((control) => ({
             ...control,
-            ...(now.has(control.id) && { isHidden: true }),
+            ...(now.has(control.id) && { isHidden: true as const }),
             menu: control.menu?.map(inList) ?? null,
-        })),
-    });
+        }));
+        return { ...list, controls: all.some(({ isHidden }) => isHidden) ? withModern(all.filter(isOfRibbon), all.filter(isModern)) : all };
+    };
     // A group is not for the user to hide, so it just goes. The modern commands in it stay.
     const groups = bar.groups.flatMap((group) => {
         if (!now.has(group.id)) return [group];
