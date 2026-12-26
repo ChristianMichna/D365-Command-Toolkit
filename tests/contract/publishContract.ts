@@ -19,6 +19,7 @@ import { restyle, withoutRestyling } from "../../src/core/ribbon/restyling";
 import { createHistory, ribbonOf } from "../../src/core/ribbon/history";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { modernChanges } from "../../src/core/ribbon/modernProof";
+import { loadTitles, titlesRequest } from "../../src/core/ribbon/modernTexts";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
@@ -478,7 +479,18 @@ export function describePublishContract(
             );
             const nowhere = { method: "DELETE" as const, url: "appactions(00000000-0000-4000-8000-000000000000)" };
             const rename = { method: "PATCH" as const, url: `appactions(${row!.appactionid})`, body: { buttonlabeltext: "Nie" } };
-            await expect(actions.transact!([rename, nowhere])).rejects.toThrow();
+            // An environment with one language never gets this from the tool, so it is only sent here.
+            const inEnglish = (text: string) => titlesRequest(row!.appactionid, "buttonlabeltext", [["1033", text]]);
+            await expect(actions.transact!([rename, inEnglish("Nie"), nowhere])).rejects.toThrow();
+            await expect(actions.transact!([inEnglish("")])).rejects.toThrow("base language");
+            expect(modernChanges(base, await loadOwnRibbon(client, table))).toEqual([]);
+
+            const readTitles = () => loadTitles(client, row!.appactionid, "buttonlabeltext");
+            const before = (await readTitles()).get("1033")!;
+            await actions.transact!([inEnglish("Ein „Text“")]);
+            expect(await readTitles()).toEqual(new Map([["1033", "Ein „Text“"]]));
+            expect(everyControl(await loadBar(client, lab, "form")).find(({ id }) => id === M1.id)!.label).toBe("Ein „Text“");
+            await actions.transact!([inEnglish(before)]);
             expect(modernChanges(base, await loadOwnRibbon(client, table))).toEqual([]);
 
             move(entry, { beside: R1, side: "before" });

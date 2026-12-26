@@ -1,7 +1,7 @@
 /** The rows of modern commands in the in-memory Dataverse: what it takes, what it refuses and what the app gets. Measured on a real environment. */
 import type { RowRequest } from "../../core/ports";
 import { ROW_CONTEXTS } from "../../core/ribbon/location";
-import { HAS_RULE } from "../../core/ribbon/modernParts";
+import { HAS_RULE, TEXT_COLUMNS } from "../../core/ribbon/modernParts";
 import type { ModernMetadata, RawAppAction } from "../../core/ribbon/modernProof";
 import type { FakeWorld } from "./fakeDataverseClient";
 
@@ -38,7 +38,42 @@ export function transact(world: FakeWorld, requests: RowRequest[], act: (name: s
     }
 }
 
-function apply({ tables }: FakeWorld, { method, url, body = {} }: RowRequest, act: (name: string, parameters: Row) => void) {
+/** Where a row of the fake keeps its texts in all languages. Its columns have those of the user. */
+const TEXTS = "texts by language";
+const textsOf = (row: Row) => (row[TEXTS] ?? {}) as Record<string, Record<string, string>>;
+
+/** What `RetrieveLocLabels` answers. A row that only has its columns was made in the language of the environment. */
+export function locLabels({ tables, baseLanguage }: FakeWorld, id: string, column: string) {
+    const row = tables.appactions?.find(({ appactionid }) => appactionid === id);
+    if (!row || !(Object.values(TEXT_COLUMNS) as string[]).includes(column)) throw new Error(`The fake has no text ${column} of ${id}.`);
+    const texts = textsOf(row)[column] ?? (row[column] ? { [baseLanguage]: text(row[column]) } : {});
+    return { Label: { LocalizedLabels: Object.entries(texts).map(([language, Label]) => ({ Label, LanguageCode: Number(language) })) } };
+}
+
+/** The new texts stand beside those of the languages it does not name. */
+function setLocLabels(world: FakeWorld, { EntityMoniker, AttributeName, Labels }: Row) {
+    const { appactionid } = EntityMoniker as { appactionid: string };
+    const column = String(AttributeName);
+    const old = locLabels(world, appactionid, column).Label.LocalizedLabels;
+    // A language that is not installed gets nothing, and nobody hears of it.
+    const wanted = (Labels as typeof old).filter(({ LanguageCode }) => world.languages.includes(LanguageCode));
+    const texts = Object.fromEntries([...old, ...wanted].map(({ LanguageCode, Label }) => [LanguageCode, Label]));
+    if (!texts[world.baseLanguage]) throw new Error(`The label for base language code ${world.baseLanguage} is not set.`);
+    const row = world.tables.appactions?.find((each) => each.appactionid === appactionid);
+    if (row) Object.assign(row, { [TEXTS]: { ...textsOf(row), [column]: texts }, [column]: texts[world.userLanguage] ?? texts[world.baseLanguage] });
+}
+
+/** A column that is written changes the text in the language of the user. An empty one takes it away in all of them. */
+function withWrittenTexts({ userLanguage }: FakeWorld, row: Row, written: string[]) {
+    const texts = Object.entries(textsOf(row)).flatMap(([column, titles]) => {
+        if (!written.includes(column)) return [[column, titles]];
+        return row[column] ? [[column, { ...titles, [userLanguage]: text(row[column]) }]] : [];
+    });
+    if (row[TEXTS]) row[TEXTS] = Object.fromEntries(texts);
+}
+
+function apply(world: FakeWorld, { method, url, body = {} }: RowRequest, act: (name: string, parameters: Row) => void) {
+    const { tables } = world;
     const rowAt = (address: string): Row => {
         const [, set = "", id] = /^\/?(\w+)\(([0-9a-f-]{36})\)$/.exec(address) ?? [];
         const rows = tables[set === "entities" ? "EntityDefinitions" : set];
@@ -62,6 +97,7 @@ function apply({ tables }: FakeWorld, { method, url, body = {} }: RowRequest, ac
         for (const set of ["appactions", "appactionrules"]) tables[set] = (tables[set] ?? []).filter((each) => each !== row);
         return;
     }
+    if (url === "SetLocLabels") return setLocLabels(world, body);
     if (method === "POST" && !(url in KEYS)) return act(url, body);
 
     const columns = Object.entries(body).map(([name, value]): [string, unknown] => {
@@ -77,6 +113,7 @@ function apply({ tables }: FakeWorld, { method, url, body = {} }: RowRequest, ac
         if (tables[url]?.some((each) => each.uniquename === row.uniquename)) throw new Error("A duplicate of the current record already exists.");
         tables[url] = [...(tables[url] ?? []), { ismanaged: false, ...(url === "appactions" && { ...NEW_COMMAND, [HAS_RULE]: [] }), ...row }];
     }
+    withWrittenTexts(world, row, Object.keys(body));
     if (row.definition) JSON.parse(text(row.definition));
     const parent = tables.appactions?.find((each) => each.uniquename === nameOf(row.ParentAppActionId));
     if (parent && (row.type === GROUP) !== (parent.type !== GROUP)) throw new Error("Flyout and standard can only be child of group parent button.");

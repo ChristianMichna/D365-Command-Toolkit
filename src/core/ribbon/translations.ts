@@ -4,6 +4,7 @@
  */
 import { withDescendants, type XmlElement } from "../xml/xml";
 import { labelIdOf } from "./conditions";
+import { ofRibbon } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
 
 const titlesOf = (label: XmlElement) => withDescendants(label).filter((element) => element.name === "Title");
@@ -14,7 +15,8 @@ const languagesOf = (label: XmlElement) => titlesOf(label).map((title) => title.
  * them as plain words meanwhile, so this ribbon is as sound as the draft. Null when the draft can go straight in.
  */
 export function stepBetween(current: OwnRibbon, draft: OwnRibbon): OwnRibbon | null {
-    const labels = ({ parts }: OwnRibbon) => parts.filter(({ xml }) => xml.name === "LocLabel");
+    // A modern command takes any text at any time.
+    const labels = (ribbon: OwnRibbon) => ofRibbon(ribbon).parts.filter(({ xml }) => xml.name === "LocLabel");
     const old = new Map(labels(current).map(({ id, xml }) => [id, languagesOf(xml)]));
     const shorter = labels(draft).filter(({ id, xml }) => old.get(id)?.some((language) => !languagesOf(xml).includes(language)));
     if (!shorter.length) return null;

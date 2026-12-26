@@ -289,7 +289,6 @@ export interface Messages {
         formulaHint: string;
         isOffHint: string;
         switchOn: string;
-        onlyOwnLanguage: string;
         hiddenForAll: string;
         hide: string;
         /** Changing it would mean to copy the menu, and the app could not fill it any more. */
@@ -495,8 +494,6 @@ export interface Messages {
         problems: string;
         unfinished: (button: string, what: string) => string;
         /** For modern buttons in an environment with several languages. */
-        ownLanguageOnly: (buttons: string) => string;
-        languagesLost: (buttons: string) => string;
         safety: string;
         safetyHint: string;
         back: string;
@@ -509,7 +506,7 @@ export interface Messages {
         background: string;
         places: { environment: string; solution: string; app: string };
         verdicts: Record<
-            "proven" | "notVisible" | "notAllInSolution" | "missing" | "notInEnvironment" | "notRead",
+            "proven" | "notVisible" | "ownLanguage" | "notAllInSolution" | "missing" | "notInEnvironment" | "notRead",
             { title: (time: string) => string; hint: string }
         >;
         inEnvironment: string;
@@ -519,6 +516,7 @@ export interface Messages {
         inApp: string;
         notInApp: string;
         notVisible: string;
+        onlyOwnLanguage: string;
         isRepeat: string;
         notRead: string;
         failed: { title: string; before: string; after: string; stored: string };
@@ -950,7 +948,6 @@ export const en: Messages = {
         formulaHint: "from the command designer",
         isOffHint: "Somebody has switched this button off, so no app shows it.",
         switchOn: "Switch on",
-        onlyOwnLanguage: "This changes the text in your language. The other languages keep theirs.",
         hiddenForAll: "Hidden for everybody in the ribbon of this table.",
         hide: "Hide for everybody",
         menuIconHint: "The icon of a menu of Microsoft cannot change.",
@@ -1164,8 +1161,6 @@ export const en: Messages = {
         checks: { schema: "The XML follows the schema", references: "Everything it points to exists", ids: "No id is used twice" },
         problems: "This cannot be published",
         unfinished: (button, what) => `“${button}”: ${what}`,
-        ownLanguageOnly: (buttons) => `New modern buttons only get their texts in your language, not in the others of this environment: ${buttons}.`,
-        languagesLost: (buttons) => `If you bring back a deleted modern button later, it only has its texts in your language: ${buttons}.`,
         safety: "The current state is kept first",
         safetyHint:
             "Takes 30 to 60 seconds, for modern buttons only a few. If somebody else has changed the buttons since you loaded them, nothing is sent. Other open changes to the table, for example to forms, get published as well.",
@@ -1192,6 +1187,10 @@ export const en: Messages = {
                 title: () => "Published, but the app does not show everything",
                 hint: "Nothing is missing. For a part of your changes, the data of the app does not tell whether they have arrived.",
             },
+            ownLanguage: {
+                title: () => "Published, and seen in the app in your language",
+                hint: "Every change is in the environment, also the texts in other languages. But the app only shows your language to the tool.",
+            },
             notAllInSolution: {
                 title: () => "Published, but the solution does not hold everything",
                 hint: "The environment has your state. Try again: that adds the missing parts to the solution.",
@@ -1216,6 +1215,7 @@ export const en: Messages = {
         inApp: "The bar holds all of your changes.",
         notInApp: "The bar does not have these parts, or still has the old ones:",
         notVisible: "Its data does not tell anything about:",
+        onlyOwnLanguage: "It only has texts in your language. How it looks in another one, only a user with that language can see.",
         isRepeat: "The app shows this state. Nobody knows whether it has shown another one before.",
         notRead: "Could not be looked up:",
         failed: {

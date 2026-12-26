@@ -1,7 +1,7 @@
 /** The texts and the icon of an own button. Every function returns a new ribbon, or the same one when there is nothing to change. */
 import { elementsOf, fitForXml, withDescendants, type XmlElement } from "../xml/xml";
 import { labelIdOf } from "./conditions";
-import { FONT_ICON, isModernPart, OFF_COLUMNS } from "./modernParts";
+import { FONT_ICON, isModernPart, MODERN, OFF_COLUMNS } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
 import { attributesOf, element, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
@@ -86,9 +86,6 @@ export function setText(
     languages: string[] = [],
 ): OwnRibbon {
     const text = textFrom(wanted);
-    // Dataverse keeps the texts of a modern command apart by language, and the ribbon only has the one of the user.
-    if (languages.length && ribbon.parts.some((part) => isActionOf(button)(part) && isModernPart(part)))
-        return setText(ribbon, button, field, wanted, surroundings);
     const stored = attributesOf(ribbon, button);
     const isForAll = (attribute: TextAttribute) => textsOf(ribbon, button, attribute).some((each) => each.language === null);
     const language = isForAll(field.attribute) ? null : field.language;
@@ -135,7 +132,8 @@ function withLanguages(
     const text = attributesOf(ribbon, button)[attribute] ?? "";
     const id = newId(ribbon, `${button.id}.${attribute}`, surroundings);
     const titles = languages.map((language) => element("Title", { description: text, languagecode: language }));
-    const label = { id, xml: element("LocLabel", { Id: id }, [element("Titles", {}, titles)]) };
+    const marks: XmlElement["attributes"] = ribbon.parts.some((part) => isActionOf(button)(part) && isModernPart(part)) ? { [MODERN]: "true" } : {};
+    const label = { id, xml: element("LocLabel", { Id: id, ...marks }, [element("Titles", {}, titles)]) };
     const pointed = attributes.reduce((draft, each) => withAttribute(draft, button, each, `$LocLabels:${id}`), ribbon);
     return { ...pointed, parts: [...pointed.parts, label] };
 }

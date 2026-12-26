@@ -1,10 +1,14 @@
 /** Texts in the languages of the environment. */
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { addClassic, bar, board, choice, details, field, openWindow, type, undo } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
 const open = (user: User, name: RegExp) => user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name }));
+
+/** With modern commands, the languages come with the ribbon. */
+const withoutModern = ({ tables }: FakeWorld) => void (tables.appactions = []);
 
 describe("the languages of a button", () => {
     it("are offered where the environment has several, and stay chosen from button to button", async () => {
@@ -63,7 +67,10 @@ describe("the languages of a button", () => {
 
     it("come before the texts, so that no word ends up in two of them", async () => {
         let release = () => {};
-        const { user } = await openWindow(/^Formular/, (_, hold) => void (release = hold("RetrieveProvisionedLanguages")));
+        const { user } = await openWindow(/^Formular/, (world, hold) => {
+            withoutModern(world);
+            release = hold("RetrieveProvisionedLanguages");
+        });
         expect(field("Beschriftung")).toBeVisible();
         await user.click(screen.getByRole("button", { name: "Einstellungen" }));
         await user.click(screen.getByRole("button", { name: /^Experte/ }));
@@ -107,7 +114,10 @@ describe("the languages of a button", () => {
     });
 
     it("can be loaded again, and until then a change is for everybody", async () => {
-        const { user, world } = await openWindow(/^Formular/, (each) => void Reflect.deleteProperty(each, "languages"));
+        const { user, world } = await openWindow(/^Formular/, (each) => {
+            withoutModern(each);
+            Reflect.deleteProperty(each, "languages");
+        });
         await user.click(screen.getByRole("button", { name: "Einstellungen" }));
         await user.click(screen.getByRole("button", { name: /^Experte/ }));
         await user.click(screen.getByRole("button", { name: "Fertig" }));

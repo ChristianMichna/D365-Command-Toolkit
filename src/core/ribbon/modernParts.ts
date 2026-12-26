@@ -24,6 +24,7 @@ export const TEXT_COLUMNS = {
     ToolTipDescription: "buttontooltipdescription",
     Alt: "buttonaccessibilitytext",
 } as const;
+export type TextColumn = (typeof TEXT_COLUMNS)[keyof typeof TEXT_COLUMNS];
 /**
  * The ribbon has no word for these. An element keeps them under their own names, so that a deleted button can come back whole. The value is
  * what a row has that says nothing.

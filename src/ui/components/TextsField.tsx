@@ -24,16 +24,14 @@ interface Languages {
 export interface TextsProps {
     texts: Array<{ attribute: TextAttribute; values: ButtonText[] }>;
     languages: Languages;
-    /** Dataverse then only takes the texts in the language of the user. */
-    isModern: boolean;
     /** The user has just added the button. */
     isFresh: boolean;
     onText: (field: Field, value: string, isTyping: boolean, languages: string[]) => void;
 }
 
-export function TextsField({ texts, languages: { installed, load, chosen, onChoose }, isModern, isFresh, onText }: TextsProps) {
+export function TextsField({ texts, languages: { installed, load, chosen, onChoose }, isFresh, onText }: TextsProps) {
     const { details: m, locale } = useMessages();
-    const canTranslate = useFeature("languages") && !isModern;
+    const canTranslate = useFeature("languages");
     const ofEnvironment = installed.status === "ready" ? installed.value : [];
     const used = texts.flatMap(({ values }) => values.flatMap(({ language }) => language ?? []));
     const all = [...new Set([...(canTranslate ? ofEnvironment : []), ...used])];
@@ -82,8 +80,7 @@ export function TextsField({ texts, languages: { installed, load, chosen, onChoo
                 );
             })}
             {canTranslate && ofEnvironment.length === 1 && <p className="hint">{m.oneLanguage}</p>}
-            {isModern && ofEnvironment.length > 1 && <p className="hint">{m.onlyOwnLanguage}</p>}
-            {!canTranslate && !isModern && others.length > 0 && <FeatureHint feature="languages" text={m.moreLanguages(others.map(nameOf).join(", "))} />}
+            {!canTranslate && others.length > 0 && <FeatureHint feature="languages" text={m.moreLanguages(others.map(nameOf).join(", "))} />}
         </>
     );
 }

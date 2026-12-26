@@ -24,6 +24,17 @@ export async function getWith<T>(client: DataverseClient, url: string, field: ke
     return answer;
 }
 
+/** Asks for every item, but only for so many at the same time. The answers have the order of the items. */
+export async function atOnce<Item, Answer>(limit: number, items: Item[], ask: (item: Item) => Promise<Answer>): Promise<Answer[]> {
+    const answers: Answer[] = [];
+    const waiting = items.entries();
+    const work = async () => {
+        for (const [index, item] of waiting) answers[index] = await ask(item);
+    };
+    await Promise.all(Array.from({ length: limit }, work));
+    return answers;
+}
+
 /**
  * All rows of a collection. Dataverse sends at most 5,000 at once and names the address of the next ones. Working with a
  * part of a ribbon could destroy the rest, so an answer without rows is an error.

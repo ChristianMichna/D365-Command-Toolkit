@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
-import { bar, board, details, openWindow, type } from "../support/openWindow";
+import { bar, board, choice, details, field, openWindow, type } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
 
@@ -73,24 +73,26 @@ describe("an own modern button", () => {
         await publishes(user);
     });
 
-    it("warns before publishing that a deleted or restored one loses its texts in the other languages", async () => {
+    it("says something else in each language, before and after it is published", async () => {
         const { user } = await openWindow(/^Formular/, (world) => void (world.languages = [1033, 1031]));
         await click(user, own(), /^Modern M1/);
-        await click(user, details(), "Button löschen");
+        expect(await details().findByText("In dieser Umgebung gibt es auch: Deutsch.")).toBeVisible();
+        await click(user, details(), "Sprachen einblenden");
+        await user.click(choice("Sprache", "Deutsch"));
+        expect(field("Beschriftung")).toHaveValue("Modern M1 drei");
+        await type(user, "Beschriftung", "Genehmigen{Enter}");
+        // The user of the demo reads the app in English.
+        expect(bar()).toContain("Modern M1 drei");
         await click(user, screen, /^Veröffentlichen/);
-        expect(await screen.findByText(/^Holst du einen gelöschten modernen Button später zurück, .*: Modern M1 drei\.$/)).toBeVisible();
         await click(user, screen, "In Contoso veröffentlichen");
-        await click(user, screen, "Zurück zum Stand davor");
-        expect(await screen.findByText(/^Neue moderne Buttons bekommen ihre Texte nur in deiner Sprache, .*: Modern M1 drei\.$/)).toBeVisible();
-    });
-
-    it("says nothing about other languages in an environment without any", async () => {
-        const { user } = await openWindow(/^Formular/, (world) => void (world.languages = [1033]));
+        expect(await screen.findByRole("heading", { level: 1, name: "Veröffentlicht, in deiner Sprache auch in der App gesehen" })).toBeVisible();
+        expect(screen.getByText(/^Texte enthalten sie nur in deiner Sprache/)).toBeVisible();
+        await click(user, screen, "Weiterarbeiten");
         await click(user, own(), /^Modern M1/);
-        await click(user, details(), "Button löschen");
-        await click(user, screen, /^Veröffentlichen/);
-        expect(await screen.findByText("Gelöscht")).toBeVisible();
-        expect(screen.queryByText(/deiner Sprache/)).toBeNull();
+        await user.click(choice("Sprache", "Deutsch"));
+        expect(field("Beschriftung")).toHaveValue("Genehmigen");
+        await user.click(choice("Sprache", "Englisch"));
+        expect(field("Beschriftung")).toHaveValue("Modern M1 drei");
     });
 
     it("shows what a function gets that the tool cannot read, until the user replaces it", async () => {

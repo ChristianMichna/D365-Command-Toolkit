@@ -7,6 +7,7 @@ import { groupChanges } from "../../core/ribbon/changeGroups";
 import { ownChains } from "../../core/ribbon/ownChains";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { verdictOf, type PublishProof } from "../../core/ribbon/publish";
+import { TRANSLATION } from "../../core/ribbon/modernProof";
 import { carryOver, type PartName } from "../../core/ribbon/ribbonChanges";
 import { groupText, partText } from "../changeText";
 import { useMessages } from "../i18n";
@@ -46,10 +47,13 @@ function useNow(isRunning: boolean): number {
     return now;
 }
 
-type Verdict = "proven" | "notVisible" | "notAllInSolution" | "missing" | "notInEnvironment" | "notRead";
+type Verdict = "proven" | "notVisible" | "ownLanguage" | "notAllInSolution" | "missing" | "notInEnvironment" | "notRead";
+
+const isTranslation = ({ kind }: PartName) => kind === TRANSLATION;
 
 function outcomeOf(proof: PublishProof): Verdict {
     const verdict = verdictOf(proof);
+    if (verdict === "notVisible" && !proof.app?.isRepeat && proof.app?.unseen.every(isTranslation)) return "ownLanguage";
     if (verdict !== "missing") return verdict;
     if (proof.environment?.length) return "notInEnvironment";
     if (!proof.environment || !proof.solution || !proof.app) return "notRead";
@@ -127,6 +131,7 @@ function Proof({ proof, publishing: { table, solution, base, draft } }: { proof:
                         {app.isRepeat && <p>{m.isRepeat}</p>}
                         {app.unseen.length > 0 && <p>{m.notVisible}</p>}
                         {list(app.unseen)}
+                        {app.unseen.some(isTranslation) && <p>{m.onlyOwnLanguage}</p>}
                     </>
                 ) : (
                     <p>{m.inApp}</p>
@@ -178,7 +183,7 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
         }
     })();
     const canLook = isStored && result?.kind === "written";
-    const isArrived = outcome === "proven" || outcome === "notVisible";
+    const isArrived = outcome === "proven" || outcome === "notVisible" || outcome === "ownLanguage";
     const isMissing = result?.kind === "notInSolution";
     const canRetry = result !== null && result.kind !== "conflict" && result.kind !== "blocked" && !isMissing && !isArrived;
     const isAdding = adding?.state.status === "loading";
