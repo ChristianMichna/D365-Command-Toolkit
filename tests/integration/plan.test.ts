@@ -375,6 +375,15 @@ describe("a plan of an AI", () => {
         expect(back.find(SAVE)).toBeUndefined();
         for (const change of ["hide", "deleteButton"])
             expect((await after([move, { do: change, button: SAVE }])).order).toEqual(before!.filter((label) => label !== "Save"));
+        const [excel, entry] = ["ExportToExcel", "StaticWorksheetAll"].map((key) => `Mscrm.HomepageGrid.cmdkit_lab.${key}`);
+        const menuFirst: Input[] = [
+            { do: "moveButton", button: excel, place: { before: "Mscrm.HomepageGrid.cmdkit_lab.NewRecord" } },
+            { do: "moveButton", button: entry, place: { before: excel } },
+            { do: "showAgain", button: excel },
+        ];
+        const { order, find } = await after(menuFirst, { bar: "view" });
+        expect(order![0]).toBe("Static Worksheet");
+        expect([find(excel), find(entry)]).toMatchObject([undefined, { isMoved: true }]);
         const splits = [
             {
                 do: "moveButton",

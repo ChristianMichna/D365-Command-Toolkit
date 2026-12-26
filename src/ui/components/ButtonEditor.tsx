@@ -29,6 +29,10 @@ interface Props extends TextsProps {
     replaces: boolean;
     /** Brings the original back, for a button of Microsoft this ribbon has moved. Null for others. */
     onRestore: (() => void) | null;
+    /** One of Microsoft, also an entry that has come along with its menu. It can only be hidden. */
+    isTaken: boolean;
+    /** The name of the bar an entry belongs to that has to stay in its menu. */
+    home: string | null;
     /** Null while it cannot be deleted. */
     onDelete: (() => void) | null;
 }
@@ -45,6 +49,8 @@ export function ButtonEditor({
     movedTo,
     onMove,
     onRestore,
+    isTaken,
+    home,
     onDelete,
     ...texts
 }: Props) {
@@ -80,6 +86,7 @@ export function ButtonEditor({
                 {appChoice && <AppField {...appChoice} />}
             </div>
             {replaces && <p className="hint">{m.replacesHint}</p>}
+            {home && <p className="hint">{m.bound(home)}</p>}
             {place?.inMenu && (
                 <button
                     type="button"
@@ -102,8 +109,8 @@ export function ButtonEditor({
                     onDelete?.();
                 }}
             >
-                <Icon name={onRestore ? "hidden" : "trash"} />
-                {onRestore ? m.hide : isMenu ? m.deleteMenu : place?.inMenu ? m.deleteEntry : m.delete}
+                <Icon name={isTaken ? "hidden" : "trash"} />
+                {isTaken ? m.hide : isMenu ? m.deleteMenu : place?.inMenu ? m.deleteEntry : m.delete}
             </button>
         </>
     );

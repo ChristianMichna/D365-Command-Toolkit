@@ -14,8 +14,8 @@ import { conditionKey, scriptsIn, type Condition } from "../../core/ribbon/condi
 import { draftBar } from "../../core/ribbon/draftBar";
 import { imageOf, replacesAnother, textsOf } from "../../core/ribbon/editing";
 import { hiddenPlace, hiddenPlaces } from "../../core/ribbon/hiding";
-import { isModernGroup, locationOf, sameBar } from "../../core/ribbon/location";
-import { movableIn, movedOriginals, takenOriginals, type Movable } from "../../core/ribbon/movingOriginals";
+import { belongsTo, isModernGroup, locationOf } from "../../core/ribbon/location";
+import { movableIn, movedOriginals, takenOriginals, isBound, type Movable } from "../../core/ribbon/movingOriginals";
 import { offersFor } from "../../core/ribbon/offers";
 import { entriesIn, everyControl, type BarControl } from "../../core/ribbon/appBar";
 import { otherChanges, ownChains, ownMenusOf, type Chain } from "../../core/ribbon/ownChains";
@@ -157,14 +157,14 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const changes = useMemo(() => {
         // The buttons the ribbon hides stand among the others of their bar, as far as the tool knows them.
         const listed = new Set(appBar && everyControl(appBar).flatMap(({ id, isHidden }) => (isHidden ? [id] : [])));
-        const isElsewhere = (place: string | null) => place !== null && (listed.has(place) || !sameBar(locationOf(place), location));
+        const isElsewhere = (place: string | null) => place !== null && (listed.has(place) || !belongsTo(place, location));
         if (!ribbon) return [];
         const inBar = new Set(appBar && everyControl(appBar).map(({ id }) => id));
-        const isShown = (restyled: string | null) => restyled !== null && (inBar.has(restyled) || !sameBar(locationOf(restyled), location));
+        const isShown = (restyled: string | null) => restyled !== null && (inBar.has(restyled) || !belongsTo(restyled, location));
         const all = otherChanges(ribbon, everyChain).map((part) => ({ ...part, hides: hiddenPlace(part, ribbon.table) }));
         return all.filter((part) => !isElsewhere(part.hides) && !originals.has(part.hides ?? "") && !isShown(restyledBy(part.xml)));
     }, [ribbon, everyChain, appBar, location, originals]);
-    const hidden = useMemo(() => (ribbon ? hiddenPlaces(ribbon) : NONE), [ribbon]);
+    const hidden = useMemo(() => (ribbon ? hiddenPlaces(ribbon, location) : NONE), [ribbon, location]);
     const findings = state.findings.status === "ready" ? state.findings.value : [];
     const assumptions = { table, situation, answeredNo };
     const chains = chainStates(
@@ -321,10 +321,20 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         setPicked(next ? { button: next.chain.button.id } : null);
         setIsOpen(false);
     };
+    /** An entry may have to wait for the original of its menu. */
+    const canShowAgain = (id: string) => state.withShown(id) !== null;
     /** The user goes on with the button of Microsoft. */
     const leaveOwnVersion = (button: OwnButton, isShown: boolean) => {
+        // The bar no longer has a hidden entry of a menu that has been moved.
+        const isEntry = !isShown && !originals.has(button.id);
+        const menu =
+            isEntry && appBar
+                ? openMenus(appBar, button.id)
+                      .filter(({ id }) => id !== button.id)
+                      .at(-1)
+                : null;
         state.leaveOwnVersion(button, isShown);
-        setPicked({ button: button.id });
+        setPicked({ button: menu?.id ?? button.id });
     };
     const move = (button: Movable, place: Place) => {
         state.moveButton(button, place);
@@ -338,7 +348,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const removalOf = (): Removal | null => {
         if (!ribbon) return null;
         if (!selected) {
-            const other = looksAt.find(({ id, modern }) => !modern && !hidden.has(id));
+            const other = looksAt.find(({ id, modern }) => !modern && !hidden.has(id) && belongsTo(id, location));
             return other ? { text: m.details.hide, icon: "hidden", run: () => state.hide(other.id) } : null;
         }
         // Until then nobody knows what else needs the parts of the button.
@@ -348,7 +358,8 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         if (selection?.choosing === "action") return actions.length === 1 ? { text: m.chain.removeAction, run: () => state.removeAction(button, 0) } : null;
         const condition = selected.conditions.find((each) => conditionKey(each.condition) === selection?.condition)?.condition;
         if (condition) return hasOwnCommand(chain) ? { text: m.details.removeCondition, run: () => removeCondition(button, condition) } : null;
-        if (originals.has(button.id)) return { text: m.details.hide, icon: "hidden", run: () => leaveOwnVersion(button, false) };
+        if (isBound(button)) return null;
+        if (taken.has(button.id)) return { text: m.details.hide, icon: "hidden", run: () => leaveOwnVersion(button, false) };
         const isEntry = chain.menus.length > 0 || ownMenusOf(chain, everyChain).length > 0;
         return { text: button.menu ? m.details.deleteMenu : isEntry ? m.details.deleteEntry : m.details.delete, run: () => deleteOwn(button) };
     };
@@ -377,7 +388,6 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const editor = (draft: OwnRibbon, chain: Chain) => {
         const { button } = chain;
         const moving = movable.get(button.id);
-        const isOriginal = originals.has(button.id);
         const list = button.menu?.at(-1);
         return (
             <ButtonEditor
@@ -415,12 +425,14 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 onChangeIcon={() => setPicked({ button: button.id, choosing: "icon" })}
                 movedTo={selection?.movedTo}
                 onMove={(place) => moving && move(moving, place)}
-                onRestore={isOriginal && state.surroundings ? () => leaveOwnVersion(button, true) : null}
+                onRestore={originals.has(button.id) && state.surroundings ? () => leaveOwnVersion(button, true) : null}
+                isTaken={taken.has(button.id)}
+                home={isBound(button) ? homeOf(button.id) : null}
                 onDelete={
                     // Until then nobody knows what else needs the command of the button.
-                    state.surroundings
+                    state.surroundings && !isBound(button)
                         ? () => {
-                              if (isOriginal) leaveOwnVersion(button, false);
+                              if (taken.has(button.id)) leaveOwnVersion(button, false);
                               else deleteOwn(button);
                               if (isDrawerOpen) center.current?.focus();
                           }
@@ -486,11 +498,10 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const iconOfOther = (draft: OwnRibbon, control: BarControl) => {
         const given = givenImage(draft, { id: control.id, action: null });
         if (hidden.has(control.id)) return null;
-        const home = locationOf(control.id);
-        if (!sameBar(home, location)) return home && <p className="hint">{m.details.elsewhere(m.places[home].name)}</p>;
+        if (!belongsTo(control.id, location)) return null;
         // How Microsoft writes a button that has just come back only the app will tell.
         const isKnown = control.written !== undefined || given !== null || (base !== null && givenImage(base, { id: control.id, action: null }) !== null);
-        if (!isKnown && base && hiddenPlaces(base).has(control.id)) return <p className="hint">{m.details.later}</p>;
+        if (!isKnown && base && hiddenPlaces(base, location).has(control.id)) return <p className="hint">{m.details.later}</p>;
         if (control.menu) return <p className="hint">{m.details.menuIconHint}</p>;
         if (!isKnown) return null;
         return (
@@ -502,12 +513,18 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         );
     };
 
+    /** The name of the bar a button belongs to, if that is another one: then a ribbon cannot do anything to it here. */
+    const homeOf = (id: string) => {
+        const home = locationOf(id);
+        return home && !belongsTo(id, location) ? m.places[home].name : null;
+    };
+
     /** Where a button of Microsoft stands. Moving it makes it one this ribbon writes. */
     const placeOfOther = ({ id }: BarControl) => {
         const moving = movable.get(id);
         const place = moving && appBar && placeIn(appBar, id, assumptions);
         // For the others the user already reads why.
-        const isTold = hidden.has(id) || !sameBar(locationOf(id), location) || (base !== null && hiddenPlaces(base).has(id));
+        const isTold = hidden.has(id) || !belongsTo(id, location) || (base !== null && hiddenPlaces(base, location).has(id));
         if (!place) return !isTold && <p className="hint">{m.details.cannotMove}</p>;
         return (
             <>
@@ -542,6 +559,8 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         button={button}
                         conditions={conditionStates(button.control.conditions, assumptions)}
                         isHidden={hidden.has(button.control.id)}
+                        isWaiting={hidden.has(button.control.id) && !canShowAgain(button.control.id)}
+                        home={homeOf(button.control.id)}
                         onToggle={ribbon && (() => (hidden.has(button.control.id) ? state.showAgain : state.hide)(button.control.id))}
                         onAddEntry={state.surroundings && list !== undefined ? () => addEntry(list) : null}
                     >
@@ -655,6 +674,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     ...(canAddClassic || location === "top" ? (["classic"] as const) : []),
                 ]}
                 onShowAgain={ribbon && state.showAgain}
+                canShowAgain={canShowAgain}
                 added={added}
                 taken={taken}
             />
@@ -716,6 +736,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         onAddEntry={addEntry}
                         onTakeIn={(button, into) => state.moveButton(button, { into })}
                         hidden={hidden}
+                        canHide={(id) => belongsTo(id, location)}
                         onHide={state.hide}
                         onShowAgain={state.showAgain}
                         canTry={canTry && environment !== null && base !== null}

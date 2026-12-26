@@ -23,7 +23,7 @@ const withAttributes = (element: XmlElement, attributes: Record<string, string>)
  * Dataverse works off the actions by their sequence and drops one whose place is not there yet. So an action must come after the one
  * that creates its place, and all that build on it must come after it.
  */
-function inTime(ribbon: OwnRibbon, id: string, seen: string[] = []): OwnRibbon {
+export function inTime(ribbon: OwnRibbon, id: string, seen: string[] = []): OwnRibbon {
     const actions = ribbon.parts.filter(({ xml }) => xml.name === "CustomAction");
     const action = actions.find((part) => part.id === id);
     if (!action || seen.includes(id)) return ribbon;

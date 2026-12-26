@@ -4,7 +4,7 @@ import type { DataverseClient } from "../ports";
 import { everyControl, loadOriginals, type AppBar, type BarContent } from "../ribbon/appBar";
 import { draftBar, lacksOriginals } from "../ribbon/draftBar";
 import { coveredPlaces } from "../ribbon/hiding";
-import { locationOf, sameBar, type BarLocation } from "../ribbon/location";
+import { belongsTo, sameBar, type BarLocation } from "../ribbon/location";
 import { ownButtons, type OwnButton } from "../ribbon/ownButtons";
 import type { OwnRibbon } from "../ribbon/ownRibbon";
 import { isRestyledIn } from "../ribbon/restyling";
@@ -47,7 +47,7 @@ export function missingIn(shown: PublishedBar, ribbon: OwnRibbon): string[] {
     if (!bar) return [];
     const [before, now] = [coveredPlaces(published), coveredPlaces(ribbon)];
     const known = new Set([...everyControl(bar), ...bar.groups, ...ownIn(ribbon, location)].map(({ id }) => id));
-    return [...before].filter((id) => !now.has(id) && !known.has(id) && sameBar(locationOf(id), location));
+    return [...before].filter((id) => !now.has(id) && !known.has(id) && belongsTo(id, location));
 }
 
 /** What is not known about the bar. */

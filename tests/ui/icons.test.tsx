@@ -190,8 +190,11 @@ describe("the icon of a button of Microsoft", () => {
         await user.click(others().getByRole("button", { name: /^Export Command Lab\s*Menü/ }));
         expect(details().getByText("Das Symbol eines Menüs von Microsoft lässt sich nicht ändern.")).toBeVisible();
         await user.click(others().getAllByRole("button", { name: "Static Worksheet" })[0]!);
-        expect(details().getByText("Symbol und Platz lassen sich hier nicht ändern. Dieser Button gehört zu „Hauptansicht“.")).toBeVisible();
-        expect(details().queryByRole("button", { name: "Symbol ändern" })).toBeNull();
+        expect(details().getByText("Dieser Button gehört zu „Hauptansicht“ und lässt sich hier weder ändern noch ausblenden.")).toBeVisible();
+        for (const name of ["Symbol ändern", "Für alle ausblenden"]) expect(details().queryByRole("button", { name })).toBeNull();
+        expect(screen.queryByRole("button", { name: "„Static Worksheet“ für alle ausblenden" })).toBeNull();
+        // The other entries of that menu are the subgrid's own.
+        expect(screen.getAllByRole("button", { name: /^„.*“ für alle ausblenden$/ }).length).toBeGreaterThan(0);
     });
 
     it("waits until a button that was hidden is back in the app, which alone knows how it is written", async () => {

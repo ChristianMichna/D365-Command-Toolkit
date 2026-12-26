@@ -368,10 +368,12 @@ export const de: Messages = {
         hide: "Für alle ausblenden",
         menuIconHint: "Das Symbol eines Menüs von Microsoft lässt sich nicht ändern.",
         later: "Symbol und Platz lassen sich erst ändern, wenn der Button nach dem Veröffentlichen wieder da ist.",
-        elsewhere: (place) => `Symbol und Platz lassen sich hier nicht ändern. Dieser Button gehört zu „${place}“.`,
+        elsewhere: (place) => `Dieser Button gehört zu „${place}“ und lässt sich hier weder ändern noch ausblenden.`,
         cannotMove: "Dieser Button lässt sich nicht verschieben, weil die App nicht alles über ihn verrät.",
         moveHint:
             "Verschiebst du diesen Button, gehört er danach zu deinem Ribbon. Änderungen, die Microsoft später an ihm macht, kommen dann nicht mehr an. Zum Original kannst du jederzeit zurück.",
+        bound: (place) => `Dieser Eintrag gehört zu „${place}“. Er lässt sich hier weder verschieben noch ausblenden.`,
+        waits: "Kommt erst zurück, wenn sein verschobenes Menü wieder das Original ist.",
         ownVersion: "Ein Button von Microsoft, den dein Ribbon verschoben hat. Änderungen, die Microsoft später an ihm macht, kommen hier nicht an.",
         restore: "Zurück zum Original",
         showAgain: "Wieder einblenden",

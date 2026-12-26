@@ -1,5 +1,7 @@
 /** Hides buttons and menu entries of Microsoft or an installed solution for everybody, and shows them again. */
 import { withDescendants, type XmlElement } from "../xml/xml";
+import { belongsTo, type BarLocation } from "./location";
+import { ownButtons } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { placeOf } from "./references";
 import { restyledBy, withoutRestyling } from "./restyling";
@@ -11,17 +13,26 @@ import { idIn } from "./wholeApp";
 export const hiddenPlace = ({ xml }: Pick<RibbonPart, "xml">, table: string): string | null =>
     xml.name === "HideCustomAction" ? idIn(table, placeOf(xml)) : null;
 
-/** Every place the parts of a ribbon hide, also those of buttons that have only been moved. */
-export const placesOfHides = (ribbon: OwnRibbon): string[] => ribbon.parts.flatMap((part) => hiddenPlace(part, ribbon.table) ?? []);
+/**
+ * Every place the parts of a ribbon hide, also those of buttons that have only been moved.
+ * @param bar Only the places in there.
+ */
+export const placesOfHides = (ribbon: OwnRibbon, bar: BarLocation | null = null): string[] =>
+    ribbon.parts.flatMap((part) => hiddenPlace(part, ribbon.table) ?? []).filter((place) => belongsTo(place, bar));
 
 /**
  * What a ribbon hides. Hiding something of its own has no effect: a button or a group of Microsoft that is hidden and added again with the
  * same id has only been moved.
+ * @param bar Only what is hidden in there.
  */
-export function hiddenPlaces(ribbon: OwnRibbon): Set<string> {
-    const places = new Set(placesOfHides(ribbon));
+export function hiddenPlaces(ribbon: OwnRibbon, bar: BarLocation | null = null): Set<string> {
+    const places = new Set(placesOfHides(ribbon, bar));
     const added = ribbon.parts.flatMap(({ xml }) => (xml.name === "CustomAction" ? withDescendants(xml) : []));
-    for (const { attributes } of added) places.delete(attributes.Id ?? "");
+    const own = ownButtons(ribbon);
+    // An entry of the view with the same id is not there because a menu of the subgrid has one.
+    const inPlace = new Set(own.flatMap(({ id, location }) => (belongsTo(id, location) ? [id] : [])));
+    const elsewhere = new Set(own.flatMap(({ id }) => (inPlace.has(id) ? [] : [id])));
+    for (const { attributes } of added) if (!elsewhere.has(attributes.Id ?? "")) places.delete(attributes.Id ?? "");
     return places;
 }
 

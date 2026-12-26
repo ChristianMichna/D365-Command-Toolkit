@@ -36,7 +36,8 @@ and takes proposals of an AI.
 - moving buttons, menus and menu entries of Microsoft and of installed solutions (`src/core/ribbon/movingOriginals.ts`). The ribbon hides the original and
   writes the button once more, with the same id and everything the app tells about it, so its conditions and its click stay the ones of Microsoft. Later changes of
   Microsoft to it no longer arrive, which the window says, and the original can come back at any time. Modern commands of others, the buttons at the very top
-  and menus with an entry the app does not describe cannot move. An entry that is hidden when its menu moves only comes back with the original menu,
+  and menus with an entry the app does not describe cannot move. An entry of a moved menu that is
+  hidden and published only comes back with the original of the menu,
 - new buttons (`src/core/ribbon/commandEditing.ts`): label, the script function a click calls and what it gets (`parameters.ts`: values the app fills in and fixed ones, in any order), and conditions taken over from other
   buttons of the same bar. A command other buttons run too is copied first, so they keep theirs. The functions to pick from are read from the script itself
   (`src/core/scriptFunctions.ts`). The ones it declares at the top with `const`, `let` or `class` are left out, because the app does not find them. A name can
@@ -114,7 +115,7 @@ other table does not have, and those somebody has changed there. So are other ch
 
 They can also get another icon, and their own one back (`src/core/ribbon/restyling.ts`). For that the ribbon writes the button once more in its place, with
 everything else as the app has it. A menu keeps its icon: the app would no longer fill a copy of it. Some entries for Excel have the same id in the view and
-in the subgrid. Only the one of the view can change.
+in the subgrid. A ribbon only reaches the one of the view, so the one of the subgrid can neither change nor move nor be hidden by itself.
 
 A new button or menu is a modern one. One of the ribbon is there for users who switch it on in the settings, and in the extension for VS Code, which cannot
 send modern ones. What exists can always be changed, whatever the settings say. An entry is of the kind of its menu.

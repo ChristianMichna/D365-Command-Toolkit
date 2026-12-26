@@ -31,6 +31,7 @@ async function open(location: BarLocation = "form", prepare?: (ribbon: OwnRibbon
     return {
         ...lab,
         find,
+        nameOf,
         idsIn,
         move: (id: string, place: Place) => lab.state().moveButton(nameOf(id), place),
         leave: (id: string, isShown: boolean) => lab.state().leaveOwnVersion({ id, action: nameOf(id).action! }, isShown),
@@ -54,12 +55,12 @@ async function open(location: BarLocation = "form", prepare?: (ribbon: OwnRibbon
         },
         /**
          * Publishes the draft; the app must then have what the preview has shown, and the window goes on from there.
-         * @param unseen The actions whose change nobody can tell from the app.
+         * @param unseen The actions and hidden places whose change nobody can tell from the app.
          */
         arrives: async (unseen: string[] = []) => {
             expect(lab.state().findings).toEqual({ status: "ready", value: [] });
             const [preview, draft] = [lab.shown(), lab.draft()];
-            const app = { ...PROVEN.proof.app, unseen: unseen.map((id) => ({ kind: "CustomAction", id })) };
+            const app = { ...PROVEN.proof.app, unseen: unseen.map((id) => ({ kind: id.endsWith(".Hide") ? "HideCustomAction" : "CustomAction", id })) };
             expect(await lab.run(lab.own(), draft)).toEqual({ ...PROVEN, proof: { ...PROVEN.proof, app } });
             expect(asInApp(await loadBar(createFakeDataverseClient(lab.world), LAB, location))).toEqual(asInApp(preview));
             lab.state().settle(LAB, draft);
@@ -221,6 +222,146 @@ describe("a menu of Microsoft", () => {
         move(entry, { beside: inView("NewRecord"), side: "before" });
         expect(idsIn(inView("NewRecord")).slice(0, 2)).toEqual([entry, inView("NewRecord")]);
         await arrives();
+    });
+});
+
+describe("an entry of a menu of Microsoft", () => {
+    const ENTRY = inView("StaticWorksheetAll");
+    const FIRST = { beside: inView("NewRecord"), side: "before" } as const;
+    /** With a way to publish after each step, or only at the end. */
+    async function openMenu(isEach: boolean) {
+        const lab = await open("view");
+        const entries = () => lab.find(EXCEL)!.menu![0]!.controls.flatMap(({ id, isHidden }) => (isHidden ? [] : [id]));
+        const places = () => everyControl(lab.shown()).filter(({ id, isHidden }) => id === ENTRY && !isHidden).length;
+        /** Where the menu is hidden already, the app does not name what is hidden in it. */
+        const unnamed = [`cmdkit.${ENTRY}.Hide`];
+        return { ...lab, unnamed, entries, places, before: asInApp(lab.shown()), old: entries(), step: () => (isEach ? lab.arrives() : Promise.resolve()) };
+    }
+
+    describe.each([
+        ["published step by step", true],
+        ["published at the end", false],
+    ])("%s", (_, isEach) => {
+        it("stays where the user has put it when its menu goes back, and then goes back itself", async () => {
+            const { move, leave, unnamed, step, arrives, entries, places, old, before, shown, idsIn } = await openMenu(isEach);
+            move(EXCEL, FIRST);
+            await step();
+            move(ENTRY, FIRST);
+            if (isEach) await arrives(unnamed);
+            leave(EXCEL, true);
+            await arrives();
+            expect([places(), entries()]).toEqual([1, old.filter((id) => id !== ENTRY)]);
+            expect(idsIn(ENTRY)).toContain(FIRST.beside);
+            leave(ENTRY, true);
+            await arrives();
+            expect(asInApp(shown())).toEqual(before);
+        });
+
+        it("goes back into its menu, also when that stands elsewhere now", async () => {
+            const { state, nameOf, find, move, leave, step, arrives, entries, places, old, before, shown, changes } = await openMenu(isEach);
+            move(ENTRY, FIRST);
+            await step();
+            move(EXCEL, FIRST);
+            if (!isEach) state().setText({ id: ENTRY, action: nameOf(ENTRY).action! }, { attribute: "LabelText", language: null }, "Other");
+            await step();
+            leave(ENTRY, true);
+            expect(find(ENTRY)).toMatchObject({ label: "Static Worksheet" });
+            expect([places(), entries()]).toEqual([1, old]);
+            await arrives();
+            expect(entries()).toEqual(old);
+            leave(EXCEL, true);
+            await arrives();
+            expect(asInApp(shown())).toEqual(before);
+            if (!isEach) expect(changes()).toEqual([]);
+        });
+
+        it("is hidden for everybody when it goes out of a moved menu, which the changes say", async () => {
+            const { state, own, draft, move, leave, unnamed, step, arrives, entries, places, old, before, shown } = await openMenu(isEach);
+            move(EXCEL, FIRST);
+            await step();
+            leave(ENTRY, false);
+            expect([places(), entries()]).toEqual([0, old.filter((id) => id !== ENTRY)]);
+            const parts = groupChanges(own(), draft()).filter(({ changes }) => changes.some(({ part }) => part.id.endsWith(`${ENTRY}.Hide`)));
+            expect(parts).toHaveLength(1);
+            if (isEach) expect(parts[0]!.facts).toMatchObject([{ kind: "hidden", button: { id: ENTRY } }]);
+            await arrives(unnamed);
+            leave(EXCEL, true);
+            await arrives();
+            expect(places()).toBe(0);
+            state().showAgain(ENTRY);
+            await arrives();
+            expect(asInApp(shown())).toEqual(before);
+        });
+    });
+
+    it("comes back into its moved menu as long as it is known how it is written", async () => {
+        const { state, move, arrives, entries, old } = await openMenu(false);
+        state().hide(ENTRY);
+        move(EXCEL, FIRST);
+        expect(entries()).not.toContain(ENTRY);
+        state().showAgain(ENTRY);
+        expect(entries()).toEqual(old);
+        await arrives();
+        expect(entries()).toEqual(old);
+    });
+
+    it("waits for the original of its menu when only that knows how it is written", async () => {
+        const { state, move, leave, arrives, entries, old, changes, draft } = await openMenu(true);
+        state().hide(ENTRY);
+        await arrives();
+        move(EXCEL, FIRST);
+        await arrives();
+        expect(state().withShown(ENTRY)).toBeNull();
+        state().showAgain(ENTRY);
+        expect(changes()).toEqual([]);
+        leave(EXCEL, true);
+        expect(state().withShown(ENTRY)).not.toEqual(draft());
+        state().showAgain(ENTRY);
+        await arrives();
+        expect(entries()).toEqual(old);
+    });
+
+    it("leaves the one of the subgrid with the same id alone, which has to stay in its menu", async () => {
+        const { state, move, arrives } = await openMenu(false);
+        move(ENTRY, FIRST);
+        await arrives();
+        const [MENU, NEW] = ["ExportToExcel", "NewRecord"].map((key) => `Mscrm.SubGrid.cmdkit_lab.${key}`) as [string, string];
+        const lab = await open("subgrid");
+        const entries = () => lab.find(MENU)!.menu![0]!.controls.map(({ id, isHidden }) => [id, isHidden]);
+        const before = entries();
+        expect(before).toContainEqual([ENTRY, undefined]);
+        lab.state().hide(ENTRY);
+        lab.move(ENTRY, { beside: NEW, side: "before" });
+        expect(lab.changes()).toEqual([]);
+        lab.move(MENU, { beside: NEW, side: "before" });
+        lab.move(ENTRY, { beside: NEW, side: "before" });
+        lab.leave(ENTRY, false);
+        expect(entries()).toEqual(before);
+        await lab.arrives();
+        lab.leave(MENU, true);
+        await lab.arrives();
+        expect(entries()).toEqual(before);
+        expect(state().own.status).toBe("ready");
+    });
+
+    it("is hidden in the view only, also when its menu in the subgrid has moved", async () => {
+        const lab = await open("subgrid");
+        lab.move("Mscrm.SubGrid.cmdkit_lab.ExportToExcel", { beside: "Mscrm.SubGrid.cmdkit_lab.NewRecord", side: "before" });
+        await lab.arrives();
+        await lab.state().selectLocation("view");
+        lab.state().hide(ENTRY);
+        expect(lab.find(ENTRY)).toMatchObject({ isHidden: true });
+        await lab.state().selectLocation("subgrid");
+        expect(lab.find(ENTRY)).not.toHaveProperty("isHidden");
+    });
+
+    it("stays in its menu with an own one whose action comes early", async () => {
+        const early = inExportMenu.replace(/Sequence="\d+"/, 'Sequence="0"');
+        const { move, find, arrives } = await open("view", (ribbon) => withParts(ribbon, early));
+        const before = find(EXCEL)!.menu![0]!.controls.map(({ id }) => id);
+        move(EXCEL, FIRST);
+        expect(find(EXCEL)!.menu![0]!.controls.map(({ id }) => id)).toEqual(before);
+        await arrives(["own.Export.CustomAction"]);
     });
 });
 

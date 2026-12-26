@@ -324,6 +324,9 @@ export interface Messages {
         moveHint: string;
         /** At a button of Microsoft this ribbon has moved. */
         ownVersion: string;
+        /** At something hidden that cannot be shown again on its own. */
+        bound: (place: string) => string;
+        waits: string;
         restore: string;
         showAgain: string;
         hideThis: (label: string) => string;
@@ -1010,9 +1013,11 @@ export const en: Messages = {
         menuIconHint: "The icon of a menu of Microsoft cannot change.",
         later: "Icon and place can only change once the button is back after publishing.",
         cannotMove: "This button cannot move, because the app does not tell everything about it.",
-        elsewhere: (place) => `Icon and place cannot change here. This button belongs to “${place}”.`,
+        elsewhere: (place) => `This button belongs to “${place}” and can neither change nor be hidden here.`,
         moveHint:
             "Once you move this button, it is part of your ribbon. Changes Microsoft makes to it later no longer arrive. You can always go back to the original.",
+        bound: (place) => `This entry belongs to “${place}”. It can neither move nor be hidden here.`,
+        waits: "Only comes back once its menu, which you have moved, is the original again.",
         ownVersion: "A button of Microsoft that your ribbon has moved. Changes Microsoft makes to it later do not arrive here.",
         restore: "Back to the original",
         showAgain: "Show again",

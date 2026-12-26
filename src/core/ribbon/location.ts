@@ -22,6 +22,12 @@ export function locationOf(ribbonId: string): BarLocation | null {
     return (area && BY_ID_PREFIX[area]) || null;
 }
 
+/**
+ * Whether a ribbon can hide a button of a bar, or write another one in its place. The menu for Excel of the subgrid has entries with ids of
+ * the view. What a ribbon does to such a place only happens in the view. Measured on a real environment.
+ */
+export const belongsTo = (ribbonId: string, bar: BarLocation | null) => sameBar(locationOf(ribbonId), bar);
+
 /** The numbers of the tabs in the ribbon, by the part of the ids of their groups that names them. The data of the app has other ones. */
 const MAIN_TAB = 100;
 const TABS: Record<string, number> = { MainTab: MAIN_TAB, View: 1100, Chart: 1150, Developer: 1300 };

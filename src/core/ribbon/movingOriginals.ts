@@ -3,15 +3,15 @@
  * place, with the same id and everything else as it was. From then on it can change like an own one, while Microsoft's changes to the original
  * no longer arrive.
  */
-import { element, elementsOf, type XmlElement } from "../xml/xml";
-import { entriesIn, everyControl, everyList, type AppBar, type BarControl } from "./appBar";
+import { element, elementsOf, withDescendants, type XmlElement } from "../xml/xml";
+import { entriesIn, everyControl, everyList, type AppBar, type BarContent, type BarControl, type BarList } from "./appBar";
 import { hide, placesOfHides, showAgain } from "./hiding";
-import { locationOf, sameBar } from "./location";
+import { belongsTo, sameBar } from "./location";
 import { ENTRIES, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
-import { addedTo, moveButton, takenOut, type Place } from "./placing";
+import { addedTo, inTime, moveButton, takenOut, type Place } from "./placing";
 import { referenceKey, referencesIn } from "./references";
-import { attributesOf, mapInside, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
+import { attributesOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
 /** The action that writes a button in its own place, as the tool does for another icon and other tools for every change. */
@@ -24,7 +24,7 @@ const inPlaceOf = ({ parts }: OwnRibbon, id: string): RibbonPart | undefined =>
 /** The buttons of Microsoft this ribbon has moved: it hides the originals and has buttons with the same ids. */
 export function movedOriginals(ribbon: OwnRibbon): Set<string> {
     const hidden = new Set(placesOfHides(ribbon));
-    return new Set(ownButtons(ribbon).flatMap(({ id, list }) => (list !== null && hidden.has(id) ? [id] : [])));
+    return new Set(ownButtons(ribbon).flatMap(({ id, list, location }) => (list !== null && hidden.has(id) && belongsTo(id, location) ? [id] : [])));
 }
 
 /**
@@ -38,6 +38,9 @@ export function takenOriginals(ribbon: OwnRibbon, surroundings: Surroundings | n
     const isOfOthers = (id: string) => !surroundings || surroundings.has(referenceKey({ what: "place", id }));
     return new Set(buttons.flatMap(({ id, action, isInline }) => (moved.has(id) || (isInline && actions.has(action) && isOfOthers(id)) ? [id] : [])));
 }
+
+/** Whether an entry has to stay in the menu it has come along with, because nothing can hide the original once the menu is back. */
+export const isBound = ({ id, location, isInline }: OwnButton) => isInline && !belongsTo(id, location);
 
 /** Writes buttons of Microsoft the way this ribbon has to, a menu with its entries. Null for one that nobody can write. */
 function writer(ribbon: OwnRibbon, bar: AppBar): (control: BarControl) => XmlElement | null {
@@ -57,7 +60,7 @@ function writer(ribbon: OwnRibbon, bar: AppBar): (control: BarControl) => XmlEle
         return mapInside(control.written, (each) => (each.name === "Controls" ? { ...each, children: lists.get(each.attributes.Id ?? "") ?? [] } : each));
     };
     // Nobody can change the ones at the very top.
-    const isMovable = ({ id, isHidden }: BarControl) => !isHidden && !added.has(id) && bar.location !== "top" && sameBar(locationOf(id), bar.location);
+    const isMovable = ({ id, isHidden }: BarControl) => !isHidden && !added.has(id) && bar.location !== "top" && belongsTo(id, bar.location);
     return (control) => (isMovable(control) ? write(control) : null);
 }
 
@@ -66,7 +69,7 @@ export type Movable = Pick<OwnButton, "id" | "canBeEntry"> & { action: string | 
 
 /** The buttons of a bar that can move, by their ids. */
 export function movableIn(ribbon: OwnRibbon, bar: AppBar): Map<string, Movable> {
-    const own = ownButtons(ribbon).filter(({ list, location }) => list !== null && sameBar(location, bar.location));
+    const own = ownButtons(ribbon).filter((button) => button.list !== null && sameBar(button.location, bar.location) && !isBound(button));
     const write = writer(ribbon, bar);
     const originals = everyControl(bar).flatMap((control): Movable[] => {
         const copy = write(control);
@@ -84,6 +87,8 @@ interface Base {
     /** The one of the publisher of the solution. */
     prefix: string;
     surroundings: Surroundings | null;
+    /** How the buttons look that the published ribbon hides, as far as they are known. */
+    originals?: BarContent;
 }
 
 /** Hides a button of Microsoft and writes it into the same list. Null when the tool cannot. */
@@ -101,22 +106,85 @@ function takenOver(ribbon: OwnRibbon, id: string, { barOf, published, prefix, su
     const later = rest.parts.flatMap(({ xml }) =>
         xml.name === "CustomAction" && lists.has(xml.attributes.Location ?? "") ? [Number(xml.attributes.Sequence)] : [],
     );
-    const Sequence = before?.xml.attributes.Sequence ?? String(Math.min(100, ...later.map((sequence) => sequence - 1)));
+    const first = Math.min(100, ...later.flatMap((sequence) => (sequence > 1 ? [sequence - 1] : [])));
+    const Sequence = before?.xml.attributes.Sequence ?? String(first);
     const action = before?.id ?? newId(ribbon, `${prefix}.${id}.Moved`, surroundings);
     const xml = element("CustomAction", { Id: action, Location: `${list.id}._children`, Sequence }, [element("CommandUIDefinition", {}, [copy])]);
-    return { ribbon: { ...rest, parts: [...rest.parts, { id: action, xml }] }, button: { id, action } };
+    return { ribbon: inTime({ ...rest, parts: [...rest.parts, { id: action, xml }] }, action), button: { id, action } };
 }
 
 const orderIn = (bar: AppBar | null) => JSON.stringify(bar && everyList(bar).map(({ id, controls }) => [id, controls.map((control) => control.id)]));
 
 /** Moves an own button, or one of Microsoft. Returns the same ribbon when it cannot stand there, or does already. */
 export function moveAny(ribbon: OwnRibbon, { id, action }: Omit<Movable, "canBeEntry">, place: Place, base: Base): OwnRibbon {
+    const { barOf, published, prefix, surroundings } = base;
     const own = ownButtons(ribbon).find((button) => button.id === id && button.action === action);
-    if (own && own.list !== null) return moveButton(ribbon, base.barOf(ribbon), own, place, base.surroundings);
+    if (own && own.list !== null) {
+        if (isBound(own)) return ribbon;
+        const moved = moveButton(ribbon, barOf(ribbon), own, place, surroundings);
+        const hasLeft = moved !== ribbon && takenOriginals(ribbon, surroundings).has(id) && !isInAction(moved, own);
+        // From now on it would stand twice in the app when its menu goes back.
+        return hasLeft ? hide(moved, published, id, prefix, surroundings) : moved;
+    }
     const taken = takenOver(ribbon, id, base);
     if (!taken) return ribbon;
-    const moved = moveButton(taken.ribbon, base.barOf(taken.ribbon), taken.button, place, base.surroundings);
-    return moved === taken.ribbon || orderIn(base.barOf(moved)) === orderIn(base.barOf(ribbon)) ? ribbon : moved;
+    const moved = moveButton(taken.ribbon, barOf(taken.ribbon), taken.button, place, surroundings);
+    return moved === taken.ribbon || orderIn(barOf(moved)) === orderIn(barOf(ribbon)) ? ribbon : moved;
+}
+
+const isInAction = (ribbon: OwnRibbon, { id, action }: ButtonName) => ownButtons(ribbon).some((button) => button.id === id && button.action === action);
+
+/** Where an entry of Microsoft stands in its menu, if this ribbon has moved that. Null for any other button, and where nobody knows. */
+function placeInMoved(ribbon: OwnRibbon, id: string, { barOf, published, originals, surroundings }: Base): BarList | null {
+    const taken = takenOriginals(ribbon, surroundings);
+    const lists = new Set(ownButtons(ribbon).flatMap((button) => (taken.has(button.id) && button.id !== id ? (button.menu ?? []) : [])));
+    // An entry that is published somewhere else does not tell where it comes from.
+    const bars = [originals, movedOriginals(published).has(id) ? null : barOf(published)];
+    const all = bars.flatMap((bar) => (bar ? everyList(bar) : []));
+    return all.find((list) => lists.has(list.id) && list.controls.some((control) => control.id === id)) ?? null;
+}
+
+/**
+ * Puts an entry of Microsoft back into its menu, which this ribbon has moved: the original of the entry is hidden with the original of the
+ * menu. Null when nobody knows how the entry is written.
+ */
+function backInMoved(ribbon: OwnRibbon, id: string, { id: list, controls }: BarList, base: Base): OwnRibbon | null {
+    const { barOf, published, prefix, surroundings } = base;
+    const bar = barOf(published);
+    const control = bar && everyControl(bar).find((each) => each.id === id);
+    const own = ownButtons(ribbon).find((button) => button.id === id && button.list !== null);
+    const written = bar && control?.written ? (own ? control.written : writer(ribbon, bar)(control)) : null;
+    if (!own && !written) return null;
+    const action = newId(ribbon, `${prefix}.${id}.Moved`, surroundings);
+    const xml = element("CustomAction", { Id: action, Location: `${list}._children`, Sequence: "100" }, [
+        element("CommandUIDefinition", {}, written ? [written] : []),
+    ]);
+    const start = own ? ribbon : { ...ribbon, parts: [...ribbon.parts, { id: action, xml }] };
+    const ids = controls.map((each) => each.id);
+    const isThere = new Set(ownButtons(start).flatMap((button) => (button.list === list ? [button.id] : [])));
+    const before = ids
+        .slice(0, ids.indexOf(id))
+        .filter((each) => isThere.has(each))
+        .at(-1);
+    const behind = ids.slice(ids.indexOf(id) + 1).find((each) => isThere.has(each));
+    const place: Place = before ? { beside: before, side: "after" } : behind ? { beside: behind, side: "before" } : { into: list };
+    const back = moveButton(start, barOf(start), own ?? { id, action }, place, surroundings);
+    const placed = ownButtons(back).find((button) => button.id === id && button.list === list);
+    if (!placed) return null;
+    // Whatever the user has changed in the own version goes, as far as Microsoft's is known.
+    const isIt = ({ name, attributes }: XmlElement) => name === written?.name && attributes.Id === id;
+    const attributes = { ...written?.attributes, ...(placed.sequence !== null && { Sequence: String(placed.sequence) }) };
+    return mapParts(showAgain(back, id), ({ xml }) =>
+        xml.name === "CustomAction" ? mapInside(xml, (each) => (isIt(each) ? { ...each, attributes } : each)) : xml,
+    );
+}
+
+/**
+ * Shows a hidden button of Microsoft again. Null for an entry that can only come back with the original of its menu.
+ */
+export function shownAgain(ribbon: OwnRibbon, id: string, base: Base): OwnRibbon | null {
+    const list = placeInMoved(ribbon, id, base);
+    return list ? backInMoved(ribbon, id, list, base) : showAgain(ribbon, id);
 }
 
 /** Gives own buttons that only made room their published numbers back, as long as everything stays in its place. */
@@ -131,25 +199,29 @@ function withOldNumbers(ribbon: OwnRibbon, { barOf, published }: Pick<Base, "bar
 }
 
 /**
- * Takes the own version of a button of Microsoft away. What the user has put into its menu stays in the one of Microsoft.
- * @param isShown Whether the original comes back. Otherwise it stays hidden for everybody.
+ * Takes the own version of a button of Microsoft away, or takes an entry out of the own version of its menu. What the user has put into its
+ * menu stays in the one of Microsoft.
+ * @param isShown Whether the original comes back. Otherwise nobody sees the button any more.
  */
-export function withoutOwnVersion(
-    ribbon: OwnRibbon,
-    { id, action }: ButtonName,
-    isShown: boolean,
-    { surroundings, ...base }: Pick<Base, "barOf" | "published"> & { surroundings: Surroundings },
-): OwnRibbon {
-    const originals = takenOriginals(ribbon, surroundings);
-    const inCopy = ownButtons(ribbon).filter((button) => button.action === action);
-    const lists = inCopy.filter((button) => originals.has(button.id)).flatMap(({ menu }) => menu ?? []);
-    const ofUser = inCopy.filter((button) => !originals.has(button.id));
-    const kept = ofUser.reduce(
-        (draft, button) => (button.list !== null && lists.includes(button.list) ? addedTo(draft, button.list, button, surroundings) : draft),
+export function withoutOwnVersion(ribbon: OwnRibbon, { id, action }: ButtonName, isShown: boolean, base: Base & { surroundings: Surroundings }): OwnRibbon {
+    const { published, prefix, surroundings } = base;
+    const list = isShown ? placeInMoved(ribbon, id, base) : null;
+    if (list) return withOldNumbers(backInMoved(ribbon, id, list, base) ?? ribbon, base);
+    const copy = takenOut(ribbon, { id, action });
+    if (!copy || ownButtons(ribbon).some((button) => button.id === id && button.action === action && isBound(button))) return ribbon;
+    const inCopy = new Set(withDescendants(copy.control).map(({ attributes }) => attributes.Id));
+    const buttons = ownButtons(ribbon).filter((button) => button.action === action && inCopy.has(button.id));
+    // The original of an entry that has been moved here stays hidden, so its own version is needed.
+    const moved = movedOriginals(ribbon);
+    const taken = takenOriginals(ribbon, surroundings);
+    const isOriginal = (button: OwnButton) => button.id === id || (taken.has(button.id) && !moved.has(button.id));
+    const lists = buttons.filter(isOriginal).flatMap(({ menu }) => menu ?? []);
+    const kept = buttons.reduce(
+        (draft, button) =>
+            button.list !== null && !isOriginal(button) && lists.includes(button.list) ? addedTo(draft, button.list, button, surroundings) : draft,
         ribbon,
     );
-    const taken = takenOut(kept, { id, action });
-    if (!taken) return ribbon;
-    const rest = withoutUnused(taken.rest, referencesIn(taken.control), surroundings);
-    return withOldNumbers(isShown ? showAgain(rest, id) : rest, base);
+    const left = takenOut(kept, { id, action }) ?? copy;
+    const rest = withoutUnused(left.rest, referencesIn(left.control), surroundings);
+    return withOldNumbers(isShown ? showAgain(rest, id) : hide(rest, published, id, prefix, surroundings), base);
 }

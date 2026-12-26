@@ -41,6 +41,8 @@ interface Props {
     addable: ReadonlyArray<"modern" | "classic">;
     /** Null while nothing can change. */
     onShowAgain: ((id: string) => void) | null;
+    /** Not for an entry that waits for the original of its menu. */
+    canShowAgain: (id: string) => boolean;
     /** The ids of the buttons nobody has published yet. */
     added: ReadonlySet<string>;
     /** Those of Microsoft that are part of the own ribbon now. */
@@ -173,6 +175,7 @@ function Lists({
     onAdd,
     addable,
     onShowAgain,
+    canShowAgain,
     added,
     taken,
 }: NonNullable<Props["own"]> & Omit<Props, "own" | "location" | "onLocation">) {
@@ -251,6 +254,7 @@ function Lists({
                         <summary>{m.list.withoutButton(changes.length)}</summary>
                         <ul className="plain">
                             {changes.map(({ id, xml, hides }) => {
+                                const isWaiting = hides !== null && !ownIds.has(hides) && !canShowAgain(hides);
                                 const target = hides ?? xml.attributes.Location ?? id;
                                 return (
                                     <li key={`${xml.name}:${id}`} className="row-text" title={target}>
@@ -263,7 +267,8 @@ function Lists({
                                                     {problemText(problem, m)}
                                                 </span>
                                             ))}
-                                        {hides !== null && onShowAgain && !ownIds.has(hides) && (
+                                        {isWaiting && <span className="secondary">{m.details.waits}</span>}
+                                        {hides !== null && onShowAgain && !ownIds.has(hides) && !isWaiting && (
                                             <button
                                                 type="button"
                                                 className="button"

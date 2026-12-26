@@ -68,7 +68,15 @@ async function loadPartsOf(client: DataverseClient, owner: string): Promise<Arra
         read("ribboncommands", "command", "commanddefinition"),
         read("ribbonrules", "ruleid", "ruledefinition"),
     ]);
-    return parts.flat();
+    // Dataverse writes some hidden places twice, once for each spelling of their tab. The ribbon has them once.
+    const known = new Set<string>();
+    return parts.flat().filter(({ table, part }) => {
+        const key = JSON.stringify([table, part.xml]);
+        if (part.xml.name !== "HideCustomAction") return true;
+        const isNew = !known.has(key);
+        known.add(key);
+        return isNew;
+    });
 }
 
 const loadParts = async (client: DataverseClient, table: string): Promise<RibbonPart[]> =>

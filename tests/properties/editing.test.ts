@@ -17,13 +17,13 @@ import { addButton } from "../../src/core/ribbon/commandEditing";
 import type { Condition } from "../../src/core/ribbon/conditions";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setText, textsOf } from "../../src/core/ribbon/editing";
-import { hide, showAgain } from "../../src/core/ribbon/hiding";
+import { hide } from "../../src/core/ribbon/hiding";
 import { iconOf } from "../../src/core/ribbon/icon";
 import { isModernGroup, locationOf, sameBar } from "../../src/core/ribbon/location";
 import { ownChains, type Chain } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { deleteButton, type Place } from "../../src/core/ribbon/placing";
-import { movableIn, moveAny, movedOriginals, withoutOwnVersion } from "../../src/core/ribbon/movingOriginals";
+import { movableIn, moveAny, movedOriginals, shownAgain, takenOriginals, withoutOwnVersion } from "../../src/core/ribbon/movingOriginals";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { changesBetween, type RibbonChange } from "../../src/core/ribbon/ribbonChanges";
@@ -200,7 +200,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
             const originals = await loadOriginals(client, LAB, location);
             const shown = (draft: OwnRibbon) => draftBar(published, base, draft, originals);
 
-            const basis = { barOf: shown, published: base, prefix: "cmdkit", surroundings };
+            const basis = { barOf: shown, published: base, prefix: "cmdkit", surroundings, originals };
             function moved(draft: OwnRibbon, button: { id: string; action: string | null; modern?: unknown }, place: Place): OwnRibbon {
                 const before = shown(draft);
                 const next = moveAny(draft, button, place, basis);
@@ -247,7 +247,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                                 surroundings,
                             ).ribbon;
                         else if (each.kind === "delete")
-                            draft = movedOriginals(draft).has(button.id)
+                            draft = takenOriginals(draft, surroundings).has(button.id)
                                 ? withoutOwnVersion(draft, button, false, basis)
                                 : deleteButton(draft, button, surroundings);
                         else if (each.kind === "moveOriginal") {
@@ -261,12 +261,14 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                             const own = taken[each.button % taken.length];
                             if (!own) continue;
                             draft = withoutOwnVersion(draft, own, each.isShown, basis);
-                            expect(everyControl(shown(draft)).find(({ id }) => id === own.id)?.isHidden ?? false).toBe(!each.isShown);
+                            // A moved menu does not show what is hidden in it.
+                            const now = everyControl(shown(draft)).filter(({ id, isHidden }) => id === own.id && !isHidden);
+                            expect(now).toHaveLength(each.isShown ? 1 : 0);
                         } else if (each.kind === "toggle") {
                             const own = new Set([base, draft].flatMap(chainButtons).map(({ id }) => id));
                             const others = everyControl(shown(draft)).filter(({ id, modern }) => !own.has(id) && !modern);
                             const { id, isHidden } = others[each.button % others.length]!;
-                            draft = isHidden ? showAgain(draft, id) : hide(draft, base, id, "cmdkit", surroundings);
+                            draft = isHidden ? (shownAgain(draft, id, basis) ?? draft) : hide(draft, base, id, "cmdkit", surroundings);
                         } else if (each.kind === "icon") {
                             const others = everyControl(shown(draft)).filter(
                                 ({ id, isHidden }) => written.has(id) && !movedOriginals(draft).has(id) && !isHidden && sameBar(locationOf(id), location),

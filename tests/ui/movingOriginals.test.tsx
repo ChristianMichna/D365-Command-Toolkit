@@ -54,6 +54,21 @@ describe("a button of Microsoft", () => {
         expect(publish()).toBeDisabled();
     });
 
+    it("takes its entries along, which can only be hidden and then wait for the original", async () => {
+        const { user } = await openWindow(/^Hauptansicht/);
+        await user.click(others().getAllByRole("button", { name: /^Export to Excel\s*Menü/ })[0]!);
+        await user.click(press("Nach links"));
+        await user.click(own().getByRole("button", { name: /^Static Worksheet\s*Microsoft$/ }));
+        expect(details().queryByRole("button", { name: /löschen$/ })).toBeNull();
+        expect(details().queryByRole("button", { name: "Zurück zum Original" })).toBeNull();
+        await user.click(press("Für alle ausblenden"));
+        // The user goes on at the menu.
+        expect(details().getByRole("heading", { name: "Export to Excel" })).toBeVisible();
+        expect(own().queryByRole("button", { name: /^Static Worksheet\s*Microsoft$/ })).toBeNull();
+        await user.click(screen.getByRole("button", { name: /wieder einblenden$/ }));
+        expect(own().getByRole("button", { name: /^Static Worksheet\s*Microsoft$/ })).toBeVisible();
+    });
+
     it("keeps its text in every language until the user writes another one", async () => {
         const { user } = await openMoved();
         const label = details().getByRole("textbox", { name: "Beschriftung" });

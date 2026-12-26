@@ -160,9 +160,12 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
     const factsOf = (key: string): ButtonFact[] => {
         const [was, is] = [oldChains.get(key), currentChains.get(key)];
         if (!is) {
-            if (!was || isAlong(was, old, oldOriginals)) return [];
-            if (!oldOriginals.has(was.button.id)) return [{ button: was.button, kind: "deleted" }];
-            return [{ button: was.button, kind: isHidden.has(was.button.id) ? "hidden" : "original" }];
+            if (!was) return [];
+            const { button } = was;
+            const wasAlong = isAlong(was, old, oldOriginals);
+            if (!wasAlong && !oldOriginals.has(button.id)) return [{ button, kind: "deleted" }];
+            if (isHidden.has(button.id)) return [{ button, kind: "hidden" }];
+            return wasAlong ? [] : [{ button, kind: "original" }];
         }
         if (!was) return isAlong(is, current, originals) ? [] : [{ button: is.button, kind: originals.has(is.button.id) ? "moved" : "added" }];
         const { button } = is;

@@ -3,7 +3,7 @@ import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { entriesIn, everyControl, rawControls, type AppBar, type AppMetadata } from "../../src/core/ribbon/appBar";
-import type { BarLocation } from "../../src/core/ribbon/location";
+import { belongsTo, type BarLocation } from "../../src/core/ribbon/location";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { previewBar } from "../../src/core/ribbon/preview";
@@ -95,7 +95,7 @@ describe("a button of Microsoft", () => {
             const { state, shown, publishDraft } = await open((ribbon) => without(ribbon, "cmdkit.lab.HideFlow"), location);
             const order = () => everyControl(shown()).map(({ id }) => id);
             const before = order();
-            for (const id of before.filter((each) => each.startsWith("Mscrm."))) {
+            for (const id of before.filter((each) => each.startsWith("Mscrm.") && belongsTo(each, location))) {
                 state().hide(id);
                 await publishDraft();
                 expect(order()).toEqual(before);
@@ -318,6 +318,18 @@ describe("a menu of Microsoft", () => {
     });
 });
 
+it("a hidden place that Dataverse has written down twice is there once", async () => {
+    const { world, state, own, run, draft } = await openLab();
+    const rows = world.tables.ribbondiffs!;
+    // Seen on a real environment: two rows that only differ in how they spell the tab.
+    rows.push({ ...rows.find(({ diffid }) => diffid === "cmdkit.lab.HideFlow")! });
+    await state().openTable(LAB, "form");
+    expect(own().parts.filter(({ id }) => id === "cmdkit.lab.HideFlow")).toHaveLength(1);
+    expect(state().findings).toEqual(CLEAN);
+    state().showAgain(SAVE_AND_CLOSE);
+    expect(await run(own(), draft())).toEqual(PROVEN);
+});
+
 describe("what the hidden buttons look like", () => {
     const asksContact = (url: string) => decodeURIComponent(url).includes('"contact"');
 
@@ -327,11 +339,13 @@ describe("what the hidden buttons look like", () => {
         const { state, requests } = await openLab();
         const asked = () => requests.filter(asksContact).length;
         expect(asked()).toBe(1);
-        // The id does not tell the bar: the subgrid has entries whose ids look like the view.
         await state().selectLocation("view");
-        await state().selectLocation("form");
-        await state().selectLocation("view");
-        expect(asked()).toBe(2);
+        expect(asked()).toBe(1);
+        const both = await openLab((ribbon) => withParts(ribbon, hiding(EXPORT)));
+        await both.state().selectLocation("view");
+        await both.state().selectLocation("form");
+        await both.state().selectLocation("view");
+        expect(both.requests.filter(asksContact)).toHaveLength(2);
     });
 
     it("is tried again when it did not load, and holds nothing up", async () => {

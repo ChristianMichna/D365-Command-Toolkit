@@ -126,11 +126,15 @@ function insert<T extends { Id: string; Sequence?: string }>(others: T[], elemen
         );
 }
 
+/** Some entries have the same id in the view and in the subgrid. A ribbon only reaches the one of the bar the id is made for. */
+const isAt = (name: string, location: string) => {
+    const home = locationOf(location);
+    return !home || APP_CONTEXT[home] === name;
+};
+
 /** Adds a group or a control where an action wants it. Nothing happens when the bar has no such place. */
 function place(bar: AppMetadata, name: string, element: XmlElement, location: string) {
-    // Some entries have the same id in the view and in the subgrid. Only the one of the bar the id is made for is replaced.
-    const home = locationOf(location);
-    if (home && APP_CONTEXT[home] !== name) return;
+    if (!isAt(name, location)) return;
     if (element.name !== "Group") {
         for (const { id, items } of listsOf(bar)) insert(items, rawControl(element), `${id}._children` === location, location);
         return;
@@ -211,17 +215,23 @@ export function redrawBar(recording: Recording, published: OwnRibbon, language: 
     const inOrder = [...actions].sort((a, b) => Number(a.attributes.Sequence) - Number(b.attributes.Sequence));
     for (const action of inOrder)
         for (const element of elementsOf(action).flatMap(elementsOf)) place(bar, recording.name, element, action.attributes.Location ?? "");
-    const hides = parts.filter((part) => part.xml.name === "HideCustomAction");
-    for (const { id, xml } of hides) sections.HideCustomAction[id] = { Location: xml.attributes.Location, ...OWN };
-    const hidden = new Set(hides.map((part) => part.xml.attributes.Location));
-    for (const { Groups } of tabsOf(bar)) if (Groups?.Group) Groups.Group = Groups.Group.filter((group) => !hidden.has(ribbonId(group.Id)));
+    // One after the other: what stood in a menu that is hidden is not there any more. The app only names the places it has found in the bar.
+    for (const { id, xml } of parts) {
+        const { Location = "" } = xml.attributes;
+        if (xml.name !== "HideCustomAction" || !isAt(recording.name, Location)) continue;
+        const isIt = (each: { Id: string }) => ribbonId(each.Id) === Location && !isOwn(each);
+        const lists = [...tabsOf(bar).map(({ Groups }) => Groups?.Group ?? []), ...listsOf(bar).map(({ items }) => items)] as Array<Array<{ Id: string }>>;
+        const holding = lists.filter((each) => each.some(isIt));
+        for (const each of holding) each.splice(0, each.length, ...each.filter((one) => !isIt(one)));
+        if (holding.length) sections.HideCustomAction[id] = { Location, ...OWN };
+    }
 
     const isLeftOut = (control: RawControl) => {
-        const { Id, Command = "" } = control;
+        const { Command = "" } = control;
         const command = own("CommandDefinition", ribbonId(Command));
         const rules = command ? childrenOf(command, "DisplayRules").map((rule) => rule.attributes.Id ?? "") : [];
         if (isOwn(control) && !Command) return true;
-        return (hidden.has(ribbonId(Id)) && !isOwn(control)) || rules.some((rule) => NOT_FOR_THE_APP.includes(rule));
+        return rules.some((rule) => NOT_FOR_THE_APP.includes(rule));
     };
     for (const { items } of listsOf(bar)) items.splice(0, items.length, ...items.filter((control) => !isLeftOut(control)));
     for (const { items } of listsOf(bar)) {

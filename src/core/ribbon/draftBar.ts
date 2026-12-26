@@ -22,7 +22,7 @@ const CONDITION_TYPES = ["display", "enable"] as const;
  */
 export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, ofMicrosoft?: BarContent): AppBar {
     const originals = ofMicrosoft && withOwnCommands(ofMicrosoft, bar, draft);
-    const hides = { before: new Set(placesOfHides(base)), now: new Set(placesOfHides(draft)) };
+    const hides = { before: new Set(placesOfHides(base, bar.location)), now: new Set(placesOfHides(draft, bar.location)) };
     if (!hides.before.size && !hides.now.size) return isSame(base, draft) ? bar : changedBar(bar, bar, base, draft, originals);
     const complete = withOriginals(bar, hides, base, originals);
     const inApp = new Set(everyList(bar).map(({ id }) => id));
@@ -47,7 +47,7 @@ export function lacksOriginals(bar: AppBar, ribbon: OwnRibbon): boolean {
     for (const { id } of buttons) known.delete(id);
     // So is the one an own button, or another icon, has taken the place of.
     const isReplacing = buttons.some(({ list, location }) => list === null && sameBar(location, bar.location));
-    return isReplacing || placesOfHides(ribbon).some((id) => !known.has(id));
+    return isReplacing || placesOfHides(ribbon, bar.location).some((id) => !known.has(id));
 }
 
 /** The originals as the app would have them with the commands and rules of the draft. */
@@ -74,7 +74,7 @@ const isModern = ({ modern }: BarControl) => modern !== undefined;
 const isOfRibbon = (control: BarControl) => !isModern(control);
 
 function marked(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
-    const [before, now] = [hiddenPlaces(base), hiddenPlaces(draft)];
+    const [before, now] = [hiddenPlaces(base, bar.location), hiddenPlaces(draft, bar.location)];
     // What the app shows although the published ribbon hides it, it will go on showing.
     const shown = [...everyControl(inApp), ...inApp.groups].map(({ id }) => id);
     for (const id of shown) if (before.has(id)) now.delete(id);
