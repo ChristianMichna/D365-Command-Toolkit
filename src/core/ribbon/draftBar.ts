@@ -231,8 +231,8 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
         // Modern ones may share a number. Then only the app knows their order.
         const placeInApp = ({ id }: BarControl) => inAppOrder.get(id) ?? Infinity;
         const added = own(false);
-        const modern = added.filter(isModern).sort((a, b) => placeInApp(a) - placeInApp(b) || 0);
-        return { ...list, controls: inOrder([...own(true), ...others], [...added.filter(isOfRibbon), ...modern]) };
+        const modern = [...others, ...added].filter(isModern).sort((a, b) => placeInApp(a) - placeInApp(b) || 0);
+        return { ...list, controls: inOrder([...own(true), ...others.filter(isOfRibbon)], [...added.filter(isOfRibbon), ...modern]) };
     }
 
     /** A list of the app with the own buttons where they stand now. */

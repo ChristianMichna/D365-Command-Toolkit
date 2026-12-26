@@ -1,6 +1,6 @@
 /** The order of buttons of the ribbon and modern commands in one group: beside a hidden button, and in a group somebody has made. */
 import { describe, expect, it } from "vitest";
-import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
+import { createFakeDataverseClient, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyList, loadOriginals, type AppBar } from "../../src/core/ribbon/appBar";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { hide } from "../../src/core/ribbon/hiding";
@@ -23,8 +23,8 @@ const [R1, C4] = ["cmdkit.lab.R1.Button", "cmdkit_mod.C4!cmdkit_lab!0"];
 type Step = { hide: string } | { move: string; side: "before" | "after"; beside: string };
 
 /** What the steps make of the list with a button, first in the preview and then in the app. */
-async function orderAfter(steps: Step[], inList: string) {
-    const { stored, run, world } = await publish((ribbon) => withParts(ribbon, ...ownGroup(GROUP)));
+async function orderAfter(steps: Step[], inList: string, setUp?: (world: FakeWorld) => void) {
+    const { stored, run, world } = await publish((ribbon) => withParts(ribbon, ...ownGroup(GROUP)), { setUp });
     const base = await stored();
     const client = createFakeDataverseClient(world);
     const [published, originals] = [await loadBar(client, LAB, "form"), await loadOriginals(client, LAB, "form")];
@@ -54,6 +54,18 @@ describe("a modern command", () => {
         ["stays there when a button of the ribbon comes before both", [hidden, behindPdf, { move: R1, side: "before", beside: PDF }], [R1, PDF, C4, CHECKER]],
     ])("%s", async (_, steps, expected) => {
         expect(await orderAfter(steps, PDF)).toEqual(expected);
+    });
+
+    it("does not keep the others in place when it shares its number with one of an installed solution", async () => {
+        const [C1, C2, COPILOT] = ["cmdkit_mod.C1!cmdkit_lab!0", "cmdkit_mod.C2!cmdkit_lab!0", "msdyn_msdyn_Mscrm.Form.Copilot.Summarize!0"];
+        const sameNumber = ({ tables }: FakeWorld) => {
+            const rowOf = (id: string) => tables.appactions!.find(({ uniquename }) => uniquename === id)!;
+            rowOf(COPILOT).sequence = rowOf(C1).sequence;
+        };
+        const [F1, F2, R3] = ["F1", "F2", "R3"].map((key) => `cmdkit.lab.${key}.Button`) as [string, string, string];
+        const order = await orderAfter([{ move: R3, side: "after", beside: F1 }], F1, sameNumber);
+        expect(order.slice(order.indexOf(F1)).slice(0, 3)).toEqual([F1, R3, F2]);
+        expect(order.filter((id) => [C1, C2, COPILOT].includes(id))).toEqual([C1, C2, COPILOT]);
     });
 
     const behindB: Step = { move: C4, side: "after", beside: B };

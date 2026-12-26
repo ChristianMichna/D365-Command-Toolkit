@@ -167,9 +167,11 @@ const withNumbers = (ribbon: OwnRibbon, entries: Entry[], numbers: Map<string, n
 
 /** Whether the app would show a list in this order. */
 function isOrder(entries: Entry[]): boolean {
+    // Modern ones may share a number. Then they stand the way they are here.
+    const isAdded = ({ own, modern }: Entry) => own !== null || modern !== undefined;
     const inApp = inOrder(
-        entries.filter(({ own }) => !own),
-        entries.filter(({ own }) => own),
+        entries.filter((entry) => !isAdded(entry)),
+        entries.filter(isAdded),
     );
     return inApp.every((entry, index) => entry === entries[index]) && entries.every(({ own, sequence }) => !own?.modern || (sequence ?? 0) < BUTTONS_IN_GROUP);
 }
