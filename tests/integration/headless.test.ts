@@ -283,7 +283,7 @@ describe("the answer to a call that does not work", () => {
             'There is no unmanaged solution "nope". Call read without solution and table to list them.',
         ],
         ["an unknown table", { action: "read", table: "nope" }, 'There is no table "nope". Call read with a solution to list its tables.'],
-        ["an unknown bar", { action: "read", table: "cmdkit_lab", bar: "ribbon" }, "bar must be one of form, view, subgrid."],
+        ["an unknown bar", { action: "read", table: "cmdkit_lab", bar: "ribbon" }, "bar must be one of form, view, subgrid, top."],
         ["something else than a name", { action: "read", table: 5 }, "table must be a text."],
     ])("says what to change: %s", async (_name, input, error) => {
         connect();

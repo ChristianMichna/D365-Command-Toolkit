@@ -12,7 +12,7 @@ export interface Trial {
     button: string;
     label: string;
     /** The bar it sits in. */
-    place: "form" | "view" | "subgrid";
+    place: "form" | "view" | "subgrid" | "top";
     /** The functions its conditions ask, and those its click runs. */
     rules: string[];
     actions: string[];
@@ -27,6 +27,10 @@ const OF_APP = /\/(GetRecentItems|UpdateRecentItems|IsPdfEnabledForEntity|GetCop
 /** Custom pages come from here. The app was seen to ask for it once or twice by itself, some seconds after it has started. */
 const POWER_APPS = "https://apps.powerapps.com";
 
+/** Commands of a table have a name of several parts on the page. Those at the very top have only their own id. Seen in a real environment. */
+const AT_TOP = "[id*='crm_header_global'][data-id]";
+const OF_TABLE = "[data-id*='|']";
+
 const lastPart = (element: Element) => element.getAttribute("data-id")?.split("|").pop();
 
 /** What the guard sees, as far as it is about the button. `app` is the window of the app itself, where no script of the customer runs. */
@@ -37,10 +41,10 @@ function reportsTo(log: ClickLog, app: Realm, { button, rules, actions }: Trial,
 
     const clicked = ({ target }: Event) => {
         // What does not fit into the bar is in a menu, which is no part of the bar.
-        const command = (target as Partial<Element>).closest?.(":is([role=menubar], [role=menu]) [data-id*='|']");
+        const command = (target as Partial<Element>).closest?.(`:is([role=menubar], [role=menu]) :is(${OF_TABLE}, ${AT_TOP})`);
         if (!command) return;
         if (lastPart(command) === button) log.clicked();
-        else log.clickedOther(command.textContent.trim());
+        else log.clickedOther(command.textContent.trim() || (command.getAttribute("aria-label") ?? "").replace(/\n.*/s, ""));
     };
     const used = (event: Event) => {
         if (/^(Alt|Control|Meta|Shift)$/.test((event as KeyboardEvent).key)) return;
@@ -124,6 +128,7 @@ function watchBar({ button, label, place }: Trial, { frame, showState }: Panel, 
     const startedAt = performance.now();
     let barSince = Infinity;
     let shownPage = "";
+    const isInForm = place === "form" || place === "subgrid";
     setInterval(() => {
         const page = frame.contentDocument;
         if (!page) return showState("warn", texts.left, texts.leftHint);
@@ -135,14 +140,15 @@ function watchBar({ button, label, place }: Trial, { frame, showState }: Panel, 
             if (shownPage) showState("", texts.looking);
         }
         shownPage = search;
-        if (page.querySelector("[role=menubar] button")) barSince = Math.min(barSince, now);
+        if (page.querySelector(`[role=menubar] ${place === "top" ? AT_TOP : OF_TABLE}`)) barSince = Math.min(barSince, now);
         const found = [...page.querySelectorAll<HTMLElement>("[data-id]")].find((each) => lastPart(each) === button);
         if (found) {
-            found.style.outline = "3px solid #6c5cff";
+            // Inside of the button, because the bar at the very top cuts off the rest. The white is for its dark ground.
+            Object.assign(found.style, { outline: "3px solid #6c5cff", outlineOffset: "-3px", boxShadow: "inset 0 0 0 5px #fff" });
             showState("good", texts.there, texts.thereHint(label));
-        } else if (barSince < Infinity && place !== "view" && !/[?&]pagetype=entityrecord\b/.test(search))
-            showState("warn", texts.openRecord, texts.where[place]);
-        else if (now - barSince >= MISSING_AFTER_MS) showState("warn", texts.missing, place === "subgrid" ? texts.where.subgrid : texts.missingHint);
+        } else if (barSince < Infinity && isInForm && !/[?&]pagetype=entityrecord\b/.test(search)) showState("warn", texts.openRecord, texts.where[place]);
+        else if (now - barSince >= MISSING_AFTER_MS)
+            showState("warn", texts.missing, place === "subgrid" ? texts.where.subgrid : place === "top" ? texts.missingAtTop : texts.missingHint);
         else if (!hasPage || (barSince === Infinity && now - startedAt > GIVE_UP_MS)) showState("bad", texts.notStarted);
     }, 500);
 }

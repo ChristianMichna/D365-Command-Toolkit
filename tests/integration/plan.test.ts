@@ -34,6 +34,57 @@ async function problemsOf(changes: Input[], more?: Input) {
 
 afterEach(disconnect);
 
+describe("a plan for the bar at the very top of every app", () => {
+    const TOP = { solution: "cmdkit_lab", bar: "top" };
+    const TEAMS = "Mscrm.TeamsChatCommandButton";
+    const checkTop = async (changes: Input[], more: Input = {}) => {
+        const { version } = await read(TOP);
+        return (await resultOf({ action: "check", ...TOP, version, changes, ...more })) as PlanReport;
+    };
+
+    it("finds the bar without a table, and builds a button and a menu there", async () => {
+        connect();
+        expect(await read({ bar: "top" })).toMatchObject({ table: null, ownButtons: [], bar: [{ label: "Copilot" }, { id: TEAMS }], problems: [] });
+        const report = await checkTop([
+            { do: "addButton", name: "help", label: "Help desk" },
+            { do: "setIcon", button: "help", icon: "Phone" },
+            { do: "setAction", button: "help", action: { kind: "url", address: "https://example.com" } },
+            { do: "addCondition", button: "help", condition: { kind: "formState", state: "Existing" } },
+            { do: "addButton", name: "more", label: "More", menu: true, place: { before: "help" } },
+            { do: "addButton", name: "entry", label: "Entry", place: { into: "more" } },
+            { do: "setAction", button: "entry", action: hello },
+            { do: "hide", button: TEAMS },
+        ]);
+        if (!report.valid) throw new Error(JSON.stringify(report.problems));
+        const { table, bar, ownButtons, problems } = report.after;
+        expect({ table, problems }).toEqual({ table: null, problems: [] });
+        expect(bar).toMatchObject([{ label: "More", entries: [{ label: "Entry" }] }, { label: "Help desk" }, { label: "Copilot" }]);
+        // Dataverse has no modern commands there.
+        expect(JSON.stringify(bar)).not.toContain('"modern"');
+        expect(ownButtons.find(({ id }) => id === report.newButtons.help)).toMatchObject({ bar: "top", click: [{ kind: "url" }] });
+    });
+
+    it("refuses what cannot work there", async () => {
+        connect();
+        const add = { do: "addButton", name: "new", label: "New" };
+        const asks = (condition: Input): Input[] => [add, { do: "addCondition", button: "new", condition }];
+        const problemOf = async (changes: Input[]) => {
+            const report = await checkTop(changes);
+            return report.valid ? null : report.problems.map(({ problem }) => problem).join();
+        };
+        const nothing = "no selected rows and no record whose columns";
+        expect(await problemOf(asks({ kind: "selection", minimum: 1 }))).toContain(nothing);
+        expect(await problemOf(asks({ kind: "value", column: "cmdkit_kind", value: "2" }))).toContain(nothing);
+        expect(await problemOf(asks({ kind: "privilege", privilege: "Write" }))).toContain("must name a table");
+        expect(await problemOf(asks({ kind: "privilege", privilege: "Write", table: "cmdkit_lab" }))).toBeNull();
+        expect(await problemOf([{ ...add, onlyInApp: "Sales" }])).toContain("Every app shows a button of the ribbon");
+        expect(await call({ action: "read", bar: "top", table: "cmdkit_lab" })).toEqual({
+            status: "error",
+            error: "The bar at the very top belongs to no table. Leave table out.",
+        });
+    });
+});
+
 describe("a plan of an AI", () => {
     it("changes own modern commands like any other button, but not those of others", async () => {
         const modern = "cmdkit_mod.C2!cmdkit_lab!0";

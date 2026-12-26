@@ -9,7 +9,8 @@ import { TABLE_NAME } from "./references";
 
 /** The app calls it "null" too when it asks for its data. No table can have this name, because the ones of customers begin with a prefix. */
 const NAME = "null";
-export const WHOLE_APP: Omit<Table, "displayName"> = { name: NAME, traits: [] };
+/** The window says it in the language of the user. */
+export const WHOLE_APP: Table = { name: NAME, displayName: "Whole app", traits: [] };
 export const isWholeApp = (table: string): boolean => table === NAME;
 
 /** What new ids say about where they belong. */

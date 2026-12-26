@@ -110,8 +110,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     );
     const [answeredNo, setAnsweredNo] = useState(NONE);
     const canCombine = useFeature("combining");
-    // Nobody has built it yet for the very top.
-    const canTry = useFeature("trial") && location !== "top";
+    const canTry = useFeature("trial");
     const canAddClassic = useFeature("classicButtons") || !canAddModern;
     const [picked, setPicked] = useState<Selection | null>(null);
     const isNarrow = useIsNarrow();

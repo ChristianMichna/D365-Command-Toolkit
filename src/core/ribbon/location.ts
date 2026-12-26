@@ -1,7 +1,8 @@
 /** The command bars of a table. Dataverse uses two spellings: one in ribbon ids and one in the data of the app. */
 export const BAR_LOCATIONS = ["form", "view", "subgrid"] as const;
 /** "top" is the bar at the very top of every app, the only one of the ribbon without a table. */
-export type BarLocation = (typeof BAR_LOCATIONS)[number] | "top";
+export const EVERY_LOCATION = [...BAR_LOCATIONS, "top"] as const;
+export type BarLocation = (typeof EVERY_LOCATION)[number];
 
 /** The context the app asks for. A subgrid also has an "associated" twin for the related tab, drawn from the same ribbon. */
 export const APP_CONTEXT: Record<BarLocation, string> = { form: "Form", view: "HomePageGrid", subgrid: "SubGridStandard", top: "Global" };

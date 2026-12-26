@@ -24,6 +24,30 @@ async function openTop(change?: (world: FakeWorld) => void) {
 }
 
 describe("the bar at the very top", () => {
+    it("lets the user try a published button in the app", async () => {
+        const { user, click, opened } = await openTop((world) => {
+            world.tables.solutions!.push({ solutionid: "page", uniquename: "cmdkit_open", version: "99.0.0.0", ismanaged: true, isvisible: true });
+            world.tables.appmodules = [{ ...world.tables.appmodules![0], appmoduleid: APP }];
+        });
+        await click("Einstellungen");
+        await user.click(screen.getByRole("switch", { name: "Probelauf" }));
+        await click("Fertig");
+        await click("Neuer Button");
+        await user.keyboard("Favoriten{Enter}");
+        await click("Ausprobieren");
+        expect(details().getByText(/Veröffentliche ihn zuerst/)).toBeVisible();
+        await click(/^Veröffentlichen/);
+        await click("In Contoso veröffentlichen");
+        await screen.findByRole("heading", { level: 1, name: /^Angekommen/ });
+        await click("Weiterarbeiten");
+        await user.click(inBar().getByRole("button", { name: "Favoriten" }));
+        await click("Ausprobieren");
+        await click("In der echten App ausprobieren");
+        await vi.waitFor(() => expect(opened).toHaveLength(1));
+        const data = Object.fromEntries(new URLSearchParams(new URL(opened[0]!).searchParams.get("data")!));
+        expect(data).toEqual({ app: APP, button: "cmdkit.TopBar.Button1.Button", label: "Favoriten", place: "top", rules: "", actions: "" });
+    });
+
     it("takes a button, shows it as the app does, and proves that it has arrived", async () => {
         const { user, click, world, opened } = await openTop((world) => {
             world.tables.solutions!.push({ solutionid: "page", uniquename: "cmdkit_open", version: "99.0.0.0", ismanaged: true, isvisible: true });

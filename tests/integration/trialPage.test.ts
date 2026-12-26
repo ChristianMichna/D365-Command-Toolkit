@@ -193,6 +193,48 @@ describe("the page of the trial run", () => {
         expect(result()).toBe("Ohne Fehler durchgelaufen");
     });
 
+    describe("with a button at the very top of the app", () => {
+        /** As in a real environment: the buttons show only an icon, and their names are written in another way than in the bars of a table. */
+        const inTopBar = (id: string, label: string) =>
+            `<button id="||contoso.Commandcrm_header_global-button" data-id="${id}" aria-label="${label}\n\nMehr"></button>`;
+        const TOP = `<div id="topBar"><ul role="menubar">${inTopBar(BUTTON, "Freigeben")}${inTopBar("quickCreateLauncher", "Neu")}</ul></div>`;
+        const asked = { app: APP, button: BUTTON, label: "Freigeben", place: "top", actions: "Contoso.approve" };
+
+        it("opens the app on its first page, marks the button and logs its click", async () => {
+            const { inApp, fetched, look, panel, click, rows, result } = await openTrial({
+                asked,
+                app: `<body>${TOP}</body>`,
+                functions: { approve: () => 1 },
+            });
+            expect(fetched).toEqual([expect.stringMatching(`^${ORIGIN}/main.aspx\\?appid=${APP}&useSecondary`)]);
+            look();
+            expect(panel()).toContain("Klick in der App auf „Freigeben“");
+            click(null);
+            expect(result()).toBe("Ohne Fehler durchgelaufen");
+            inApp.document.querySelectorAll("button")[1]!.click();
+            expect(rows().at(-1)).toEqual(["Klick auf einen anderen Befehl", "Neu"]);
+        });
+
+        it("asks for no record when it is missing, but says that it can depend on the page", async () => {
+            const { window, look, panel } = await openTrial({ asked, app: `<body>${TOP.replace(BUTTON, "other")}</body>` });
+            const now = vi.spyOn(window.performance, "now").mockReturnValue(1000);
+            look();
+            now.mockReturnValue(5000);
+            look();
+            expect(panel()).toContain("Der Button ist nicht in der Leiste");
+            expect(panel()).toContain("welche Seite der App offen ist");
+        });
+
+        it("does not take the top for the bar of the table, which comes later", async () => {
+            const { window, look, panel } = await openTrial({ app: `<body>${TOP.replace(BUTTON, "other")}</body>` });
+            const now = vi.spyOn(window.performance, "now").mockReturnValue(1000);
+            look();
+            now.mockReturnValue(5000);
+            look();
+            expect(panel()).toContain("Die App startet");
+        });
+    });
+
     it("says that the app does not start here when its page is out of reach", async () => {
         const { look, panel } = await openTrial({ app: "" });
         look();

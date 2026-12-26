@@ -29,6 +29,7 @@ import { Workspace } from "./components/Workspace";
 import { withColumnNames } from "./columnNames";
 import { FeaturesContext } from "./features";
 import { messagesFor, MessagesContext, type Locale } from "./i18n";
+import { tableText } from "./ribbonText";
 
 export interface WindowHost extends PublishHost, OpenAppHost, UploadHost {
     actions: DataverseWriter & DataverseRows & DataverseRemover;
@@ -283,11 +284,11 @@ export function App({ host, locale }: Props) {
                         <button
                             type="button"
                             className="tile"
-                            title={`${table.displayName}, ${solution?.displayName}: ${m.header.changeTable}`}
+                            title={`${tableText(table, m)}, ${solution?.displayName}: ${m.header.changeTable}`}
                             onClick={() => show("start")}
                         >
                             <span className="name">
-                                {table.displayName} <span className="secondary">{solution?.displayName}</span>
+                                {tableText(table, m)} <span className="secondary">{solution?.displayName}</span>
                             </span>
                             <Icon name="down" size={14} />
                         </button>

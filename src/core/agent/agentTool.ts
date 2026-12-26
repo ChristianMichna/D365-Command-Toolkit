@@ -1,7 +1,8 @@
 /** What an AI can call. It gets plain data in English and never XML; nothing here can write to an environment. */
 import { messageOf } from "../errors";
 import type { DataverseClient } from "../ports";
-import { BAR_LOCATIONS, type BarLocation } from "../ribbon/location";
+import { EVERY_LOCATION, type BarLocation } from "../ribbon/location";
+import { isWholeApp, WHOLE_APP } from "../ribbon/wholeApp";
 import { findTable, loadSolutions, loadTables, type Solution, type Table } from "../solutions";
 import { checkPlan, type Plan, type PlanReport } from "./checkPlan";
 import { flag, text } from "./planLanguage";
@@ -21,9 +22,17 @@ function textOf(input: Input, name: string): string | null {
 
 function barOf(input: Input): BarLocation {
     const wanted = textOf(input, "bar") ?? "form";
-    const bar = BAR_LOCATIONS.find((each) => each === wanted);
-    if (!bar) throw new Error(`bar must be one of ${BAR_LOCATIONS.join(", ")}.`);
+    const bar = EVERY_LOCATION.find((each) => each === wanted);
+    if (!bar) throw new Error(`bar must be one of ${EVERY_LOCATION.join(", ")}.`);
     return bar;
+}
+
+/** The table a bar belongs to. The one at the very top has none, so nobody has to name what stands for it. */
+function tableNameOf(input: Input): string | null {
+    const name = textOf(input, "table");
+    if (barOf(input) !== "top") return name;
+    if (name) throw new Error("The bar at the very top belongs to no table. Leave table out.");
+    return WHOLE_APP.name;
 }
 
 /** The names an AI needs to go on. */
@@ -58,11 +67,11 @@ async function proposalFor({ proposals }: ToolHost, table: string, version: stri
 /** The way to a ribbon in steps: all solutions, the tables of one, the buttons of a table. */
 async function read(host: ToolHost, input: Input): Promise<unknown> {
     const { client } = host;
-    const tableName = textOf(input, "table");
+    const tableName = tableNameOf(input);
     const solutionName = textOf(input, "solution");
     if (tableName) {
         const bar = barOf(input);
-        const table = await findTable(client, tableName);
+        const table = isWholeApp(tableName) ? WHOLE_APP : await findTable(client, tableName);
         if (!table) throw new Error(`There is no table "${tableName}". Call read with a solution to list its tables.`);
         const report = await readRibbon(host, table, bar, flag(input.published, "published"));
         const proposal = await proposalFor(host, table.name, report.version);
@@ -77,6 +86,7 @@ async function read(host: ToolHost, input: Input): Promise<unknown> {
 /** The solution and the table a plan is for. */
 export async function findTarget(client: DataverseClient, solutionName: string, tableName: string): Promise<Pick<Plan, "solution" | "table">> {
     const solution = pick(await loadSolutions(client), solutionName);
+    if (isWholeApp(tableName)) return { solution, table: WHOLE_APP };
     const table = (await loadTables(client, solution.id)).find(({ name }) => name === tableName);
     if (!table) throw new Error(`There is no table "${tableName}" in the solution "${solutionName}". Call read with the solution to list its tables.`);
     return { solution, table };
@@ -84,7 +94,7 @@ export async function findTarget(client: DataverseClient, solutionName: string, 
 
 async function planIn({ client }: AgentHost, input: Input): Promise<Plan> {
     const solutionName = text(input.solution, "solution");
-    const tableName = text(input.table, "table");
+    const tableName = tableNameOf(input) ?? text(input.table, "table");
     const version = text(input.version, "version");
     const { changes } = input;
     if (!Array.isArray(changes) || !changes.length) throw new Error("changes must be a list with at least one change.");

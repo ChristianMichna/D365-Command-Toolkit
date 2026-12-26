@@ -39,13 +39,26 @@
                 font: inherit;
                 cursor: pointer;
             }
+            #top {
+                display: inline-block;
+                margin: 0 0 0 20px;
+                padding: 0;
+                background: none;
+                box-shadow: none;
+            }
+            #top button {
+                color: #fff;
+            }
             button:hover {
                 background: #eee;
             }
         </style>
     </head>
     <body>
-        <header>Command Lab App (stands in for the real one and never shows what you publish in the demo)</header>
+        <header>
+            Command Lab App (stands in for the real one and never shows what you publish in the demo)
+            <div id="top" role="menubar"></div>
+        </header>
         <div role="menubar"></div>
         <div role="menu" hidden></div>
         <main></main>
@@ -62,7 +75,7 @@
             const frame = document.createElement("iframe");
             frame.hidden = true;
             frame.src = "/uclient/blank.htm";
-            const bar = document.querySelector("[role=menubar]");
+            const bar = document.querySelector("body > [role=menubar]");
             const menu = document.querySelector("[role=menu]");
             const add = (to, id, label, run) => {
                 const button = document.createElement("button");
@@ -73,6 +86,17 @@
             };
             /** What does not fit into the bar is in a menu beside it, as in the app. */
             const addMore = () => add(bar, "OverflowButton", "⋮", () => (menu.hidden = !menu.hidden));
+            /** The very top has whatever button somebody wants to try there. */
+            const showTop = () => {
+                const asked = new URLSearchParams(new URLSearchParams(parent.location.search).get("data"));
+                const top = document.getElementById("top");
+                add(top, "quickCreateLauncher", "+", () => {});
+                if (asked.get("place") === "top")
+                    add(top, asked.get("button"), asked.get("label"), () => {
+                        for (const name of asked.get("actions").split(",")) frame.contentWindow.cmdkit[name.replace("cmdkit.", "")]?.(FORM);
+                    });
+                for (const button of top.children) button.id = `${button.dataset.id}crm_header_global-button`;
+            };
             const showList = () => {
                 document.querySelector("main").innerHTML = "<h2>Active Command Labs</h2><button>Vorschau 1</button>";
                 document.querySelector("main button").addEventListener("click", () => {
@@ -95,7 +119,8 @@
                 const inner = frame.contentWindow;
                 const script = inner.document.createElement("script");
                 script.src = `data:text/javascript,${encodeURIComponent(SCRIPT)}`;
-                script.addEventListener("load", () => (location.search.includes("entitylist") ? showList() : showRecord()));
+                script.addEventListener("load", showTop);
+                script.addEventListener("load", () => (location.search.includes("entityrecord") ? showRecord() : showList()));
                 inner.document.head.append(script);
             });
             document.body.append(frame);

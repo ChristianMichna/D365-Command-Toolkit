@@ -19,10 +19,10 @@ const CHANGES = [
 ];
 
 /** What an AI does beside the window, on the same computer. */
-async function propose({ fake: { client, localStore } }: Window, changes: object[] = CHANGES) {
+async function propose({ fake: { client, localStore } }: Window, changes: object[] = CHANGES, target: object = { table: "cmdkit_lab" }) {
     const url = "https://contoso.example";
     const ask = async (input: object) => {
-        const answer = await runAgentTool({ solution: "cmdkit_lab", table: "cmdkit_lab", ...input }, () => ({
+        const answer = await runAgentTool({ solution: "cmdkit_lab", ...target, ...input }, () => ({
             client,
             loadDraft: (table) => createDrafts(localStore, url).load(table),
             proposals: () => Promise.resolve(createProposals(localStore, url)),
@@ -41,6 +41,19 @@ const labelsIn = (name: string) =>
     within(screen.getByRole("list", { name }))
         .getAllByRole("listitem")
         .map((button) => button.textContent);
+
+it("shows a proposal for the very top the way the app draws it, and goes on there", async () => {
+    const window = await openWindow(/^Formular/);
+    const status = await propose(window, [{ do: "addButton", name: "new", label: "Hilfe holen" }], { bar: "top" });
+    await window.user.click(await tile());
+    expect(await screen.findByText(/^Ganze App, Obere Leiste, /)).toBeVisible();
+    // The app shows only the icons there.
+    expect(within(await screen.findByRole("list", { name: "Danach" })).getByRole("listitem", { name: "Hilfe holen" })).toHaveTextContent(/^.?$/u);
+    await window.user.click(await screen.findByRole("button", { name: "1 Änderung übernehmen" }));
+    expect(await screen.findByRole("button", { name: /^Ganze App/ })).toBeVisible();
+    expect(board()).toEqual(["Hilfe holen"]);
+    await expect.poll(status).toBe("accepted");
+});
 
 it("shows what an AI proposes while the window is open, and takes over what the user picks", async () => {
     const window = await openWindow(/^Formular/);

@@ -175,7 +175,7 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
             into && "beside" in into ? [...(shown ? everyList(shown) : [])].find(({ controls }) => controls.some(({ id }) => id === into.beside)) : null;
         const ownNeighbour = into && "beside" in into ? ownOf(draft).find(({ id }) => id === into.beside)?.list : null;
         const list = into && "into" in into ? into.into : (neighbours?.id ?? ownNeighbour ?? undefined);
-        const isModern = (list === undefined ? null : isMenuOfModern(draft, shown, list)) ?? !classic;
+        const isModern = (list === undefined ? null : isMenuOfModern(draft, shown, list)) ?? (!classic && location !== "top");
         if (onlyInApp !== null && !isModern) throw new PlanError("Every app shows a button of the ribbon. Only a modern command can be for one app.");
         const wanted: NewButton = { kind: menu ? "menu" : "button", location, prefix, label, isModern };
         const { ribbon, button } = addButton(draft, published, wanted, surroundings);
@@ -223,7 +223,15 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         return demand.kind === "formState" && location === "view" && !demand.inverted;
     }
 
+    /** The very top has only the page around it. */
+    function checkAtTop(demand: SingleDemand) {
+        if (demand.kind === "selection" || demand.kind === "value")
+            throw new PlanError("At the very top there are no selected rows and no record whose columns a condition could ask for.");
+        if (demand.kind === "privilege" && demand.table === null) throw new PlanError("At the very top a condition about a privilege must name a table.");
+    }
+
     function checkDemand(demand: Demand) {
+        if (location === "top") alternativesIn(demand).forEach(checkAtTop);
         if (alternativesIn(demand).every(neverHolds)) {
             const reason = location === "form" ? "A form has no selected rows" : "A view has no form";
             throw new PlanError(`${reason}, so this never holds there and the button would never show.`);

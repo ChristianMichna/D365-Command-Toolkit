@@ -1,5 +1,7 @@
 /** Rules and problems in the words of the user. */
 import type { RibbonProblem } from "../core/ribbon/check";
+import { isWholeApp } from "../core/ribbon/wholeApp";
+import type { Table } from "../core/solutions";
 import type { Check, Condition } from "../core/ribbon/conditions";
 import type { BarLocation } from "../core/ribbon/location";
 import type { Parameter } from "../core/ribbon/parameters";
@@ -116,6 +118,9 @@ export const screenAt = (location: BarLocation | null) => (location === "form" ?
 /** What a real record says to a condition. Null when that does not matter. */
 export const recordText = (values: RecordValues, { checks: m }: Messages) =>
     values.size ? m.inRecord([...values].map(([column, { value }]) => m.value(column, value ?? "")).join(m.and)) : null;
+
+/** What the window calls a table, or the whole app in the place of one. */
+export const tableText = (table: Table, m: Messages) => (isWholeApp(table.name) ? m.start.wholeApp.name : table.displayName);
 
 export function reasonText(reason: HiddenReason, m: Messages): string {
     switch (reason.kind) {

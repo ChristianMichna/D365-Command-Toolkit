@@ -33,7 +33,7 @@ const get = (name: string, shape: RegExp) => {
     return shape.test(value) ? value : "";
 };
 const ID = /^[0-9a-f-]{36}$/i;
-const PLACES = ["form", "view", "subgrid"] as const;
+const PLACES = ["form", "view", "subgrid", "top"] as const;
 const app = get("app", ID);
 const table = get("table", /^\w+$/);
 const record = get("record", ID);
