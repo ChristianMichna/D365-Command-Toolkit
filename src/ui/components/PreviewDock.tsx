@@ -46,6 +46,8 @@ interface Props {
     onSituation: (situation: Situation) => void;
     onSelect: (selection: Selection) => void;
     onMove: (button: OwnButton, place: Place) => void;
+    /** Whether a button would go anywhere. */
+    canMove: (button: OwnButton, place: Place) => boolean;
     onRetry: () => void;
 }
 
@@ -53,9 +55,11 @@ interface Props {
 interface Drag {
     button: OwnButton;
     target: Extract<Place, { beside: string }> | null;
+    /** The button and the side of it the user has the mouse at. */
+    over: string;
 }
 
-export function PreviewDock({ loading, buttons, menus, chains, situation, record, selection, onSituation, onSelect, onMove, onRetry }: Props) {
+export function PreviewDock({ loading, buttons, menus, chains, situation, record, selection, onSituation, onSelect, onMove, canMove, onRetry }: Props) {
     const m = useMessages();
     const [expanded, setExpanded] = useState(false);
     const { ref, hidden: overflow } = useMeasuredOverflow<HTMLDivElement>(buttons);
@@ -76,9 +80,12 @@ export function PreviewDock({ loading, buttons, menus, chains, situation, record
         if (!drag) return;
         const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
         const isBefore = isInMenu ? event.clientY < top + height / 2 : event.clientX < left + width / 2;
-        setDrag({ ...drag, target: id === drag.button.id ? null : { beside: id, side: isBefore ? "before" : "after" } });
+        const side = isBefore ? "before" : "after";
+        if (drag.over === `${id} ${side}`) return;
+        const target = { beside: id, side } as const;
+        setDrag({ ...drag, over: `${id} ${side}`, target: id !== drag.button.id && canMove(drag.button, target) ? target : null });
     }
-    const isAllowedIn = (index: number) => drag?.button.canBeEntry && menus.slice(0, index + 1).every(({ menu }) => menu.id !== drag.button.id && !menu.modern);
+    const isAllowedIn = (index: number) => drag?.button.canBeEntry && menus.slice(0, index + 1).every(({ menu }) => menu.id !== drag.button.id);
     /** For a bar or a menu, so that the space between the buttons counts too. */
     const dropZone = {
         onDragOver: (event: DragEvent) => {
@@ -101,11 +108,11 @@ export function PreviewDock({ loading, buttons, menus, chains, situation, record
                 const button = movable.get(id);
                 if (!button) return;
                 event.dataTransfer.effectAllowed = "move";
-                setDrag({ button, target: null });
+                setDrag({ button, target: null, over: "" });
             }}
             onDragOver={(event) => {
                 if (menuIndex === null || isAllowedIn(menuIndex)) dragOver(event, id, menuIndex !== null);
-                else if (drag?.target) setDrag({ ...drag, target: null });
+                else if (drag?.target) setDrag({ ...drag, target: null, over: "" });
             }}
             onDragEnd={() => setDrag(null)}
             aria-pressed={selection?.button === id}
@@ -155,7 +162,7 @@ export function PreviewDock({ loading, buttons, menus, chains, situation, record
                                 return (
                                     <div key={menu.id} className="open-menu" role="group" aria-label={m.preview.menu(menu.label)} {...dropZone}>
                                         {shown.map(({ control }) => entry(control, index))}
-                                        {!shown.length && <span>{menu.menu?.length ? m.preview.noOptions : m.chain.filledByApp}</span>}
+                                        {!shown.length && <span>{menu.menu?.length || menu.modern ? m.preview.noOptions : m.chain.filledByApp}</span>}
                                     </div>
                                 );
                             })}

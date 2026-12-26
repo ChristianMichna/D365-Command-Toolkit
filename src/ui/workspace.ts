@@ -26,6 +26,10 @@ export interface Selection {
 /** Whether the command of a button is part of the open ribbon, so that its conditions can change. */
 export const hasOwnCommand = ({ button, foreignCommand }: Chain) => button.command !== null && !foreignCommand;
 
+/** A formula decides alone, so nothing can stand beside it. */
+export const canHaveConditions = (chain: Chain) =>
+    hasOwnCommand(chain) && !chain.conditions.some(({ checks }) => checks.some(({ kind }) => kind === "formula"));
+
 /** Whether the user can choose what a click does. A click on a menu only opens it. */
 export const canAct = (chain: Chain) => hasOwnCommand(chain) && !chain.button.menu;
 
@@ -125,7 +129,7 @@ export type BoardRow = {
         | { kind: "menu"; menu: BarControl; isOpen: boolean }
         | { kind: "appEntries"; menu: BarControl; entries: BarControl[] }
         /** The place for the next entry. A menu the app does not have, or will not have any more, takes no button in: nobody would see it any more. */
-        | { kind: "add"; list: string; isEmpty: boolean; takesIn: boolean; root: string | null }
+        | { kind: "add"; list: string; isEmpty: boolean; takesIn: boolean; isModern: boolean; root: string | null }
     );
 
 /**
@@ -138,10 +142,14 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
     function withEntries(chain: ChainState, rails: boolean[], root: string | null): BoardRow[] {
         const { menu } = chain.chain.button;
         const entries = chainsIn(menu ?? []);
-        return [{ kind: "chain", chain, entries: entries.length, root, rails }, ...below(entries, menu?.at(-1), rails, root, chain.status !== "missing")];
+        return [
+            { kind: "chain", chain, entries: entries.length, root, rails },
+            ...below(entries, menu?.at(-1), rails, root, Boolean(chain.chain.button.modern), chain.status !== "missing"),
+        ];
     }
-    function below(entries: ChainState[], list: string | undefined, rails: boolean[], root: string | null, takesIn = true): BoardRow[] {
-        const add: BoardRow[] = canEdit && list !== undefined ? [{ kind: "add", list, isEmpty: !entries.length, takesIn, root, rails: [...rails, false] }] : [];
+    function below(entries: ChainState[], list: string | undefined, rails: boolean[], root: string | null, isModern: boolean, takesIn: boolean): BoardRow[] {
+        const add: BoardRow[] =
+            canEdit && list !== undefined ? [{ kind: "add", list, isEmpty: !entries.length, takesIn, isModern, root, rails: [...rails, false] }] : [];
         const goesOn = (index: number) => add.length > 0 || index < entries.length - 1;
         return [...entries.flatMap((entry, index) => withEntries(entry, [...rails, goesOn(index)], root)), ...add];
     }
@@ -153,8 +161,7 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
     function menuOfApp(menu: BarControl, own: ChainState[]): BoardRow[] {
         const isOpen = menu.id === open?.id;
         const entries = isOpen ? entriesIn(menu).filter(({ id }) => !ownIds.has(id)) : [];
-        // The menu of a modern command takes no button of the ribbon in.
-        const rest = below(own, menu.modern ? undefined : menu.menu?.at(-1)?.id, [], null, !menu.isHidden);
+        const rest = below(own, menu.menu?.at(-1)?.id, [], null, menu.modern !== undefined, !menu.isHidden);
         const ofApp: BoardRow[] = entries.length ? [{ kind: "appEntries", menu, entries, rails: [rest.length > 0] }] : [];
         return [{ kind: "menu", menu, isOpen, rails: [] }, ...ofApp, ...rest];
     }
@@ -184,10 +191,10 @@ export function placeIn(bar: AppBar, id: string, { table, situation, answeredNo 
     const isSeen = (control: BarControl) => (menu ? !control.isHidden : visibilityOf(control, table, situation, answeredNo).visible);
     const index = all.indexOf(place.control);
     const before = all.slice(0, index).filter(isSeen);
-    /** A neighbour the button can go past. At both ends of the bar there may be groups that only take modern commands. */
+    /** A neighbour the button can go past. At both ends of the bar there may be groups that only take modern commands, or none. */
     const passable = (control: BarControl | undefined, isBefore: boolean) => {
         const list = bar.groups.find((group) => control && group.list.controls.includes(control))?.list.id;
-        return list === undefined || nextGroup(bar, list, isBefore) ? control : undefined;
+        return list === undefined || nextGroup(bar, list, isBefore, place.control) ? control : undefined;
     };
     return {
         position: before.length + 1,

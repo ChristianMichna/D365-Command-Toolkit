@@ -53,6 +53,7 @@ export function ButtonIcon({ icon }: { icon: IconReference }) {
             </span>
         );
     }
+    if (icon.kind === "none") return <span className="button-icon" />;
     if (icon.kind === "glyph") {
         if (font === "failed") return missing;
         return (

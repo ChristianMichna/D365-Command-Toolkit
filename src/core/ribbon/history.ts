@@ -69,7 +69,14 @@ export function ribbonOf({ file, modern }: Pick<Version, "file" | "modern">): Ow
     return { ...ribbon, parts: [...ribbon.parts, ...elementsOf(parseXml(modern)).map(partOf)] };
 }
 
-const modernText = (ribbon: OwnRibbon) => writeXml(element("ModernCommands", {}, ofModern(ribbon).parts.map(({ xml }) => xml)));
+const modernText = (ribbon: OwnRibbon) =>
+    writeXml(
+        element(
+            "ModernCommands",
+            {},
+            ofModern(ribbon).parts.map(({ xml }) => xml),
+        ),
+    );
 
 /** A version as the user looks at it. */
 export interface HistoryEntry extends Pick<Version, "number" | "savedAt" | "state"> {
@@ -159,7 +166,8 @@ export function createHistory(store: LocalStore, environment: string) {
         async begin(table: string, { base, current, between, draft }: PublishStates): Promise<PublishBegun> {
             let versions = await load(table);
             if (!versions.length) versions = add(versions, "original", base);
-            const isKnown = (version: Version) => holds(version, current) || (version.between !== undefined && holds({ ...version, file: version.between }, current));
+            const isKnown = (version: Version) =>
+                holds(version, current) || (version.between !== undefined && holds({ ...version, file: version.between }, current));
             const latest = () =>
                 sinceLast(versions, ({ state }) => state !== "open")
                     .filter(isKnown)

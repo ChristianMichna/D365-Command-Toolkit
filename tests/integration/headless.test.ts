@@ -172,7 +172,7 @@ describe("an AI that reads", () => {
         expect(labels).toEqual(groups.flatMap(({ list }) => list.controls).map(({ label }) => label));
         const exportMenu = bar!.find(({ id }) => id === "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel")!;
         expect(exportMenu.entries!.length).toBeGreaterThan(1);
-        expect(bar!.filter(({ isOwn }) => isOwn).map(({ label }) => label)).toEqual(["V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9"]);
+        expect(bar!.filter(({ isOwn }) => isOwn).map(({ label }) => label)).toEqual(["V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "Modern A1"]);
         expect(hidden).toEqual(["Mscrm.Form.cmdkit_lab.SaveAndClose"]);
     });
 

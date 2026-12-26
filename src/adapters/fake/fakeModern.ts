@@ -67,7 +67,7 @@ function apply({ tables }: FakeWorld, { method, url, body = {} }: RowRequest, ac
         tables[url] = [...(tables[url] ?? []), { ...NEW_ROW, AppModuleId: null, [HAS_RULE]: [], ...row }];
     }
     if (row.definition) JSON.parse(String(row.definition));
-    const parent = row.ParentAppActionId as Row | null;
+    const parent = tables.appactions?.find((each) => each.uniquename === nameOf(row.ParentAppActionId));
     if (parent && (row.type === GROUP) !== (parent.type !== GROUP)) throw new Error("Flyout and standard can only be child of group parent button.");
 }
 const NEW_ROW = { ismanaged: false, statecode: 0, hidden: false, isdisabled: false };

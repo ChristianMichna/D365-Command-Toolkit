@@ -202,13 +202,14 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     }
 
     const controls = new Map(everyControl(bar).map((control) => [control.id, control]));
+    const inAppOrder = new Map([...controls.keys()].map((id, index) => [id, index]));
     const listsInApp = new Set(everyList(inApp).map(({ id }) => id));
 
     /** What the app will have of an own button. Null when it will not have it at all. */
     function controlOf(button: OwnButton, isMenuNew: boolean): BarControl | null {
         const { id, icon, command, sequence, list, modern } = button;
         const [was, shown] = [old.get(id), controls.get(id)];
-        if (newConditions(button).some(isOldClientRule)) return null;
+        if (button.isOff || newConditions(button).some(isOldClientRule)) return null;
         if (shown && was) {
             // Only the app knows how a text of Microsoft reads.
             const label = labelIn(base, was) === labelIn(draft, button) ? shown.label : labelIn(draft, button);
@@ -216,7 +217,7 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
             return { ...shown, ...own, icon, sequence, menu: listsOf(button, false) };
         }
         // What the app does not have of the published ribbon it will not have now either, unless it goes elsewhere or Dataverse kept it back.
-        const isNew = isMenuNew || !was || was.list !== list || oldConditions(was).some(isOldClientRule);
+        const isNew = isMenuNew || !was || was.isOff || was.list !== list || oldConditions(was).some(isOldClientRule);
         if (!isNew || command === null) return null;
         const own = { label: labelIn(draft, button), icon, command, sequence, conditions: newConditions(button), menu: listsOf(button, true) };
         return { id, ...own, ...(modern && { modern }) };
@@ -231,7 +232,11 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
                 .filter(standsIn(list))
                 .filter((button) => button.isInline === isInline)
                 .flatMap((button) => controlOf(button, isMenuNew) ?? []);
-        return { ...list, controls: inOrder([...own(true), ...others], own(false)) };
+        // Modern ones may share a number. Then only the app knows their order.
+        const placeInApp = ({ id }: BarControl) => inAppOrder.get(id) ?? Infinity;
+        const added = own(false);
+        const modern = added.filter(isModern).sort((a, b) => placeInApp(a) - placeInApp(b) || 0);
+        return { ...list, controls: inOrder([...own(true), ...others], [...added.filter(isOfRibbon), ...modern]) };
     }
 
     /** A list of the app with the own buttons where they stand now. */
@@ -249,7 +254,9 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
         // The app has nothing of what stands in a hidden menu.
         return filled(list, others, !listsInApp.has(list.id));
     }
-    return { ...bar, groups: withModernGroups(bar.groups, buttons).map((group) => ({ ...group, list: changed(group.list) })) };
+    const groups = withModernGroups(bar.groups, buttons).map((group) => ({ ...group, list: changed(group.list) }));
+    // One that is only there for modern commands goes with the last of them.
+    return { ...bar, groups: groups.filter(({ id, list }) => !isModernGroup(id) || list.controls.length) };
 }
 
 /** The number of a group for modern commands. It is neither smaller nor greater than others when nobody knows it. */

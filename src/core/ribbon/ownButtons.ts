@@ -5,7 +5,7 @@ import { labelIdOf } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
 import { locationOf, sameBar, type BarLocation } from "./location";
 import { sortedIn } from "./barOrder";
-import { APP, MODERN } from "./modernParts";
+import { APP, MODERN, OFF_COLUMNS } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
 import { placeOf } from "./references";
 
@@ -32,6 +32,8 @@ export interface OwnButton {
     canBeEntry: boolean;
     /** Missing for a button of the ribbon. */
     modern?: ModernFacts;
+    /** A modern command somebody has switched off, so that the app does not show it. */
+    isOff?: true;
 }
 
 /** Every control the ribbon schema knows. */
@@ -131,11 +133,12 @@ export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
         controlsIn(action).map(({ control, list, isInline }) => {
             const { attributes } = control;
             const lists = menuLists(control);
+            const isModern = action.attributes[MODERN] !== undefined;
             return {
                 id: attributes.Id ?? "",
                 action: action.attributes.Id ?? "",
                 label: labelOf(control),
-                icon: iconOf(attributes.ModernImage),
+                icon: iconOf(attributes.ModernImage, isModern),
                 command: commandOf(attributes),
                 location: locationAt(action.attributes.Location ?? ""),
                 sequence: attributes.Sequence === undefined ? null : Number(attributes.Sequence),
@@ -143,7 +146,8 @@ export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
                 isInline,
                 menu: lists.length || control.name === "FlyoutAnchor" ? lists : null,
                 canBeEntry: ENTRIES.has(control.name),
-                ...(action.attributes[MODERN] && { modern: { app: attributes[APP.name] ?? null } }),
+                ...(isModern && { modern: { app: attributes[APP.name] ?? null } }),
+                ...(isModern && OFF_COLUMNS.some((column) => attributes[column]) && { isOff: true as const }),
             };
         }),
     );

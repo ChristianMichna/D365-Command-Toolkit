@@ -4,8 +4,8 @@ import { everyControl, everyList, type AppBar, type BarControl } from "../ribbon
 import { withIcon } from "../ribbon/buttonIcons";
 import {
     addButton,
-    addCondition,
     commandOf,
+    goesByFormula,
     removeAction,
     removeCondition,
     RULES,
@@ -13,14 +13,24 @@ import {
     type ConditionName,
     type NewButton,
 } from "../ribbon/commandEditing";
-import { alternativesIn, changeCondition, demandIn, isOthersToo, makeCondition, typeFor, type Demand, type SingleDemand } from "../ribbon/conditionEditing";
+import {
+    addCondition,
+    alternativesIn,
+    changeCondition,
+    demandIn,
+    isOthersToo,
+    makeCondition,
+    typeFor,
+    type Demand,
+    type SingleDemand,
+} from "../ribbon/conditionEditing";
 import { replacesAnother, setText, textsOf, type TextAttribute } from "../ribbon/editing";
 import { coveredPlaces, hiddenPlaces, hide, showAgain } from "../ribbon/hiding";
 import { locationOf, sameBar } from "../ribbon/location";
 import { entriesOf, type OwnButton } from "../ribbon/ownButtons";
-import { RULE_TYPES } from "../ribbon/ownChains";
+import { FORMULA, RULE_TYPES } from "../ribbon/ownChains";
 import type { OwnRibbon } from "../ribbon/ownRibbon";
-import { deleteButton, moveButton, type Place } from "../ribbon/placing";
+import { deleteButton, isMenuOfModern, moveButton, type Place } from "../ribbon/placing";
 import { referenceKey } from "../ribbon/references";
 import { givenImage, type IconOwner } from "../ribbon/restyling";
 import { changesBetween } from "../ribbon/ribbonChanges";
@@ -96,8 +106,9 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         throw new PlanError(`There is no button "${id}" in this bar${gaps ? `, as far as is known (${gaps})` : ""}.`);
     }
 
+    /** The own ones are changed like any other button. */
     function checkClassic({ id, modern }: BarControl) {
-        if (modern) throw new PlanError(`"${id}" is a modern command. A plan cannot change it.`);
+        if (modern) throw new PlanError(`"${id}" is a modern command of an installed solution or for all tables. Nobody can change it here.`);
     }
 
     function own(draft: OwnRibbon, name: string): OwnButton {
@@ -139,7 +150,7 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         if (moved === draft)
             throw new PlanError(
                 bar
-                    ? "It cannot stand there, or it does already. Only modern commands can stand in the menu of one, and in groups the ribbon does not have."
+                    ? "It cannot stand there, or it does already. Modern commands and buttons of the ribbon cannot stand in the same menu, and only modern commands in groups the ribbon does not have."
                     : `The places in the bar are not known: the app did not tell its bar (${barProblem}).`,
             );
         const all = ownOf(moved);
@@ -155,7 +166,13 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         const shown = barOf(draft);
         const isTaken = [...ownOf(draft), ...(shown ? everyControl(shown) : [])].some(({ id }) => id === name);
         if (isTaken || newButtons.has(name)) throw new PlanError(`There is a button "${name}" already. Choose another name.`);
-        const wanted: NewButton = { kind: menu ? "menu" : "button", location, prefix, label };
+        // The entry of a menu has to be of the same kind.
+        const into = place && placeIn(draft, place);
+        const neighbours =
+            into && "beside" in into ? [...(shown ? everyList(shown) : [])].find(({ controls }) => controls.some(({ id }) => id === into.beside)) : null;
+        const list = into && "into" in into ? into.into : neighbours?.id;
+        const isModern = list !== undefined && isMenuOfModern(draft, shown, list);
+        const wanted: NewButton = { kind: menu ? "menu" : "button", location, prefix, label, isModern };
         const { ribbon, button } = addButton(draft, published, wanted, surroundings);
         const placed = place ? move(ribbon, button, place) : ribbon;
         newButtons.set(name, button.id);
@@ -209,13 +226,14 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
     }
 
     function condition(draft: OwnRibbon, change: Extract<PlannedChange, { do: "addCondition" }>): OwnRibbon {
-        const { button } = commanded(draft, change.button);
+        const { button, command } = commanded(draft, change.button);
         const wanted = change.condition;
+        if (goesByFormula(command)) throw new PlanError(`A Power Fx formula decides alone about "${button.id}". Remove the condition "${FORMULA}" first.`);
         if ("id" in wanted) {
             if (!isThere(draft, wanted)) throw new PlanError(`There is no ${wanted.type} condition "${wanted.id}".`);
             const demand = demandIn(draft, wanted);
             if (demand) checkDemand(demand);
-            return addCondition(draft, button, wanted, surroundings);
+            return addCondition(draft, button, wanted, prefix, surroundings);
         }
         checkDemand(wanted);
         return makeCondition(draft, button, wanted, prefix, surroundings)?.ribbon ?? draft;
@@ -300,6 +318,8 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
                 const wanted = action.kind === "url" ? action : { ...action, parameters: parameters ?? undefined };
                 if (at !== null) return setAction(draft, actionAt(draft, button, at), at, wanted, surroundings);
                 const { button: found, command } = commanded(draft, button);
+                if (found.modern && action.kind === "url") throw new PlanError("A modern command cannot open an address, only call a function.");
+                if (found.modern && partsOf(command, "Actions").length) throw new PlanError("A modern command does only one thing. Change the one at place 0.");
                 return setAction(draft, found, partsOf(command, "Actions").length, wanted, surroundings);
             }
             case "removeAction":

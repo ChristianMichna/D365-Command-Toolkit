@@ -10,8 +10,8 @@ import { loadSolutions, loadTables } from "../solutions";
 import { loadBars, proveInApp, type AppProof, type Before } from "./appProof";
 import { checkRibbon, type Finding } from "./check";
 import type { History } from "./history";
-import { ofModern, ofRibbon } from "./modernParts";
-import { missingInSolution, proveModernInApp } from "./modernProof";
+import { ofRibbon } from "./modernParts";
+import { missingInSolution, modernChanges, proveModernInApp } from "./modernProof";
 import { requestsFor } from "./modernRows";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "./ownRibbon";
 import { changesBetween, withArrived, type PartName } from "./ribbonChanges";
@@ -86,6 +86,13 @@ const ANSWERS = 6;
 
 const isSame = (a: OwnRibbon, b: OwnRibbon) => !changesBetween(a, b).length;
 
+const isSameModern = (a: OwnRibbon, b: OwnRibbon) => !modernChanges(a, b).length;
+/** The parts of a draft that are not the same in the environment. */
+const differentIn = (stored: OwnRibbon, draft: OwnRibbon): PartName[] => [
+    ...changesBetween(ofRibbon(draft), ofRibbon(stored)).map((change) => change.part),
+    ...modernChanges(draft, stored),
+];
+
 /** What a publish has sent, and what is known from before. */
 interface Sent {
     draft: OwnRibbon;
@@ -119,7 +126,7 @@ async function prove(client: DataverseClient, { draft, base, solutionId, ribbon,
     const answers = app.status === "fulfilled" ? app.value : [];
     const [worst] = [...answers].sort((a, b) => b.missing.length - a.missing.length || b.unseen.length - a.unseen.length);
     const proof = {
-        environment: stored.status === "fulfilled" ? changesBetween(draft, stored.value).map((change) => change.part) : null,
+        environment: stored.status === "fulfilled" ? differentIn(stored.value, draft) : null,
         solution: solution.status === "fulfilled" ? solution.value : null,
         app: worst ?? null,
         errors: [stored, solution, app].flatMap((look) => (look.status === "rejected" ? [messageOf(look.reason)] : [])),
@@ -157,7 +164,7 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
         const current = await loadOwnRibbon(client, table);
         // The ribbon and the modern commands arrive one after the other, so a publish that broke off may have brought only the latter.
         const isThere = (state: OwnRibbon | null) => state !== null && isSame(ofRibbon(current), ofRibbon(state));
-        const areCommandsKnown = [base, draft, ...sent].some((state) => isSame(ofModern(current), ofModern(state)));
+        const areCommandsKnown = [base, draft, ...sent].some((state) => isSameModern(current, state));
         // A publish that broke off may have left the draft there already, or the step before it. An earlier draft may have arrived late.
         const known = [base, draft, stepBetween(base, draft)].some(isThere);
         const start = known ? base : sent.flatMap((earlier) => [earlier, stepBetween(base, earlier), stepBetween(earlier, draft)]).find(isThere);

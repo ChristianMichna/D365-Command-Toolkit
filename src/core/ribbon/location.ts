@@ -21,7 +21,8 @@ export function locationOf(ribbonId: string): BarLocation | null {
 }
 
 /** The numbers of the tabs in the ribbon, by the part of the ids of their groups that names them. The data of the app has other ones. */
-const TABS: Record<string, number> = { MainTab: 100, View: 1100, Chart: 1150, Developer: 1300 };
+const MAIN_TAB = 100;
+const TABS: Record<string, number> = { MainTab: MAIN_TAB, View: 1100, Chart: 1150, Developer: 1300 };
 const MAIN_TAB_OF_VIEW = 1000;
 
 /** The bars a modern command can name, by its number for them. The last one is the related tab, which the tool does not draw. */
@@ -35,9 +36,14 @@ export const modernPlace = (context: number, group: number) => {
     const location = BAR_LOCATIONS.find((each) => APP_CONTEXT[each] === ROW_CONTEXTS[context]);
     return `Modern.${Object.keys(BY_ID_PREFIX).find((prefix) => BY_ID_PREFIX[prefix] === location) ?? "Related"}.${group}`;
 };
-const modernGroup = (location: BarLocation, number: number) => modernPlace(ROW_CONTEXTS.indexOf(APP_CONTEXT[location]), number);
+/** The number a modern command has for its bar. */
+export const contextOf = (location: BarLocation) => ROW_CONTEXTS.indexOf(APP_CONTEXT[location]);
+const modernGroup = (location: BarLocation, number: number) => modernPlace(contextOf(location), number);
 export const isModernGroup = (place: string) => place.startsWith("Modern.");
 export const numberOfGroup = (place: string) => Number(place.slice(place.lastIndexOf(".") + 1));
+
+/** The place of the group with the most common buttons, for a modern command. Every table has it, and it is the first one of its tab. */
+export const firstModernGroup = (location: BarLocation) => modernGroup(location, (location === "view" ? MAIN_TAB_OF_VIEW : MAIN_TAB) * 100 + 10);
 
 /** The place of a group of the ribbon for a modern command. Null for a group whose tab has no known number. */
 export function modernGroupOf(group: string, sequence: number, location: BarLocation): string | null {

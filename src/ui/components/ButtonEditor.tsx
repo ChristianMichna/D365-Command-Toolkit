@@ -36,7 +36,7 @@ export function ButtonEditor({ place, isMenu, replaces, image, onAddEntry, onCha
             )}
             <div className="editor">
                 <TextsField {...texts} />
-                <IconField icon={iconOf(image ?? "")} name={image} onChange={onChangeIcon} />
+                <IconField icon={iconOf(image ?? "", texts.isModern)} name={image} onChange={onChangeIcon} />
                 {place && <PlaceField place={place} onMove={onMove} />}
             </div>
             {replaces && <p className="hint">{m.replacesHint}</p>}

@@ -76,7 +76,8 @@ function rowOfCommand(command: XmlElement | undefined): Pick<ModernRow, "columns
     if (action && !isScript && action.name !== FORMULA) throw new Error(`A modern command cannot have a <${action.name}>.`);
     const conditions = ["EnableRules", "DisplayRules"].flatMap((list) => childrenOf(command, list));
     const formula = conditions.find(({ name }) => name === FORMULA);
-    const rules = conditions.flatMap(({ name, attributes }) => (name === FORMULA ? [] : (attributes.Id ?? [])));
+    // Dataverse gives them back in any order.
+    const rules = conditions.flatMap(({ name, attributes }) => (name === FORMULA ? [] : (attributes.Id ?? []))).sort();
     const click = formulaColumns(isScript ? undefined : action, "click");
     const visibility = formulaColumns(formula, "visibility");
     const parameters = isScript && parametersOf(action).map((each) => rawParameter(each, true));
@@ -85,8 +86,8 @@ function rowOfCommand(command: XmlElement | undefined): Pick<ModernRow, "columns
             onclickeventtype: !action ? RUNS.nothing : isScript ? RUNS.script : RUNS.formula,
             onclickeventjavascriptfunctionname: (isScript && action.attributes.FunctionName) || null,
             [PARAMETERS]: parameters
-                ? ((!parameters.length && action.attributes[PARAMETERS]) ||
-                  JSON.stringify(parameters.map(({ ParameterType, Value }) => ({ type: ParameterType, value: Value }))))
+                ? (!parameters.length && action.attributes[PARAMETERS]) ||
+                  JSON.stringify(parameters.map(({ ParameterType, Value }) => ({ type: ParameterType, value: Value })))
                 : null,
             visibilitytype: formula ? BY.formula : rules.length ? BY.rules : BY.nothing,
             ...click.columns,
@@ -172,7 +173,10 @@ function differencesOf(current: OwnRibbon, draft: OwnRibbon) {
     return { changed, gone: [...before.values()].filter(({ id }) => !after.has(id)) };
 }
 
-/** Which rows are new or different in a state, and which are gone. */
+/**
+ * Which rows are new or different in a state, and which are gone. The same may be written in more than one way, so only the rows tell whether
+ * two states of modern commands mean the same.
+ */
 export function changedRows(current: OwnRibbon, draft: OwnRibbon): { changed: string[]; gone: string[] } {
     const { changed, gone } = differencesOf(current, draft);
     return { changed: changed.map(({ row }) => row.id), gone: gone.map(({ id }) => id) };
@@ -212,7 +216,9 @@ export async function requestsFor(
     const linksOf = (rows: ModernRow[], set: string) =>
         rows.flatMap(({ links }) => Object.entries(links).flatMap(([link, to]) => (to !== null && LINKS[link as Link] === set ? [to] : [])));
     const rows = changed.map(({ row }) => row);
-    const neededRules = [...new Set([...[...forSolution, ...rows].flatMap((row) => (row.set === "appactionrules" ? [row.id] : row.rules)), ...gone.map(({ id }) => id)])];
+    const neededRules = [
+        ...new Set([...[...forSolution, ...rows].flatMap((row) => (row.set === "appactionrules" ? [row.id] : row.rules)), ...gone.map(({ id }) => id)]),
+    ];
     const pictures = [...new Set(linksOf(rows, "webresourceset"))];
     const parents = linksOf(rows, "appactions").filter((id) => !rows.some((row) => row.id === id));
 
@@ -307,17 +313,15 @@ export async function requestsFor(
         ...written.flatMap(({ old, row }) => (old ? update(row, old) : [create(row)])),
         ...unlinked,
         ...removed.map((row): RowRequest => ({ method: "DELETE", url: addressOf(row.set, row.id) })),
-        ...forSolution.map(
-            (row): RowRequest => ({
-                method: "POST",
-                url: "AddSolutionComponent",
-                body: {
-                    ComponentId: idOf(row.set, row.id),
-                    ComponentType: types[row.set],
-                    SolutionUniqueName: solution,
-                    AddRequiredComponents: false,
-                },
-            }),
-        ),
+        ...forSolution.map((row): RowRequest => ({
+            method: "POST",
+            url: "AddSolutionComponent",
+            body: {
+                ComponentId: idOf(row.set, row.id),
+                ComponentType: types[row.set],
+                SolutionUniqueName: solution,
+                AddRequiredComponents: false,
+            },
+        })),
     ];
 }

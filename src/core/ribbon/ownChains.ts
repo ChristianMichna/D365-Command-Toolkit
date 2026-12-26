@@ -9,7 +9,10 @@ import { parametersOf, type Parameter } from "./parameters";
 import { isRestyledIn } from "./restyling";
 
 export type Action =
-    { kind: "javascript"; library: string; functionName: string; parameters: Parameter[] } | { kind: "url"; address: string } | { kind: "other"; name: string };
+    | { kind: "javascript"; library: string; functionName: string; parameters: Parameter[] }
+    | { kind: "url"; address: string }
+    | { kind: "formula" }
+    | { kind: "other"; name: string };
 
 export interface Chain {
     button: OwnButton;
@@ -41,6 +44,7 @@ function actionOf(action: XmlElement): Action {
         const library = webResourceName(attributes.Library ?? "");
         return { kind: "javascript", library, functionName: attributes.FunctionName ?? "", parameters: parametersOf(action) };
     }
+    if (name === FORMULA) return { kind: "formula" };
     if (name === "Url") return { kind: "url", address: attributes.Address ?? "" };
     return { kind: "other", name };
 }

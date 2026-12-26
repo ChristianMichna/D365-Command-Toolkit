@@ -97,6 +97,7 @@ export interface Messages {
         hidden: string;
         inMenu: (label: string) => string;
         notInBar: string;
+        isOff: string;
         barLoading: string;
         unknown: string;
         needsBar: string;
@@ -194,6 +195,8 @@ export interface Messages {
         noAddress: string;
         other: (name: string) => string;
         moreHint: string;
+        modernHint: string;
+        formula: string;
         forExperts: string;
     };
     functionPicker: {
@@ -274,6 +277,11 @@ export interface Messages {
         everyApp: string;
         onlyInApp: (app: string) => string;
         modernHint: string;
+        formula: string;
+        formulaHint: string;
+        isOffHint: string;
+        switchOn: string;
+        onlyOwnLanguage: string;
         hiddenForAll: string;
         hide: string;
         /** Changing it would mean to copy the menu, and the app could not fill it any more. */
@@ -484,7 +492,10 @@ export interface Messages {
         steps: Record<PublishStep, { running: string; done: string; hint: string }>;
         background: string;
         places: { environment: string; solution: string; app: string };
-        verdicts: Record<"proven" | "notVisible" | "notAllInSolution" | "missing" | "notInEnvironment" | "notRead", { title: (time: string) => string; hint: string }>;
+        verdicts: Record<
+            "proven" | "notVisible" | "notAllInSolution" | "missing" | "notInEnvironment" | "notRead",
+            { title: (time: string) => string; hint: string }
+        >;
         inEnvironment: string;
         notInEnvironment: string;
         inSolution: (table: string, solution: string) => string;
@@ -680,6 +691,7 @@ export const en: Messages = {
         hidden: "not visible now",
         inMenu: (label) => `in the menu “${label}”`,
         notInBar: "missing in the app",
+        isOff: "switched off",
         barLoading: "bar is loading",
         unknown: "not known",
         needsBar: "Known as soon as the bar of the app is there",
@@ -793,6 +805,8 @@ export const en: Messages = {
         noAddress: "The app cannot open this address. It has to begin with https://, http:// or / and must not contain spaces.",
         other: (name) => `${name} belongs to the old Outlook client. You can only move or remove it.`,
         moreHint: "Should the click do something else too, or open an address?",
+        modernHint: "A modern button calls one function. Only classic buttons can call several or open an address.",
+        formula: "The click runs a Power Fx formula. It can only be changed in the command designer of Power Apps. A function you choose here takes its place.",
         forExperts: "You can change what this button does once you show more actions.",
     },
     functionPicker: {
@@ -895,10 +909,15 @@ export const en: Messages = {
         title: "Details",
         close: "Close details",
         otherButton: "From Microsoft or another solution",
-        modernButton: "Modern command",
-        everyApp: "Every app shows it.",
-        onlyInApp: (app) => `Only the app “${app}” shows it.`,
-        modernHint: "You can look at modern commands here, but not change them yet.",
+        modernButton: "Modern button",
+        everyApp: "A modern button. Every app shows it.",
+        onlyInApp: (app) => `A modern button. Only the app “${app}” shows it.`,
+        modernHint: "It belongs to an installed solution or to all tables, so it cannot be changed here.",
+        formula: "Power Fx formula",
+        formulaHint: "from the command designer",
+        isOffHint: "Somebody has switched this button off, so no app shows it.",
+        switchOn: "Switch on",
+        onlyOwnLanguage: "This changes the text in your language. The other languages keep theirs.",
         hiddenForAll: "Hidden for everybody in the ribbon of this table.",
         hide: "Hide for everybody",
         menuIconHint: "The icon of a menu of Microsoft cannot change.",

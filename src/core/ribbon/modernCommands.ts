@@ -14,19 +14,7 @@ import { webResourceImage } from "./icon";
 import { APP_CONTEXT, modernPlace, ROW_CONTEXTS, type BarLocation } from "./location";
 import { definitionId, rulesIn } from "./modernRules";
 import { FORMULA } from "./ownChains";
-import {
-    APP,
-    BUTTONS_IN_GROUP,
-    BY,
-    FORMULA_COLUMNS,
-    KEPT_COLUMNS,
-    MODERN,
-    PARAMETERS,
-    ROW_TYPES,
-    RULE_ROW_TYPES,
-    RUNS,
-    TEXT_COLUMNS,
-} from "./modernParts";
+import { APP, BUTTONS_IN_GROUP, BY, FORMULA_COLUMNS, KEPT_COLUMNS, MODERN, PARAMETERS, ROW_TYPES, RULE_ROW_TYPES, RUNS, TEXT_COLUMNS } from "./modernParts";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { parameterFrom } from "./parameters";
 import { element } from "./ribbonEdits";

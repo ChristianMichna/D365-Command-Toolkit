@@ -1,12 +1,14 @@
 /** What a click on a button does and when the button appears. Both belong to its command. */
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { libraryReference, type Condition } from "./conditions";
-import { sameBar, type BarLocation } from "./location";
+import { contextOf, firstModernGroup, sameBar, type BarLocation } from "./location";
 import { ownButtons } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
+import { isModernPart, MODERN } from "./modernParts";
+import { FORMULA } from "./ownChains";
 import { withParameters, type Parameter } from "./parameters";
 import { commandsOf, referenceKey } from "./references";
-import { attributesOf, element, isFree, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
+import { attributesOf, element, isActionOf, isFree, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
 /** Where new buttons go: into the group of the most common buttons. Every table has it. */
@@ -24,18 +26,40 @@ export interface NewButton {
     location: BarLocation;
     prefix: string;
     label: string;
+    /** Whether it becomes a modern command. */
+    isModern: boolean;
+}
+
+/** An empty command, with its lists in the order they are loaded in. */
+const emptyCommand = (id: string, marks: Record<string, string> = {}) => ({
+    id,
+    xml: element("CommandDefinition", { Id: id, ...marks }, [element("EnableRules", {}), element("DisplayRules", {}), element("Actions", {})]),
+});
+
+/** Adds a modern command. Its button, its action and its command have the same id, because Dataverse keeps them as one. */
+function addModern(ribbon: OwnRibbon, published: OwnRibbon, { kind, location, prefix, label }: NewButton): { ribbon: OwnRibbon; button: ButtonName } {
+    const { table } = ribbon;
+    const idOf = (name: string) => `${prefix}_${table}.${name}!${table}!${contextOf(location)}`;
+    const start = kind === "menu" ? "Menu" : "Button";
+    let count = 1;
+    while (![ribbon, published].every((each) => isFree(each, idOf(`${start}${count}`), null))) count++;
+    const [id, group] = [idOf(`${start}${count}`), idOf(`${start}${count}.Group`)];
+    const marks = { [MODERN]: "true" };
+    const says = { Id: id, Command: id, LabelText: label, Sequence: String(nextNumber(ribbon, location)) };
+    const section = () => element("MenuSection", { Id: `${group}.Section`, Sequence: "10" }, [element("Controls", { Id: group })]);
+    const control = kind === "menu" ? element("FlyoutAnchor", says, [element("Menu", { Id: `${id}.Menu` }, [section()])]) : element("Button", says);
+    const place = { Id: id, Location: `${firstModernGroup(location)}._children`, Sequence: "100", ...marks, location: String(contextOf(location)) };
+    const action = { id, xml: element("CustomAction", place, [element("CommandUIDefinition", {}, [control])]) };
+    return { ribbon: { ...ribbon, parts: [...ribbon.parts, action, emptyCommand(id, marks)] }, button: { id, action: id } };
 }
 
 /**
  * Adds a button with a command that does nothing yet, or a menu without entries.
  * @param published Its ids are taken too: the same one again would look like the old button with changes.
  */
-export function addButton(
-    ribbon: OwnRibbon,
-    published: OwnRibbon,
-    { kind, location, prefix, label }: NewButton,
-    surroundings: Surroundings,
-): { ribbon: OwnRibbon; button: ButtonName } {
+export function addButton(ribbon: OwnRibbon, published: OwnRibbon, wanted: NewButton, surroundings: Surroundings): { ribbon: OwnRibbon; button: ButtonName } {
+    const { kind, location, prefix, label, isModern } = wanted;
+    if (isModern) return addModern(ribbon, published, wanted);
     const start = [prefix, ribbon.table, kind === "menu" ? "Menu" : "Button"].filter(Boolean).join(".");
     let count = 1;
     const idOf = (part: string) => `${start}${count}.${part}`;
@@ -47,10 +71,7 @@ export function addButton(
     const section = () => element("MenuSection", { Id: idOf("Section"), Sequence: "10" }, [element("Controls", { Id: idOf("Controls") })]);
     const control = kind === "menu" ? element("FlyoutAnchor", attributes, [element("Menu", { Id: idOf("Menu") }, [section()])]) : element("Button", attributes);
     const place = { Id: action, Location: `${LISTS[location](ribbon.table)}._children`, Sequence: "100" };
-    const added = [
-        { id: action, xml: element("CustomAction", place, [element("CommandUIDefinition", {}, [control])]) },
-        { id: command, xml: element("CommandDefinition", { Id: command }, [element("EnableRules", {}), element("DisplayRules", {}), element("Actions", {})]) },
-    ];
+    const added = [{ id: action, xml: element("CustomAction", place, [element("CommandUIDefinition", {}, [control])]) }, emptyCommand(command)];
     return { ribbon: { ...ribbon, parts: [...ribbon.parts, ...added] }, button: { id: button, action } };
 }
 
@@ -100,6 +121,8 @@ export function addressIn(text: string): string | null {
     return /^(https?:\/\/[^\s\p{C}/]|\/(?![/\\]))[^\s\p{C}]*$/iu.test(address) ? address : null;
 }
 
+export const isModern = (ribbon: OwnRibbon, button: ButtonName): boolean => ribbon.parts.some((part) => isActionOf(button)(part) && isModernPart(part));
+
 const changeActions = (ribbon: OwnRibbon, button: ButtonName, surroundings: Surroundings, change: (actions: XmlElement[]) => XmlElement[]): OwnRibbon =>
     changeCommand(ribbon, button, surroundings, (command) => changeList(command, "Actions", change));
 
@@ -114,9 +137,15 @@ function actionFor(action: NewAction, before: XmlElement | undefined): XmlElemen
     return parameters ? withParameters(call, parameters) : call;
 }
 
-/** Changes what a click does at one place, or adds something behind the last. */
+/** Changes what a click does at one place, or adds something behind the last. A modern command can only call one function. */
 export const setAction = (ribbon: OwnRibbon, button: ButtonName, place: number, action: NewAction, surroundings: Surroundings): OwnRibbon =>
-    changeActions(ribbon, button, surroundings, (actions) => [...actions.slice(0, place), actionFor(action, actions[place]), ...actions.slice(place + 1)]);
+    isModern(ribbon, button) && (place > 0 || action.kind !== "javascript")
+        ? ribbon
+        : changeActions(ribbon, button, surroundings, (actions) => [
+              ...actions.slice(0, place),
+              actionFor(action, actions[place]),
+              ...actions.slice(place + 1),
+          ]);
 
 export const removeAction = (ribbon: OwnRibbon, button: ButtonName, place: number, surroundings: Surroundings): OwnRibbon =>
     changeActions(ribbon, button, surroundings, (actions) => actions.filter((_, index) => index !== place));
@@ -145,7 +174,12 @@ const changeRules = (
     change: (rules: XmlElement[]) => XmlElement[],
 ): OwnRibbon => changeCommand(ribbon, button, surroundings, (command) => changeList(command, RULES[type].list, change));
 
-export const addCondition = (ribbon: OwnRibbon, button: ButtonName, { type, id }: ConditionName, surroundings: Surroundings): OwnRibbon =>
+/** Whether a formula decides alone about a button. Rules beside it would not count. */
+export const goesByFormula = (command: XmlElement): boolean =>
+    elementsOf(command).some(({ name, children }) => name !== "Actions" && children.some((rule) => rule.kind === "element" && rule.name === FORMULA));
+
+/** Lets a button go by a rule of its own kind. */
+export const nameCondition = (ribbon: OwnRibbon, button: ButtonName, { type, id }: ConditionName, surroundings: Surroundings): OwnRibbon =>
     changeRules(ribbon, button, type, surroundings, (rules) =>
         rules.some(({ attributes }) => attributes.Id === id) ? rules : [...rules, element(RULES[type].rule, { Id: id })],
     );

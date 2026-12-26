@@ -2390,6 +2390,7 @@
   ],
   "webresourceset": [
    {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000001",
     "name": "cmdkit_/star.svg",
     "webresourcetype": 11,
     "ishidden": {
@@ -2399,6 +2400,7 @@
     "dependencyxml": null
    },
    {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000002",
     "name": "cmdkit_/check.svg",
     "webresourcetype": 11,
     "ishidden": {
@@ -2408,6 +2410,7 @@
     "dependencyxml": null
    },
    {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000003",
     "name": "cmdkit_/stop-sign.svg",
     "webresourcetype": 11,
     "ishidden": {
@@ -2417,6 +2420,7 @@
     "dependencyxml": null
    },
    {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000004",
     "name": "msdyn_/internal.svg",
     "webresourcetype": 11,
     "ishidden": {
@@ -2426,18 +2430,21 @@
     "dependencyxml": null
    },
    {
+    "webresourceid": "8384b0df-acff-f111-a2cd-7c1e52064f96",
     "name": "cmdkit_/lab.js",
     "webresourcetype": 3,
     "content": "dmFyIGNtZGtpdD13aW5kb3cuY21ka2l0fHx7fTtjbWRraXQuaGVsbG89ZnVuY3Rpb24ocHJpbWFyeSl7Y29uc29sZS5sb2coImNtZGtpdC5oZWxsbyB2MSIscHJpbWFyeSYmcHJpbWFyeS5kYXRhP3ByaW1hcnkuZGF0YS5lbnRpdHkuZ2V0RW50aXR5TmFtZSgpOiJncmlkIik7WHJtLldlYkFwaS5jcmVhdGVSZWNvcmQoImNtZGtpdF9sYWIiLHtjbWRraXRfbmFtZToid3JpdHRlbiBieSBidXR0b24ifSkudGhlbihmdW5jdGlvbihyKXtjb25zb2xlLmxvZygiY3JlYXRlZCIsci5pZCl9LGZ1bmN0aW9uKGUpe2NvbnNvbGUubG9nKCJmYWlsZWQiLGUubWVzc2FnZSl9KTt9O2NtZGtpdC5jYW5SdW49ZnVuY3Rpb24ocHJpbWFyeSl7cmV0dXJuIHRydWU7fTsKLy8gYnVtcCAxNzk4MTI1NzExMjgx",
     "dependencyxml": null
    },
    {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000006",
     "name": "AppCommon/Telemetry/TelemetryLibrary.js",
     "webresourcetype": 3,
     "content": "dmFyIFRlbGVtZXRyeUxpYnJhcnkgPSB7fTs=",
     "dependencyxml": "\n\t\t<Dependencies>\n\t\t<Dependency componentType=\"WebResource\">\n\t\t<Library name=\"CRM/ClientUtility.js\" displayName=\"CRM/ClientUtility.js\" languagecode=\"\" description=\"\" libraryUniqueId=\"{6AA75D0B-58CD-420D-8DB7-A58473641CF6}\" />\n\t\t</Dependency>\n\t\t</Dependencies>\n\t"
    },
    {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000007",
     "name": "CRM/ClientUtility.js",
     "webresourcetype": 3,
     "content": "Q2xpZW50VXRpbGl0eS5DbGllbnRVdGlsLmlzVUNJID0gZnVuY3Rpb24gKCkgeyByZXR1cm4gdHJ1ZTsgfTs=",
@@ -3353,6 +3360,13 @@
     "appmoduleid": "a1a1a1a1-0000-4000-8000-000000000002",
     "appmoduleidunique": "a1a1a1a1-0000-4000-8000-0000000000f2",
     "name": "Sales",
+    "clienttype": 4,
+    "statecode": 0
+   },
+   {
+    "appmoduleid": "ca0f1cd2-2ce0-f111-84e8-6045bdf971ce",
+    "appmoduleidunique": "a1a1a1a1-0000-4000-8000-0000000000f3",
+    "name": "Power Platform Environment Settings",
     "clienttype": 4,
     "statecode": 0
    }

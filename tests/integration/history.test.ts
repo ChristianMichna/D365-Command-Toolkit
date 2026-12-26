@@ -136,7 +136,10 @@ describe("the history of a ribbon", () => {
     });
 
     it("keeps the original as such when it is published again", async () => {
-        const again = await publish((ribbon) => ribbon, { wrapActions: (actions) => ({ ...actions, execute: () => Promise.resolve({}) }), meddle: showOldTitle });
+        const again = await publish((ribbon) => ribbon, {
+            wrapActions: (actions) => ({ ...actions, execute: () => Promise.resolve({}) }),
+            meddle: showOldTitle,
+        });
         expect(proofOf(again).verdict).toBe("missing");
         expect(await versionsOf(again)).toEqual(["1 original"]);
     });

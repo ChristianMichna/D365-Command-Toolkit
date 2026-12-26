@@ -2,6 +2,8 @@
 import { elementsOf } from "../xml/xml";
 import { everyControl, type AppBar } from "./appBar";
 import { conditionKey, isOldClientRule, type Check, type Condition } from "./conditions";
+import { isModernPart } from "./modernParts";
+import { canBeIn } from "./modernRules";
 import { RULE_TYPES, type Chain } from "./ownChains";
 import type { OwnRibbon } from "./ownRibbon";
 
@@ -43,7 +45,13 @@ export function offersFor({ button, conditions }: Chain, chains: Chain[], ribbon
         }),
     );
     const bodyOf = (condition: Condition) => bodies.get(conditionKey(condition)) ?? conditionKey(condition);
-    const own = offersFrom(ofOwnButtons, bodyOf, conditions.map(bodyOf));
+    const canHave = ({ type, id }: Condition) => {
+        const rule = ribbon.parts.find((part) => RULE_TYPES[part.xml.name] === type && part.id === id);
+        return rule ? isModernPart(rule) === Boolean(button.modern) || canBeIn(rule.xml, Boolean(button.modern)) : !button.modern;
+    };
+    const own = offersFrom(ofOwnButtons.filter(canHave), bodyOf, conditions.map(bodyOf));
+    // They are no rules a modern command could name.
+    if (button.modern) return { own, microsofts: [] };
     const ofBar = (bar ? everyControl(bar) : []).flatMap((control) => (control.modern ? [] : control.conditions));
     // The ribbon does not know the rules of modern commands. Microsoft has many rules that mean the same.
     const known = [...conditions, ...own.map(({ condition }) => condition)].map(meaningOf);

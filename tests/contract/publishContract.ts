@@ -8,8 +8,8 @@ import { loadAdded, removeAdded, type Added } from "../../src/core/added";
 import { installPage, loadAppAccess } from "../../src/core/openApp";
 import { entriesIn, everyControl, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
-import { addButton, addCondition, removeCondition, setAction } from "../../src/core/ribbon/commandEditing";
-import { FORM_STATE_DEMANDS, makeCondition, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
+import { addButton, removeCondition, setAction } from "../../src/core/ribbon/commandEditing";
+import { addCondition, FORM_STATE_DEMANDS, makeCondition, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setImage, setText } from "../../src/core/ribbon/editing";
 import { hide, showAgain } from "../../src/core/ribbon/hiding";
@@ -151,7 +151,7 @@ export function describePublishContract(
                 const { ribbon, button: added } = addButton(
                     draft,
                     base,
-                    { kind: "button", location, prefix: "cmdkit", label: `Neu & <${location}>` },
+                    { kind: "button", location, prefix: "cmdkit", label: `Neu & <${location}>`, isModern: false },
                     surroundings,
                 );
                 draft = moveButton(ribbon, draftBar(bar, base, ribbon), added, { beside, side: "after" }, surroundings);
@@ -170,8 +170,8 @@ export function describePublishContract(
                     { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.canRun", parameters: [] },
                     surroundings,
                 );
-                draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
-                draft = addCondition(draft, added, { type: "enable", id: rule }, surroundings);
+                draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, "cmdkit", surroundings);
+                draft = addCondition(draft, added, { type: "enable", id: rule }, "cmdkit", surroundings);
                 const append = { kind: "privilege", privilege: "Append", table, inverted: false } as const;
                 const isBig = { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false, inverted: false } as const;
                 const script = { library: "cmdkit_/lab.js", functionName: "cmdkit.canRun", parameters: [...parameters], orUnknown: false };
@@ -188,7 +188,7 @@ export function describePublishContract(
                 for (const each of [demand, ...more]) draft = makeCondition(draft, added, each, "cmdkit", surroundings)!.ribbon;
             }
             // Buttons the app has already lose and get conditions too.
-            draft = addCondition(draft, buttonOf("F1"), { type: "enable", id: "Mscrm.CanWritePrimary" }, surroundings);
+            draft = addCondition(draft, buttonOf("F1"), { type: "enable", id: "Mscrm.CanWritePrimary" }, "cmdkit", surroundings);
             draft = removeCondition(draft, buttonOf("R1"), { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
             await publish(() => draft);
             // The servers of Dataverse take the new state up one after the other, within about two seconds.
@@ -212,7 +212,12 @@ export function describePublishContract(
                 draft = moveButton(draft, draftBar(bar, base, draft), { id, action }, place, surroundings);
             };
             const add = (bar: AppBar, kind: "button" | "menu", into: string | null) => {
-                const { ribbon, button } = addButton(draft, base, { kind, location: bar.location, prefix: "cmdkit", label: `Neu <${kind}>` }, surroundings);
+                const { ribbon, button } = addButton(
+                    draft,
+                    base,
+                    { kind, location: bar.location, prefix: "cmdkit", label: `Neu <${kind}>`, isModern: false },
+                    surroundings,
+                );
                 draft = ribbon;
                 if (into !== null) move(bar, button.id, { into });
                 return button;

@@ -1,7 +1,9 @@
 /** Conditions the user makes with the tool. They say what must hold, the tool picks the rule for it. */
 import { elementsOf, type XmlElement } from "../xml/xml";
-import { addCondition, commandOf, RULES, swapCondition, swapRule, type ConditionName } from "./commandEditing";
+import { commandOf, goesByFormula, isModern, nameCondition, RULES, swapCondition, swapRule, type ConditionName } from "./commandEditing";
 import { checksOfXml, isInverted, isMetUnknown, libraryReference, type Check, type Condition } from "./conditions";
+import { isModernPart, MODERN, RULE_ROW_TYPES } from "./modernParts";
+import { canBeIn } from "./modernRules";
 import { RULE_TYPES } from "./ownChains";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { parametersOf, withParameters, type Parameter } from "./parameters";
@@ -180,12 +182,59 @@ interface Changed {
     name: ConditionName;
 }
 
-/** Adds a rule under an id of its own. */
-function withRule(ribbon: OwnRibbon, type: ConditionName["type"], demand: Demand, rules: XmlElement[], prefix: string, surroundings: Surroundings): Changed {
+/** The part for a new rule of a modern command. The app finds it by its name, which no other rule of the table may have. */
+function modernRule({ parts, table }: OwnRibbon, type: ConditionName["type"], wanted: string, prefix: string): RibbonPart {
     const { rule } = RULES[type];
-    const id = newId(ribbon, [prefix, ribbon.table, nameOf(demand), rule].filter(Boolean).join("."), surroundings);
-    const xml = element(rule, { Id: id }, rules);
-    return { ribbon: { ...ribbon, parts: [...ribbon.parts, { id, xml }] }, name: { type, id } };
+    const idOf = (name: string) => `${name}!${RULE_ROW_TYPES[rule]}!${table}`;
+    const start = `${prefix}_${table}.${wanted}`;
+    let name = start;
+    for (let count = 2; parts.some(({ id, xml }) => [id, xml.attributes.name].some((each) => each === name || each === idOf(name))); count++)
+        name = `${start}.${count}`;
+    return { id: idOf(name), xml: element(rule, { Id: idOf(name), [MODERN]: "true", name }) };
+}
+
+interface NewRule {
+    type: ConditionName["type"];
+    /** What its id says about it. */
+    about: string;
+    rules: XmlElement[];
+    /** Whether it is for a modern command. */
+    isModern: boolean;
+}
+
+/** Adds a rule under an id of its own. */
+function withRule(ribbon: OwnRibbon, { type, about, rules, isModern: isForModern }: NewRule, prefix: string, surroundings: Surroundings): Changed {
+    const { rule } = RULES[type];
+    const idInRibbon = () => newId(ribbon, [prefix, ribbon.table, about, rule].filter(Boolean).join("."), surroundings);
+    const { id, xml } = isForModern ? modernRule(ribbon, type, about, prefix) : { id: idInRibbon(), xml: element(rule, { Id: idInRibbon() }) };
+    return { ribbon: { ...ribbon, parts: [...ribbon.parts, { id, xml: { ...xml, children: rules } }] }, name: { type, id } };
+}
+
+/** Whether a button can have one more condition. */
+const takesConditions = (ribbon: OwnRibbon, button: ButtonName, surroundings: Surroundings): boolean => {
+    const command = commandOf(ribbon, button, surroundings);
+    return command !== null && !goesByFormula(command.xml);
+};
+
+/**
+ * Gives a button a condition another one has. Modern commands and buttons of the ribbon cannot share a rule, so then it gets a copy. Nothing
+ * changes when the other kind has no such rule.
+ */
+export function addCondition(ribbon: OwnRibbon, button: ButtonName, name: ConditionName, prefix: string, surroundings: Surroundings): OwnRibbon {
+    if (!takesConditions(ribbon, button, surroundings)) return ribbon;
+    const part = ribbon.parts.find(isRule(name));
+    const isForModern = isModern(ribbon, button);
+    if (part ? isModernPart(part) === isForModern : !isForModern) return nameCondition(ribbon, button, name, surroundings);
+    if (!part || !canBeIn(part.xml, isForModern)) return ribbon;
+    const rules = elementsOf(part.xml);
+    const body = JSON.stringify(rules);
+    const isCopy = (each: RibbonPart) =>
+        RULE_TYPES[each.xml.name] === name.type && isModernPart(each) === isForModern && JSON.stringify(elementsOf(each.xml)) === body;
+    const copy = ribbon.parts.find(isCopy);
+    if (copy) return nameCondition(ribbon, button, { type: name.type, id: copy.id }, surroundings);
+    const demand = demandOf(part.xml);
+    const added = withRule(ribbon, { type: name.type, about: demand ? nameOf(demand) : "Rule", rules, isModern: isForModern }, prefix, surroundings);
+    return nameCondition(added.ribbon, button, added.name, surroundings);
 }
 
 const kindsIn = (demand: Demand) => alternativesIn(demand).map(({ kind }) => kind);
@@ -193,9 +242,10 @@ const kindsIn = (demand: Demand) => alternativesIn(demand).map(({ kind }) => kin
 /** Gives a button a new condition. Null when its command is not part of this ribbon, or when no rule can ask for all of it. */
 export function makeCondition(ribbon: OwnRibbon, button: ButtonName, demand: Demand, prefix: string, surroundings: Surroundings): Changed | null {
     const type = typeFor(kindsIn(demand));
-    if (!type || !commandOf(ribbon, button, surroundings)) return null;
-    const added = withRule(ribbon, type, demand, rulesFor(demand), prefix, surroundings);
-    return { ...added, ribbon: addCondition(added.ribbon, button, added.name, surroundings) };
+    if (!type || !takesConditions(ribbon, button, surroundings)) return null;
+    const rule = { type, about: nameOf(demand), rules: rulesFor(demand), isModern: isModern(ribbon, button) };
+    const added = withRule(ribbon, rule, prefix, surroundings);
+    return { ...added, ribbon: nameCondition(added.ribbon, button, added.name, surroundings) };
 }
 
 export interface ConditionChange {
@@ -233,7 +283,7 @@ export function changeCondition(
     const isShared = command.isShared || usersOf(ribbon, { what: RULES[name.type].what, id: name.id }).length > 1;
     const goesForAll = !isOthersToo(ribbon, name, surroundings) && (forAll || !isShared);
     if (goesForAll && type === name.type) return { ribbon: mapParts(ribbon, ({ xml }) => (xml === old ? { ...old, children } : xml)), name };
-    const copy = withRule(ribbon, type, demand, children, prefix, surroundings);
+    const copy = withRule(ribbon, { type, about: nameOf(demand), rules: children, isModern: isModern(ribbon, button) }, prefix, surroundings);
     if (!goesForAll) return { ...copy, ribbon: swapCondition(copy.ribbon, button, name, copy.name, surroundings) };
     const swapped = mapParts(copy.ribbon, ({ xml }) => (xml.name === "CommandDefinition" ? swapRule(xml, name, copy.name) : xml));
     return { ...copy, ribbon: withoutUnused(swapped, [{ what: RULES[name.type].what, id: name.id }], surroundings) };

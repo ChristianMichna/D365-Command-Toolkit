@@ -1,7 +1,8 @@
 /** Finds everything that would break a ribbon. Dataverse itself takes most broken ribbons without an error. */
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { sameBar } from "./location";
-import { isModernPart } from "./modernParts";
+import { isModernPart, RULE_ROW_TYPES } from "./modernParts";
+import { canBeIn } from "./modernRules";
 import { locationFinder } from "./ownButtons";
 import { FORMULA } from "./ownChains";
 import type { OwnRibbon } from "./ownRibbon";
@@ -73,6 +74,7 @@ function problemsOfPlace(action: XmlElement, parts: OwnRibbon["parts"], surround
 
 /** Dataverse stores a modern command that calls nothing. Everything else it refuses, but then nothing of the publish arrives. */
 function problemsOfModern(xml: XmlElement): RibbonProblem[] {
+    if (xml.name in RULE_ROW_TYPES && !canBeIn(xml, true)) return [{ kind: "arrangement", element: xml.name }];
     if (xml.name !== "CommandDefinition") return [];
     const actions = elementsOf(xml)
         .filter(({ name }) => name === "Actions")
@@ -83,7 +85,9 @@ function problemsOfModern(xml: XmlElement): RibbonProblem[] {
         ...unknown.map(({ name }): RibbonProblem => ({ kind: "unknownElement", element: name, parent: "Actions" })),
         ...(actions.length > 1 ? [{ kind: "arrangement" as const, element: "Actions" }] : []),
         ...calls.flatMap(({ name, attributes }) =>
-            ["Library", "FunctionName"].flatMap((attribute): RibbonProblem[] => (attributes[attribute] ? [] : [{ kind: "missingAttribute", element: name, attribute }])),
+            ["Library", "FunctionName"].flatMap((attribute): RibbonProblem[] =>
+                attributes[attribute] ? [] : [{ kind: "missingAttribute", element: name, attribute }],
+            ),
         ),
     ];
 }
@@ -100,9 +104,7 @@ export function checkRibbon({ parts }: OwnRibbon, surroundings: Surroundings): F
         for (const each of doubled[index] ?? []) problems.push({ kind: "duplicate", id: each });
         const missing = referencesIn(xml).filter(
             (reference) =>
-                !defined.has(referenceKey(reference)) &&
-                !surroundings.has(referenceKey(reference)) &&
-                !(isModern && KEPT_BY_DATAVERSE.has(reference.what)),
+                !defined.has(referenceKey(reference)) && !surroundings.has(referenceKey(reference)) && !(isModern && KEPT_BY_DATAVERSE.has(reference.what)),
         );
         // Without its script a function is missing too; the script is the news.
         const noScript = missing.some((reference) => reference.what === "webResource");

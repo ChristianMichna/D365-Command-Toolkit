@@ -34,6 +34,8 @@ export const KEPT_COLUMNS = {
     grouptitle: null,
     isgrouptitlehidden: false,
 } as const;
+/** Either of them keeps a command out of the app. */
+export const OFF_COLUMNS = ["hidden", "isdisabled"] as const;
 /** The formula of a click and the one that decides whether the button appears. The tool cannot read what is in them. */
 export const FORMULA_COLUMNS = {
     click: [

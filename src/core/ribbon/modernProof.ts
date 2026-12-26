@@ -52,6 +52,16 @@ const partOfRow = ({ set, id, fixed, columns }: ModernRow): PartName => {
     return { kind: columns.type === ROW_TYPES.MenuSection ? "CustomAction" : "CommandDefinition", id };
 };
 
+/** What is different between two states of modern commands. */
+export function modernChanges(before: OwnRibbon, after: OwnRibbon): PartName[] {
+    const [old, current] = [rowsOf(before), rowsOf(after)];
+    const { changed, gone } = changedRows(before, after);
+    return [...changed, ...gone].flatMap((id) => {
+        const row = current.get(id) ?? old.get(id);
+        return row ? [partOfRow(row)] : [];
+    });
+}
+
 interface InApp {
     commands: Map<string, { command: RawAppAction; parent: string | null }>;
     rules: Map<string, string>;
@@ -153,7 +163,10 @@ export async function proveModernInApp(client: DataverseClient, draft: OwnRibbon
         const { DisplayRules, EnableRules } = inApp.command;
         if (row.columns.visibilitytype !== BY.rules) return true;
         // Of a rule that somebody else has made only the number tells.
-        const named = [...definitionsOf(row.rules, 1).map((id) => DisplayRules.includes(id)), ...definitionsOf(row.rules, 0).map((id) => EnableRules.includes(id))];
+        const named = [
+            ...definitionsOf(row.rules, 1).map((id) => DisplayRules.includes(id)),
+            ...definitionsOf(row.rules, 0).map((id) => EnableRules.includes(id)),
+        ];
         return named.every(Boolean) && DisplayRules.length + EnableRules.length === row.rules.length;
     }
     /** Null when no button brings the rule into the app. */
@@ -196,7 +209,10 @@ export async function missingInSolution(client: DataverseClient, changes: { befo
         ),
     ]);
     const held = new Set(components.map(({ objectid }) => objectid));
-    const ids = new Map([...commands.map((row) => [row.uniquename, row.appactionid] as const), ...rules.map((row) => [row.uniquename, row.appactionruleid] as const)]);
+    const ids = new Map([
+        ...commands.map((row) => [row.uniquename, row.appactionid] as const),
+        ...rules.map((row) => [row.uniquename, row.appactionruleid] as const),
+    ]);
     return changed.flatMap((id) => {
         const row = rows.get(id);
         return row && !held.has(ids.get(id) ?? "") ? [partOfRow(row)] : [];

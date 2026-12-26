@@ -30,7 +30,9 @@ function factText(fact: ButtonFact, m: Messages): string {
                     ? `${shortFunction(action.functionName)}(${parametersText(action.parameters, fact.button.location, m.parameters)})`
                     : action.kind === "url"
                       ? action.address
-                      : action.name,
+                      : action.kind === "formula"
+                        ? m.details.formula
+                        : action.name,
             );
             return names.length ? m.changes.calls(names.join(", ")) : m.chain.noAction;
         }

@@ -13,14 +13,14 @@ export const buttonOf = (key: string) => ({ id: `cmdkit.lab.${key}.Button`, acti
 
 /**
  * The window with an open bar of the lab table, whose ribbon somebody has prepared before.
- * @param meddle Changes the environment besides.
+ * @param setUp Changes the environment before.
  */
 export async function openLab(
     prepare: (ribbon: OwnRibbon) => OwnRibbon = (ribbon) => ribbon,
     location: BarLocation = "form",
-    meddle: (world: FakeWorld) => void = () => {},
+    setUp: (world: FakeWorld) => void = () => {},
 ) {
-    const { world, run, result } = await publish(prepare, { meddle });
+    const { world, run, result } = await publish(prepare, { setUp });
     if (result.kind !== "written") throw new Error(JSON.stringify(result));
     const gated = createGatedClient(createFakeDataverseClient(world));
     const { getState: state } = createRibbonStore({ client: gated.client });

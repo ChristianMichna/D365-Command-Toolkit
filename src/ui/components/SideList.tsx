@@ -157,8 +157,9 @@ function Lists({
                             key={chain.button.id}
                             button={chain.button}
                             depth={depth}
-                            note={menu ? m.chain.inMenu(menu.label) : chain.button.menu ? m.list.menu : ""}
+                            note={chain.button.isOff ? m.chain.isOff : menu ? m.chain.inMenu(menu.label) : chain.button.menu ? m.list.menu : ""}
                             isNew={added.has(chain.button.id)}
+                            isModern={chain.button.modern !== undefined}
                             problems={findingsOf(chain, findings).length}
                             off={status === "hidden" || status === "missing"}
                             selection={selection}

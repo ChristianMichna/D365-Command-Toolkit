@@ -49,6 +49,8 @@ const ADDRESS = "https://lab.example";
 export const historyKey = `history|${ADDRESS}|${LAB.name}`;
 
 export interface Circumstances {
+    /** What is different in the environment from the start. */
+    setUp?: (world: FakeWorld) => void;
     /** What was published before, when the app still made new copies. */
     earlier?: Change;
     /** What happens after the draft was made. */
@@ -61,9 +63,10 @@ export interface Circumstances {
 /** Publishes a changed copy of the lab ribbon. */
 export async function publish(
     change: Change,
-    { earlier, meddle, store = createFakeLocalStore(), wrapActions = (each) => each, wrapClient = (each) => each }: Circumstances = {},
+    { setUp, earlier, meddle, store = createFakeLocalStore(), wrapActions = (each) => each, wrapClient = (each) => each }: Circumstances = {},
 ) {
     const world = demoWorld();
+    setUp?.(world);
     world.tables.ribbontabtocommandmaps!.push(OLD_PLACE, EXPORT_MENU);
     const client = createFakeDataverseClient(world);
     const fake = createFakeDataverseActions(world);

@@ -4,6 +4,7 @@ import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverse
 import { everyControl, everyList, loadOriginals, type AppBar } from "../../src/core/ribbon/appBar";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import {
+    addCondition,
     changeCondition,
     demandIn,
     FORM_STATE_DEMANDS,
@@ -12,13 +13,13 @@ import {
     type Demand,
     type SingleDemand,
 } from "../../src/core/ribbon/conditionEditing";
-import { addButton, addCondition } from "../../src/core/ribbon/commandEditing";
+import { addButton } from "../../src/core/ribbon/commandEditing";
 import type { Condition } from "../../src/core/ribbon/conditions";
 import { draftBar } from "../../src/core/ribbon/draftBar";
 import { setText, textsOf } from "../../src/core/ribbon/editing";
 import { hide, showAgain } from "../../src/core/ribbon/hiding";
 import { iconOf } from "../../src/core/ribbon/icon";
-import { locationOf, sameBar } from "../../src/core/ribbon/location";
+import { isModernGroup, locationOf, sameBar } from "../../src/core/ribbon/location";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownChains, type Chain } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
@@ -33,7 +34,7 @@ import { loadSurroundings } from "../../src/core/ribbon/surroundings";
 import { parseXml, writeXml } from "../../src/core/xml/xml";
 import { asInApp } from "../support/bars";
 import { edited, EVERY_KIND, menu, mixedMenu, ownGroup, withParts } from "../support/drafts";
-import { inExportMenu, LAB, publish } from "../support/publishing";
+import { inExportMenu, LAB, publish, type Change } from "../support/publishing";
 
 const kindIs = (value: string) => ({ kind: "value" as const, column: "cmdkit_kind", value, orUnknown: false, inverted: false });
 const canRun = (...parameters: Parameter[]) => ({
@@ -81,7 +82,15 @@ const step = fc.oneof(
             without: fc.option(fc.nat({ max: 2 }), { nil: undefined }),
         }),
     },
-    { weight: 1, arbitrary: fc.record({ kind: fc.constant("add" as const), button: pick, what: fc.constantFrom("button" as const, "menu" as const) }) },
+    {
+        weight: 1,
+        arbitrary: fc.record({
+            kind: fc.constant("add" as const),
+            button: pick,
+            what: fc.constantFrom("button" as const, "menu" as const),
+            isModern: fc.boolean(),
+        }),
+    },
 );
 
 const inView = (xml: string) =>
@@ -134,8 +143,13 @@ const RESTYLED = { form: "Mscrm.Form.cmdkit_lab.Delete", view: "Mscrm.HomepageGr
 /** The buttons that are own ones for the user. */
 const chainButtons = (ribbon: OwnRibbon) => ownChains(ribbon, null).map(({ button }) => button);
 
+/** A group only modern commands stand in is gone without them. */
 const idsIn = (bar: AppBar, without?: string) =>
-    Object.fromEntries(everyList(bar).map(({ id, controls }) => [id, controls.map((control) => control.id).filter((each) => each !== without)]));
+    Object.fromEntries(
+        everyList(bar)
+            .map(({ id, controls }) => [id, controls.map((control) => control.id).filter((each) => each !== without)] as const)
+            .filter(([id, ids]) => !isModernGroup(id) || ids.length),
+    );
 
 /** What the user sees before the publish must be all there is: every changed part once, and in its lines both states to the letter. */
 function showsEveryChange(before: OwnRibbon, after: OwnRibbon) {
@@ -161,7 +175,10 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
             const untouched = everyControl(await loadBar(createFakeDataverseClient(), LAB, location));
             const written = new Map(untouched.flatMap((control) => (control.written ? [[control.id, control.written]] : [])));
             const restyled = { id: RESTYLED[location], written: written.get(RESTYLED[location]) };
-            const { stored, run, world } = await publish((ribbon) => restyle(PREPARED[location](ribbon), ribbon, restyled, "Appointment", "cmdkit", null));
+            const prepare: Change = (ribbon) => restyle(PREPARED[location](ribbon), ribbon, restyled, "Appointment", "cmdkit", null);
+            // Of those with the same number only the app knows the order, and nobody what it does once one was deleted and has come back.
+            const apart = (row: Record<string, unknown>, index: number) => row.ParentAppActionId === null && (row.sequence = Number(row.sequence) + index);
+            const { stored, run, world } = await publish(prepare, { setUp: ({ tables }) => tables.appactions!.forEach(apart) });
             const base = await stored();
             const client = createFakeDataverseClient(world);
             const published = await loadBar(client, LAB, location);
@@ -201,7 +218,12 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                         const button = buttons[each.button % buttons.length];
                         if (!button) break;
                         if (each.kind === "add")
-                            draft = addButton(draft, base, { kind: each.what, location, prefix: "cmdkit", label: "New" }, surroundings).ribbon;
+                            draft = addButton(
+                                draft,
+                                base,
+                                { kind: each.what, location, prefix: "cmdkit", label: "New", isModern: each.isModern },
+                                surroundings,
+                            ).ribbon;
                         else if (each.kind === "delete") draft = deleteButton(draft, button, surroundings);
                         else if (each.kind === "toggle") {
                             const own = new Set([base, draft].flatMap(chainButtons).map(({ id }) => id));
@@ -228,7 +250,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                             const other = withKnown[each.button % withKnown.length];
                             const name = other && known(other)[0];
                             if (each.does === "take") {
-                                if (name) draft = addCondition(draft, button, name, surroundings);
+                                if (name) draft = addCondition(draft, button, name, "cmdkit", surroundings);
                                 continue;
                             }
                             const change = each.does === "make" ? null : name && { name, forAll: each.does === "changeAll", without: each.without };
@@ -266,7 +288,10 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                     }
                     showsEveryChange(base, draft);
                     const current = await stored();
-                    if (changesBetween(current, draft).length) expect((await run(current, draft)).kind).toBe("written");
+                    if (changesBetween(current, draft).length) {
+                        const result = await run(current, draft);
+                        expect(result.kind === "written" ? result.proof : result).toMatchObject({ environment: [], solution: [] });
+                    }
                     expect(asInApp(await loadBar(client, LAB, location))).toEqual(asInApp(shown(draft)));
                 }),
                 { numRuns: 60 },

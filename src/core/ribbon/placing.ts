@@ -3,10 +3,11 @@ import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { everyControl, everyList, type AppBar, type BarList } from "./appBar";
 import { numbersFor, ordersOf } from "./barOrder";
 import { isModernGroup, sameBar } from "./location";
+import { BUTTONS_IN_GROUP } from "./modernParts";
 import { CONTROLS, entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { definitionsIn, placeOf, referencesIn } from "./references";
-import { isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
+import { element, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
 /** Next to another button or entry, or at the end of a group or menu list. */
@@ -110,19 +111,37 @@ function settled(ribbon: OwnRibbon, name: ButtonName): OwnRibbon {
     return button && button.list !== null && entries.some(({ isInline }) => !isInline) ? writeInto(ribbon, button.list, button.action, entries) : ribbon;
 }
 
-const isMenuOfModern = (bar: AppBar, list: string) => everyControl(bar).some(({ modern, menu }) => modern && menu?.some(({ id }) => id === list));
+const menuWith = (list: string | undefined, own: OwnButton[], bar: AppBar | null) =>
+    own.find(({ menu }) => menu?.some((id) => id === list)) ?? (bar ? everyControl(bar) : []).find(({ menu }) => menu?.some(({ id }) => id === list));
 
-/** The next group on one side of a list that takes buttons of the ribbon. The list itself, unless only modern commands can stand there. */
-export function nextGroup({ groups }: AppBar, list: string, isBefore: boolean): BarList | undefined {
+/** Whether a list belongs to the menu of a modern command. Only modern ones can stand there. */
+export const isMenuOfModern = (ribbon: OwnRibbon, bar: AppBar | null, list: string): boolean => Boolean(menuWith(list, ownButtons(ribbon), bar)?.modern);
+
+/** The place an own button names to get into a list. Undefined where it cannot stand: a modern one needs the number of a group. */
+const placeIn = ({ id, modern }: BarList, button: Pick<OwnButton, "modern">): string | undefined =>
+    button.modern ? modern : isModernGroup(id) ? undefined : id;
+
+/** The next group on one side of a list that a button can stand in. That may be the list itself. */
+export function nextGroup({ groups }: AppBar, list: string, isBefore: boolean, button: Pick<OwnButton, "modern">): BarList | undefined {
     const lists = groups.map((group) => group.list);
     const at = lists.findIndex(({ id }) => id === list);
     const onSide = isBefore ? lists.slice(0, at + 1).reverse() : lists.slice(at);
-    return onSide.find(({ id }) => !isModernGroup(id));
+    return onSide.find((each) => placeIn(each, button) !== undefined);
+}
+
+/** The free numbers behind one button and before another one, the last not included. With the same number, a modern one stands first. */
+const roomBetween = (previous: BarOrder | undefined, next: BarOrder | undefined, first: OwnButton | undefined, last: OwnButton | undefined) => ({
+    from: !previous ? 0 : first?.modern ? Math.floor(previous.order) + 1 : Math.ceil(previous.order),
+    to: !next ? Infinity : last?.modern && !next.isModern ? Math.floor(next.order) + 1 : Math.ceil(next.order),
+});
+interface BarOrder {
+    order: number;
+    isModern: boolean;
 }
 
 /**
- * Puts a button beside another one of the bar or of a menu, or into a list. Where the numbers of Microsoft's buttons leave no room, or only
- * modern commands can stand, it goes on to the next place on that side. Without any, it stays.
+ * Puts a button beside another one of the bar or of a menu, or into a list. Where the numbers of Microsoft's buttons leave no room, or the
+ * button cannot stand, it goes on to the next place on that side. Without any, it stays. A menu only takes entries of its own kind.
  * @param bar Null while it is not there. Own menus are in the ribbon itself, everything else only the bar knows.
  */
 export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonName, place: Place, surroundings: Surroundings | null): OwnRibbon {
@@ -131,10 +150,15 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
     const isMeant = (id: string, controls: Array<{ id: string }>) => ("into" in place ? id === place.into : controls.some((each) => each.id === place.beside));
     const isBefore = "side" in place && place.side === "before";
     const meant = bar && everyList(bar).find(({ id, controls }) => isMeant(id, controls));
-    const inApp = bar && meant && isModernGroup(meant.id) ? nextGroup(bar, meant.id, isBefore) : meant;
     const menuList = all.flatMap(({ menu }) => menu ?? []).find((id) => isMeant(id, entriesOf(all, id)));
-    const list = menuList ?? inApp?.id;
-    if (!button || list === undefined || button.list === null || isWithin(list, button, all)) return ribbon;
+    const menuId = menuList ?? meant?.id;
+    const menu = menuWith(menuId, all, bar);
+    // Dataverse keeps the bar a modern command was made for.
+    if (!button || button.list === null || (button.modern && !button.location)) return ribbon;
+    if (menuId === undefined || (menu && Boolean(menu.modern) !== Boolean(button.modern))) return ribbon;
+    const inApp = bar && meant && !menu ? nextGroup(bar, meant.id, isBefore, button) : meant;
+    const list = menu ? menuId : inApp ? placeIn(inApp, button) : undefined;
+    if (list === undefined || isWithin(list, button, all)) return ribbon;
     if ("beside" in place && place.beside === button.id) return ribbon;
     const indexIn = (others: Array<{ id: string }>) => {
         // Coming from another group, it goes to the near end.
@@ -151,23 +175,28 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
         return written === start ? ribbon : written;
     }
 
-    if (!bar || !inApp || isMenuOfModern(bar, list)) return ribbon;
+    if (!bar || !inApp) return ribbon;
     const others = inApp.controls.filter(({ id }) => id !== button.id);
     const orders = ordersOf(others.map(({ sequence }) => sequence));
-    const own = others.map(({ id }) => all.find((each) => each.id === id && each.list === list));
+    const own = others.map(({ id }) => all.find((each) => each.id === id && (each.list === inApp.id || each.list === inApp.modern)));
     /** The places of the buttons whose numbers are given. */
     const fixed = own.flatMap((each, index) => (each ? [] : [index]));
     for (let at = indexIn(others); at >= 0 && at <= others.length; at += isBefore ? -1 : 1) {
         const previous = fixed.filter((index) => index < at).at(-1) ?? -1;
         const next = fixed.find((index) => index >= at) ?? own.length;
         const run = [...own.slice(previous + 1, at), button, ...own.slice(at, next)].filter((each) => each !== undefined);
+        const fixedAt = (index: number) => {
+            const order = orders[index];
+            return order === undefined ? undefined : { order, isModern: others[index]?.modern !== undefined };
+        };
+        const { from, to } = roomBetween(fixedAt(previous), fixedAt(next), run[0], run.at(-1));
         const numbers = numbersFor(
             run.map(({ sequence }) => sequence),
             run.indexOf(button),
-            Math.ceil(orders[previous] ?? 0),
-            Math.ceil(orders[next] ?? Infinity),
+            from,
+            to,
         );
-        if (numbers) {
+        if (numbers?.every((number, index) => !run[index]?.modern || number < BUTTONS_IN_GROUP)) {
             const numbered = run.reduce((result, each, index) => withAttribute(result, each, "Sequence", String(numbers[index])), start);
             return addedTo(numbered, list, button, surroundings);
         }
@@ -185,9 +214,15 @@ function addedTo(ribbon: OwnRibbon, list: string, button: ButtonName, surroundin
         return inTime(placed, button.action);
     }
     const { rest, control } = taken;
+    const definition = element("CommandUIDefinition", {}, [control]);
+    const { modern, location } = ribbon.parts.find(isActionOf(button))?.xml.attributes ?? {};
+    if (modern !== undefined && location !== undefined) {
+        // The way they are loaded.
+        const xml = element("CustomAction", { Id: button.id, Location, Sequence: "100", modern, location }, [definition]);
+        return { ...rest, parts: [...rest.parts, { id: button.id, xml }] };
+    }
     const id = newId(rest, `${button.id.replace(/\.Button$/, "")}.CustomAction`, surroundings);
-    const definition: XmlElement = { kind: "element", name: "CommandUIDefinition", attributes: {}, children: [control] };
-    const xml: XmlElement = { kind: "element", name: "CustomAction", attributes: { Id: id, Location, Sequence: "100" }, children: [definition] };
+    const xml = element("CustomAction", { Id: id, Location, Sequence: "100" }, [definition]);
     return inTime({ ...rest, parts: [...rest.parts, { id, xml }] }, id);
 }
 

@@ -16,7 +16,10 @@ import { NewText } from "./NewText";
 import { RowButton } from "./RowButton";
 import { TextField } from "./TextField";
 
-const nameOf = (action: Action) => (action.kind === "javascript" ? shortFunction(action.functionName) : action.kind === "url" ? action.address : action.name);
+function nameOf(action: Action): string {
+    if (action.kind === "javascript") return shortFunction(action.functionName);
+    return action.kind === "url" ? action.address : action.kind === "other" ? action.name : "";
+}
 
 interface FieldProps {
     kind: NewAction["kind"];
@@ -76,6 +79,8 @@ function AddAction({ onPick, ...field }: Pick<FieldProps, "location" | "scripts"
 
 interface Props {
     button: string;
+    /** Only for a modern command, which calls one function or runs a formula. */
+    isModern: boolean;
     location: BarLocation;
     actions: Action[];
     scripts: Scripts;
@@ -87,14 +92,16 @@ interface Props {
     children: ReactNode;
 }
 
-export function ActionPicker({ button, actions, onDone, children, ...rest }: Props) {
+export function ActionPicker({ button, isModern, actions, onDone, children, ...rest }: Props) {
     const { actionPicker: m } = useMessages();
     const [first] = actions;
-    const isSimple = actions.length < 2 && (!first || first.kind === "javascript");
-    const canDoSeveral = useFeature("actions");
+    const isFormula = first?.kind === "formula";
+    const isSimple = actions.length < 2 && (!first || first.kind === "javascript" || isFormula);
+    const canDoSeveral = useFeature("actions") && !isModern;
     return (
         <Panel kicker={m.kicker(button)} title={canDoSeveral || !isSimple ? m.title : m.kinds.javascript}>
             {children}
+            {isFormula && <p className="hint">{m.formula}</p>}
             {canDoSeveral ? (
                 <Several actions={actions} {...rest} />
             ) : (
@@ -102,13 +109,13 @@ export function ActionPicker({ button, actions, onDone, children, ...rest }: Pro
                     {isSimple && (
                         <ActionField
                             kind="javascript"
-                            action={first ?? null}
+                            action={isFormula ? null : (first ?? null)}
                             location={rest.location}
                             scripts={rest.scripts}
                             onPick={(action) => rest.onSet(0, action)}
                         />
                     )}
-                    <FeatureHint feature="actions" text={isSimple ? m.moreHint : m.forExperts} />
+                    {isModern ? <p className="hint">{m.modernHint}</p> : <FeatureHint feature="actions" text={isSimple ? m.moreHint : m.forExperts} />}
                 </>
             )}
             <DoneButton onDone={onDone} />
@@ -116,7 +123,7 @@ export function ActionPicker({ button, actions, onDone, children, ...rest }: Pro
     );
 }
 
-function Several({ actions, location, scripts, onSet, onRemove, onMoveUp }: Omit<Props, "button" | "onDone" | "children">) {
+function Several({ actions, location, scripts, onSet, onRemove, onMoveUp }: Omit<Props, "button" | "isModern" | "onDone" | "children">) {
     const { actionPicker: m } = useMessages();
     const [chosen, setChosen] = useState(0);
     const [isAdding, setIsAdding] = useState(false);
@@ -179,8 +186,8 @@ function Several({ actions, location, scripts, onSet, onRemove, onMoveUp }: Omit
                 </section>
             )}
             {!isAdding &&
-                (current.kind === "other" ? (
-                    <p className="hint">{m.other(current.name)}</p>
+                (current.kind === "other" || current.kind === "formula" ? (
+                    <p className="hint">{m.other(nameOf(current))}</p>
                 ) : (
                     <ActionField
                         key={`${index} of ${actions.length}`}

@@ -35,21 +35,31 @@ async function problemsOf(changes: Input[], more?: Input) {
 afterEach(disconnect);
 
 describe("a plan of an AI", () => {
-    it("sees modern commands and can put a button beside them, but not change them", async () => {
-        connect();
-        const { bar } = await read({ table: "cmdkit_lab" });
+    it("changes own modern commands like any other button, but not those of others", async () => {
         const modern = "cmdkit_mod.C2!cmdkit_lab!0";
-        expect(bar!.find(({ id }) => id === modern)).toEqual({ id: modern, label: "Modern C2", isOwn: false, modern: { onlyInApp: null } });
+        const ofOthers = "cmdkit_mod.C1!cmdkit_lab!0";
+        connect((world) => void (world.tables.appactions!.find(({ uniquename }) => uniquename === ofOthers)!.ismanaged = true));
+        const { bar } = await read({ table: "cmdkit_lab" });
+        expect(bar!.find(({ id }) => id === modern)).toEqual({ id: modern, label: "Modern C2", isOwn: true, modern: { onlyInApp: null } });
+        expect(bar!.find(({ id }) => id === ofOthers)).toMatchObject({ isOwn: false });
         const { order } = await after([{ do: "moveButton", button: R3, place: { after: "cmdkit_mod.D1!cmdkit_lab!0" } }]);
         expect(order!.at(order!.indexOf("Drei") - 1)).toBe("Modern D1");
-        const problem = `"${modern}" is a modern command. A plan cannot change it.`;
-        expect(
-            await problemsOf([
-                { do: "hide", button: modern },
-                { do: "setIcon", button: modern, icon: "Edit" },
-                { do: "setText", button: modern, text: "label", value: "Other" },
-            ]),
-        ).toMatchObject([{ problem }, { problem }, { problem }]);
+        const { find } = await after([
+            { do: "setText", button: modern, text: "label", value: "Other" },
+            { do: "setAction", button: modern, at: 0, action: hello },
+            { do: "addCondition", button: modern, condition: { kind: "value", column: "cmdkit_kind", value: "2" } },
+        ]);
+        expect(find(modern)).toMatchObject({ texts: { label: [{ language: null, text: "Other" }] }, click: [hello] });
+        const changes = (button: string): Input[] => [
+            { do: "hide", button },
+            { do: "setIcon", button, icon: "Edit" },
+            { do: "setText", button, text: "label", value: "Other" },
+        ];
+        const problem = `"${ofOthers}" is a modern command of an installed solution or for all tables. Nobody can change it here.`;
+        expect(await problemsOf(changes(ofOthers))).toMatchObject([{ problem }, { problem }, { problem }]);
+        expect(await problemsOf([{ do: "setAction", button: modern, action: hello }])).toMatchObject([
+            { problem: expect.stringContaining("only one thing") as string },
+        ]);
     });
 
     it("builds a new button from nothing to a click", async () => {
@@ -499,7 +509,7 @@ describe("a plan that does not work", () => {
         [
             "a button beside itself",
             { do: "moveButton", button: R1, place: { after: R1 } },
-            "It cannot stand there, or it does already. Only modern commands can stand in the menu of one, and in groups the ribbon does not have.",
+            "It cannot stand there, or it does already. Modern commands and buttons of the ribbon cannot stand in the same menu, and only modern commands in groups the ribbon does not have.",
         ],
         ["a name that is taken", { do: "addButton", name: R1, label: "x" }, `There is a button "${R1}" already. Choose another name.`],
         ["an icon nobody has", { do: "setIcon", button: R1, icon: "Nope" }, /^There is no icon "Nope"\. Microsoft's are: .*Add, /],
