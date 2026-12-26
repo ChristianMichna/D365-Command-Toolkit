@@ -31,6 +31,7 @@ import { privilegesIn } from "../../core/rights";
 import type { Table } from "../../core/solutions";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
+import { useDeleteKey } from "../useDeleteKey";
 import { useIsNarrow } from "../useIsNarrow";
 import {
     chainStates,
@@ -49,7 +50,7 @@ import {
 import { ActionPicker } from "./ActionPicker";
 import { ButtonEditor, IconField } from "./ButtonEditor";
 import { TEXT_ATTRIBUTES } from "./TextsField";
-import { ChainBoard } from "./ChainBoard";
+import { ChainBoard, type Removal } from "./ChainBoard";
 import { ConditionEditor, isCombined } from "./ConditionEditor";
 import { ConditionPicker } from "./ConditionPicker";
 import { ConditionDetails, DoneButton, Findings, OtherButtonDetails, OwnButtonDetails, Panel } from "./Details";
@@ -116,6 +117,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const isNarrow = useIsNarrow();
     /** Whether the user wants to see the details where they lie over the chains. */
     const [isOpen, setIsOpen] = useState(false);
+    const main = useRef<HTMLElement>(null);
     const center = useRef<HTMLDivElement>(null);
     /** It stays while the user goes from button to button. */
     const [language, setLanguage] = useState<string | null>(null);
@@ -282,6 +284,45 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     };
     const addEntry = (list: string) => pickNew(state.addButton(m.chain.newEntry, { into: list }));
 
+    /** Goes on with the next button, like any list. */
+    const deleteOwn = (button: OwnButton) => {
+        const isGone = ({ chain }: (typeof chains)[number]) => [chain, ...ownMenusOf(chain, everyChain)].some((each) => each.button.id === button.id);
+        const index = chains.findIndex(({ chain }) => chain.button.id === button.id);
+        const next = chains.slice(index).find((each) => !isGone(each)) ?? chains[index - 1];
+        state.deleteButton(button);
+        setPicked(next ? { button: next.chain.button.id } : null);
+        setIsOpen(false);
+    };
+    const removeCondition = (button: OwnButton, condition: Condition) => {
+        state.removeCondition(button, condition);
+        setPicked({ button: button.id });
+    };
+    const removalOf = (): Removal | null => {
+        if (!ribbon) return null;
+        if (!selected) {
+            const other = looksAt.find(({ id, modern }) => !modern && !hidden.has(id));
+            return other ? { text: m.details.hide, icon: "hidden", run: () => state.hide(other.id) } : null;
+        }
+        // Until then nobody knows what else needs the parts of the button.
+        if (!state.surroundings) return null;
+        const { chain } = selected;
+        const { button, actions } = chain;
+        if (selection?.choosing === "action") return actions.length === 1 ? { text: m.chain.removeAction, run: () => state.removeAction(button, 0) } : null;
+        const condition = selected.conditions.find((each) => conditionKey(each.condition) === selection?.condition)?.condition;
+        if (condition) return hasOwnCommand(chain) ? { text: m.details.removeCondition, run: () => removeCondition(button, condition) } : null;
+        const isEntry = chain.menus.length > 0 || ownMenusOf(chain, everyChain).length > 0;
+        return { text: button.menu ? m.details.deleteMenu : isEntry ? m.details.deleteEntry : m.details.delete, run: () => deleteOwn(button) };
+    };
+    const removal = removalOf();
+    useDeleteKey(main, () => {
+        const { choosing } = selection ?? {};
+        // The user is looking for something new there.
+        if (!removal || (choosing && choosing !== "action")) return;
+        // What has the focus may go away.
+        center.current?.focus();
+        removal.run();
+    });
+
     /** An entry of a menu for one app shows in that app only. It has to be known what its menu is for. */
     const canChooseApp = (chain: Chain) => {
         const { modern, id, list } = chain.button;
@@ -335,10 +376,8 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     // Until then nobody knows what else needs the command of the button.
                     state.surroundings
                         ? () => {
-                              state.deleteButton(button);
-                              setPicked(null);
+                              deleteOwn(button);
                               if (isDrawerOpen) center.current?.focus();
-                              setIsOpen(false);
                           }
                         : null
                 }
@@ -501,14 +540,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 isForExperts={isForExperts}
                 sharedWith={usedBy.map(({ label }) => label)}
                 onAnswer={(met) => setAnsweredNo(withAnswer(answeredNo, condition.condition, met))}
-                onRemove={
-                    state.surroundings && hasOwnCommand(chain.chain)
-                        ? () => {
-                              state.removeCondition(button, condition.condition);
-                              setPicked({ button: button.id });
-                          }
-                        : null
-                }
+                onRemove={state.surroundings && hasOwnCommand(chain.chain) ? () => removeCondition(button, condition.condition) : null}
             >
                 {ribbon && demand && state.surroundings && !isForExperts && (
                     <ConditionEditor
@@ -528,6 +560,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
 
     return (
         <main
+            ref={main}
             className="workspace"
             onKeyDown={({ key, target, defaultPrevented }) => {
                 // In a search field it empties the field.
@@ -606,6 +639,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         // What the user has open stays the way it is.
                         onSelect={(next) => (next.condition && next.condition === selection?.condition ? setIsOpen(true) : open(next))}
                         onUndo={state.edits && (() => state.undo())}
+                        removal={removal}
                         canEdit={state.surroundings !== null}
                         offers={offers.own}
                         onTake={take}

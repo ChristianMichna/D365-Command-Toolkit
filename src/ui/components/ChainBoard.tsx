@@ -244,6 +244,13 @@ function AppEntries({
     );
 }
 
+export interface Removal {
+    text: string;
+    /** A trash can if not given. */
+    icon?: "hidden";
+    run: () => void;
+}
+
 /** What a proposal does with a button. */
 export type Mark = "new" | "changed";
 
@@ -260,6 +267,8 @@ interface Props {
     onSelect: (selection: Selection) => void;
     /** Null when there is nothing to undo. */
     onUndo: (() => void) | null;
+    /** Takes away what is selected, and says what that is. Null when it has to stay. */
+    removal: Removal | null;
     /** False until it is known what else needs the commands. */
     canEdit: boolean;
     /** The conditions of the other own buttons, for the selected one. */
@@ -355,6 +364,7 @@ export function ChainBoard({
     selection,
     onSelect,
     onUndo,
+    removal,
     canEdit,
     offers,
     onTake,
@@ -397,6 +407,18 @@ export function ChainBoard({
                     <button type="button" className="button" aria-disabled={!onUndo} onClick={() => onUndo?.()}>
                         <Icon name="undo" size={16} />
                         {m.chain.undo}
+                    </button>
+                    <button
+                        type="button"
+                        className="button"
+                        aria-disabled={!removal}
+                        aria-keyshortcuts="Delete"
+                        title={removal ? m.chain.withKey(removal.text) : undefined}
+                        // The second click of a double click would take the next one.
+                        onClick={({ detail }) => detail < 2 && removal?.run()}
+                    >
+                        <Icon name={removal?.icon ?? "trash"} size={16} />
+                        {removal?.text ?? m.details.delete}
                     </button>
                     <button type="button" className="button" aria-pressed={onlySelected} onClick={() => setOnlySelected(!onlySelected)}>
                         <Icon name="focus" size={16} />

@@ -8,7 +8,8 @@ The [architecture concept](https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr) (G
 
 ## State
 
-Steps 1 and 2 of 6 are done: a window that reads and explains, and publishes safely with a way back.
+All 6 steps of the concept are done: a window that reads, explains and edits classic and modern buttons, tries them in the app, publishes safely with a way back,
+and takes proposals of an AI.
 
 - solutions and their tables,
 - the own buttons, commands, rules and labels of a table, in a fraction of a second,

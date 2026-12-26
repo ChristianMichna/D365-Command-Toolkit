@@ -62,7 +62,7 @@ describe("the details in a narrow window", () => {
         await user.click(own(/^Zwei/));
         expect(drawer()).toBeNull();
         await user.click(card("Zwei"));
-        await user.click(screen.getByRole("button", { name: "Button löschen" }));
+        await user.click(within(drawer()!).getByRole("button", { name: "Button löschen" }));
         expect(drawer()).toBeNull();
         expect(document.body).not.toHaveFocus();
     });
