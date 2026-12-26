@@ -1,11 +1,12 @@
 /** Publishing modern commands: rows of their own beside the ribbon, which Dataverse takes in one transaction. */
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { addButton, removeCondition, setAction } from "../../src/core/ribbon/commandEditing";
 import { makeCondition } from "../../src/core/ribbon/conditionEditing";
 import { setImage, setText } from "../../src/core/ribbon/editing";
 import { ribbonOf } from "../../src/core/ribbon/history";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { ofModern, ofRibbon } from "../../src/core/ribbon/modernParts";
 import { modernChanges } from "../../src/core/ribbon/modernProof";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
@@ -13,9 +14,10 @@ import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { deleteButton, moveButton } from "../../src/core/ribbon/placing";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
-import { changesBetween, versionOf } from "../../src/core/ribbon/ribbonChanges";
+import { carryOver, changesBetween, versionOf } from "../../src/core/ribbon/ribbonChanges";
 import { edited } from "../support/drafts";
-import { proofOf, PROVEN, publish, type Actions } from "../support/publishing";
+import { openLab } from "../support/openLab";
+import { LAB, proofOf, PROVEN, publish, type Actions } from "../support/publishing";
 
 const NONE = new Set<string>();
 const idOf = (key: string, location = 0) => `cmdkit_mod.${key}!cmdkit_lab!${location}`;
@@ -156,6 +158,7 @@ describe("publishing modern commands", () => {
         expect(rowsIn(world)).not.toEqual(before);
     });
 
+    const HELLO = { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.hello" } as const;
     const rowOf = ({ tables }: FakeWorld, key: string) => tables.appactions!.find(({ uniquename }) => uniquename === idOf(key))!;
     const withRow = (key: string, says: Record<string, unknown>) => (world: FakeWorld) => void Object.assign(rowOf(world, key), says);
     const isNew = { kind: "formState", state: "Create", inverted: false } as const;
@@ -315,16 +318,11 @@ describe("publishing modern commands", () => {
     });
 
     it("keeps a rule that a command of somebody else goes by as well", async () => {
-        const rule = "cmdkit_mod.Big!1!cmdkit_lab";
-        const setUp = ({ tables }: FakeWorld) => {
-            const mine = tables.appactions!.find(({ uniquename }) => uniquename === idOf("C1"))!;
-            tables.appactions!.push({ ...mine, uniquename: "other_theirs!cmdkit_lab!0", appactionid: "b1b1b1b1-0000-4000-8000-000000000001", ismanaged: true });
-        };
-        const { base, world, run } = await publish((ribbon) => ribbon, { setUp });
+        const { base, world, run } = await publish((ribbon) => ribbon, { setUp: usedByOthers });
         const surroundings = await loadSurroundings(createFakeDataverseClient(world), base);
         const draft = deleteButton(base, modern("C1"), surroundings);
         expect(proofOf({ result: await run(base, draft) }).verdict).toBe("proven");
-        expect(world.tables.appactionrules!.map(({ uniquename }) => uniquename)).toContain(rule);
+        expect(world.tables.appactionrules!.map(({ uniquename }) => uniquename)).toContain(BIG);
     });
 
     it("can always go back to a text with a character that XML does not know", async () => {
@@ -353,8 +351,7 @@ describe("publishing modern commands", () => {
     });
 
     it("lets a plan say that a function gets nothing instead of what nobody knows", async () => {
-        const nothing = { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.hello", parameters: [] } as const;
-        const done = await publish((ribbon) => setAction(ribbon, modern("M1"), 0, { ...nothing, parameters: [] }, NONE), {
+        const done = await publish((ribbon) => setAction(ribbon, modern("M1"), 0, { ...HELLO, parameters: [] }, NONE), {
             setUp: withRow("M1", { onclickeventjavascriptparameters: '[{"type":99,"value":null}]' }),
         });
         expect(rowOf(done.world, "M1").onclickeventjavascriptparameters).toBe("[]");
@@ -373,6 +370,84 @@ describe("publishing modern commands", () => {
         const again = await publish((ribbon) => rename(ribbon, "M1", "Uno"), { setUp });
         expect(proofOf(again).verdict).toBe("proven");
         expect(rowOf(world, "M1")).toMatchObject({ onclickeventformulafunctionname: "run" });
+    });
+
+    const BIG = "cmdkit_mod.Big!1!cmdkit_lab";
+    /** A command of an installed solution, which goes by the rule of C1. */
+    const usedByOthers = (world: FakeWorld) => {
+        const theirs = { uniquename: "other_theirs!cmdkit_lab!0", appactionid: "b1b1b1b1-0000-4000-8000-000000000001", ismanaged: true };
+        world.tables.appactions!.push({ ...rowOf(world, "C1"), ...theirs });
+    };
+
+    it("keeps the rule of a deleted button that somebody else has given to another one meanwhile", async () => {
+        const giveToM1 = (world: FakeWorld) => {
+            const rules = rowOf(world, "C1").appaction_appactionrule_classicrules;
+            Object.assign(rowOf(world, "M1"), { visibilitytype: 2, appaction_appactionrule_classicrules: rules });
+        };
+        const { base, draft, result, run, stored, world, inApp } = await publish((ribbon) => deleteButton(ribbon, modern("C1"), NONE), { meddle: giveToM1 });
+        expect(result.kind).toBe("conflict");
+        const current = await stored();
+        expect(proofOf({ result: await run(current, carryOver(base, draft, current)!) }).verdict).toBe("proven");
+        expect((await inApp()).get(idOf("M1"))!.conditions).toHaveLength(1);
+        expect((await inApp()).has(idOf("C1"))).toBe(false);
+
+        // Whoever makes such a draft: a button must never lose its condition without a word.
+        const broken = { ...current, parts: current.parts.filter(({ id }) => id !== BIG) };
+        expect(await run(await stored(), broken)).toMatchObject({ kind: "failed", step: "check" });
+        expect(rowsIn(world)).toHaveProperty([BIG]);
+    });
+
+    it("goes back to a version from before a rule that somebody else goes by now", async () => {
+        const lab = await openLab(undefined, "form", usedByOthers);
+        await vi.waitFor(() => expect(lab.state().surroundings).not.toBeNull());
+        const own = lab.own();
+        const version = { ...own, parts: deleteButton(own, modern("C1"), NONE).parts.filter(({ id }) => id !== BIG) };
+        lab.state().replaceDraft(version);
+        expect(proofOf({ result: await lab.run(own, lab.draft()) }).verdict).toBe("proven");
+        expect(rowsIn(lab.world)).toHaveProperty([BIG]);
+        expect(rowsIn(lab.world)).not.toHaveProperty([idOf("C1")]);
+    });
+
+    it("proves a new entry in the menu of an installed solution that only one app shows, in that app", async () => {
+        const setUp = (world: FakeWorld) => {
+            menuOfSecond(world);
+            for (const key of ["D1", "G1", "K1", "K2"]) rowOf(world, key).ismanaged = true;
+        };
+        const add = (ribbon: OwnRibbon) => {
+            const { ribbon: added, button } = addButton(
+                ribbon,
+                ribbon,
+                { kind: "button", location: "form", prefix: "cmdkit", label: "Neu", isModern: true },
+                NONE,
+            );
+            return moveButton(added, bar, button, { into: idOf("G1") }, NONE);
+        };
+        const prepared = await publish((ribbon) => ribbon, { setUp });
+        const bar = await loadBar(createFakeDataverseClient(prepared.world), LAB, "form");
+        const done = await publish(add, { setUp });
+        expect(ownButtons(done.draft).find(({ label }) => label === "Neu")!.list).toBe(idOf("G1"));
+        expect(proofOf(done).verdict).toBe("proven");
+    });
+
+    it("says that no app shows an entry whose menu and group are for different ones", async () => {
+        const setUp = (world: FakeWorld) => {
+            menuOfSecond(world);
+            rowOf(world, "G1").AppModuleId = THIRD;
+        };
+        expect(proofOf(await publish(renameK1, { setUp }))).toMatchObject({ verdict: "notVisible", app: { missing: [] } });
+    });
+
+    it("is not held up by another modern button that has been broken before", async () => {
+        const setUp = withRow("M2", { onclickeventjavascriptfunctionname: "cmdkit.gone" });
+        expect(proofOf(await publish((ribbon) => rename(renameR1(ribbon), "M1", "Uno"), { setUp })).verdict).toBe("proven");
+        const touched = await publish((ribbon) => setAction(ribbon, modern("M1"), 0, { ...HELLO, functionName: "cmdkit.gone" }, NONE), { setUp });
+        expect(touched.result).toMatchObject({ kind: "blocked", findings: [{ part: { id: idOf("M1") } }] });
+    });
+
+    it("finds a script in the environment whatever the case of its name", async () => {
+        const done = await publish((ribbon) => setAction(rename(ribbon, "M1", "Uno"), modern("M1"), 0, { ...HELLO, library: "cmdkit_/LAB.js" }, NONE));
+        expect(proofOf(done).verdict).toBe("proven");
+        expect(changesBetween(done.draft, await done.stored())).toEqual([]);
     });
 
     it("sends nothing at all when the ToolBox cannot send all changes as one", async () => {

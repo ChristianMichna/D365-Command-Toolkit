@@ -120,12 +120,12 @@ function barReport({ groups }: AppBar, own: Set<string>): BarButton[] {
 }
 
 /** A ribbon with the bar it makes. */
-interface Shown extends Pick<PublishedBar, "location" | "bar" | "barProblem"> {
+interface Shown extends Pick<PublishedBar, "location" | "bar" | "barProblem" | "published"> {
     table: Table;
     ribbon: OwnRibbon;
 }
 
-export function reportOf({ table, location, ribbon, bar, barProblem }: Shown, surroundings: Surroundings): RibbonReport {
+export function reportOf({ table, location, published, ribbon, bar, barProblem }: Shown, surroundings: Surroundings): RibbonReport {
     const chains = ownChains(ribbon, bar);
     const inThisBar = chains.filter(({ button }) => sameBar(button.location, location));
     return {
@@ -135,7 +135,7 @@ export function reportOf({ table, location, ribbon, bar, barProblem }: Shown, su
         ...(barProblem !== null && { barProblem }),
         hidden: [...hiddenPlaces(ribbon)],
         otherChanges: otherChanges(ribbon, chains).flatMap(({ id, xml }) => (xml.name === "HideCustomAction" ? [] : [{ kind: xml.name, id }])),
-        problems: checkRibbon(ribbon, surroundings),
+        problems: checkRibbon(ribbon, surroundings, published),
     };
 }
 
@@ -223,6 +223,6 @@ export async function readRibbon(host: AgentHost, table: Table, location: BarLoc
     return {
         version: versionOfState(state),
         ...(draft && { draft: "problem" in draft ? draft : { ...draft, changes } }),
-        ...reportOf({ table, location, ribbon, ...seen }, surroundings),
+        ...reportOf({ table, location, published, ribbon, ...seen }, surroundings),
     };
 }

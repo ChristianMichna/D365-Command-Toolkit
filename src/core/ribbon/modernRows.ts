@@ -21,7 +21,7 @@ import {
 import { definitionOf } from "./modernRules";
 import { FORMULA } from "./ownChains";
 import type { OwnRibbon } from "./ownRibbon";
-import { placeOf } from "./references";
+import { placeOf, WEB_RESOURCE } from "./references";
 import { storedParameters } from "./storedJson";
 
 export type Value = string | number | boolean | null;
@@ -93,8 +93,6 @@ function rowOfCommand(command: XmlElement | undefined): Pick<ModernRow, "columns
     };
 }
 
-const WEB_RESOURCE = /^\$webresource:/i;
-
 const isRuleName = (name: string): name is keyof typeof RULE_ROW_TYPES => name in RULE_ROW_TYPES;
 
 /** Every row a ribbon stands for, by its unique name. A menu comes before its groups, and a group before its entries. */
@@ -156,9 +154,13 @@ export function rowsOf({ table, parts }: OwnRibbon): Map<string, ModernRow> {
     return byName;
 }
 
-/** Dataverse never changes the name of a row, and says nothing when somebody tries. */
-const withoutName = ({ fixed, ...row }: ModernRow) => ({ ...row, fixed: { ...fixed, name: null } });
-const isSame = (a: ModernRow, b: ModernRow) => JSON.stringify(withoutName(a)) === JSON.stringify(withoutName(b));
+/** Dataverse never changes the name of a row, and says nothing when somebody tries. It finds a web resource whatever the case of its name. */
+const meaningOf = ({ fixed, links, ...row }: ModernRow) =>
+    JSON.stringify([
+        { ...row, fixed: { ...fixed, name: null } },
+        Object.entries(links).map(([link, to]) => (LINKS[link as Link] === "webresourceset" ? to?.toLowerCase() : to)),
+    ]);
+const isSame = (a: ModernRow, b: ModernRow) => meaningOf(a) === meaningOf(b);
 
 /** What is different between the rows of two states. A row is new where it has no old one. */
 export function differencesOf(current: OwnRibbon, draft: OwnRibbon) {

@@ -154,7 +154,7 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
             loadSharedParts(client),
             loadBars(client, table).catch(() => null),
         ]);
-        const findings = checkRibbon(draft, surroundings).filter((finding) => finding.blocks);
+        const findings = checkRibbon(draft, surroundings, base).filter((finding) => finding.blocks);
         if (findings.length) return { kind: "blocked", findings };
         const solution = solutions.find(({ id }) => id === solutionId);
         if (!solution || !tables.some(({ name }) => name === table)) return { kind: "notInSolution" };

@@ -245,7 +245,7 @@ export function OwnButtonDetails({
     return (
         <Panel kicker={kicker} title={chain.button.label} icon={chain.button.icon}>
             <Findings of={findings} />
-            {chain.button.modern && <ModernHint app={chain.button.modern.app} />}
+            {chain.button.modern && <ModernHint app={chain.button.modern.app ?? chain.menus.find(({ modern }) => modern?.app)?.modern?.app ?? null} />}
             {onSwitchOn ? (
                 <>
                     <p className="notice">{m.details.isOffHint}</p>

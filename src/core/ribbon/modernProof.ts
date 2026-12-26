@@ -4,7 +4,7 @@
  */
 import { ProblemError } from "../errors";
 import type { DataverseClient } from "../ports";
-import { collectionUrl, getRows } from "../webApi";
+import { collectionUrl, getRows, textLiteral } from "../webApi";
 import type { AppProof } from "./appProof";
 import { ROW_CONTEXTS } from "./location";
 import { ownCommands, ownRules } from "./modernCommands";
@@ -85,6 +85,7 @@ async function loadInApp(client: DataverseClient, table: string, context: string
 }
 
 const nothing = <T>(value: T | null | undefined) => value || null;
+const inAnyCase = (webResource: string | null | undefined) => webResource?.toLowerCase() || null;
 
 /** Everything a user would notice, the same way for the app and for a row. */
 const lookInApp = ({ command, parent }: { command: RawAppAction; parent: string | null }) => {
@@ -98,11 +99,11 @@ const lookInApp = ({ command, parent }: { command: RawAppAction; parent: string 
         nothing(command.ButtonTooltipDesc),
         nothing(command.ButtonAccessibilityText),
         nothing(command.FontIcon),
-        nothing(command.IconWebresourceName),
+        inAnyCase(command.IconWebresourceName),
         Number(command.Sequence),
         command.Hidden,
         command.OnClickEventType,
-        isScript && nothing(command.OnClickEventJavaScriptWebResourceName),
+        isScript && inAnyCase(command.OnClickEventJavaScriptWebResourceName),
         isScript && nothing(command.OnClickEventJavaScriptFunctionName),
         isScript && meaningOfParameters(command.OnClickEventJavaScriptParameters),
         // One that goes by rules and has none always shows.
@@ -119,11 +120,11 @@ const lookOf = ({ columns, links }: ModernRow) =>
         nothing(columns.buttontooltipdescription),
         nothing(columns.buttonaccessibilitytext),
         nothing(columns.fonticon),
-        nothing(links.IconWebResourceId),
+        inAnyCase(links.IconWebResourceId),
         columns.sequence ?? NO_SEQUENCE,
         columns.hidden,
         columns.onclickeventtype,
-        columns.onclickeventtype === RUNS.script && nothing(links.OnClickEventJavaScriptWebResourceId),
+        columns.onclickeventtype === RUNS.script && inAnyCase(links.OnClickEventJavaScriptWebResourceId),
         columns.onclickeventtype === RUNS.script && nothing(columns.onclickeventjavascriptfunctionname),
         columns.onclickeventtype === RUNS.script && meaningOfParameters(String(columns[PARAMETERS] ?? "")),
         columns.visibilitytype,
@@ -133,15 +134,41 @@ const formulasOf = (row: ModernRow | undefined) =>
     JSON.stringify(Object.values(FORMULA_COLUMNS).map((names) => names.map((name) => row?.columns[name] ?? null)));
 const NO_FORMULA = formulasOf(undefined);
 
+/** What a menu or group decides for its entries. */
+type Around = Pick<ModernRow, "id" | "links" | "columns">;
+
+/** Menus and groups by their unique names, with everything around them. */
+export async function loadMenus(client: DataverseClient, names: string[]): Promise<Around[]> {
+    interface Stored {
+        uniquename: string;
+        isdisabled: boolean;
+        ParentAppActionId: { uniquename: string } | null;
+        AppModuleId: { appmoduleid: string } | null;
+    }
+    if (!names.length) return [];
+    const url = collectionUrl("appactions", {
+        select: ["uniquename", "isdisabled"],
+        expand: ["ParentAppActionId($select=uniquename)", "AppModuleId($select=appmoduleid)"],
+        filter: names.map((name) => `uniquename eq ${textLiteral(name)}`).join(" or "),
+    });
+    const found = (await getRows<Stored>(client, url)).map(({ uniquename: id, isdisabled, ParentAppActionId: parent, AppModuleId: app }) => ({
+        id,
+        columns: { isdisabled },
+        links: { ParentAppActionId: parent?.uniquename ?? null, AppModuleId: app?.appmoduleid ?? null },
+    }));
+    return [...found, ...(await loadMenus(client, parentsOf(found)))];
+}
+const parentsOf = (rows: Around[]) => [...new Set(rows.flatMap(({ links }) => links.ParentAppActionId ?? []))];
+
 /** A command with the menus and groups around it. */
-function withMenus(row: ModernRow, among: Map<string, ModernRow>): ModernRow[] {
+function withMenus(row: Around, among: Map<string, Around>): Around[] {
     const around = [row];
     for (let next = among.get(row.links.ParentAppActionId ?? ""); next && !around.includes(next); next = among.get(next.links.ParentAppActionId ?? ""))
         around.push(next);
     return around;
 }
 /** The apps that a command or one around it is only for. With more than one, no app shows it. Measured on a real environment. */
-const appsOf = (row: ModernRow, among: Map<string, ModernRow>) => [...new Set(withMenus(row, among).flatMap(({ links }) => links.AppModuleId ?? []))];
+const appsOf = (row: Around, among: Map<string, Around>) => [...new Set(withMenus(row, among).flatMap(({ links }) => links.AppModuleId ?? []))];
 
 /** @param mayShow The states the app may have shown until now. */
 export async function proveModernInApp(client: DataverseClient, draft: OwnRibbon, mayShow: OwnRibbon[]): Promise<AppProof> {
@@ -152,12 +179,21 @@ export async function proveModernInApp(client: DataverseClient, draft: OwnRibbon
     const rows = [...wanted.values(), ...[...gone.values()].map(({ row }) => row)].filter((row) => row !== undefined);
     if (!rows.length) return { missing: [], unseen: [], isRepeat: true };
 
-    const apps = await getRows<{ appmoduleid: string }>(client, collectionUrl("appmodules", { select: ["appmoduleid"], filter: "statecode eq 0" }));
+    const own = [after, ...states.map((state) => state.rows)];
+    const foreign = parentsOf(own.flatMap((state) => [...state.values()].filter(({ links }) => !state.has(links.ParentAppActionId ?? ""))));
+    const [apps, menus] = await Promise.all([
+        getRows<{ appmoduleid: string }>(client, collectionUrl("appmodules", { select: ["appmoduleid"], filter: "statecode eq 0" })),
+        loadMenus(client, foreign),
+    ]);
+    const ofOthers = menus.map((menu): [string, Around] => [menu.id, menu]);
+    /** The menus around the own commands of a state. */
+    const menusIn = (state: Map<string, ModernRow>) => new Map<string, Around>([...ofOthers, ...state]);
+    const around = menusIn(after);
     const [anyApp] = apps;
     // Without an app nobody sees them.
     if (!anyApp) return { missing: [], unseen: rows.map(partOfRow), isRepeat: false };
     const loads = new Map<string, Promise<InApp>>();
-    const barOf = (row: ModernRow, among: Map<string, ModernRow>) => {
+    const barOf = (row: ModernRow, among: Map<string, Around>) => {
         const [context, app] = [ROW_CONTEXTS[Number(row.fixed.location)] ?? "", appsOf(row, among)[0] ?? anyApp.appmoduleid];
         const key = `${context}|${app}`;
         const load = loads.get(key) ?? loadInApp(client, draft.table, context, app);
@@ -166,8 +202,9 @@ export async function proveModernInApp(client: DataverseClient, draft: OwnRibbon
     };
 
     const isCommand = ({ set }: ModernRow) => set === "appactions";
-    const isInApp = (row: ModernRow) => appsOf(row, after).length < 2 && !withMenus(row, after).some(({ columns }) => columns.isdisabled);
-    const isRuleOf = (rule: ModernRow) => (row: ModernRow) => row.rules.includes(rule.id) && isInApp(row);
+    const isForNoApp = (row: ModernRow) => appsOf(row, around).length > 1;
+    const isOff = (row: ModernRow) => withMenus(row, around).some(({ columns }) => columns.isdisabled);
+    const isRuleOf = (rule: ModernRow) => (row: ModernRow) => row.rules.includes(rule.id) && !isForNoApp(row) && !isOff(row);
     const definitionsOf = (names: string[], type: 0 | 1) =>
         names.flatMap((name) => {
             const rule = after.get(name);
@@ -178,10 +215,11 @@ export async function proveModernInApp(client: DataverseClient, draft: OwnRibbon
     const hasNewFormula = (row: ModernRow) =>
         formulasOf(row) !== NO_FORMULA && states.some(({ rows: before }) => formulasOf(before.get(row.id)) !== formulasOf(row));
 
-    /** Null when the data of the app does not tell all of it. */
+    /** Null when no app shows it, or its data does not tell all of it. */
     async function commandArrived(row: ModernRow): Promise<boolean | null> {
-        const inApp = (await barOf(row, after)).commands.get(row.id);
-        if (!isInApp(row)) return inApp === undefined;
+        const inApp = (await barOf(row, around)).commands.get(row.id);
+        if (isOff(row)) return inApp === undefined;
+        if (isForNoApp(row)) return inApp ? false : null;
         if (!inApp || lookInApp(inApp) !== lookOf(row)) return false;
         const { DisplayRules, EnableRules } = inApp.command;
         if (hasNewFormula(row)) return null;
@@ -198,13 +236,15 @@ export async function proveModernInApp(client: DataverseClient, draft: OwnRibbon
         const users = [...after.values()].filter(isRuleOf(rule));
         const definition = String(rule.columns.definition);
         const key = `${rule.fixed.type ? "DisplayRules" : "EnableRules"}|${definitionId(definition)}`;
-        const bars = await Promise.all(users.map((user) => barOf(user, after)));
+        const bars = await Promise.all(users.map((user) => barOf(user, around)));
         return bars.length ? bars.every(({ rules }) => meaningOfJson(rules.get(key) ?? "") === meaningOfJson(definition)) : null;
     }
     const evidence = await Promise.all([
         ...[...wanted.values()].map(async (row) => row && { row, isThere: await (isCommand(row) ? commandArrived(row) : ruleArrived(row)) }),
         // Nothing else in the data names a deleted rule than the button it is gone from.
-        ...[...gone.values()].map(async ({ row, among }) => row && isCommand(row) && { row, isThere: !(await barOf(row, among)).commands.has(row.id) }),
+        ...[...gone.values()].map(
+            async ({ row, among }) => row && isCommand(row) && { row, isThere: !(await barOf(row, menusIn(among))).commands.has(row.id) },
+        ),
     ]);
     const having = (isThere: boolean | null) => evidence.flatMap((each) => (each && each.isThere === isThere ? [partOfRow(each.row)] : []));
     const missing = having(false);

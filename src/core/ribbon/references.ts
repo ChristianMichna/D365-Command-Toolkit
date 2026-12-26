@@ -26,7 +26,7 @@ export const TABLE_NAME = "{!EntityLogicalName}";
 export const referenceKey = ({ what, id }: Definition) => `${what}|${ANY_CASE.has(what) ? id.toLowerCase() : id}`;
 
 const COMMAND_ATTRIBUTES = new Set(["Command", "QueryCommand", "PopulateQueryCommand", "TabCommand"]);
-const WEB_RESOURCE = /^\$webresource:/i;
+export const WEB_RESOURCE = /^\$webresource:/i;
 
 /** The place an action names, without the ending that says "inside of it". */
 export const placeOf = (action: XmlElement) => (action.attributes.Location ?? "").replace(/\._children$/, "");

@@ -7,6 +7,7 @@ import { locationFinder } from "./ownButtons";
 import { FORMULA } from "./ownChains";
 import type { OwnRibbon } from "./ownRibbon";
 import { definitionsIn, placeOf, referenceKey, referencesIn, type Reference } from "./references";
+import { changesBetween } from "./ribbonChanges";
 import { schemaProblems, type SchemaProblem } from "./schema";
 import type { Surroundings } from "./surroundings";
 
@@ -91,10 +92,13 @@ function problemsOfModern(xml: XmlElement): RibbonProblem[] {
         ),
     ];
 }
-/** Dataverse itself makes sure that these are there. A rule of somebody else is no part of this ribbon. */
+/** Dataverse itself makes sure that these are there, and `requestsFor` that no publish takes them away. A rule of somebody else is no part of this ribbon. */
 const KEPT_BY_DATAVERSE = new Set<Reference["what"]>(["place", "enableRule", "displayRule"]);
 
-export function checkRibbon({ parts }: OwnRibbon, surroundings: Surroundings): Finding[] {
+/** @param published A publish does not send the modern commands that are the same there. So what is wrong with them does not hold it up. Without it, everything counts. */
+export function checkRibbon(ribbon: OwnRibbon, surroundings: Surroundings, published: OwnRibbon = { ...ribbon, parts: [] }): Finding[] {
+    const { parts } = ribbon;
+    const changed = new Set(changesBetween(published, ribbon).map(({ part }) => `${part.kind}|${part.id}`));
     const defined = new Set(parts.flatMap(({ id, xml }) => definitionsIn(id, xml).map(referenceKey)));
     const doubled = doubledIds(parts);
 
@@ -110,6 +114,10 @@ export function checkRibbon({ parts }: OwnRibbon, surroundings: Surroundings): F
         const noScript = missing.some((reference) => reference.what === "webResource");
         for (const { what, id: name } of missing) if (!(noScript && what === "function")) problems.push({ kind: "missing", what, id: name });
         if (!isModern) problems.push(...problemsOfPlace(xml, parts, surroundings));
-        return problems.map((problem) => ({ part: { kind: xml.name, id }, problem, blocks: blocks(xml, problem) }));
+        return problems.map((problem) => ({
+            part: { kind: xml.name, id },
+            problem,
+            blocks: blocks(xml, problem) && (!isModern || changed.has(`${xml.name}|${id}`)),
+        }));
     });
 }

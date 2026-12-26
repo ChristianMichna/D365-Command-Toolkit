@@ -141,7 +141,7 @@ interface AddingTo {
     takesIn: boolean;
 }
 
-/** Whether the menu can take a button in, as `moveButton` sees it. */
+/** Whether the menu can take a button in. */
 export const canStandIn = ({ modern }: Pick<BarControl, "modern">, { isModern, app }: AddingTo): boolean =>
     Boolean(modern) === isModern && (!app || !modern?.app || modern.app === app);
 

@@ -3,10 +3,10 @@ import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { everyControl, everyList, type AppBar, type BarList } from "./appBar";
 import { numbersFor, ordersOf } from "./barOrder";
 import { isModernGroup, sameBar } from "./location";
-import { APP, BUTTONS_IN_GROUP } from "./modernParts";
+import { APP, BUTTONS_IN_GROUP, isModernPart } from "./modernParts";
 import { CONTROLS, entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
-import { definitionsIn, placeOf, referencesIn } from "./references";
+import { definitionsIn, placeOf, referenceKey, referencesIn } from "./references";
 import { attributesOf, element, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
@@ -226,6 +226,14 @@ function addedTo(ribbon: OwnRibbon, list: string, button: ButtonName, surroundin
     const id = newId(rest, `${button.id.replace(/\.Button$/, "")}.CustomAction`, surroundings);
     const xml = element("CustomAction", { Id: id, Location, Sequence: "100" }, [definition]);
     return inTime({ ...rest, parts: [...rest.parts, { id, xml }] }, id);
+}
+
+/** A version from the history, without deleting a rule that commands of somebody else go by meanwhile. */
+export function withRulesOfOthers(version: OwnRibbon, published: OwnRibbon, surroundings: Surroundings | null): OwnRibbon {
+    const isThere = ({ id, xml }: RibbonPart) => version.parts.some((part) => part.id === id && part.xml.name === xml.name);
+    const isShared = ({ id, xml }: RibbonPart) => definitionsIn(id, xml).some((each) => surroundings?.has(referenceKey(each)));
+    const kept = published.parts.filter((part) => isModernPart(part) && isShared(part) && !isThere(part));
+    return kept.length ? { ...version, parts: [...version.parts, ...kept] } : version;
 }
 
 /** Deletes a button with its entries, its command, its rules and its texts, unless something else uses them. */

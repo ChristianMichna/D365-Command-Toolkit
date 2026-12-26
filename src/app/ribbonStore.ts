@@ -29,7 +29,7 @@ import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
 import { loadBar } from "../core/ribbon/modernCommands";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
-import { deleteButton, isMenuOfModern, moveButton, type Place } from "../core/ribbon/placing";
+import { deleteButton, isMenuOfModern, moveButton, withRulesOfOthers, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import { referenceKey } from "../core/ribbon/references";
 import { givenImage, type IconOwner } from "../core/ribbon/restyling";
@@ -369,7 +369,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                     loaded = await loadSurroundings(client, current());
                     // The user goes on working, and may have named something new meanwhile.
                 } while (get().own === own && lookedUpFor(current()).some(isNew));
-                return checkRibbon(current(), loaded);
+                return checkRibbon(current(), loaded, own.value);
             });
             // The user may have opened another table meanwhile.
             if (!counted || !loaded) return;
@@ -391,7 +391,8 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             // The check that is on its way will look at this draft.
             if (!surroundings || findings.status !== "ready") return;
             const ribbon = edits?.draft ?? own.value;
-            if (lookedUpFor(ribbon).every((name) => lookedUp.has(name))) set({ findings: { status: "ready", value: checkRibbon(ribbon, surroundings) } });
+            if (lookedUpFor(ribbon).every((name) => lookedUp.has(name)))
+                set({ findings: { status: "ready", value: checkRibbon(ribbon, surroundings, own.value) } });
             else void checkOwn();
         }
 
@@ -634,7 +635,8 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             },
             loadPicturesOf: (ribbon) => showPictures(ribbon),
             replaceDraft(ribbon) {
-                edit(() => ribbon);
+                const { own, surroundings } = get();
+                edit(() => (own.status === "ready" ? withRulesOfOthers(ribbon, own.value, surroundings) : ribbon));
             },
             settle: (table, published) => void takeStored(table, published, (kept) => rebased(kept, published)),
             takePlan({ published, ribbon: start }, draft) {
