@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { everyControl, everyList, loadAppBar, loadOriginals, type AppBar } from "../../src/core/ribbon/appBar";
+import { everyControl, everyList, loadOriginals, type AppBar } from "../../src/core/ribbon/appBar";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import {
     changeCondition,
@@ -24,6 +24,7 @@ import { ownChains, type Chain } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/placing";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { changesBetween, type RibbonChange } from "../../src/core/ribbon/ribbonChanges";
 import { restyle, withoutRestyling } from "../../src/core/ribbon/restyling";
 import { filledIn, type Parameter } from "../../src/core/ribbon/parameters";
@@ -157,13 +158,13 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
     it.each(["form", "view"] as const)(
         "a move does what it says, and the app shows the %s as the preview did",
         async (location) => {
-            const untouched = everyControl(await loadAppBar(createFakeDataverseClient(), LAB, location));
+            const untouched = everyControl(await loadBar(createFakeDataverseClient(), LAB, location));
             const written = new Map(untouched.flatMap((control) => (control.written ? [[control.id, control.written]] : [])));
             const restyled = { id: RESTYLED[location], written: written.get(RESTYLED[location]) };
             const { stored, run, world } = await publish((ribbon) => restyle(PREPARED[location](ribbon), ribbon, restyled, "Appointment", "cmdkit", null));
             const base = await stored();
             const client = createFakeDataverseClient(world);
-            const published = await loadAppBar(client, LAB, location);
+            const published = await loadBar(client, LAB, location);
             world.tables.ribbontabtocommandmaps!.push(...everyList(published).map(({ id }) => ({ ismanaged: true, entity: null, controlid: id })));
             const surroundings = await loadSurroundings(client, base);
             const originals = await loadOriginals(client, LAB, location);
@@ -202,7 +203,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                         else if (each.kind === "delete") draft = deleteButton(draft, button, surroundings);
                         else if (each.kind === "toggle") {
                             const own = new Set([base, draft].flatMap(chainButtons).map(({ id }) => id));
-                            const others = everyControl(shown(draft)).filter(({ id }) => !own.has(id));
+                            const others = everyControl(shown(draft)).filter(({ id, modern }) => !own.has(id) && !modern);
                             const { id, isHidden } = others[each.button % others.length]!;
                             draft = isHidden ? showAgain(draft, id) : hide(draft, base, id, "cmdkit", surroundings);
                         } else if (each.kind === "icon") {
@@ -264,7 +265,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                     showsEveryChange(base, draft);
                     const current = await stored();
                     if (changesBetween(current, draft).length) expect((await run(current, draft)).kind).toBe("written");
-                    expect(asInApp(await loadAppBar(client, LAB, location))).toEqual(asInApp(shown(draft)));
+                    expect(asInApp(await loadBar(client, LAB, location))).toEqual(asInApp(shown(draft)));
                 }),
                 { numRuns: 60 },
             );

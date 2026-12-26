@@ -96,9 +96,14 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         throw new PlanError(`There is no button "${id}" in this bar${gaps ? `, as far as is known (${gaps})` : ""}.`);
     }
 
+    function checkClassic({ id, modern }: BarControl) {
+        if (modern) throw new PlanError(`"${id}" is a modern command. A plan cannot change it.`);
+    }
+
     function own(draft: OwnRibbon, name: string): OwnButton {
         const found = findOwn(draft, name);
         if (found.own) return found.own;
+        checkClassic(found.control);
         throw new PlanError(`"${name}" belongs to Microsoft or an installed solution. It can only be hidden or get another icon.`);
     }
 
@@ -123,7 +128,7 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         const neighbour = ids[ids.indexOf(id) + (side === "before" ? 1 : -1)];
         if (neighbour === beside) return;
         const free = neighbour === undefined ? "" : ` The next free place is ${side} "${neighbour}".`;
-        throw new PlanError(`Microsoft's numbers leave no room right ${side} "${beside}".${free}`);
+        throw new PlanError(`The numbers of the other buttons leave no room right ${side} "${beside}".${free}`);
     }
 
     function move(draft: OwnRibbon, button: ButtonName, planned: PlannedPlace): OwnRibbon {
@@ -245,7 +250,9 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
     }
 
     /** A button of Microsoft or an installed solution whose icon can change. */
-    function othersIcon(draft: OwnRibbon, { id, menu, written }: BarControl): IconOwner {
+    function othersIcon(draft: OwnRibbon, control: BarControl): IconOwner {
+        checkClassic(control);
+        const { id, menu, written } = control;
         const owner = { id, action: null };
         if (hiddenPlaces(draft).has(id)) throw new PlanError(`The icon of "${id}" cannot change while it is hidden.`);
         if (menu) throw new PlanError("The icon of a menu of Microsoft cannot change.");
@@ -278,6 +285,7 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
                 if (hiddenPlaces(draft).has(change.button)) return draft;
                 const found = findOwn(draft, change.button);
                 if (found.own) throw new PlanError(`"${change.button}" is an own button. Use deleteButton.`);
+                checkClassic(found.control);
                 return hide(draft, published, found.control.id, prefix, surroundings);
             }
             case "showAgain":

@@ -41,7 +41,7 @@ export async function openLab(prepare: (ribbon: OwnRibbon) => OwnRibbon = (ribbo
     const orderIn = (group: string) =>
         shown()
             .groups.find(({ id }) => id.endsWith(`.${group}`))!
-            .list.controls.filter(({ isHidden }) => !isHidden)
+            .list.controls.filter(({ isHidden, modern }) => !isHidden && !modern)
             .map(({ id }) => id.replace(/^Mscrm\.\w+\.cmdkit_lab\.|^cmdkit\.lab\.|\.Button$/g, ""));
     return { ...gated, world, run, state, own, draft, changes, xmlOf, shown, orderIn };
 }

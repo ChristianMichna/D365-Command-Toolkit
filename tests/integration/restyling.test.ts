@@ -1,9 +1,10 @@
 /** Another icon for a button of Microsoft, from the window to the app, and its own one back. */
 import { describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { everyControl, loadAppBar, loadAppData, rawControls, ribbonId, type AppMetadata } from "../../src/core/ribbon/appBar";
+import { everyControl, loadAppData, rawControls, ribbonId, type AppMetadata } from "../../src/core/ribbon/appBar";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import type { BarLocation } from "../../src/core/ribbon/location";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import { asInApp } from "../support/bars";
@@ -22,7 +23,7 @@ const restyling = (action: string, id: string, attributes: string) =>
 
 async function open(prepare?: (ribbon: OwnRibbon) => OwnRibbon, location: BarLocation = "form") {
     const lab = await openLab(prepare, location);
-    const inApp = () => loadAppBar(createFakeDataverseClient(lab.world), LAB, location);
+    const inApp = () => loadBar(createFakeDataverseClient(lab.world), LAB, location);
     const find = (id: string) => everyControl(lab.shown()).find((control) => control.id === id);
     /** As the window names a button of Microsoft. */
     const of = (id: string) => ({ id, action: null, written: find(id)?.written });

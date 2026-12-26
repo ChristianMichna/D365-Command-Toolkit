@@ -83,6 +83,7 @@ const USUALLY_NO = new Set([
     "XrmCore.Rules.Hierarchy.IsRecordHierarchyEnabled",
     "AppCommon.RibbonRules.isPdfCommandEnabled",
     "AppCommon.DialogActions.showShareSecuredFieldsButton",
+    "isAppCopilotEnabled",
     "USD.IsAssociatedWithConfiguration",
     "FCB.EnableFlowSubMenuUCI",
     "FCB.ShowAiBuilderCommandInUCI",
@@ -154,6 +155,7 @@ function plainAnswer(check: Exclude<Check, { kind: "value" }>, situation: Situat
         case "privilege":
             return privilegeAnswer(check, situation, table);
         case "other":
+        case "formula":
         case "unexplained":
             return "assumed";
     }
@@ -161,7 +163,10 @@ function plainAnswer(check: Exclude<Check, { kind: "value" }>, situation: Situat
 
 /** An unexplained rule might ask for it, so the tool must not claim the opposite. */
 const mayAskForSelection = (check: Check): boolean =>
-    check.kind === "selection" || check.kind === "unexplained" || (check.kind === "anyOf" && check.groups.some((group) => group.some(mayAskForSelection)));
+    check.kind === "selection" ||
+    check.kind === "unexplained" ||
+    check.kind === "formula" ||
+    (check.kind === "anyOf" && check.groups.some((group) => group.some(mayAskForSelection)));
 
 /** `answeredNo` holds the keys of the assumed conditions the user takes as not met. It never overrules what the tool knows. */
 export function answerTo(condition: Condition, table: Table, situation: Situation, answeredNo: ReadonlySet<string>): Answer {

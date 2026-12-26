@@ -74,6 +74,8 @@ function plainText(check: Check, m: Messages["checks"]): ConditionText & Phrase 
             return { ...eitherOr(check.groups, m), kind: m.anyOf };
         case "other":
             return { text: check.name, kind: m.other };
+        case "formula":
+            return { text: m.formula, kind: m.other };
         case "unexplained":
             return { text: check.name, kind: m.unexplained };
     }

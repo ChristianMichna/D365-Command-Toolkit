@@ -1,9 +1,10 @@
 /** Texts that differ between the languages of the environment. The app shows an id to everybody whose language has none. */
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
+import { everyControl } from "../../src/core/ribbon/appBar";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { textsOf } from "../../src/core/ribbon/editing";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { asInApp } from "../support/bars";
 import { edited } from "../support/drafts";
@@ -40,7 +41,7 @@ describe("a text in several languages", () => {
         const preview = shown();
         expect(everyControl(preview).find(({ id }) => id === R1.id)!.label).toBe("Approve");
         expect(await run(own(), draft())).toEqual(PROVEN);
-        expect(asInApp(await loadAppBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
+        expect(asInApp(await loadBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
     });
 
     it.each([
@@ -55,7 +56,7 @@ describe("a text in several languages", () => {
         expect(label()).toBe("Genehmigen");
         const preview = shown();
         expect((await run(own(), draft())).kind).toBe("written");
-        expect(asInApp(await loadAppBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
+        expect(asInApp(await loadBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
     });
 
     it.each([

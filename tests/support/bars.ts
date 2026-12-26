@@ -1,8 +1,8 @@
 import type { AppBar, BarControl, BarList } from "../../src/core/ribbon/appBar";
 
 function mapped(bar: AppBar, change: (control: BarControl) => BarControl | []): AppBar {
-    const inList = ({ id, controls }: BarList): BarList => ({
-        id,
+    const inList = ({ controls, ...list }: BarList): BarList => ({
+        ...list,
         controls: controls.map((control) => ({ ...control, menu: control.menu?.map(inList) ?? null })).flatMap(change),
     });
     return { ...bar, groups: bar.groups.map((group) => ({ ...group, list: inList(group.list) })) };

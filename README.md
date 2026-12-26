@@ -109,7 +109,10 @@ They can also get another icon, and their own one back (`src/core/ribbon/restyli
 everything else as the app has it. A menu keeps its icon: the app would no longer fill a copy of it. Some entries for Excel have the same id in the view and
 in the subgrid. Only the one of the view can change.
 
-Not included yet: modern commands, the "related" variant of a subgrid,
+Modern commands somebody has made stand among the other buttons, marked as such (`src/core/ribbon/modernCommands.ts`). Dataverse keeps each as a row of its
+own, and the tool reads those rows as if the ribbon had them. They can be looked at, but not changed yet.
+
+Not included yet: the "related" variant of a subgrid,
 and the texts of own buttons that point to a text of Microsoft (`$Resources:…`), which show as they are stored. The history and the page
 before publishing call a button by the first text of its label, whatever language that is in.
 
@@ -119,11 +122,11 @@ PPTB offers the tool to an AI through its MCP server (`pptb.config.json`). The A
 and gets plain data, never XML. It can read the buttons, have a plan checked, and propose it to the user:
 
 - `{ "action": "read" }` lists the solutions, and with `"solution"` the tables of one,
-- `{ "action": "read", "table": "account", "bar": "form" }` names the own buttons with their texts, icons, conditions and what a click does, the classic
-  buttons of the bar in its order, and for the whole table the hidden buttons, other changes such as an own version of a command of Microsoft, and what is
+- `{ "action": "read", "table": "account", "bar": "form" }` names the own buttons with their texts, icons, conditions and what a click does, all
+  buttons of the bar in its order with the modern commands marked, and for the whole table the hidden buttons, other changes such as an own version of a command of Microsoft, and what is
   wrong with the ribbon. All of it as the user has it in the window: `draft` names what they have not published yet, and `"published": true` leaves that out.
-  `version` names the state of the ribbon with this draft and changes with it. Modern commands are not included, nor what the ribbon for all tables or an
-  installed solution hides or changes,
+  `version` names the state of the ribbon with this draft and changes with it. What the ribbon for all tables or an installed solution hides or changes is
+  not included,
 - `{ "action": "check", "solution": "…", "table": "account", "bar": "form", "version": "…", "changes": [ … ] }` makes the changes of a plan one after the other on a
   copy, with the same steps and checks as the window. The answer is the ribbon and its bar as they would be, or everything that is wrong with the plan. A
   plan for another `version` than the current one is refused. `pptb.config.json` describes every change, such as

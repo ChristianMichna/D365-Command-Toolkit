@@ -2,8 +2,8 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { loadAppBar } from "../../src/core/ribbon/appBar";
 import { draftBar } from "../../src/core/ribbon/draftBar";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { CONTROLS, ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
@@ -62,7 +62,7 @@ describe("a broken ribbon", () => {
     it("is shown with every button once, and no edit loses or doubles one", async () => {
         const { stored, world } = await publish((ribbon) => ribbon);
         const intact = await stored();
-        const app = await loadAppBar(createFakeDataverseClient(world), LAB, "form");
+        const app = await loadBar(createFakeDataverseClient(world), LAB, "form");
         const assumptions = { table: LAB, situation: { location: "form", record: "existing" } as const, answeredNo: new Set<string>() };
 
         function shown(base: OwnRibbon, draft: OwnRibbon, isLoading: boolean): string[] {

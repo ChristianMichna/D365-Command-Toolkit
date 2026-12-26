@@ -130,7 +130,9 @@ export function createFakeDataverseClient(world: FakeWorld = demoWorld()): Datav
         const found = filter === null ? table : table.filter(rowFilter(filter));
         const top = parameters.get("$top");
         const rows = top ? newestFirst(found).slice(0, Number(top)) : found;
-        const columns = `${parameters.get("$select") ?? ""},${parameters.get("$expand") ?? ""}`.split(",").filter(Boolean);
+        // What stands in the brackets of an expanded column was recorded that way.
+        const expanded = (parameters.get("$expand") ?? "").replace(/\([^)]*\)/g, "");
+        const columns = `${parameters.get("$select") ?? ""},${expanded}`.split(",").filter(Boolean);
         const start = Number(parameters.get("$skiptoken") ?? 0);
         const value = rows.slice(start, start + world.pageSize).map((row) => Object.fromEntries(columns.map((column) => [column, row[column]])));
         const next = start + world.pageSize;

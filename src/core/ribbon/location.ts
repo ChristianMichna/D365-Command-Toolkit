@@ -16,6 +16,26 @@ const PROCESS_MENU = /^Mscrm\.HomepageGrid\.\w+\.MBPF\./;
 /** The bar a ribbon id such as "Mscrm.Form.contact.MainTab.Save" belongs to, or null for other places, e.g. a tab of the old client. */
 export function locationOf(ribbonId: string): BarLocation | null {
     if (PROCESS_MENU.test(ribbonId)) return null;
-    const area = /^Mscrm\.(\w+)\./.exec(ribbonId)?.[1];
+    const area = /^(?:Mscrm|Modern)\.(\w+)\./.exec(ribbonId)?.[1];
     return (area && BY_ID_PREFIX[area]) || null;
+}
+
+/** The numbers of the tabs in the ribbon, by the part of the ids of their groups that names them. The data of the app has other ones. */
+const TABS: Record<string, number> = { MainTab: 100, View: 1100, Chart: 1150, Developer: 1300 };
+const MAIN_TAB_OF_VIEW = 1000;
+
+/**
+ * Modern commands know no groups by name. They have one number for tab and group, as in 10010 for the group 10 of the tab 100. This is the
+ * place such a number stands for. Read off the buttons of Microsoft that exist as a modern command as well.
+ */
+export const modernGroup = (location: BarLocation, number: number) =>
+    `Modern.${Object.keys(BY_ID_PREFIX).find((prefix) => BY_ID_PREFIX[prefix] === location)}.${number}`;
+export const isModernGroup = (place: string) => place.startsWith("Modern.");
+export const numberOfGroup = (place: string) => Number(place.slice(place.lastIndexOf(".") + 1));
+
+/** The place of a group of the ribbon for a modern command. Null for a group whose tab has no known number. */
+export function modernGroupOf(group: string, sequence: number, location: BarLocation): string | null {
+    const [, , , tab = ""] = group.split(".");
+    const number = tab === "MainTab" && location === "view" ? MAIN_TAB_OF_VIEW : TABS[tab];
+    return number === undefined || Number.isNaN(sequence) ? null : modernGroup(location, number * 100 + sequence);
 }

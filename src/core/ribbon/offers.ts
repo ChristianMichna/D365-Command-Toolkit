@@ -44,8 +44,8 @@ export function offersFor({ button, conditions }: Chain, chains: Chain[], ribbon
     );
     const bodyOf = (condition: Condition) => bodies.get(conditionKey(condition)) ?? conditionKey(condition);
     const own = offersFrom(ofOwnButtons, bodyOf, conditions.map(bodyOf));
-    const ofBar = (bar ? everyControl(bar) : []).flatMap((control) => control.conditions);
-    // Microsoft has many rules that mean the same.
+    const ofBar = (bar ? everyControl(bar) : []).flatMap((control) => (control.modern ? [] : control.conditions));
+    // The ribbon does not know the rules of modern commands. Microsoft has many rules that mean the same.
     const known = [...conditions, ...own.map(({ condition }) => condition)].map(meaningOf);
     return { own, microsofts: offersFrom(ofBar.filter(isUseful), meaningOf, known) };
 }

@@ -1,9 +1,10 @@
 /** Menus and their entries, from the window to the app. How the real app treats menus was measured with test menus on a real environment. */
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { everyControl, loadAppBar, type BarControl } from "../../src/core/ribbon/appBar";
+import { everyControl, type BarControl } from "../../src/core/ribbon/appBar";
 import type { Place } from "../../src/core/ribbon/placing";
 import type { BarLocation } from "../../src/core/ribbon/location";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { entriesOf, ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
@@ -38,7 +39,7 @@ async function openMenus(prepare?: (ribbon: OwnRibbon) => OwnRibbon, location: B
             expect(lab.state().findings).toEqual(CLEAN);
             const preview = lab.shown();
             expect(await lab.run(lab.own(), lab.draft())).toEqual(verdict);
-            expect(asInApp(await loadAppBar(createFakeDataverseClient(lab.world), LAB, location))).toEqual(asInApp(preview));
+            expect(asInApp(await loadBar(createFakeDataverseClient(lab.world), LAB, location))).toEqual(asInApp(preview));
         },
     };
 }

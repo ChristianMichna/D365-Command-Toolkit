@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { everyControl, loadAppBar, type AppMetadata } from "../../src/core/ribbon/appBar";
+import { everyControl, type AppMetadata } from "../../src/core/ribbon/appBar";
 import { textsOf } from "../../src/core/ribbon/editing";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { edited, menu, overrides, ownGroup, withParts } from "../support/drafts";
@@ -361,7 +362,7 @@ describe("the preview of a draft", () => {
         state().deleteButton(buttonOf(deleted));
         const preview = shown();
         expect(await run(own(), draft())).toEqual(PROVEN);
-        expect(await loadAppBar(createFakeDataverseClient(world), LAB, location)).toEqual(withoutHidden(preview));
+        expect(await loadBar(createFakeDataverseClient(world), LAB, location)).toEqual(withoutHidden(preview));
     });
 
     it("shows the text in the language of the user, although another one says the same", async () => {

@@ -1,9 +1,9 @@
 /** Conditions the user makes with the tool: which rule comes of them, and what a change does to the other buttons. */
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { loadAppBar } from "../../src/core/ribbon/appBar";
 import { changeCondition, demandIn, FORM_STATE_DEMANDS, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { writeXml } from "../../src/core/xml/xml";
@@ -62,7 +62,7 @@ describe("a new condition", () => {
         expect(lab.state().findings).toEqual(CLEAN);
         const preview = lab.shown();
         expect(await lab.run(lab.own(), lab.draft())).toEqual(PROVEN);
-        expect(asInApp(await loadAppBar(createFakeDataverseClient(lab.world), LAB, location))).toEqual(asInApp(preview));
+        expect(asInApp(await loadBar(createFakeDataverseClient(lab.world), LAB, location))).toEqual(asInApp(preview));
     });
 
     it("is one step, and its rule goes with it", async () => {
@@ -272,7 +272,7 @@ describe("changing a condition", () => {
         expect(lab.xmlOf(RULE.id)).toContain("Existing");
         const preview = lab.shown();
         expect(await lab.run(lab.own(), lab.draft())).toEqual(PROVEN);
-        expect(asInApp(await loadAppBar(createFakeDataverseClient(lab.world), LAB, "form"))).toEqual(asInApp(preview));
+        expect(asInApp(await loadBar(createFakeDataverseClient(lab.world), LAB, "form"))).toEqual(asInApp(preview));
     });
 
     it("turns an answer around, and a missing answer only when the user wants that", async () => {
@@ -358,7 +358,7 @@ describe("changing a condition", () => {
         expect(lab.state().findings).toEqual(CLEAN);
         const preview = lab.shown();
         expect(await lab.run(lab.own(), lab.draft())).toEqual(PROVEN);
-        expect(asInApp(await loadAppBar(createFakeDataverseClient(lab.world), LAB, "form"))).toEqual(asInApp(preview));
+        expect(asInApp(await loadBar(createFakeDataverseClient(lab.world), LAB, "form"))).toEqual(asInApp(preview));
         // No type of rule knows both.
         expect(lab.state().setCondition(R2, either(MAY_WRITE, CAN_RUN), { name })).toBeNull();
         expect(lab.state().setCondition(R2, either(MAY_WRITE, CAN_RUN))).toBeNull();

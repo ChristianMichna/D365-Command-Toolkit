@@ -3,13 +3,14 @@ import { messageOf } from "../errors";
 import type { DataverseClient } from "../ports";
 import { groupChanges } from "../ribbon/changeGroups";
 import type { KeptDraft } from "../ribbon/drafts";
-import { loadAppBar, shownIn, type AppBar, type BarControl } from "../ribbon/appBar";
+import { shownIn, type AppBar, type BarControl } from "../ribbon/appBar";
 import { checkRibbon, type Finding } from "../ribbon/check";
 import { demandIn, type Demand } from "../ribbon/conditionEditing";
 import type { Condition } from "../ribbon/conditions";
 import { imageOf, textsOf, type ButtonText } from "../ribbon/editing";
 import { hiddenPlaces, placesOfHides } from "../ribbon/hiding";
 import { sameBar, type BarLocation } from "../ribbon/location";
+import { loadBar } from "../ribbon/modernCommands";
 import { otherChanges, ownChains, ownMenusOf, type Action, type Chain } from "../ribbon/ownChains";
 import { loadOwnRibbon, type OwnRibbon } from "../ribbon/ownRibbon";
 import { carryOver, changesBetween, versionOf, type PartName } from "../ribbon/ribbonChanges";
@@ -54,6 +55,8 @@ interface BarButton {
     id: string;
     label: string;
     isOwn: boolean;
+    /** Only for a modern command. `onlyInApp` names the only app that shows it. A plan cannot change it. */
+    modern?: { onlyInApp: string | null };
     /** Only for a menu. The app fills one of Microsoft without any by itself. */
     entries?: BarButton[];
 }
@@ -62,8 +65,8 @@ export interface RibbonReport {
     table: string;
     ownButtons: OwnButtonReport[];
     /**
-     * Every classic button the app has for this bar, whether its conditions hold or not. Modern commands are missing. Null when the app did not tell;
-     * then `barProblem` says why.
+     * Every button the app has for this bar, whether its conditions hold or not, with the modern commands somebody has made. Null when the app did
+     * not tell; then `barProblem` says why.
      */
     bar: BarButton[] | null;
     barProblem?: string;
@@ -110,6 +113,7 @@ function barReport({ groups }: AppBar, own: Set<string>): BarButton[] {
         id: control.id,
         label: control.label,
         isOwn: own.has(control.id),
+        ...(control.modern && { modern: { onlyInApp: control.modern.app } }),
         ...(control.menu && { entries: shownIn(control).map(report) }),
     });
     return groups.flatMap(({ list }) => shownIn({ menu: [list] })).map(report);
@@ -176,7 +180,7 @@ export async function loadState(host: AgentHost, table: Table, location: BarLoca
     const [{ published, ribbon, draft }, bar] = await Promise.all([
         loadOwn(),
         // Microsoft does not document this one, so the own buttons must come without it, too.
-        loadAppBar(host.client, table, location).catch((error: unknown) => messageOf(error)),
+        loadBar(host.client, table, location).catch((error: unknown) => messageOf(error)),
     ]);
     const shown = { published, location, ...(typeof bar === "string" ? { bar: null, barProblem: bar } : { bar, barProblem: null }) };
     return { shown, ribbon, draft };

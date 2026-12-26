@@ -1,8 +1,8 @@
 /** Moves own buttons and menu entries, and deletes them. Every function returns a new ribbon, or the same one when there is nothing to change. */
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
-import { everyList, type AppBar } from "./appBar";
+import { everyControl, everyList, type AppBar } from "./appBar";
 import { numbersFor, ordersOf } from "./barOrder";
-import { sameBar } from "./location";
+import { isModernGroup, sameBar } from "./location";
 import { CONTROLS, entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { definitionsIn, placeOf, referencesIn } from "./references";
@@ -110,6 +110,10 @@ function settled(ribbon: OwnRibbon, name: ButtonName): OwnRibbon {
     return button && button.list !== null && entries.some(({ isInline }) => !isInline) ? writeInto(ribbon, button.list, button.action, entries) : ribbon;
 }
 
+/** Whether only modern commands can stand in a list: it is made of nothing else, or it belongs to the menu of one. */
+const isForModern = (bar: AppBar, list: string) =>
+    isModernGroup(list) || everyControl(bar).some(({ modern, menu }) => modern && menu?.some(({ id }) => id === list));
+
 /**
  * Puts a button beside another one of the bar or of a menu, or into a list. Where the numbers of Microsoft's buttons leave no room, it
  * goes on to the next place on that side. Without any, it stays.
@@ -138,7 +142,7 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
         return written === start ? ribbon : written;
     }
 
-    if (!inApp) return ribbon;
+    if (!inApp || isForModern(bar, list)) return ribbon;
     const others = inApp.controls.filter(({ id }) => id !== button.id);
     const orders = ordersOf(others.map(({ sequence }) => sequence));
     const own = others.map(({ id }) => all.find((each) => each.id === id && each.list === list));
@@ -148,10 +152,12 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
         const previous = fixed.filter((index) => index < at).at(-1) ?? -1;
         const next = fixed.find((index) => index >= at) ?? own.length;
         const run = [...own.slice(previous + 1, at), button, ...own.slice(at, next)].filter((each) => each !== undefined);
+        const last = orders[previous] ?? 0;
         const numbers = numbersFor(
             run.map(({ sequence }) => sequence),
             run.indexOf(button),
-            Math.ceil(orders[previous] ?? 0),
+            // A modern command stands behind the buttons of the ribbon with its number.
+            others[previous]?.modern ? Math.floor(last) + 1 : Math.ceil(last),
             Math.ceil(orders[next] ?? Infinity),
         );
         if (numbers) {

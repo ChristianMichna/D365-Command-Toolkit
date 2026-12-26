@@ -4,7 +4,7 @@
  * seconds, and it alone shows whether a published change has reached the app. Nothing else may depend on it, so the
  * tool keeps working with the own ribbon when Microsoft changes it.
  *
- * Not included yet: modern commands, which the app only gets for a named app.
+ * Modern commands are missing here, because the app only gets them for a named app. `modernCommands.ts` adds them.
  */
 import { ProblemError } from "../errors";
 import { loadUserLanguage } from "../languages";
@@ -14,7 +14,7 @@ import { collectionUrl, getRows } from "../webApi";
 import type { XmlElement } from "../xml/xml";
 import { checksOfApp, unknownRule, type Condition, type RawRule } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
-import { APP_CONTEXT, type BarLocation } from "./location";
+import { APP_CONTEXT, modernGroupOf, type BarLocation } from "./location";
 import { TABLE_NAME } from "./references";
 
 export interface AppBar {
@@ -32,12 +32,20 @@ export type BarContent = Pick<AppBar, "groups">;
 export interface BarList {
     id: string;
     controls: BarControl[];
+    /** What a modern command names to get there, see `modernGroup`. Missing where none can. */
+    modern?: string;
 }
 
-interface BarGroup {
+export interface BarGroup {
     id: string;
     label: string;
     list: BarList;
+}
+
+/** What only a modern command can say about itself. */
+export interface ModernFacts {
+    /** The name of the only app that shows it, or null when all do. */
+    app: string | null;
 }
 
 export interface BarControl {
@@ -59,6 +67,8 @@ export interface BarControl {
     written?: XmlElement["attributes"];
     /** The own ribbon hides it for everybody. The app does not have it; the user may show it again. */
     isHidden?: true;
+    /** Missing for a button of the ribbon. */
+    modern?: ModernFacts;
 }
 
 /** The buttons of a bar and the entries of their menus, each with the menus around it, the outermost first. */
@@ -233,11 +243,11 @@ function groupsFrom(metadata: AppMetadata, table: Table, location: BarLocation):
     };
     const groups = tabs
         .flatMap((tab) => tab.Groups?.Group ?? [])
-        .map((group) => ({
-            id: ribbonId(group.Id),
-            label: readable(group.Title ?? ""),
-            list: list(group.Controls),
-        }));
+        .map((group) => {
+            const id = ribbonId(group.Id);
+            const modern = modernGroupOf(id, Number(group.Sequence), location);
+            return { id, label: readable(group.Title ?? ""), list: { ...list(group.Controls), ...(modern && { modern }) } };
+        });
     return groups;
 }
 
@@ -269,7 +279,8 @@ export async function loadOriginals(client: DataverseClient, table: Table, locat
 
     const groups = groupsFrom(withoutCustomized(data, other), { ...table, name: other }, location);
     const idHere = (id: string) => id.replaceAll(`.${other}.`, `.${table.name}.`);
-    const listHere = ({ id, controls }: BarList): BarList => ({
+    const listHere = ({ id, controls, ...list }: BarList): BarList => ({
+        ...list,
         id: idHere(id),
         controls: controls
             .filter((control) => !customized.has(control.id) && originals.has(idHere(control.id)))

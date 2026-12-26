@@ -6,13 +6,14 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { checkPlan } from "../../src/core/agent/checkPlan";
 import { readRibbon } from "../../src/core/agent/readRibbon";
-import { entriesIn, everyControl, loadAppBar, loadOriginals, type BarControl } from "../../src/core/ribbon/appBar";
+import { entriesIn, everyControl, loadOriginals, type BarControl } from "../../src/core/ribbon/appBar";
 import { loadColumns } from "../../src/core/columns";
 import { loadLanguages, loadUserLanguage } from "../../src/core/languages";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import type { Condition } from "../../src/core/ribbon/conditions";
 import { BAR_LOCATIONS } from "../../src/core/ribbon/location";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { loadOwnRibbon, loadSharedParts } from "../../src/core/ribbon/ownRibbon";
 import { referenceKey } from "../../src/core/ribbon/references";
 import { loadAppAccess } from "../../src/core/openApp";
@@ -184,7 +185,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
 
         it("names the same icon in the own ribbon and in the data of the app", async () => {
             const own = ownButtons(await loadOwnRibbon(client, lab.name)).filter((button) => button.location === "form");
-            const bar = new Map(everyControl(await loadAppBar(client, lab, "form")).map((control) => [control.id, control.icon]));
+            const bar = new Map(everyControl(await loadBar(client, lab, "form")).map((control) => [control.id, control.icon]));
             expect(own.map((button) => bar.get(button.id))).toEqual(own.map((button) => button.icon));
             expect(new Set(own.map((button) => button.icon.kind))).toEqual(new Set(["image", "glyph", "webResource"]));
         });
@@ -192,7 +193,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
         it("knows from another table how the buttons look that this one hides", async () => {
             const SAVE_AND_CLOSE = "Mscrm.Form.cmdkit_lab.SaveAndClose";
             for (const location of BAR_LOCATIONS) {
-                const [bar, originals] = await Promise.all([loadAppBar(client, lab, location), loadOriginals(client, lab, location)]);
+                const [bar, originals] = await Promise.all([loadBar(client, lab, location), loadOriginals(client, lab, location)]);
                 const lookOf = ({ label, icon, command }: BarControl) => ({ label, icon, command });
                 const known = new Map(everyControl(originals).map((control) => [control.id, lookOf(control)]));
                 const microsofts = everyControl(bar).filter(({ id }) => known.has(id));
@@ -235,7 +236,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
 
         it.each(["form", "view"] as const)("means the same by a rule in the own ribbon and in the data of the app: %s", async (location) => {
             const own = ownCommands(await loadOwnRibbon(client, lab.name));
-            const bar = await loadAppBar(client, lab, location);
+            const bar = await loadBar(client, lab, location);
             const published = bar.groups.flatMap(({ list }) => list.controls).filter((control) => control.id.startsWith("cmdkit.lab."));
             expect(published.length).toBeGreaterThan(8);
             for (const control of published) {
@@ -260,7 +261,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             expect(microsofts.filter((reference) => !surroundings.has(referenceKey(reference)))).toEqual([]);
             // Hiding any button of a bar passes the check.
             for (const location of BAR_LOCATIONS) {
-                const places = everyControl(await loadAppBar(client, lab, location)).filter(({ id }) => !id.startsWith("cmdkit."));
+                const places = everyControl(await loadBar(client, lab, location)).filter(({ id, modern }) => !id.startsWith("cmdkit.") && !modern);
                 expect(places.filter(({ id }) => !surroundings.has(referenceKey({ what: "place", id })))).toEqual([]);
             }
             // Without them, the same ribbon points nowhere. So they are really there and not just not looked for.
@@ -270,7 +271,8 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
 
         it.each(["form", "view", "subgrid"] as const)("knows every explained condition of the %s bar as a rule a button can take over", async (location) => {
             const surroundings = await loadSurroundings(client, { table: lab.name, parts: [] });
-            const conditions = everyControl(await loadAppBar(client, lab, location)).flatMap((control) => control.conditions);
+            const controls = everyControl(await loadBar(client, lab, location)).filter(({ modern }) => !modern);
+            const conditions = controls.flatMap((control) => control.conditions);
             // Microsoft itself names a rule that nobody has defined.
             const isExplained = ({ checks }: Condition) => !checks.some(({ kind }) => kind === "unexplained");
             const microsofts = conditions.filter((condition) => !condition.id.startsWith("cmdkit.") && isExplained(condition));
@@ -308,7 +310,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
         });
 
         it("returns the form's bar in the order of the app, with own and standard buttons and without the hidden one", async () => {
-            const bar = await loadAppBar(client, lab, "form");
+            const bar = await loadBar(client, lab, "form");
             const save = bar.groups[0]!;
             const labels = save.list.controls.map((control) => control.label);
             expect(save.label).toBe("Save");
@@ -317,8 +319,24 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             expect(labels).not.toContain("Save & Close");
         });
 
+        it("returns the modern commands of a bar with their app, their rules and the entries of their menus", async () => {
+            const modernIn = async (location: "form" | "view") =>
+                everyControl(await loadBar(client, lab, location)).filter(({ id, modern }) => modern && id.startsWith("cmdkit_mod."));
+            const form = await modernIn("form");
+            const keysOf = (controls: BarControl[]) => controls.map(({ id }) => /\.(\w+)!/.exec(id)![1]).sort();
+            expect(keysOf(form)).toEqual(["C1", "C2", "C4", "D1", "K1", "K2", "M1", "M2", "S1", "X1", "X2"]);
+            const find = (key: string) => form.find(({ id }) => id.startsWith(`cmdkit_mod.${key}!`))!;
+            expect(find("D1").menu!.map(({ controls }) => keysOf(controls))).toEqual([["K1", "K2"]]);
+            expect(find("C4").icon).toEqual({ kind: "webResource", name: "cmdkit_/star.svg" });
+            const checksOf = (key: string) => find(key).conditions.map(({ type, checks }) => ({ type, checks }));
+            expect(checksOf("C1")).toMatchObject([{ type: "display", checks: [{ kind: "value", column: "cmdkit_kind" }] }]);
+            expect(checksOf("C2")).toMatchObject([{ type: "enable", checks: [{ kind: "formState", state: "Create" }] }]);
+            expect(checksOf("C4")).toMatchObject([{ type: "enable", checks: [{ kind: "javascript", library: "cmdkit_/lab.js" }] }]);
+            expect(await modernIn("view")).toMatchObject([{ label: "Modern A1", modern: { app: "Power Platform Environment Settings" } }]);
+        });
+
         it.each(["form", "view", "subgrid"] as const)("returns a %s bar whose texts are all readable", async (location) => {
-            const bar = await loadAppBar(client, lab, location);
+            const bar = await loadBar(client, lab, location);
             const controls = everyControl(bar);
             expect(controls.length).toBeGreaterThan(5);
             expect(controls.filter((control) => /\$|\{0\}/.test(control.label))).toEqual([]);
@@ -336,7 +354,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
         });
 
         it("returns the menu of a flyout with its entries", async () => {
-            const bar = await loadAppBar(client, lab, "form");
+            const bar = await loadBar(client, lab, "form");
             const process = everyControl(bar).find((control) => control.label === "Process");
             expect(process && entriesIn(process).map((entry) => entry.label)).toContain("Switch Process");
         });

@@ -45,6 +45,7 @@ function Row({
     depth = 0,
     note = "",
     isNew = false,
+    isModern = false,
     problems = 0,
     ...props
 }: {
@@ -54,6 +55,7 @@ function Row({
     depth?: number;
     note?: string;
     isNew?: boolean;
+    isModern?: boolean;
     problems?: number;
 } & Pick<Props, "selection" | "onSelect">) {
     const m = useMessages();
@@ -70,6 +72,7 @@ function Row({
                 <span>{label}</span>
                 {note && <span className="secondary">{note}</span>}
             </span>
+            {isModern && <span className="pill">{m.list.modern}</span>}
             {isNew && <span className="pill">{m.list.isNew}</span>}
             {problems > 0 && <span className="pill missing">{m.findings.count(problems)}</span>}
             {off && <Icon name="hidden" />}
@@ -121,6 +124,7 @@ function Lists({
                 button={control}
                 depth={depth}
                 note={control.isHidden ? m.list.off : control.menu ? m.list.menu : ""}
+                isModern={control.modern !== undefined}
                 off={!visibility.visible}
                 selection={selection}
                 onSelect={onSelect}

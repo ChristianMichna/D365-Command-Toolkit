@@ -1,6 +1,7 @@
 /**
  * The preview must say what the real app does. realApp.json holds the buttons a real model-driven app showed for the lab
- * table in six situations (recorded on 2026-12-24, without modern commands, which the tool does not read yet).
+ * table in six situations (recorded on 2026-12-24, modern commands on 2026-12-26). Modern commands with the same number stand in an order
+ * nobody could explain, so the demo data has them in that order.
  */
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
@@ -35,6 +36,8 @@ async function open(situation: Situation, change: (world: FakeWorld) => void = (
 
 const enable = (key: string) => conditionKey({ type: "enable", id: `cmdkit.lab.${key}.Enable` });
 const display = (key: string) => conditionKey({ type: "display", id: `cmdkit.lab.${key}.Display` });
+/** The modern button that asks for a value of the record. */
+const BIG = conditionKey({ type: "display", id: "cmdkit_mod.Big!1!cmdkit_lab" });
 const NEW: Situation = { location: "form", record: "new" };
 const EXISTING: Situation = { location: "form", record: "existing" };
 const INACTIVE: Situation = { location: "form", record: "inactive" };
@@ -43,9 +46,9 @@ const rows = (selectedRows: number): Situation => ({ location: "view", selectedR
 describe("the preview shows the buttons of the real app", () => {
     // The tool cannot know the values of a record. The recorded ones do not meet these conditions.
     it.each([
-        ["new", NEW, [enable("FF")]],
+        ["new", NEW, [enable("FF"), BIG]],
         ["existing", EXISTING, [enable("F6"), enable("FF")]],
-        ["inactive", INACTIVE, [enable("F4"), enable("F6"), enable("FE"), display("FD")]],
+        ["inactive", INACTIVE, [enable("F4"), enable("F6"), enable("FE"), display("FD"), BIG]],
         ["view0", rows(0), []],
         ["view1", rows(1), []],
         ["view2", rows(2), []],

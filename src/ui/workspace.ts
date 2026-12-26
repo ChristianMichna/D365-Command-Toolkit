@@ -152,7 +152,8 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
     function menuOfApp(menu: BarControl, own: ChainState[]): BoardRow[] {
         const isOpen = menu.id === open?.id;
         const entries = isOpen ? entriesIn(menu).filter(({ id }) => !ownIds.has(id)) : [];
-        const rest = below(own, menu.menu?.at(-1)?.id, [], null, !menu.isHidden);
+        // The menu of a modern command takes no button of the ribbon in.
+        const rest = below(own, menu.modern ? undefined : menu.menu?.at(-1)?.id, [], null, !menu.isHidden);
         const ofApp: BoardRow[] = entries.length ? [{ kind: "appEntries", menu, entries, rails: [rest.length > 0] }] : [];
         return [{ kind: "menu", menu, isOpen, rails: [] }, ...ofApp, ...rest];
     }

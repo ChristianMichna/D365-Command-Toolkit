@@ -77,6 +77,7 @@ export interface Messages {
         menu: string;
         /** Marks a button that is not published yet. */
         isNew: string;
+        modern: string;
         elsewhere: string;
         changes: string;
         withoutButton: (count: number) => string;
@@ -269,6 +270,10 @@ export interface Messages {
         title: string;
         close: string;
         otherButton: string;
+        modernButton: string;
+        everyApp: string;
+        onlyInApp: (app: string) => string;
+        modernHint: string;
         hiddenForAll: string;
         hide: string;
         /** Changing it would mean to copy the menu, and the app could not fill it any more. */
@@ -576,6 +581,7 @@ export interface Messages {
         anyOf: string;
         other: string;
         unexplained: string;
+        formula: string;
     };
 }
 
@@ -654,6 +660,7 @@ export const en: Messages = {
         addMenu: "New menu",
         menu: "Menu",
         isNew: "new",
+        modern: "modern",
         elsewhere: "Place not known",
         changes: "More changes",
         withoutButton: (count) => `${count} not shown as a chain`,
@@ -862,7 +869,7 @@ export const en: Messages = {
         title: "Preview",
         situation: "Situation",
         bar: "Bar",
-        hint: "Without modern commands. Click a button to select it, or a menu to open it. Drag your own buttons to their place.",
+        hint: "Click a button to select it, or a menu to open it. Drag your own buttons to their place.",
         records: { existing: "Existing record", new: "New record", inactive: "Inactive record" },
         realRecord: "Real record",
         seenBy: (name) => `Seen by: ${name ?? "me"}`,
@@ -887,6 +894,10 @@ export const en: Messages = {
         title: "Details",
         close: "Close details",
         otherButton: "From Microsoft or another solution",
+        modernButton: "Modern command",
+        everyApp: "Every app shows it.",
+        onlyInApp: (app) => `Only the app “${app}” shows it.`,
+        modernHint: "You can look at modern commands here, but not change them yet.",
         hiddenForAll: "Hidden for everybody in the ribbon of this table.",
         hide: "Hide for everybody",
         menuIconHint: "The icon of a menu of Microsoft cannot change.",
@@ -1280,5 +1291,6 @@ export const en: Messages = {
         anyOf: "One is enough",
         other: "Rule",
         unexplained: "Not known here",
+        formula: "Its Power Fx formula says yes",
     },
 };
