@@ -57,13 +57,6 @@ export function ButtonEditor({
                     {chain.newEntry}
                 </button>
             )}
-            <div className="editor">
-                <TextsField {...texts} />
-                <IconField icon={iconOf(image ?? "", { isModern: texts.isModern, isAtTop })} name={image} onChange={onChangeIcon} />
-                {place && <PlaceField place={place} first={isAtTop ? m.firstAtTop : undefined} movedTo={movedTo} onMove={onMove} />}
-                {appChoice && <AppField {...appChoice} />}
-            </div>
-            {replaces && <p className="hint">{m.replacesHint}</p>}
             {onRestore && (
                 <>
                     <p className="hint">{m.ownVersion}</p>
@@ -80,6 +73,13 @@ export function ButtonEditor({
                     </button>
                 </>
             )}
+            <div className="editor">
+                <TextsField {...texts} />
+                <IconField icon={iconOf(image ?? "", { isModern: texts.isModern, isAtTop })} name={image} onChange={onChangeIcon} />
+                {place && <PlaceField place={place} first={isAtTop ? m.firstAtTop : undefined} movedTo={movedTo} onMove={onMove} />}
+                {appChoice && <AppField {...appChoice} />}
+            </div>
+            {replaces && <p className="hint">{m.replacesHint}</p>}
             {place?.inMenu && (
                 <button
                     type="button"
