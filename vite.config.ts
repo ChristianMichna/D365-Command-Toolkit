@@ -32,6 +32,7 @@ export default defineConfig(({ mode }) => ({
         outDir: "dist",
         assetsDir: "assets",
         // The licences of React, the fonts and the rest ask for their text in every copy. The headless bundle uses nothing beyond these.
+        // The package of saxes has no licence file, so its text is in public/saxes-license.txt.
         license: { fileName: "third-party-licenses.md" },
         sourcemap: mode === "development",
         // PPTB loads one IIFE bundle without code splitting, so a single large chunk is expected.
