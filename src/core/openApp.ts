@@ -25,6 +25,7 @@ export interface AppAccess {
 
 /** A button to try in the app, as it is published. */
 export interface Trial {
+    /** What the app calls it on the page. */
     button: string;
     label: string;
     /** The bar it sits in. */

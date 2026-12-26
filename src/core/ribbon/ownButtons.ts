@@ -5,7 +5,7 @@ import { labelIdOf } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
 import { locationOf, sameBar, type BarLocation } from "./location";
 import { sortedIn } from "./barOrder";
-import { APP, MODERN, OFF_COLUMNS } from "./modernParts";
+import { APP, MODERN, OFF_COLUMNS, ROW_NAME, rowNameOf } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
 import { placeOf } from "./references";
 
@@ -31,7 +31,10 @@ export interface OwnButton {
     /** Whether it may stand in a menu. */
     canBeEntry: boolean;
     /** Missing for a button of the ribbon. */
-    modern?: ModernFacts;
+    modern?: ModernFacts & {
+        /** What the running app calls it on the page. A button of the ribbon has its id there. */
+        nameInApp: string;
+    };
     /** A modern command somebody has switched off, so that the app does not show it. */
     isOff?: true;
 }
@@ -146,7 +149,7 @@ export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
                 isInline,
                 menu: lists.length || control.name === "FlyoutAnchor" ? lists : null,
                 canBeEntry: ENTRIES.has(control.name),
-                ...(isModern && { modern: { app: attributes[APP.name] ?? null } }),
+                ...(isModern && { modern: { app: attributes[APP.name] ?? null, nameInApp: attributes[ROW_NAME] ?? rowNameOf(attributes.Id ?? "") } }),
                 ...(isModern && OFF_COLUMNS.some((column) => attributes[column]) && { isOff: true as const }),
             };
         }),

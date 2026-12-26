@@ -34,8 +34,8 @@ describe("a modern command", () => {
     });
 
     it("tells the only app that shows it", async () => {
-        expect((await modernIn("view"))("A1")!.modern).toEqual({ app: "Power Platform Environment Settings" });
-        expect((await modernIn("form"))("M1")!.modern).toEqual({ app: null });
+        expect((await modernIn("view"))("A1")!.modern).toMatchObject({ app: "Power Platform Environment Settings" });
+        expect((await modernIn("form"))("M1")!.modern).toMatchObject({ app: null });
     });
 
     it("tells that a formula decides whether it appears", async () => {

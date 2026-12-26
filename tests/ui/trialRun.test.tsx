@@ -53,6 +53,14 @@ describe("the trial run", () => {
         });
     });
 
+    it("names a modern button the way the app does, by the name of its row", async () => {
+        const { user, tryIt, opened } = await openWithTrial({ change: withPage("99.0.0.0") });
+        await user.click(screen.getAllByRole("button", { name: /^Modern C2/ })[0]!);
+        await tryIt();
+        await vi.waitFor(() => expect(opened).toHaveLength(1));
+        expect(handedOver(opened[0])).toMatchObject({ button: "cmdkit.mod.C2", label: "Modern C2", actions: "cmdkit.hello" });
+    });
+
     it("says nothing of a call that only loads a script", async () => {
         const loadFirst = (world: FakeWorld) => {
             withPage("99.0.0.0")(world);

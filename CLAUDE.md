@@ -37,6 +37,8 @@ German): https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr. Read it before large
 - **"Published" means proven:** the change was found in the environment, the solution and the data of the app.
 - No query may keep the user waiting longer than 30 seconds, and only what the user looks at is loaded.
 - An AI may propose changes to the draft. Only the user publishes or rolls back.
+- Modern commands (`appactions`) are parts of the same draft, marked with `modern`. They go out as changes of rows in one transaction, never in the import:
+  all of them arrive or none. A classic command never gets a rule of a modern one, nor the other way round.
 - No solution exports.
 - `GetClientMetadata` is undocumented. Nothing but the bar and the proof that a change reached the app may depend on it.
 - Command Bar Studio is AGPL: never copy code from it.

@@ -118,11 +118,10 @@ const menuWith = (list: string | undefined, own: OwnButton[], bar: AppBar | null
 export const isMenuOfModern = (ribbon: OwnRibbon, bar: AppBar | null, list: string): boolean => Boolean(menuWith(list, ownButtons(ribbon), bar)?.modern);
 
 /** The place an own button names to get into a list. Undefined where it cannot stand: a modern one needs the number of a group. */
-const placeIn = ({ id, modern }: BarList, button: Pick<OwnButton, "modern">): string | undefined =>
-    button.modern ? modern : isModernGroup(id) ? undefined : id;
+const placeIn = ({ id, modern }: BarList, button: { modern?: unknown }): string | undefined => (button.modern ? modern : isModernGroup(id) ? undefined : id);
 
 /** The next group on one side of a list that a button can stand in. That may be the list itself. */
-export function nextGroup({ groups }: AppBar, list: string, isBefore: boolean, button: Pick<OwnButton, "modern">): BarList | undefined {
+export function nextGroup({ groups }: AppBar, list: string, isBefore: boolean, button: { modern?: unknown }): BarList | undefined {
     const lists = groups.map((group) => group.list);
     const at = lists.findIndex(({ id }) => id === list);
     const onSide = isBefore ? lists.slice(0, at + 1).reverse() : lists.slice(at);

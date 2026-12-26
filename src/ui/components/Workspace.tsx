@@ -173,7 +173,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const names = (functions: Array<{ functionName: string }>) =>
             [...new Set(functions.map(({ functionName }) => functionName || "?"))].filter((name) => !BUILT_IN.includes(name));
         return {
-            button: button.id,
+            button: button.modern?.nameInApp ?? button.id,
             label: button.label,
             place: location,
             record: location === "form" && record ? record.name.id : null,
