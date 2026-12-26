@@ -1,5 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDataverseActions";
+import { titlesRequest } from "../../src/core/ribbon/modernTexts";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { bar, board, choice, details, field, openWindow, type } from "../support/openWindow";
 
@@ -134,6 +136,28 @@ describe("an own modern button", () => {
         expect(field("Beschriftung")).toHaveValue("Modern M1 drei");
         await publishes(user);
         expect(rowIn(world, "M1").buttonlabeltext).toBe("Freigeben");
+    });
+
+    it.each([
+        [1033, "Approve", "Englisch", "Export all", "Deutsch", "Export"],
+        [1033, "Export", "Deutsch", "Export jetzt", "Englisch", "Export"],
+        [1031, "Approve", "Englisch", "Export all", "Deutsch", "Export"],
+    ])("keeps the text of the other language while somebody (%i) types past it", async (userLanguage, inEnglish, language, typed, other, kept) => {
+        const { user, world, openAgain } = await openWindow(/^Formular/, (each) => Object.assign(each, { languages: [1033, 1031], userLanguage }));
+        const titles: Array<[string, string]> = [
+            ["1033", inEnglish],
+            ["1031", inEnglish === "Export" ? "Export alle" : "Export"],
+        ];
+        await createFakeDataverseActions(world).transact!([titlesRequest(String(rowIn(world, "M1").appactionid), "buttonlabeltext", titles)]);
+        await openAgain();
+        await click(user, own(), userLanguage === 1033 ? new RegExp(`^${inEnglish}`) : /^Export/);
+        await user.click(await details().findByRole("button", { name: language }));
+        // Without clearing it first, the way somebody corrects a word.
+        const old = (field("Beschriftung") as HTMLInputElement).value;
+        await user.type(field("Beschriftung"), `${"{Backspace}".repeat(old.length)}${typed}{Enter}`);
+        expect(field("Beschriftung")).toHaveValue(typed);
+        await user.click(choice("Sprache", other));
+        expect(field("Beschriftung")).toHaveValue(kept);
     });
 
     it("keeps its texts until the tool knows whose language they are in", async () => {

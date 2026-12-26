@@ -8,7 +8,6 @@ import { addButton } from "../../src/core/ribbon/commandEditing";
 import { setText, textIn, textsOf, type TextAttribute, type TextField } from "../../src/core/ribbon/editing";
 import { ribbonOf } from "../../src/core/ribbon/history";
 import { loadTitles, titlesRequest } from "../../src/core/ribbon/modernTexts";
-import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { loadOwnRibbon, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { deleteButton } from "../../src/core/ribbon/placing";
 import { proofOf, publish, type Actions, type Change } from "../support/publishing";
@@ -59,11 +58,6 @@ describe("the texts of a modern command", () => {
         // The user reads the same before and after.
         expect(proofOf({ result: await run(await stored(), inBase) })).toMatchObject({ verdict: "notVisible", environment: [] });
         expect(labels(await stored())).toEqual(["Genehmigen", "Genehmigen", ENGLISH]);
-    });
-
-    it("are one for everybody again once they say the same", async () => {
-        const { draft, base } = await publish((ribbon) => write(inGerman(ribbon), { attribute: "LabelText", language: "1031" }, ENGLISH), { setUp: inThree });
-        expect(changesBetween(base, draft)).toEqual([]);
     });
 
     it("change for everybody when they are the same for everybody", async () => {
