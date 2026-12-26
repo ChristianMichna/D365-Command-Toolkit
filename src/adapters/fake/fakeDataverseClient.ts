@@ -6,6 +6,7 @@
  */
 import type { DataverseClient } from "../../core/ports";
 import { redrawBar, untouched } from "./fakeApp";
+import { modernMetadata } from "./fakeModern";
 import recorded from "./fixtures/commandLab.json";
 
 /** The one table whose ribbon was recorded. */
@@ -103,8 +104,8 @@ export function createFakeDataverseClient(world: FakeWorld = demoWorld()): Datav
         const recording = untouched(context, table);
         return world.otherBars[table]?.[context] ?? redrawBar(recording, recording.ribbon, world.userLanguage);
     };
-    const appData = ({ EntityLogicalName, MetadataNames: [context = ""] }: { EntityLogicalName: string; MetadataNames: string[] }) => ({
-        Metadata: JSON.stringify(barOf(EntityLogicalName, context)),
+    const appData = ({ EntityLogicalName, MetadataNames: [context = ""], AppId }: { EntityLogicalName: string; MetadataNames: string[]; AppId?: string }) => ({
+        Metadata: JSON.stringify({ ...barOf(EntityLogicalName, context), ...(AppId && modernMetadata(world, EntityLogicalName, context, AppId)) }),
     });
 
     const answer = (url: string): unknown => {

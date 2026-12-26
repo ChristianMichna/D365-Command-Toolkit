@@ -1,5 +1,5 @@
 /** The tool inside the Power Platform ToolBox. The host signs in and attaches the token; the tool never sees it. */
-import type { DataverseClient, DataverseRemover, DataverseWriter, Environment, LocalStore, OpenPage, SaveFile } from "../../core/ports";
+import type { DataverseClient, DataverseRemover, DataverseRows, DataverseWriter, Environment, LocalStore, OpenPage, SaveFile } from "../../core/ports";
 
 /** True when the tool runs inside PPTB. */
 export const hasPptbHost = () => "dataverseAPI" in window && "toolboxAPI" in window;
@@ -9,10 +9,23 @@ export const createPptbDataverseClient = (dataverse: Pick<DataverseAPI.API, "que
     getJson: (relativeUrl) => dataverse.queryData(relativeUrl),
 });
 
-export const createPptbDataverseActions = (dataverse: Pick<DataverseAPI.API, "execute" | "create" | "delete">): DataverseWriter & DataverseRemover => ({
+/** @param loadAddress The address of the environment. */
+export const createPptbDataverseActions = (
+    dataverse: Pick<DataverseAPI.API, "execute" | "create" | "delete" | "executeTransaction">,
+    loadAddress: () => Promise<string | undefined>,
+): DataverseWriter & DataverseRows & DataverseRemover => ({
     execute: (operationName, parameters) => dataverse.execute({ operationName, operationType: "action", parameters }),
     create: async (table, row) => (await dataverse.create(table, row)).id,
     remove: (table, id) => dataverse.delete(table, id),
+    async transact(requests) {
+        // Dataverse takes the address of a row in a body only as a whole.
+        const root = `${await loadAddress()}/api/data/v9.2/`;
+        const whole = (body: Record<string, unknown>) => ("@odata.id" in body ? { ...body, "@odata.id": `${root}${String(body["@odata.id"])}` } : body);
+        const answers = await dataverse.executeTransaction(requests.map(({ body, ...request }) => ({ ...request, ...(body && { body: whole(body) }) })));
+        // PPTB hands a refusal back like any other answer.
+        const refused = answers.find(({ status }) => status >= 400);
+        if (refused) throw new Error((refused.body as { error?: { message?: string } } | undefined)?.error?.message ?? `Dataverse answers ${refused.status}.`);
+    },
 });
 
 /** PPTB keeps the settings of each tool on the user's computer. */

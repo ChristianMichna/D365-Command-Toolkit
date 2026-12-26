@@ -529,16 +529,17 @@ export const de: Messages = {
         unfinished: (button, what) => `„${button}“: ${what}`,
         safety: "Der jetzige Stand wird vorher gesichert",
         safetyHint:
-            "Dauert 30 bis 60 Sekunden. Hat jemand die Buttons geändert, seit du sie geladen hast, wird nichts gesendet. Auch andere offene Änderungen an der Tabelle gehen mit, zum Beispiel an Formularen.",
+            "Dauert 30 bis 60 Sekunden, bei modernen Buttons nur ein paar. Hat jemand die Buttons geändert, seit du sie geladen hast, wird nichts gesendet. Auch andere offene Änderungen an der Tabelle gehen mit, zum Beispiel an Formularen.",
         back: "Zurück zum Entwurf",
         noEnvironment: "Das Tool weiß nicht, mit welcher Umgebung es verbunden ist. Deshalb kann es nichts veröffentlichen.",
         send: (environment) => `In ${environment} veröffentlichen`,
         title: (environment) => `Wird in ${environment} veröffentlicht`,
         seconds: (milliseconds) => `${(milliseconds / 1000).toLocaleString("de", { maximumFractionDigits: milliseconds < 10_000 ? 1 : 0 })} s`,
-        since: (time) => `Bisher ${time}, insgesamt 30 bis 60 s.`,
+        since: (time) => `Bisher ${time}. Insgesamt dauert es 30 bis 60 s, bei modernen Buttons nur ein paar.`,
         steps: {
             check: { running: "Wird geprüft", done: "Geprüft und gegengelesen", hint: "Die Importdatei enthält genau deinen Entwurf" },
             backup: { running: "Jetziger Stand wird gesichert", done: "Jetziger Stand gesichert", hint: "Niemand hat seit dem Laden etwas veröffentlicht" },
+            commands: { running: "Moderne Buttons werden gesendet", done: "Moderne Buttons gesendet", hint: "Alle oder keiner" },
             import: { running: "Wird importiert", done: "Importiert", hint: "Nur das Ribbon dieser Tabelle" },
             publish: { running: "Tabelle wird veröffentlicht", done: "Tabelle veröffentlicht", hint: "Mit allen ihren offenen Änderungen" },
             refresh: { running: "Leiste der App wird erneuert", done: "Leiste der App erneuert", hint: "Sonst zeigt die App weiter die alte Leiste" },
@@ -551,6 +552,10 @@ export const de: Messages = {
             notVisible: {
                 title: () => "Veröffentlicht, aber nicht alles ist in der App zu sehen",
                 hint: "Es fehlt nichts. Bei einem Teil deiner Änderungen verraten die Daten der App aber nicht, ob sie angekommen sind.",
+            },
+            notAllInSolution: {
+                title: () => "Veröffentlicht, aber die Solution enthält nicht alles",
+                hint: "Die Umgebung hat deinen Stand. Versuch es nochmal, dann kommen die fehlenden Teile in die Solution.",
             },
             missing: {
                 title: () => "Veröffentlicht, aber in der App nicht bestätigt",
@@ -568,6 +573,7 @@ export const de: Messages = {
         inEnvironment: "Der veröffentlichte Stand ist gleich deinem Entwurf.",
         notInEnvironment: "Diese Teile sind nicht wie in deinem Entwurf:",
         inSolution: (table, solution) => `${table} ist Teil von ${solution}.`,
+        partsNotInSolution: "Diese Teile sind nicht in der Solution:",
         inApp: "Die Leiste enthält alle deine Änderungen.",
         notInApp: "Diese Teile hat die Leiste nicht oder noch in alter Form:",
         notVisible: "Nichts verraten ihre Daten über:",

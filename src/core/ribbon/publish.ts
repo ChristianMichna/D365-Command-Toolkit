@@ -4,19 +4,25 @@
  * table belongs to the solution is checked before anything is sent.
  */
 import { messageOf, ProblemError } from "../errors";
-import type { DataverseActions, DataverseClient } from "../ports";
+import type { DataverseActions, DataverseClient, DataverseRows } from "../ports";
 import { importSolution } from "../solutionPackage";
-import { loadTables } from "../solutions";
+import { loadSolutions, loadTables } from "../solutions";
 import { loadBars, proveInApp, type AppProof, type Before } from "./appProof";
 import { checkRibbon, type Finding } from "./check";
 import type { History } from "./history";
+import { ofModern, ofRibbon } from "./modernParts";
+import { missingInSolution, proveModernInApp } from "./modernProof";
+import { requestsFor } from "./modernRows";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "./ownRibbon";
 import { changesBetween, withArrived, type PartName } from "./ribbonChanges";
 import { emptyFile, ribbonFile } from "./solutionFile";
 import { loadSurroundings } from "./surroundings";
 import { stepBetween } from "./translations";
 
-export type PublishStep = "check" | "backup" | "import" | "publish" | "refresh" | "prove";
+/** "commands" are the modern ones. The three steps after it are left out when nothing else has changed. */
+export type PublishStep = "check" | "backup" | "commands" | "import" | "publish" | "refresh" | "prove";
+/** From these on the environment may change. */
+export const isSending = (step: PublishStep): boolean => step === "commands" || step === "import";
 
 export interface PublishRequest {
     /** The solution the user works in. */
@@ -32,6 +38,8 @@ export interface PublishRequest {
 export interface PublishProof {
     /** The parts that differ between the draft and what the environment holds now. */
     environment: PartName[] | null;
+    /** The modern commands and rules the solution does not hold. What belongs to the ribbon is part of the table. */
+    solution: PartName[] | null;
     app: AppProof | null;
     /** Why a place could not be read. */
     errors: string[];
@@ -42,8 +50,8 @@ export interface PublishProof {
  * or there was none to look for because nobody knows of another state the app may have shown.
  * "missing": a change was not found, or a place could not be read. Only the first one is a success without a remark.
  */
-export function verdictOf({ environment, app }: PublishProof): "proven" | "notVisible" | "missing" {
-    if (!environment || environment.length || !app || app.missing.length) return "missing";
+export function verdictOf({ environment, solution, app }: PublishProof): "proven" | "notVisible" | "missing" {
+    if (!environment || environment.length || !solution || solution.length || !app || app.missing.length) return "missing";
     return app.unseen.length || app.isRepeat ? "notVisible" : "proven";
 }
 
@@ -63,7 +71,7 @@ export type PublishResult =
 
 interface Tools {
     client: DataverseClient;
-    actions: DataverseActions;
+    actions: DataverseActions & DataverseRows;
     history: History;
     wait: (milliseconds: number) => Promise<unknown>;
     onStep: (step: PublishStep) => void;
@@ -78,20 +86,43 @@ const ANSWERS = 6;
 
 const isSame = (a: OwnRibbon, b: OwnRibbon) => !changesBetween(a, b).length;
 
+/** What a publish has sent, and what is known from before. */
+interface Sent {
+    draft: OwnRibbon;
+    base: OwnRibbon;
+    solutionId: string;
+    /** Null when the ribbon itself was not sent, because only modern commands have changed. */
+    ribbon: Before | null;
+    mayShow: OwnRibbon[];
+}
+
+/** Both proofs as one. */
+const together = (ribbon: AppProof | null, modern: AppProof): AppProof => {
+    if (!ribbon) return modern;
+    const missing = [...ribbon.missing, ...modern.missing];
+    return { missing, unseen: missing.length ? [] : [...ribbon.unseen, ...modern.unseen], isRepeat: ribbon.isRepeat && modern.isRepeat };
+};
+
 /** One look at every place. It is settled when nothing is missing and all answers of the app tell the same. */
-async function prove(client: DataverseClient, draft: OwnRibbon, before: Before): Promise<{ proof: PublishProof; isSettled: boolean }> {
-    // A look that fails proves nothing. It must not hide what the other one found.
-    const [stored, app] = await Promise.allSettled([
+async function prove(client: DataverseClient, { draft, base, solutionId, ribbon, mayShow }: Sent): Promise<{ proof: PublishProof; isSettled: boolean }> {
+    const inApp = async () => {
+        const proofs = [ribbon && proveInApp(client, ofRibbon(draft), ribbon), proveModernInApp(client, draft, mayShow)] as const;
+        return together(...(await Promise.all(proofs)));
+    };
+    // A look that fails proves nothing. It must not hide what the others found.
+    const [stored, solution, app] = await Promise.allSettled([
         loadOwnRibbon(client, draft.table),
-        Promise.all(Array.from({ length: ANSWERS }, () => proveInApp(client, draft, before))),
+        missingInSolution(client, { before: base, after: draft }, solutionId),
+        Promise.all(Array.from({ length: ANSWERS }, inApp)),
     ]);
     // The user may get any of the answers, so the least advanced one counts.
     const answers = app.status === "fulfilled" ? app.value : [];
     const [worst] = [...answers].sort((a, b) => b.missing.length - a.missing.length || b.unseen.length - a.unseen.length);
     const proof = {
         environment: stored.status === "fulfilled" ? changesBetween(draft, stored.value).map((change) => change.part) : null,
+        solution: solution.status === "fulfilled" ? solution.value : null,
         app: worst ?? null,
-        errors: [stored, app].flatMap((look) => (look.status === "rejected" ? [messageOf(look.reason)] : [])),
+        errors: [stored, solution, app].flatMap((look) => (look.status === "rejected" ? [messageOf(look.reason)] : [])),
     };
     return { proof, isSettled: verdictOf(proof) !== "missing" && answers.every(({ unseen }) => unseen.length === worst?.unseen.length) };
 }
@@ -111,47 +142,62 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
     try {
         begin("check");
         if (base.table !== table) throw new Error(`The draft is for ${table}, but was made from ${base.table}.`);
-        const [surroundings, tables, sharedParts, bars] = await Promise.all([
+        const [surroundings, solutions, tables, sharedParts, bars] = await Promise.all([
             loadSurroundings(client, draft),
+            loadSolutions(client),
             loadTables(client, solutionId),
             loadSharedParts(client),
             loadBars(client, table).catch(() => null),
         ]);
         const findings = checkRibbon(draft, surroundings).filter((finding) => finding.blocks);
         if (findings.length) return { kind: "blocked", findings };
-        if (!tables.some(({ name }) => name === table)) return { kind: "notInSolution" };
+        const solution = solutions.find(({ id }) => id === solutionId);
+        if (!solution || !tables.some(({ name }) => name === table)) return { kind: "notInSolution" };
         const file = ribbonFile(draft);
         const current = await loadOwnRibbon(client, table);
-        const isThere = (state: OwnRibbon | null) => state !== null && isSame(current, state);
+        // The ribbon and the modern commands arrive one after the other, so a publish that broke off may have brought only the latter.
+        const isThere = (state: OwnRibbon | null) => state !== null && isSame(ofRibbon(current), ofRibbon(state));
+        const areCommandsKnown = [base, draft, ...sent].some((state) => isSame(ofModern(current), ofModern(state)));
         // A publish that broke off may have left the draft there already, or the step before it. An earlier draft may have arrived late.
         const known = [base, draft, stepBetween(base, draft)].some(isThere);
         const start = known ? base : sent.flatMap((earlier) => [earlier, stepBetween(base, earlier), stepBetween(earlier, draft)]).find(isThere);
-        if (!start) {
+        if (!start || !areCommandsKnown) {
             const own = [...sent, draft].flatMap((each) => [stepBetween(base, each) ?? each, each]);
             return { kind: "conflict", current, base: own.reduce((from, each) => withArrived(from, each, current), base) };
         }
         const between = stepBetween(start, draft);
         const fileBetween = between && ribbonFile(between);
+        const requests = await requestsFor(client, { base, current, draft }, solution.name);
 
         begin("backup");
         const { number, mayShow, isAfterFailure } = await history.begin(table, { base, current: isSame(current, draft) ? draft : start, between, draft });
         // The bars from the start only tell what was there before when the draft was never sent and nothing before it got lost.
         const oldBars = isSame(current, base) && !isSame(base, draft) && !isAfterFailure ? bars : null;
 
-        begin("import");
-        if (fileBetween && isSame(current, start)) {
-            await importFile(fileBetween);
-            await publishTable();
+        // All of it or nothing. When Dataverse refuses, the ribbon stays as it is, too.
+        if (requests.length) {
+            begin("commands");
+            await actions.transact(requests);
         }
-        await importFile(file);
-        begin("publish");
-        await publishTable();
-        // The app keeps its old copy until the next import. This one holds no ribbon, so it changes nothing else.
-        begin("refresh");
-        await importFile(emptyFile(table));
+        // Without another change the ribbon is only sent again when nobody knows whether the app shows it.
+        const isRibbonSent = !requests.length || !isThere(draft) || isAfterFailure;
+        if (isRibbonSent) {
+            begin("import");
+            if (fileBetween && isThere(start)) {
+                await importFile(fileBetween);
+                await publishTable();
+            }
+            await importFile(file);
+            begin("publish");
+            await publishTable();
+            // The app keeps its old copy until the next import. This one holds no ribbon, so it changes nothing else.
+            begin("refresh");
+            await importFile(emptyFile(table));
+        }
 
         begin("prove");
-        const look = () => prove(client, draft, { mayShow, oldBars, sharedParts });
+        const ribbon = isRibbonSent ? { mayShow: mayShow.map(ofRibbon), oldBars, sharedParts } : null;
+        const look = () => prove(client, { draft, base, solutionId, ribbon, mayShow });
         // The servers of Dataverse take a new state up one after the other. So one look may see the new one and the user still the
         // old one, or the other way around. Only two settled looks in a row count.
         let { proof, isSettled } = await look();

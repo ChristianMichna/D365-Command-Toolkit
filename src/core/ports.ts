@@ -19,6 +19,19 @@ export interface DataverseActions {
     execute(name: string, parameters: Record<string, unknown>): Promise<unknown>;
 }
 
+/** One change of a row or of what it points to, or an action. */
+export interface RowRequest {
+    method: "POST" | "PATCH" | "DELETE";
+    /** Relative to `/api/data/v9.x/`, like everything the core asks for. So is an "@odata.id" in the body. */
+    url: string;
+    body?: Record<string, unknown>;
+}
+
+export interface DataverseRows {
+    /** Does all of it in this order, or nothing. Then it rejects with the error of Dataverse. */
+    transact(requests: RowRequest[]): Promise<unknown>;
+}
+
 /** Creates single rows too. */
 export interface DataverseWriter extends DataverseActions {
     /** Answers with the id. The table is named the way Dataverse names one row of it, e.g. "webresource". Rejects with the error of Dataverse. */

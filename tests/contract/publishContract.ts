@@ -3,7 +3,7 @@
  * table `cmdkit_lab` and puts it back.
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import type { DataverseClient, DataverseRemover, DataverseWriter } from "../../src/core/ports";
+import type { DataverseClient, DataverseRemover, DataverseRows, DataverseWriter } from "../../src/core/ports";
 import { loadAdded, removeAdded, type Added } from "../../src/core/added";
 import { installPage, loadAppAccess } from "../../src/core/openApp";
 import { entriesIn, everyControl, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
@@ -38,7 +38,7 @@ const table = "cmdkit_lab";
 export function describePublishContract(
     name: string,
     client: DataverseClient,
-    actions: DataverseWriter & DataverseRemover,
+    actions: DataverseWriter & DataverseRows & DataverseRemover,
     /** What only the tests need: taking away what they have made. */
     { deletePicture, withEmptySolution }: Pick<LiveTools, "deletePicture" | "withEmptySolution">,
 ): void {
@@ -57,7 +57,7 @@ export function describePublishContract(
             const draft = change(base);
             const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
             const result = await publishRibbon({ client, actions, history, wait, onStep: () => {} }, { solutionId, base, draft });
-            expect(result).toMatchObject({ kind: "written", proof: { environment: [], app: { missing: [] } } });
+            expect(result).toMatchObject({ kind: "written", proof: { environment: [], solution: [], app: { missing: [] } } });
             expect(result.kind === "written" && result.proof.app?.unseen.map((part) => part.id).sort()).toEqual(unseen);
         };
 

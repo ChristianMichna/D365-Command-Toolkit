@@ -24,12 +24,18 @@ export function locationOf(ribbonId: string): BarLocation | null {
 const TABS: Record<string, number> = { MainTab: 100, View: 1100, Chart: 1150, Developer: 1300 };
 const MAIN_TAB_OF_VIEW = 1000;
 
+/** The bars a modern command can name, by its number for them. The last one is the related tab, which the tool does not draw. */
+export const ROW_CONTEXTS = ["Form", "HomePageGrid", "SubGridStandard", "SubGridAssociated"];
+
 /**
  * Modern commands know no groups by name. They have one number for tab and group, as in 10010 for the group 10 of the tab 100. This is the
  * place such a number stands for. Read off the buttons of Microsoft that exist as a modern command as well.
  */
-export const modernGroup = (location: BarLocation, number: number) =>
-    `Modern.${Object.keys(BY_ID_PREFIX).find((prefix) => BY_ID_PREFIX[prefix] === location)}.${number}`;
+export const modernPlace = (context: number, group: number) => {
+    const location = BAR_LOCATIONS.find((each) => APP_CONTEXT[each] === ROW_CONTEXTS[context]);
+    return `Modern.${Object.keys(BY_ID_PREFIX).find((prefix) => BY_ID_PREFIX[prefix] === location) ?? "Related"}.${group}`;
+};
+const modernGroup = (location: BarLocation, number: number) => modernPlace(ROW_CONTEXTS.indexOf(APP_CONTEXT[location]), number);
 export const isModernGroup = (place: string) => place.startsWith("Modern.");
 export const numberOfGroup = (place: string) => Number(place.slice(place.lastIndexOf(".") + 1));
 

@@ -5,9 +5,12 @@
  */
 import { ProblemError } from "../errors";
 import type { LocalStore } from "../ports";
+import { elementsOf, parseXml, writeXml } from "../xml/xml";
 import { groupChanges, type ChangeGroup } from "./changeGroups";
-import type { OwnRibbon } from "./ownRibbon";
+import { ofModern } from "./modernParts";
+import { partOf, type OwnRibbon } from "./ownRibbon";
 import { changesBetween } from "./ribbonChanges";
+import { element } from "./ribbonEdits";
 import { readFile, ribbonFile } from "./solutionFile";
 
 /**
@@ -24,6 +27,8 @@ export interface Version {
     state: VersionState;
     /** The import file of the state, in Base64. */
     file: string;
+    /** Its modern commands, which no import file can hold, as the tool writes them. A version without them cannot be brought back. */
+    modern?: string;
     /** The file that was sent before it, when it took two (see `translations.ts`). */
     between?: string;
     /** The version the environment held before it. The one before may never have arrived there. */
@@ -31,7 +36,7 @@ export interface Version {
 }
 
 /** Null when the file is damaged. That must not keep the user from the other versions, nor from publishing. */
-function readable(version: Pick<Version, "file">): OwnRibbon | null {
+function readable(version: Pick<Version, "file" | "modern">): OwnRibbon | null {
     try {
         return ribbonOf(version);
     } catch {
@@ -46,22 +51,25 @@ const SETTLED = new Set<VersionState>(["original", "proven", "notVisible"]);
 const KEPT_VERSIONS = 100;
 
 const isVersion = (value: unknown): value is Version => {
-    const { number, savedAt, state, file, between = "", base = 0 } = (value ?? {}) as Partial<Version>;
+    const { number, savedAt, state, file, modern = "", between = "", base = 0 } = (value ?? {}) as Partial<Version>;
     return (
         typeof number === "number" &&
         typeof savedAt === "string" &&
         STATES.some((known) => known === state) &&
         typeof file === "string" &&
+        typeof modern === "string" &&
         typeof between === "string" &&
         typeof base === "number"
     );
 };
 
-export function ribbonOf({ file }: Pick<Version, "file">): OwnRibbon {
+export function ribbonOf({ file, modern }: Pick<Version, "file" | "modern">): OwnRibbon {
     const { ribbon } = readFile(file);
-    if (!ribbon) throw new ProblemError("unreadable", "A version of the history holds no ribbon.");
-    return ribbon;
+    if (!ribbon || modern === undefined) throw new ProblemError("unreadable", "A version of the history does not hold the whole ribbon.");
+    return { ...ribbon, parts: [...ribbon.parts, ...elementsOf(parseXml(modern)).map(partOf)] };
 }
+
+const modernText = (ribbon: OwnRibbon) => writeXml(element("ModernCommands", {}, ofModern(ribbon).parts.map(({ xml }) => xml)));
 
 /** A version as the user looks at it. */
 export interface HistoryEntry extends Pick<Version, "number" | "savedAt" | "state"> {
@@ -85,7 +93,7 @@ export function historyEntries(versions: Version[]): HistoryEntry[] {
 /** From the last version of that kind to the newest one. All of them when there is none. */
 const sinceLast = (versions: Version[], isIt: (version: Version) => boolean) => versions.slice(Math.max(versions.map(isIt).lastIndexOf(true), 0));
 
-function holds(version: Pick<Version, "file">, ribbon: OwnRibbon): boolean {
+function holds(version: Pick<Version, "file" | "modern">, ribbon: OwnRibbon): boolean {
     const kept = readable(version);
     return kept !== null && !changesBetween(kept, ribbon).length;
 }
@@ -134,6 +142,7 @@ export function createHistory(store: LocalStore, environment: string) {
             savedAt: new Date().toISOString(),
             state,
             file: ribbonFile(ribbon),
+            modern: modernText(ribbon),
             ...(sent.between && { between: ribbonFile(sent.between) }),
             ...(sent.base && { base: sent.base }),
         },
@@ -150,7 +159,7 @@ export function createHistory(store: LocalStore, environment: string) {
         async begin(table: string, { base, current, between, draft }: PublishStates): Promise<PublishBegun> {
             let versions = await load(table);
             if (!versions.length) versions = add(versions, "original", base);
-            const isKnown = (version: Version) => holds(version, current) || (version.between !== undefined && holds({ file: version.between }, current));
+            const isKnown = (version: Version) => holds(version, current) || (version.between !== undefined && holds({ ...version, file: version.between }, current));
             const latest = () =>
                 sinceLast(versions, ({ state }) => state !== "open")
                     .filter(isKnown)
@@ -161,8 +170,10 @@ export function createHistory(store: LocalStore, environment: string) {
             await save(table, versions);
 
             const inDoubt = sinceLast(versions, ({ state }) => SETTLED.has(state));
-            const files = inDoubt.flatMap(({ state, between: step, file }) => (step && !SETTLED.has(state) ? [step, file] : [file]));
-            const ribbons = files.map((file) => readable({ file }));
+            const files = inDoubt.flatMap(({ state, between: step, file, modern }) =>
+                (step && !SETTLED.has(state) ? [step, file] : [file]).map((each) => ({ file: each, modern })),
+            );
+            const ribbons = files.map(readable);
             return {
                 number: versions.at(-1)?.number ?? 0,
                 mayShow: ribbons.filter((ribbon) => ribbon !== null),

@@ -6,7 +6,7 @@
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DataverseRemover, DataverseWriter, DataverseClient } from "../../src/core/ports";
+import type { DataverseClient, DataverseRemover, DataverseRows, DataverseWriter, RowRequest } from "../../src/core/ports";
 import type { Solution } from "../../src/core/solutions";
 
 /** Public client id of the Azure CLI, which every tenant trusts for an interactive Dataverse sign-in. */
@@ -54,7 +54,7 @@ async function signIn(environmentUrl: string): Promise<string> {
     throw new Error("Nobody confirmed the device code in time.");
 }
 
-export interface LiveTools extends DataverseClient, DataverseWriter, DataverseRemover {
+export interface LiveTools extends DataverseClient, DataverseWriter, DataverseRows, DataverseRemover {
     deletePicture: (name: string) => Promise<void>;
     /** Makes a solution and deletes it afterwards. */
     withEmptySolution: (work: (solution: Solution) => Promise<void>) => Promise<void>;
@@ -83,10 +83,36 @@ export async function createLiveDataverseClient(url: string): Promise<LiveTools>
         const response = await fetch(`${environmentUrl}/api/data/v9.2/${path}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
         if (!response.ok) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
     };
+    /** All or nothing, the way PPTB sends it: a change set in a batch. */
+    const transact = async (requests: RowRequest[]) => {
+        const root = `${environmentUrl}/api/data/v9.2/`;
+        const parts = requests.map(({ method, url, body }, index) => {
+            const whole = body && "@odata.id" in body ? { ...body, "@odata.id": `${root}${String(body["@odata.id"])}` } : body;
+            return [
+                "--changes",
+                "Content-Type: application/http",
+                "Content-Transfer-Encoding: binary",
+                `Content-ID: ${index + 1}`,
+                "",
+                `${method} ${root}${url} HTTP/1.1`,
+                "Content-Type: application/json",
+                "",
+                body ? JSON.stringify(whole) : "",
+            ].join("\r\n");
+        });
+        const response = await fetch(`${root}$batch`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}`, "Content-Type": "multipart/mixed;boundary=batch", Accept: "application/json", "OData-Version": "4.0" },
+            body: ["--batch", "Content-Type: multipart/mixed;boundary=changes", "", ...parts, "--changes--", "--batch--", ""].join("\r\n"),
+        });
+        const answer = await response.text();
+        if (!response.ok || /HTTP\/1\.1 [45]/.test(answer)) throw new Error(`HTTP ${response.status}: ${answer}`);
+    };
     const createdId = ({ headers }: Response) => /\(([^)]+)\)$/.exec(headers.get("OData-EntityId") ?? "")![1]!;
     return {
         getJson,
         execute: send,
+        transact,
         // True of the tables the tests create rows in.
         create: async (table, row) => createdId(await send(`${table}set`, row)),
         // True of solutions, the only rows the tool removes.

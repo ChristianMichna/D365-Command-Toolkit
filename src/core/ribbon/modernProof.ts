@@ -1,0 +1,204 @@
+/**
+ * The proof that modern commands have arrived. The app gets them with the rest of the bar as soon as a request names an app, and draws them
+ * from there. So every row a publish has changed must look the same in that data, and be part of the solution.
+ */
+import { ProblemError } from "../errors";
+import type { DataverseClient } from "../ports";
+import { collectionUrl, getRows } from "../webApi";
+import type { AppProof } from "./appProof";
+import { ROW_CONTEXTS } from "./location";
+import { ownCommands, ownRules } from "./modernCommands";
+import { BY, PARAMETERS, ROW_TYPES, RUNS } from "./modernParts";
+import { definitionId } from "./modernRules";
+import { changedRows, loadComponentTypes, rowsOf, type ModernRow } from "./modernRows";
+import type { OwnRibbon } from "./ownRibbon";
+import type { PartName } from "./ribbonChanges";
+
+/** A command in the data of the app. An empty text stands for none. */
+export interface RawAppAction {
+    UniqueName: string;
+    ButtonType: number;
+    ButtonLabelText: string;
+    ButtonTooltipTitle: string;
+    ButtonTooltipDesc: string;
+    ButtonAccessibilityText: string;
+    FontIcon: string;
+    IconWebresourceName: string;
+    /** e.g. "100100057.0000000000" */
+    Sequence: string;
+    Hidden: boolean;
+    OnClickEventType: number;
+    OnClickEventJavaScriptWebResourceName: string;
+    OnClickEventJavaScriptFunctionName: string;
+    OnClickEventJavaScriptParameters: string;
+    OnClickEventFormulaFunctionName: string;
+    VisibilityType: number;
+    /** They name a rule by the id in its definition. */
+    DisplayRules: string[];
+    EnableRules: string[];
+    Children: RawAppAction[];
+}
+type ByTable<T> = Array<Record<string, T>>;
+export interface ModernMetadata {
+    /** Those of the table, and under "null" those of every table. */
+    AppAction?: ByTable<RawAppAction[]>;
+    /** The definitions by their ids. */
+    AppActionClassicRules?: Array<Record<"DisplayRules" | "EnableRules", Record<string, Record<string, string>>>>;
+}
+
+/** The rows of both states, in the words of the proof. A group is part of its menu. */
+const partOfRow = ({ set, id, fixed, columns }: ModernRow): PartName => {
+    if (set === "appactionrules") return { kind: fixed.type ? "DisplayRule" : "EnableRule", id };
+    return { kind: columns.type === ROW_TYPES.MenuSection ? "CustomAction" : "CommandDefinition", id };
+};
+
+interface InApp {
+    commands: Map<string, { command: RawAppAction; parent: string | null }>;
+    rules: Map<string, string>;
+}
+
+async function loadInApp(client: DataverseClient, table: string, context: string, app: string): Promise<InApp> {
+    const query = JSON.stringify({ MetadataType: "ribbon", EntityLogicalName: table, MetadataNames: [context], GetDefault: false, AppId: app });
+    const answer = (await client.getJson(`GetClientMetadata(ClientMetadataQuery=@q)?@q=${encodeURIComponent(query)}`)) as { Metadata?: string };
+    const { AppAction, AppActionClassicRules = [] } = JSON.parse(answer.Metadata ?? "{}") as ModernMetadata;
+    if (!AppAction) throw new ProblemError("incomplete", `The answer holds no modern commands for ${table}.`);
+    const inside = (commands: RawAppAction[], parent: string | null): Array<[string, { command: RawAppAction; parent: string | null }]> =>
+        commands.flatMap((command) => [[command.UniqueName, { command, parent }], ...inside(command.Children, command.UniqueName)]);
+    const rules = AppActionClassicRules.flatMap((types) =>
+        Object.entries(types).flatMap(([type, tables]) =>
+            Object.values(tables).flatMap((byId) => Object.entries(byId).map(([id, definition]): [string, string] => [`${type}|${id}`, definition])),
+        ),
+    );
+    return { commands: new Map(AppAction.flatMap((tables) => Object.values(tables).flatMap((commands) => inside(commands, null)))), rules: new Map(rules) };
+}
+
+const nothing = <T>(value: T | null | undefined) => value || null;
+const meaningOf = (json: unknown) => (json ? JSON.stringify(JSON.parse(String(json))) : null);
+
+/** Everything a user would notice, the same way for the app and for a row. */
+const lookInApp = ({ command, parent }: { command: RawAppAction; parent: string | null }) => {
+    const isScript = command.OnClickEventType === RUNS.script;
+    return JSON.stringify([
+        parent,
+        command.ButtonType,
+        nothing(command.ButtonLabelText),
+        nothing(command.ButtonTooltipTitle),
+        nothing(command.ButtonTooltipDesc),
+        nothing(command.ButtonAccessibilityText),
+        nothing(command.FontIcon?.replace("$clientsvg:", "")),
+        nothing(command.IconWebresourceName),
+        Number(command.Sequence),
+        Boolean(command.Hidden),
+        command.OnClickEventType,
+        isScript && nothing(command.OnClickEventJavaScriptWebResourceName),
+        isScript && nothing(command.OnClickEventJavaScriptFunctionName),
+        isScript && meaningOf(command.OnClickEventJavaScriptParameters),
+        command.VisibilityType,
+    ]);
+};
+const NO_SEQUENCE = -1;
+const lookOf = ({ columns, links }: ModernRow) =>
+    JSON.stringify([
+        links.ParentAppActionId ?? null,
+        columns.type,
+        nothing(columns.buttonlabeltext),
+        nothing(columns.buttontooltiptitle),
+        nothing(columns.buttontooltipdescription),
+        nothing(columns.buttonaccessibilitytext),
+        nothing(columns.fonticon),
+        nothing(links.IconWebResourceId),
+        columns.sequence ?? NO_SEQUENCE,
+        columns.hidden,
+        columns.onclickeventtype,
+        columns.onclickeventtype === RUNS.script && nothing(links.OnClickEventJavaScriptWebResourceId),
+        columns.onclickeventtype === RUNS.script && nothing(columns.onclickeventjavascriptfunctionname),
+        columns.onclickeventtype === RUNS.script && meaningOf(columns[PARAMETERS]),
+        columns.visibilitytype,
+    ]);
+
+/** @param mayShow The states the app may have shown until now. */
+export async function proveModernInApp(client: DataverseClient, draft: OwnRibbon, mayShow: OwnRibbon[]): Promise<AppProof> {
+    const after = rowsOf(draft);
+    const states = mayShow.map((state) => ({ rows: rowsOf(state), ...changedRows(state, draft) }));
+    const wanted = new Map(states.flatMap(({ changed }) => changed.map((id) => [id, after.get(id)])));
+    const gone = new Map(states.flatMap(({ rows, gone: ids }) => ids.map((id) => [id, rows.get(id)])));
+    const rows = [...wanted.values(), ...gone.values()].filter((row) => row !== undefined);
+    if (!rows.length) return { missing: [], unseen: [], isRepeat: true };
+
+    const apps = await getRows<{ appmoduleid: string }>(client, collectionUrl("appmodules", { select: ["appmoduleid"], filter: "statecode eq 0" }));
+    const [anyApp] = apps;
+    // Without an app nobody sees them.
+    if (!anyApp) return { missing: [], unseen: rows.map(partOfRow), isRepeat: false };
+    const loads = new Map<string, Promise<InApp>>();
+    const barOf = ({ fixed, links }: ModernRow) => {
+        const [context, app] = [ROW_CONTEXTS[Number(fixed.location)] ?? "", links.AppModuleId ?? anyApp.appmoduleid];
+        const key = `${context}|${app}`;
+        const load = loads.get(key) ?? loadInApp(client, draft.table, context, app);
+        loads.set(key, load);
+        return load;
+    };
+
+    const isCommand = ({ set }: ModernRow) => set === "appactions";
+    const isRuleOf = (rule: ModernRow) => (row: ModernRow) => row.rules.includes(rule.id) && !row.columns.isdisabled;
+    const definitionsOf = (names: string[], type: 0 | 1) =>
+        names.flatMap((name) => {
+            const rule = after.get(name);
+            return rule?.fixed.type === type ? [definitionId(String(rule.columns.definition))] : [];
+        });
+
+    async function commandArrived(row: ModernRow): Promise<boolean> {
+        const inApp = (await barOf(row)).commands.get(row.id);
+        if (row.columns.isdisabled) return inApp === undefined;
+        if (!inApp || lookInApp(inApp) !== lookOf(row)) return false;
+        const { DisplayRules, EnableRules } = inApp.command;
+        if (row.columns.visibilitytype !== BY.rules) return true;
+        // Of a rule that somebody else has made only the number tells.
+        const named = [...definitionsOf(row.rules, 1).map((id) => DisplayRules.includes(id)), ...definitionsOf(row.rules, 0).map((id) => EnableRules.includes(id))];
+        return named.every(Boolean) && DisplayRules.length + EnableRules.length === row.rules.length;
+    }
+    /** Null when no button brings the rule into the app. */
+    async function ruleArrived(rule: ModernRow): Promise<boolean | null> {
+        const users = [...after.values()].filter(isRuleOf(rule));
+        const definition = String(rule.columns.definition);
+        const key = `${rule.fixed.type ? "DisplayRules" : "EnableRules"}|${definitionId(definition)}`;
+        const bars = await Promise.all(users.map(barOf));
+        return bars.length ? bars.every(({ rules }) => meaningOf(rules.get(key)) === meaningOf(definition)) : null;
+    }
+    const evidence = await Promise.all([
+        ...[...wanted.values()].map(async (row) => row && { row, isThere: await (isCommand(row) ? commandArrived(row) : ruleArrived(row)) }),
+        // Nothing else in the data names a deleted rule than the button it is gone from.
+        ...[...gone.values()].map(async (row) => row && isCommand(row) && { row, isThere: !(await barOf(row)).commands.has(row.id) }),
+    ]);
+    const having = (isThere: boolean | null) => evidence.flatMap((each) => (each && each.isThere === isThere ? [partOfRow(each.row)] : []));
+    const missing = having(false);
+    return { missing, unseen: missing.length ? [] : having(null), isRepeat: false };
+}
+
+/** What a publish has changed and the solution does not hold. */
+export async function missingInSolution(client: DataverseClient, changes: { before: OwnRibbon; after: OwnRibbon }, solutionId: string): Promise<PartName[]> {
+    const { table } = changes.after;
+    const [rows, { changed }] = [rowsOf(changes.after), changedRows(changes.before, changes.after)];
+    if (!changed.length) return [];
+    const types = await loadComponentTypes(client);
+    const ofType = (type: number) => `_solutionid_value eq ${solutionId} and componenttype eq ${type}`;
+    const [commands, rules, components] = await Promise.all([
+        getRows<{ appactionid: string; uniquename: string }>(
+            client,
+            collectionUrl("appactions", { select: ["appactionid", "uniquename"], filter: ownCommands(table) }),
+        ),
+        getRows<{ appactionruleid: string; uniquename: string }>(
+            client,
+            collectionUrl("appactionrules", { select: ["appactionruleid", "uniquename"], filter: ownRules(table) }),
+        ),
+        getRows<{ objectid: string }>(
+            client,
+            collectionUrl("solutioncomponents", { select: ["objectid"], filter: `${ofType(types.appactions)} or ${ofType(types.appactionrules)}` }),
+        ),
+    ]);
+    const held = new Set(components.map(({ objectid }) => objectid));
+    const ids = new Map([...commands.map((row) => [row.uniquename, row.appactionid] as const), ...rules.map((row) => [row.uniquename, row.appactionruleid] as const)]);
+    return changed.flatMap((id) => {
+        const row = rows.get(id);
+        return row && !held.has(ids.get(id) ?? "") ? [partOfRow(row)] : [];
+    });
+}

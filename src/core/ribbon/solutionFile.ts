@@ -4,6 +4,7 @@
  */
 import { OWN_SOLUTIONS, packageFile, readPackage } from "../solutionPackage";
 import { elementsOf, parseXml, withDescendants, writeXml, type XmlElement } from "../xml/xml";
+import { ofRibbon } from "./modernParts";
 import { partOf, type OwnRibbon } from "./ownRibbon";
 import { changesBetween } from "./ribbonChanges";
 
@@ -21,7 +22,8 @@ export const CONTAINERS = new Set([
     "LocLabels",
 ]);
 
-function ribbonDiffXml({ parts }: OwnRibbon): string {
+function ribbonDiffXml(ribbon: OwnRibbon): string {
+    const { parts } = ofRibbon(ribbon);
     const all = (...kinds: string[]) =>
         parts
             .filter(({ xml }) => kinds.includes(xml.name))
@@ -40,7 +42,7 @@ function ribbonDiffXml({ parts }: OwnRibbon): string {
 </RibbonDiffXml>`;
 }
 
-/** The whole ribbon as one element. */
+/** The whole ribbon as one element. Dataverse keeps modern commands apart from it. */
 export const ribbonXml = (ribbon: OwnRibbon) => parseXml(ribbonDiffXml(ribbon));
 
 const entity = (table: string, ribbon: string) => `<Entities>
@@ -66,7 +68,7 @@ const solutionFile = (table: string, ribbon: string) =>
 export function ribbonFile(ribbon: OwnRibbon): string {
     const file = solutionFile(ribbon.table, ribbonDiffXml(ribbon));
     const { ribbon: inFile } = readFile(file);
-    if (!inFile || changesBetween(inFile, ribbon).length) throw new Error("The import file does not hold exactly the ribbon.");
+    if (!inFile || changesBetween(inFile, ofRibbon(ribbon)).length) throw new Error("The import file does not hold exactly the ribbon.");
     return file;
 }
 

@@ -1,5 +1,6 @@
 /** Two states of a ribbon line by line, both written the same way, so only real changes stand out. */
 import { elementsOf, writeXml, type XmlElement, type XmlNode } from "../xml/xml";
+import { ofRibbon } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
 import type { RibbonChange } from "./ribbonChanges";
 import { CONTAINERS, ribbonXml } from "./solutionFile";
@@ -37,7 +38,7 @@ const keyOf = (kind: string, id: string) => `${kind}|${id}`;
 function firstLines(ribbon: OwnRibbon): Map<string, number> {
     // The parts stand in the file in the same order as in the ribbon, kind by kind.
     const waiting = new Map<string, string[]>();
-    for (const { id, xml } of ribbon.parts) waiting.set(xml.name, [...(waiting.get(xml.name) ?? []), id]);
+    for (const { id, xml } of ofRibbon(ribbon).parts) waiting.set(xml.name, [...(waiting.get(xml.name) ?? []), id]);
     const starts = new Map<string, number>();
     let next = 1;
     const walk = (element: XmlElement) => {

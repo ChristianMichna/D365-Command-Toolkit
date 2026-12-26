@@ -484,10 +484,11 @@ export interface Messages {
         steps: Record<PublishStep, { running: string; done: string; hint: string }>;
         background: string;
         places: { environment: string; solution: string; app: string };
-        verdicts: Record<"proven" | "notVisible" | "missing" | "notInEnvironment" | "notRead", { title: (time: string) => string; hint: string }>;
+        verdicts: Record<"proven" | "notVisible" | "notAllInSolution" | "missing" | "notInEnvironment" | "notRead", { title: (time: string) => string; hint: string }>;
         inEnvironment: string;
         notInEnvironment: string;
         inSolution: (table: string, solution: string) => string;
+        partsNotInSolution: string;
         inApp: string;
         notInApp: string;
         notVisible: string;
@@ -1108,16 +1109,17 @@ export const en: Messages = {
         unfinished: (button, what) => `“${button}”: ${what}`,
         safety: "The current state is kept first",
         safetyHint:
-            "Takes 30 to 60 seconds. If somebody else has changed the buttons since you loaded them, nothing is sent. Other open changes to the table, for example to forms, get published as well.",
+            "Takes 30 to 60 seconds, for modern buttons only a few. If somebody else has changed the buttons since you loaded them, nothing is sent. Other open changes to the table, for example to forms, get published as well.",
         back: "Back to the draft",
         noEnvironment: "The tool does not know which environment it is connected with, so it cannot publish.",
         send: (environment) => `Publish to ${environment}`,
         title: (environment) => `Publishing to ${environment}`,
         seconds: (milliseconds) => `${(milliseconds / 1000).toLocaleString("en", { maximumFractionDigits: milliseconds < 10_000 ? 1 : 0 })} s`,
-        since: (time) => `${time} so far, 30 to 60 s in total.`,
+        since: (time) => `${time} so far. It takes 30 to 60 s in total, for modern buttons only a few.`,
         steps: {
             check: { running: "Checking", done: "Checked and read back", hint: "The import file holds exactly your draft" },
             backup: { running: "Keeping the current state", done: "Current state kept", hint: "Nobody has published anything since you loaded it" },
+            commands: { running: "Sending the modern buttons", done: "Modern buttons sent", hint: "All of them or none" },
             import: { running: "Importing", done: "Imported", hint: "Only the ribbon of this table" },
             publish: { running: "Publishing the table", done: "Table published", hint: "With all of its open changes" },
             refresh: { running: "Renewing the bar of the app", done: "Bar of the app renewed", hint: "The app would go on showing the old bar otherwise" },
@@ -1130,6 +1132,10 @@ export const en: Messages = {
             notVisible: {
                 title: () => "Published, but the app does not show everything",
                 hint: "Nothing is missing. For a part of your changes, the data of the app does not tell whether they have arrived.",
+            },
+            notAllInSolution: {
+                title: () => "Published, but the solution does not hold everything",
+                hint: "The environment has your state. Try again: that adds the missing parts to the solution.",
             },
             missing: {
                 title: () => "Published, but not confirmed in the app",
@@ -1147,6 +1153,7 @@ export const en: Messages = {
         inEnvironment: "The published state is the same as your draft.",
         notInEnvironment: "These parts are not as in your draft:",
         inSolution: (table, solution) => `${table} is part of ${solution}.`,
+        partsNotInSolution: "These parts are not in the solution:",
         inApp: "The bar holds all of your changes.",
         notInApp: "The bar does not have these parts, or still has the old ones:",
         notVisible: "Its data does not tell anything about:",

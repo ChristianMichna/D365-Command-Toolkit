@@ -1,9 +1,9 @@
 /** Publishing as the window shows it: one at a time, step by step, with what was found afterwards. The user can go on working meanwhile. */
 import { createStore, type StoreApi } from "zustand/vanilla";
-import type { DataverseActions, DataverseClient, Environment, LocalStore } from "../core/ports";
+import type { DataverseActions, DataverseClient, DataverseRows, Environment, LocalStore } from "../core/ports";
 import { createHistory, historyEntries, type HistoryEntry } from "../core/ribbon/history";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
-import { publishRibbon, type PublishResult, type PublishStep } from "../core/ribbon/publish";
+import { isSending, publishRibbon, type PublishResult, type PublishStep } from "../core/ribbon/publish";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
 import type { Solution, Table } from "../core/solutions";
 import { checkConnection } from "./connection";
@@ -55,7 +55,7 @@ export interface PublishState {
 /** What publishing needs from outside, besides reading. */
 export interface PublishHost {
     client: DataverseClient;
-    actions: DataverseActions;
+    actions: DataverseActions & DataverseRows;
     localStore: LocalStore;
     loadEnvironment: () => Promise<Environment | null>;
     wait?: (milliseconds: number) => Promise<unknown>;
@@ -94,10 +94,10 @@ export function createPublishStore(
             const earlier = sentFrom(get(), base);
             const onStep = (step: PublishStep) => {
                 // The loaded state itself is no surprise when it arrives late.
-                if (step === "import" && changesBetween(base, draft).length) noteSent(base.table, { base, drafts: [...earlier, draft] });
+                if (isSending(step) && changesBetween(base, draft).length) noteSent(base.table, { base, drafts: [...earlier, draft] });
                 update(({ steps, wasSent }) => ({
                     steps: [...ended(steps), { step, since: Date.now(), until: null }],
-                    wasSent: wasSent || step === "import",
+                    wasSent: wasSent || isSending(step),
                 }));
             };
             const history = createHistory(localStore, environment.url);

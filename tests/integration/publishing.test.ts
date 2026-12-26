@@ -3,7 +3,7 @@ import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDatavers
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeLocalStore } from "../../src/adapters/fake/fakeLocalStore";
 import { createPublishStore, type PublishState } from "../../src/app/publishStore";
-import type { DataverseActions, DataverseClient } from "../../src/core/ports";
+import type { DataverseClient } from "../../src/core/ports";
 import { textsOf } from "../../src/core/ribbon/editing";
 import { loadOwnRibbon, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { publishRibbon, verdictOf } from "../../src/core/ribbon/publish";
@@ -11,7 +11,7 @@ import { createHistory } from "../../src/core/ribbon/history";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { edited, without } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
-import { LAB } from "../support/publishing";
+import { LAB, type Actions } from "../support/publishing";
 
 const [R1, R3] = [buttonOf("R1"), buttonOf("R3")];
 const R1_LABEL = "cmdkit.lab.R1.Label";
@@ -27,7 +27,8 @@ async function setup() {
     let finishLate = (): Promise<unknown> => Promise.resolve();
     let release = () => {};
     let held = Promise.resolve();
-    const actions: DataverseActions = {
+    const actions: Actions = {
+        ...fake,
         execute: async (name, parameters) => {
             await held;
             if (isRefused(name)) throw new Error(`${name} was refused.`);

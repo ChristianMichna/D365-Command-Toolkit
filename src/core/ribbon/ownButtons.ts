@@ -5,6 +5,7 @@ import { labelIdOf } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
 import { locationOf, sameBar, type BarLocation } from "./location";
 import { sortedIn } from "./barOrder";
+import { APP, MODERN } from "./modernParts";
 import type { OwnRibbon } from "./ownRibbon";
 import { placeOf } from "./references";
 
@@ -32,11 +33,6 @@ export interface OwnButton {
     /** Missing for a button of the ribbon. */
     modern?: ModernFacts;
 }
-
-/** Marks an action that stands for a modern command. No ribbon has these attributes. */
-export const MODERN = "modern";
-/** On its button: the name of the only app that shows it. */
-export const ONLY_IN_APP = "app";
 
 /** Every control the ribbon schema knows. */
 export const CONTROLS = new Set([
@@ -147,7 +143,7 @@ export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
                 isInline,
                 menu: lists.length || control.name === "FlyoutAnchor" ? lists : null,
                 canBeEntry: ENTRIES.has(control.name),
-                ...(action.attributes[MODERN] && { modern: { app: attributes[ONLY_IN_APP] ?? null } }),
+                ...(action.attributes[MODERN] && { modern: { app: attributes[APP.name] ?? null } }),
             };
         }),
     );

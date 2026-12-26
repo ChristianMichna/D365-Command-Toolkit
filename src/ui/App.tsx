@@ -11,7 +11,8 @@ import { createAddedStore } from "../app/addedStore";
 import { createSettingsStore } from "../app/settingsStore";
 import { createTableStore } from "../app/tableStore";
 import { createUploadStore, type UploadHost } from "../app/uploadStore";
-import type { DataverseRemover, DataverseWriter, SaveFile } from "../core/ports";
+import { isSending } from "../core/ribbon/publish";
+import type { DataverseRemover, DataverseRows, DataverseWriter, SaveFile } from "../core/ports";
 import { groupChanges } from "../core/ribbon/changeGroups";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
 import { ribbonText } from "../core/ribbon/ribbonDiff";
@@ -30,7 +31,7 @@ import { FeaturesContext } from "./features";
 import { messagesFor, MessagesContext, type Locale } from "./i18n";
 
 export interface WindowHost extends PublishHost, OpenAppHost, UploadHost {
-    actions: DataverseWriter & DataverseRemover;
+    actions: DataverseWriter & DataverseRows & DataverseRemover;
     saveFile: SaveFile;
 }
 
@@ -115,7 +116,7 @@ export function App({ host, locale }: Props) {
     }, [page, proposalStore]);
 
     // Every publish adds to the history.
-    const isSent = publishing !== null && publishing.table.name === table?.name && publishing.steps.some(({ step }) => step === "import");
+    const isSent = publishing !== null && publishing.table.name === table?.name && publishing.steps.some(({ step }) => isSending(step));
     const result = publishing?.result;
     useEffect(() => {
         if (page === "history" && table) void publishStore.getState().loadHistory(table);

@@ -1,150 +1,213 @@
 /**
  * Modern commands. The app draws them in the same bar as the buttons of the ribbon, but Dataverse keeps each as a row of its own. The tool
- * reads them as if the ribbon had them: a button with a command, whose rules stand beside it. So whatever explains a ribbon explains them
- * too. Everything about the rows was measured on a real environment.
+ * reads them as if the ribbon had them: a button with a command, whose rules stand beside it. So whatever explains or changes a ribbon does
+ * the same for them. `modernRows.ts` is the way back. Everything about the rows was measured on a real environment.
  */
 import type { DataverseClient } from "../ports";
 import type { Table } from "../solutions";
 import { collectionUrl, getRows, textLiteral } from "../webApi";
 import type { XmlElement } from "../xml/xml";
 import { loadAppBar, type AppBar } from "./appBar";
+import { libraryReference } from "./conditions";
 import { draftBar } from "./draftBar";
-import { APP_RULE, checksOfApp, type RawRule } from "./conditions";
 import { webResourceImage } from "./icon";
-import { modernGroup, type BarLocation } from "./location";
-import { MODERN, ONLY_IN_APP } from "./ownButtons";
+import { APP_CONTEXT, modernPlace, ROW_CONTEXTS, type BarLocation } from "./location";
+import { definitionId, rulesIn } from "./modernRules";
 import { FORMULA } from "./ownChains";
+import {
+    APP,
+    BUTTONS_IN_GROUP,
+    BY,
+    FORMULA_COLUMNS,
+    KEPT_COLUMNS,
+    MODERN,
+    PARAMETERS,
+    ROW_TYPES,
+    RULE_ROW_TYPES,
+    RUNS,
+    TEXT_COLUMNS,
+} from "./modernParts";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
+import { parameterFrom } from "./parameters";
 import { element } from "./ribbonEdits";
 
-/** The kinds of rows. A menu holds groups, and those hold its entries. */
-const [MENU, SPLIT_BUTTON, GROUP] = [1, 2, 3];
-/** The bars a row can name. There is also 3 for the related tab, which the tool does not show. */
-const ROW_LOCATION: Record<BarLocation, number> = { form: 0, view: 1, subgrid: 2 };
-/** What decides whether the button appears. */
-const [BY_FORMULA, BY_RULES] = [1, 2];
-/** Without the rows Dataverse has made from buttons of the ribbon. The ribbon has them already. */
-const OF_NO_RIBBON = "origin eq 0";
-
-interface RuleRow {
+export interface RuleRow {
     uniquename: string;
-    /** 0 for an enable rule, 1 for a display rule. */
     type: number;
     /** A rule as the data of the app has it. */
     definition: string;
 }
 
-interface CommandRow {
+type Value = string | number | boolean | null;
+type Kept = Record<(typeof TEXT_COLUMNS)[keyof typeof TEXT_COLUMNS], string | null> &
+    Record<keyof typeof KEPT_COLUMNS, Value> &
+    Record<(typeof FORMULA_COLUMNS)[keyof typeof FORMULA_COLUMNS][number], string | null>;
+
+interface CommandRow extends Kept {
     uniquename: string;
     type: number;
+    location: number;
     /** All numbers in one: 100100057 is the button 57 in the group 10 of the tab 100. */
     sequence: number | null;
-    buttonlabeltext: string | null;
     fonticon: string | null;
-    hidden: boolean | null;
-    isdisabled: boolean | null;
     visibilitytype: number | null;
+    onclickeventtype: number | null;
+    onclickeventjavascriptfunctionname: string | null;
+    onclickeventjavascriptparameters: string | null;
     ParentAppActionId: { uniquename: string } | null;
     IconWebResourceId: { name: string } | null;
-    AppModuleId: { name: string } | null;
+    OnClickEventJavaScriptWebResourceId: { name: string } | null;
+    AppModuleId: { appmoduleid: string; name: string } | null;
     appaction_appactionrule_classicrules: RuleRow[];
 }
 
-const COLUMNS = ["uniquename", "type", "sequence", "buttonlabeltext", "fonticon", "hidden", "isdisabled", "visibilitytype"];
+const COLUMNS = [
+    "uniquename",
+    "type",
+    "location",
+    "sequence",
+    "fonticon",
+    "visibilitytype",
+    "onclickeventtype",
+    "onclickeventjavascriptfunctionname",
+    PARAMETERS,
+    ...Object.values(TEXT_COLUMNS),
+    ...Object.keys(KEPT_COLUMNS),
+    ...FORMULA_COLUMNS.click,
+    ...FORMULA_COLUMNS.visibility,
+];
 const EXPANDED = [
     "ParentAppActionId($select=uniquename)",
     "IconWebResourceId($select=name)",
-    "AppModuleId($select=name)",
+    "OnClickEventJavaScriptWebResourceId($select=name)",
+    "AppModuleId($select=appmoduleid,name)",
     "appaction_appactionrule_classicrules($select=uniquename,type,definition)",
 ];
+const RULE_COLUMNS = ["uniquename", "type", "definition"];
 
-/** The commands of one bar: those of the table and those every table gets. */
-function loadCommands(client: DataverseClient, table: string, location: BarLocation): Promise<CommandRow[]> {
-    const here = `${OF_NO_RIBBON} and location eq ${ROW_LOCATION[location]}`;
-    const filter = `${here} and context eq 1 and contextvalue eq ${textLiteral(table)} or ${here} and context eq 0`;
-    return getRows(client, collectionUrl("appactions", { select: COLUMNS, expand: EXPANDED, filter }));
+/** Without the rows Dataverse has made from buttons of the ribbon. The ribbon has them already. */
+const OF_NO_RIBBON = "origin eq 0";
+const ofTable = (table: string) => `context eq 1 and contextvalue eq ${textLiteral(table)}`;
+/** What somebody has made for a table in this environment. */
+export const ownCommands = (table: string) => `${OF_NO_RIBBON} and ismanaged eq false and ${ofTable(table)}`;
+export const ownRules = (table: string) => `ismanaged eq false and ${ofTable(table)}`;
+
+const loadCommands = (client: DataverseClient, filter: string) =>
+    getRows<CommandRow>(client, collectionUrl("appactions", { select: COLUMNS, expand: EXPANDED, filter }));
+
+const isGroup = ({ type }: CommandRow) => type === ROW_TYPES.MenuSection;
+
+/** Leaves out what says nothing. */
+const attributesFrom = (row: CommandRow, columns: readonly (keyof Kept)[]): XmlElement["attributes"] =>
+    Object.fromEntries(columns.flatMap((column) => (row[column] ? [[column, String(row[column])]] : [])));
+
+const formulaOf = (row: CommandRow, of: keyof typeof FORMULA_COLUMNS) => element(FORMULA, { Id: FORMULA, ...attributesFrom(row, FORMULA_COLUMNS[of]) });
+
+function clickOf(row: CommandRow): XmlElement[] {
+    if (row.onclickeventtype === RUNS.formula) return [formulaOf(row, "click")];
+    if (row.onclickeventtype !== RUNS.script) return [];
+    const { OnClickEventJavaScriptWebResourceId: library, onclickeventjavascriptfunctionname: name, [PARAMETERS]: parameters } = row;
+    const says = { ...(library && { Library: libraryReference(library.name) }), FunctionName: name ?? "" };
+    const known = parametersFrom(parameters ?? "[]");
+    return [known ? element("JavaScriptFunction", says, known) : element("JavaScriptFunction", { ...says, [PARAMETERS]: parameters ?? "" })];
 }
 
-const isGroup = ({ type }: CommandRow) => type === GROUP;
-
-/** The checks of a rule. Null when Dataverse holds something nobody can read, so that this rule alone is unknown and not the whole bar. */
-function checksIn({ definition }: RuleRow): XmlElement[] | null {
+/** Null for something the ribbon cannot say. */
+function parametersFrom(stored: string): XmlElement[] | null {
     try {
-        const { Rules } = JSON.parse(definition) as { Rules: RawRule[] };
-        // It throws when it cannot tell what they mean.
-        checksOfApp(Rules);
-        return Rules.map((each) => element(APP_RULE.name, { [APP_RULE.content]: JSON.stringify(each) }));
+        const all = JSON.parse(stored) as Array<{ type: number; value: string | number | boolean | null }>;
+        const written = all.map(({ type, value }) => parameterFrom({ ParameterType: type, Value: value }));
+        return written.map((each) => element(each.element, { Value: each.value }));
     } catch {
         return null;
     }
 }
 
-function commandParts(row: CommandRow): RibbonPart[] {
-    const { uniquename: id, visibilitytype } = row;
-    const rules = visibilitytype === BY_RULES ? row.appaction_appactionrule_classicrules : [];
-    const named = (name: string, type: number) => rules.filter((rule) => rule.type === type).map((rule) => element(name, { Id: rule.uniquename }));
-    const lists = [
-        element("EnableRules", {}, visibilitytype === BY_FORMULA ? [element(FORMULA, {})] : named("EnableRule", 0)),
-        element("DisplayRules", {}, named("DisplayRule", 1)),
-    ];
-    const command = { id, xml: element("CommandDefinition", { Id: id }, lists) };
-    return [
-        command,
-        ...rules.flatMap((rule) => {
-            const checks = checksIn(rule);
-            return checks ? [{ id: rule.uniquename, xml: element(rule.type === 1 ? "DisplayRule" : "EnableRule", { Id: rule.uniquename }, checks) }] : [];
-        }),
-    ];
+/** Marks what stands for a row. No ribbon has this attribute. */
+const MARK = { [MODERN]: "true" };
+
+function rulePart({ uniquename: id, type, definition }: RuleRow): RibbonPart[] {
+    const rules = rulesIn(definition);
+    const kind = type === RULE_ROW_TYPES.DisplayRule ? "DisplayRule" : "EnableRule";
+    // Nobody knows what another one asks for. The button goes on naming it.
+    return rules ? [{ id, xml: element(kind, { Id: id, ...MARK, name: definitionId(definition) }, rules) }] : [];
 }
 
+function commandPart(row: CommandRow): RibbonPart {
+    const { uniquename: id, visibilitytype } = row;
+    const rules = visibilitytype === BY.rules ? row.appaction_appactionrule_classicrules : [];
+    const named = (name: keyof typeof RULE_ROW_TYPES) =>
+        rules.filter(({ type }) => type === RULE_ROW_TYPES[name]).map((rule) => element(name, { Id: rule.uniquename }));
+    const lists = [
+        element("EnableRules", {}, visibilitytype === BY.formula ? [formulaOf(row, "visibility")] : named("EnableRule")),
+        element("DisplayRules", {}, named("DisplayRule")),
+        element("Actions", {}, clickOf(row)),
+    ];
+    return { id, xml: element("CommandDefinition", { Id: id, ...MARK }, lists) };
+}
+
+const textsOf = (row: CommandRow): XmlElement["attributes"] =>
+    Object.fromEntries(Object.entries(TEXT_COLUMNS).flatMap(([attribute, column]) => (row[column] ? [[attribute, row[column]]] : [])));
+
+const KEPT = Object.keys(KEPT_COLUMNS) as Array<keyof typeof KEPT_COLUMNS>;
+
 /** @param sequence Its number among its neighbours. */
-function controlOf(row: CommandRow, sequence: number, rows: CommandRow[]): XmlElement {
-    const { uniquename: id, type, buttonlabeltext, fonticon, IconWebResourceId: icon, AppModuleId: app } = row;
+function controlOf(row: CommandRow, sequence: number | null, rows: CommandRow[]): XmlElement {
+    const { uniquename: id, type, fonticon, IconWebResourceId: icon, AppModuleId: app } = row;
     const image = icon ? webResourceImage(icon.name) : fonticon?.replace("$clientsvg:", "");
+    const says = { ...textsOf(row), ...(sequence !== null && { Sequence: String(sequence) }), ...attributesFrom(row, KEPT) };
+    const inside = rows
+        .filter((each) => each.ParentAppActionId?.uniquename === id)
+        .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0))
+        .map((each) => controlOf(each, each.sequence, rows));
+    if (isGroup(row)) return element("MenuSection", { Id: `${id}.Section`, ...says }, [element("Controls", { Id: id }, inside)]);
     const attributes = {
         Id: id,
         Command: id,
-        ...(buttonlabeltext && { LabelText: buttonlabeltext }),
-        Sequence: String(sequence),
+        ...says,
         ...(image && { ModernImage: image }),
-        ...(app && { [ONLY_IN_APP]: app.name }),
+        ...(app && { [APP.name]: app.name, [APP.id]: app.appmoduleid }),
     };
-    if (type !== MENU && type !== SPLIT_BUTTON) return element("Button", attributes);
-    const inside = (parent: CommandRow) =>
-        rows.filter((each) => each.ParentAppActionId?.uniquename === parent.uniquename).sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
-    const sections = inside(row)
-        .filter(isGroup)
-        .map((group) => {
-            const entries = inside(group).map((entry) => controlOf(entry, entry.sequence ?? 0, rows));
-            return element("MenuSection", { Id: `${group.uniquename}.Section` }, [element("Controls", { Id: group.uniquename }, entries)]);
-        });
-    return element(type === MENU ? "FlyoutAnchor" : "SplitButton", attributes, [element("Menu", { Id: `${id}.Menu` }, sections)]);
+    if (type === ROW_TYPES.FlyoutAnchor || type === ROW_TYPES.SplitButton)
+        return element(type === ROW_TYPES.FlyoutAnchor ? "FlyoutAnchor" : "SplitButton", attributes, [element("Menu", { Id: `${id}.Menu` }, inside)]);
+    return element("Button", attributes);
 }
 
-const BUTTONS_IN_GROUP = 10_000;
-
-function partsOf(all: CommandRow[], location: BarLocation): RibbonPart[] {
-    // An inactive one still shows, as was measured in the real app.
-    const rows = all.filter(({ hidden, isdisabled }) => !hidden && !isdisabled);
+function partsOf(rows: CommandRow[]): RibbonPart[] {
+    const known = new Set(rows.map(({ uniquename }) => uniquename));
     const actions = rows
-        .filter((row) => row.ParentAppActionId === null && !isGroup(row))
+        .filter((row) => !known.has(row.ParentAppActionId?.uniquename ?? ""))
         .map((row) => {
-            const { uniquename: id, sequence } = row;
-            const number = sequence ?? 0;
-            const control = controlOf(row, number % BUTTONS_IN_GROUP, rows);
-            const Location = `${modernGroup(location, Math.floor(number / BUTTONS_IN_GROUP))}._children`;
-            return {
-                id,
-                xml: element("CustomAction", { Id: id, Location, Sequence: "100", [MODERN]: "true" }, [element("CommandUIDefinition", {}, [control])]),
-            };
+            const { uniquename: id, sequence, location, ParentAppActionId: parent } = row;
+            // Behind a menu of somebody else stands its group, and in the bar the one the number names.
+            const place = parent ? parent.uniquename : modernPlace(location, Math.floor((sequence ?? 0) / BUTTONS_IN_GROUP));
+            const control = controlOf(row, parent || sequence === null ? sequence : sequence % BUTTONS_IN_GROUP, rows);
+            const attributes = { Id: id, Location: `${place}._children`, Sequence: "100", ...MARK, location: String(location) };
+            return { id, xml: element("CustomAction", attributes, [element("CommandUIDefinition", {}, [control])]) };
         });
-    const definitions = rows.filter((row) => !isGroup(row)).flatMap(commandParts);
-    return [...actions, ...new Map(definitions.map((part) => [`${part.xml.name}|${part.id}`, part])).values()];
+    return [...actions, ...rows.filter((row) => !isGroup(row)).map(commandPart)];
+}
+
+/** What somebody has made for a table in this environment, in every bar, also what is off, and rules nothing uses. */
+export async function loadOwnModern(client: DataverseClient, table: string): Promise<RibbonPart[]> {
+    const [commands, rules] = await Promise.all([
+        loadCommands(client, ownCommands(table)),
+        getRows<RuleRow>(client, collectionUrl("appactionrules", { select: RULE_COLUMNS, filter: ownRules(table) })),
+    ]);
+    return [...partsOf(commands), ...rules.flatMap(rulePart)];
 }
 
 /** The bar of the app with its modern commands, also the ones that only one app shows. */
 export async function loadBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
-    const [bar, rows] = await Promise.all([loadAppBar(client, table, location), loadCommands(client, table.name, location)]);
+    // Those of the table and those every table gets.
+    const here = `${OF_NO_RIBBON} and location eq ${ROW_CONTEXTS.indexOf(APP_CONTEXT[location])}`;
+    const [bar, all] = await Promise.all([
+        loadAppBar(client, table, location),
+        loadCommands(client, `${here} and ${ofTable(table.name)} or ${here} and context eq 0`),
+    ]);
+    // An inactive one still shows, as was measured in the real app.
+    const rows = all.filter(({ hidden, isdisabled }) => !hidden && !isdisabled);
+    const rules = new Map(rows.flatMap((row) => row.appaction_appactionrule_classicrules).map((rule) => [`${rule.type}|${rule.uniquename}`, rule]));
     const ribbonWith = (parts: RibbonPart[]): OwnRibbon => ({ table: table.name, parts });
-    return draftBar(bar, ribbonWith([]), ribbonWith(partsOf(rows, location)));
+    return draftBar(bar, ribbonWith([]), ribbonWith([...partsOf(rows), ...[...rules.values()].flatMap(rulePart)]));
 }
