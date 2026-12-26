@@ -31,8 +31,10 @@ import { privilegesIn } from "../../core/rights";
 import type { Table } from "../../core/solutions";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
+import { useIsClosed, useLayout } from "../layout";
 import { useDeleteKey } from "../useDeleteKey";
 import { useIsNarrow } from "../useIsNarrow";
+import { usePanelKeys } from "../usePanelKeys";
 import {
     chainStates,
     columnsIn,
@@ -58,7 +60,9 @@ import { DetailsPanel } from "./DetailsPanel";
 import { IconPicker } from "./IconPicker";
 import { LoadState } from "./LoadState";
 import { PreviewDock, situationsAt } from "./PreviewDock";
+import { PanelToggle } from "./PanelToggle";
 import { SideList } from "./SideList";
+import { Splitter } from "./Splitter";
 import { TrialRun } from "./TrialRun";
 
 const NONE: ReadonlySet<string> = new Set();
@@ -115,6 +119,12 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const canAddClassic = useFeature("classicButtons") || !canAddModern;
     const [picked, setPicked] = useState<Selection | null>(null);
     const isNarrow = useIsNarrow();
+    const isListClosed = useIsClosed("list");
+    const isPreviewClosed = useIsClosed("preview");
+    const areDetailsClosed = useIsClosed("details");
+    /** Then they only come when the user needs them, and lie over the chains. */
+    const isDrawer = isNarrow || areDetailsClosed;
+    const togglePanel = useLayout((layout) => layout.toggle);
     /** Whether the user wants to see the details where they lie over the chains. */
     const [isOpen, setIsOpen] = useState(false);
     const main = useRef<HTMLElement>(null);
@@ -160,7 +170,12 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     // Until the user picks something, the first own button is open.
     const first = chains[0]?.chain.button.id;
     const isThere = picked && (buttons?.some(({ id }) => id === picked.button) || (appBar && everyControl(appBar).some(({ id }) => id === picked.button)));
-    const selection = (isThere && picked) || (first === undefined ? null : { button: first });
+    const chosen = (isThere && picked) || (first === undefined ? null : { button: first });
+    // An undo may take the condition away, and the button stays.
+    const isConditionGone =
+        chosen?.condition !== undefined &&
+        everyChain.some(({ button, conditions }) => button.id === chosen.button && !conditions.some((each) => conditionKey(each) === chosen.condition));
+    const selection = isConditionGone ? { button: chosen.button } : chosen;
 
     const added = useMemo(() => {
         const old = new Set(base && ownButtons(base).map(({ id }) => id));
@@ -257,7 +272,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const openedMenus = looks.filter((each) => each.isOpen);
 
     // An undo may take the button away.
-    const isDrawerOpen = isNarrow && isOpen && Boolean(isThere);
+    const isDrawerOpen = isDrawer && isOpen && Boolean(isThere);
     const open = (next: Selection) => {
         setPicked(next);
         setIsOpen(true);
@@ -318,9 +333,14 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const { choosing } = selection ?? {};
         // The user is looking for something new there.
         if (!removal || (choosing && choosing !== "action")) return;
-        // What has the focus may go away.
-        center.current?.focus();
+        // What has the focus may go away. The details stay for what is left of the button.
+        if (!isDrawerOpen || (!choosing && !selection?.condition)) center.current?.focus();
         removal.run();
+    });
+    usePanelKeys(main, (area) => {
+        if (area !== "details" || !isNarrow) togglePanel(area);
+        else if (isDrawerOpen) close();
+        else if (selection) open(selection);
     });
 
     /** An entry of a menu for one app shows in that app only. It has to be known what its menu is for. */
@@ -589,6 +609,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 onShowAgain={ribbon && state.showAgain}
                 added={added}
             />
+            {!isListClosed && <Splitter panel="list" />}
             <div
                 ref={center}
                 className="center"
@@ -651,6 +672,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         canTry={canTry && environment !== null && base !== null}
                     />
                 )}
+                {!isPreviewClosed && <Splitter panel="preview" />}
                 <PreviewDock
                     loading={bar}
                     buttons={preview}
@@ -693,7 +715,17 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     onRetry={() => void state.selectLocation(location)}
                 />
             </div>
-            {panel && (isDrawerOpen || !isNarrow) && <DetailsPanel onClose={isNarrow ? close : null}>{panel}</DetailsPanel>}
+            {panel && (isDrawerOpen || !isDrawer) && (
+                <>
+                    <Splitter panel="details" isOver={isDrawer} />
+                    <DetailsPanel onClose={isDrawer ? close : null}>{panel}</DetailsPanel>
+                </>
+            )}
+            {areDetailsClosed && !isNarrow && (
+                <div className="panel put-away">
+                    <PanelToggle panel="details" />
+                </div>
+            )}
         </main>
     );
 }

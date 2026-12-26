@@ -8,6 +8,7 @@ import { createPublishStore, isRunning, sentFrom, type PublishHost } from "../ap
 import { createProposalStore } from "../app/proposalStore";
 import { createRibbonStore, draftOf } from "../app/ribbonStore";
 import { createAddedStore } from "../app/addedStore";
+import { createLayoutStore } from "../app/layoutStore";
 import { createSettingsStore } from "../app/settingsStore";
 import { createTableStore } from "../app/tableStore";
 import { createUploadStore, type UploadHost } from "../app/uploadStore";
@@ -29,6 +30,7 @@ import { Workspace } from "./components/Workspace";
 import { withColumnNames } from "./columnNames";
 import { FeaturesContext } from "./features";
 import { messagesFor, MessagesContext, type Locale } from "./i18n";
+import { LayoutContext, useSizes } from "./layout";
 import { tableText } from "./ribbonText";
 
 export interface WindowHost extends PublishHost, OpenAppHost, UploadHost {
@@ -62,6 +64,9 @@ export function App({ host, locale }: Props) {
         }),
     );
     const [settingsStore] = useState(() => createSettingsStore(host.localStore));
+    const [layoutStore] = useState(() => createLayoutStore(host.localStore));
+    const root = useRef<HTMLDivElement>(null);
+    useSizes(layoutStore, root);
     const state = useStore(store);
     const settings = useStore(settingsStore);
     const added = useStore(addedStore);
@@ -94,6 +99,7 @@ export function App({ host, locale }: Props) {
 
     useEffect(() => void store.getState().loadSolutions(), [store]);
     useEffect(() => void settingsStore.getState().load(), [settingsStore]);
+    useEffect(() => void layoutStore.getState().load(), [layoutStore]);
     // Only for the header, the icons and publishing, so the window neither waits for it nor fails with it.
     useEffect(() => void publishStore.getState().loadEnvironment(), [publishStore]);
 
@@ -269,7 +275,7 @@ export function App({ host, locale }: Props) {
 
     return (
         <MessagesContext value={m}>
-            <div className="app">
+            <div className="app" ref={root}>
                 <header>
                     <div className="tile brand">
                         <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
@@ -359,7 +365,9 @@ export function App({ host, locale }: Props) {
                 )}
                 <div className="page" hidden={isInSettings}>
                     <IconSourcesContext value={icons}>
-                        <FeaturesContext value={settings}>{content()}</FeaturesContext>
+                        <FeaturesContext value={settings}>
+                            <LayoutContext value={layoutStore}>{content()}</LayoutContext>
+                        </FeaturesContext>
                     </IconSourcesContext>
                 </div>
             </div>

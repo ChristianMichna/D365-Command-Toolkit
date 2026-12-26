@@ -12,6 +12,7 @@ import { problemText } from "../ribbonText";
 import { canAct } from "../workspace";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
+import { Splitter } from "./Splitter";
 import { RibbonDiff } from "./RibbonDiff";
 
 interface Props {
@@ -108,6 +109,7 @@ export function ChangesView({ state, before, draft, environment, isInDoubt, onCo
                     </button>
                 )}
             </nav>
+            <Splitter panel="changes" />
             <div className="panel diff-panel">
                 {groups.length ? (
                     <RibbonDiff

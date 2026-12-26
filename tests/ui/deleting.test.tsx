@@ -77,6 +77,41 @@ describe("deleting what is selected", () => {
         expect(board()).toEqual(before);
     });
 
+    it("marks the button again when an undo takes the selected condition away", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(card("Zwei"));
+        await user.click(within(screen.getByRole("article", { name: "Zwei" })).getByRole("button", { name: /^Bedingung hinzufügen/ }));
+        // Whoever looks for something new does not want to lose the button.
+        const before = board();
+        (document.activeElement as HTMLElement).blur();
+        await user.keyboard("{Delete}");
+        expect(board()).toEqual(before);
+        await user.click(details().getAllByRole("button", { name: /^Datensatz ist neu/ })[0]!);
+        await user.click(within(screen.getByRole("article", { name: "Zwei" })).getByRole("button", { name: /^Datensatz ist neu/ }));
+        await user.click(undo());
+        expect(card("Zwei")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("keeps the selected button while the keyboard is on another one or on something in the details", async () => {
+        const { user } = await openWindow(/^Formular/);
+        const before = board();
+        card("Zwei").focus();
+        await user.keyboard("{Delete}");
+        await user.click(within(screen.getByRole("article", { name: "Eins & <Zwei>" })).getByRole("button", { name: /^hello/ }));
+        details().getAllByRole("button").at(-1)!.focus();
+        await user.keyboard("{Delete}");
+        expect(board()).toEqual(before);
+        expect(within(screen.getByRole("article", { name: "Eins & <Zwei>" })).getByRole("button", { name: /^hello/ })).toBeVisible();
+    });
+
+    it("takes one button for each press of the enter key", async () => {
+        const { user } = await openWindow(/^Formular/);
+        const count = board().length;
+        remover().focus();
+        await user.keyboard("{Enter>4/}");
+        expect(board()).toHaveLength(count - 1);
+    });
+
     it("hides a button of Microsoft instead, which nobody can delete", async () => {
         const { user } = await openWindow(/^Formular/);
         await user.click(within(screen.getByRole("group", { name: "Leiste" })).getByRole("button", { name: "Save" }));

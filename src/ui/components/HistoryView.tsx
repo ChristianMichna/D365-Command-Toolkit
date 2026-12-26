@@ -14,6 +14,7 @@ import { useMessages, type Messages } from "../i18n";
 import { BarStrip } from "./BarStrip";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
+import { Splitter } from "./Splitter";
 import { situationsAt } from "./PreviewDock";
 import { RibbonDiff } from "./RibbonDiff";
 import { tableText } from "../ribbonText";
@@ -253,6 +254,7 @@ export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) 
                     </button>
                 ))}
             </nav>
+            <Splitter panel="history" />
             {selected?.ribbon && (
                 <Entry
                     key={selected.number}

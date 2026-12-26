@@ -8,6 +8,7 @@ import type { Place } from "../../core/ribbon/placing";
 import type { PreviewButton, Situation } from "../../core/ribbon/preview";
 import { reasonText } from "../ribbonText";
 import { useMessages, type Messages } from "../i18n";
+import { useIsClosed } from "../layout";
 import { useMeasuredOverflow } from "../useMeasuredOverflow";
 import { useUnderOpener } from "../useUnderOpener";
 import type { ChainState, Selection } from "../workspace";
@@ -15,6 +16,7 @@ import { AppHeader } from "./AppHeader";
 import { ButtonIcon } from "./ButtonIcon";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
+import { PanelToggle } from "./PanelToggle";
 import { RecordPicker, type RecordChoice } from "./RecordPicker";
 
 export const situationsAt = (location: BarLocation): [Situation, ...Situation[]] =>
@@ -62,7 +64,18 @@ interface Drag {
     over: string;
 }
 
-export function PreviewDock({ loading, buttons, menus, chains, situation, record, selection, onSituation, onSelect, onMove, canMove, onRetry }: Props) {
+export function PreviewDock(props: Props) {
+    const { preview: m } = useMessages();
+    if (!useIsClosed("preview")) return <Preview {...props} />;
+    return (
+        <section className="panel dock closed" aria-label={m.title}>
+            <h2>{m.title}</h2>
+            <PanelToggle panel="preview" />
+        </section>
+    );
+}
+
+function Preview({ loading, buttons, menus, chains, situation, record, selection, onSituation, onSelect, onMove, canMove, onRetry }: Props) {
     const m = useMessages();
     const isAtTop = situation.location === "top";
     const [expanded, setExpanded] = useState(false);
@@ -152,6 +165,7 @@ export function PreviewDock({ loading, buttons, menus, chains, situation, record
                 )}
                 {record && <RecordPicker {...record} />}
                 <span className="secondary">{hint}</span>
+                <PanelToggle panel="preview" />
             </div>
             <LoadState of={loading} onRetry={onRetry} />
             {loading.status === "ready" && (

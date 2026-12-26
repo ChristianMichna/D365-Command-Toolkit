@@ -8,10 +8,12 @@ import type { RibbonPart } from "../../core/ribbon/ownRibbon";
 import type { PreviewButton } from "../../core/ribbon/preview";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
+import { useIsClosed } from "../layout";
 import { problemText, shortId } from "../ribbonText";
 import { boardRows, findingsOf, type ChainState, type Selection } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
 import { Icon } from "./Icon";
+import { PanelToggle } from "./PanelToggle";
 
 /** A part that belongs to no own button. */
 interface OtherChange extends RibbonPart {
@@ -86,8 +88,19 @@ function Row({
 
 export function SideList({ bars, location, own, onLocation, ...props }: Props) {
     const m = useMessages();
+    const isClosed = useIsClosed("list");
+    if (isClosed)
+        return (
+            <div className="panel put-away">
+                <PanelToggle panel="list" />
+            </div>
+        );
     return (
         <nav className="panel side" tabIndex={-1}>
+            <div className="side-head">
+                <span className="list-title">{m.list.place}</span>
+                <PanelToggle panel="list" />
+            </div>
             <div className="segments vertical" role="group" aria-label={m.list.place}>
                 {bars.map((each) => (
                     <button key={each} type="button" aria-pressed={each === location} onClick={() => onLocation(each)}>
