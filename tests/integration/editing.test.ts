@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { everyControl, loadAppBar, type AppMetadata } from "../../src/core/ribbon/appBar";
+import { everyControl, type AppMetadata } from "../../src/core/ribbon/appBar";
 import { textsOf } from "../../src/core/ribbon/editing";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { edited, menu, overrides, ownGroup, withParts } from "../support/drafts";
@@ -361,12 +362,18 @@ describe("the preview of a draft", () => {
         state().deleteButton(buttonOf(deleted));
         const preview = shown();
         expect(await run(own(), draft())).toEqual(PROVEN);
-        expect(await loadAppBar(createFakeDataverseClient(world), LAB, location)).toEqual(withoutHidden(preview));
+        expect(await loadBar(createFakeDataverseClient(world), LAB, location)).toEqual(withoutHidden(preview));
     });
 
     it("shows the text in the language of the user, although another one says the same", async () => {
         const german = '<Title description="Eins &amp; &lt;Zwei&gt;" languagecode="1031" /></Titles>';
-        const { state, shown } = await openLab((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", german), "form", 1031);
+        const { state, shown } = await openLab(
+            (ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", german),
+            "form",
+            (world) => {
+                world.userLanguage = 1031;
+            },
+        );
         const label = () => everyControl(shown()).find(({ id }) => id === R1.id)?.label;
         state().setText(R1, LABEL, "Approve");
         expect(label()).toBe("Eins & <Zwei>");

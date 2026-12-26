@@ -204,7 +204,7 @@ function ActionCard({
     );
 }
 
-/** The entries the app has in a menu of its own, each with a switch that hides it for everybody. */
+/** The entries the app has in a menu of its own, each with a switch that hides it for everybody. A modern command has none. */
 function AppEntries({
     entries,
     hidden,
@@ -216,7 +216,7 @@ function AppEntries({
     const m = useMessages();
     return (
         <div className="card app-entries" role="group" aria-label={m.chain.otherEntries}>
-            {entries.map(({ id, label }) => {
+            {entries.map(({ id, label, modern }) => {
                 const isHidden = hidden.has(id);
                 const toggle = isHidden ? m.details.showThisAgain(label) : m.details.hideThis(label);
                 return (
@@ -225,9 +225,17 @@ function AppEntries({
                             <span className="row-text">{label}</span>
                             {isHidden && <span className="secondary">{m.chain.hiddenForAll}</span>}
                         </button>
-                        <button type="button" className="button" aria-label={toggle} title={toggle} onClick={() => (isHidden ? onShowAgain(id) : onHide(id))}>
-                            <Icon name={isHidden ? "hidden" : "visible"} />
-                        </button>
+                        {!modern && (
+                            <button
+                                type="button"
+                                className="button"
+                                aria-label={toggle}
+                                title={toggle}
+                                onClick={() => (isHidden ? onShowAgain(id) : onHide(id))}
+                            >
+                                <Icon name={isHidden ? "hidden" : "visible"} />
+                            </button>
+                        )}
                     </div>
                 );
             })}
@@ -469,10 +477,14 @@ export function ChainBoard({
                                         <ButtonIcon icon={row.menu.icon} />
                                         <span className="row-text wrap">{row.menu.label}</span>
                                     </span>
-                                    <span className="pill">{hidden.has(row.menu.id) ? m.chain.hiddenForAll : m.chain.otherMenu}</span>
+                                    <span className="pill">
+                                        {row.menu.modern ? m.details.modernButton : hidden.has(row.menu.id) ? m.chain.hiddenForAll : m.chain.otherMenu}
+                                    </span>
                                 </button>
                                 {row.isOpen && !hidden.has(row.menu.id) && (
-                                    <p className="hint">{entriesIn(row.menu).length ? m.chain.otherMenuHint : m.chain.filledByApp}</p>
+                                    <p className="hint">
+                                        {row.menu.modern ? m.details.modernHint : entriesIn(row.menu).length ? m.chain.otherMenuHint : m.chain.filledByApp}
+                                    </p>
                                 )}
                             </article>
                         );

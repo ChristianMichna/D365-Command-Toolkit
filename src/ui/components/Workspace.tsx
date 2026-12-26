@@ -290,7 +290,11 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 onText={(...change) => state.setText(button, ...change)}
                 image={imageOf(draft, button)}
                 onChangeIcon={() => setPicked({ button: button.id, choosing: "icon" })}
-                onMove={(place) => state.moveButton(button, place)}
+                onMove={(place) => {
+                    state.moveButton(button, place);
+                    // Until the user picks one, it is the first of the bar, and that may be another one now.
+                    setPicked({ ...selection, button: button.id });
+                }}
                 onDelete={
                     // Until then nobody knows what else needs the command of the button.
                     state.surroundings

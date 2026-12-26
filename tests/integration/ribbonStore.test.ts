@@ -79,6 +79,7 @@ describe("opening a table", () => {
 
     it("shows a bar it has seen before at once and replaces it with the current one", async () => {
         const { state, world, hold } = setup();
+        world.tables.appactions = [];
         await state().openTable(LAB, "form");
         await state().openTable(ACCOUNT, "form");
         const release = hold("GetClientMetadata");
@@ -93,6 +94,7 @@ describe("opening a table", () => {
 
     it("remembers the bar it asked for last, even when an older answer comes in later", async () => {
         const world = demoWorld();
+        world.tables.appactions = [];
         const fake = createFakeDataverseClient(world);
         const answers: Array<() => void> = [];
         const store = createRibbonStore({
@@ -436,6 +438,7 @@ describe("the pictures of the buttons", () => {
     it("are read for another state of the ribbon when the user looks at it", async () => {
         const { state } = setup((world) => {
             world.tables.ribbondiffs = world.tables.ribbondiffs!.filter(({ diffid }) => diffid !== "cmdkit.lab.R3.CustomAction");
+            world.tables.appactions = [];
             world.bars.Form = { Ribbons: [{ Layout: { Tabs: { Tab: [] } } }] };
         });
         await state().openTable(LAB, "form");

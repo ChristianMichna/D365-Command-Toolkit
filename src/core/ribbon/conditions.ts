@@ -49,6 +49,8 @@ export type Check = { inverted: boolean } & (
     | { kind: "anyOf"; groups: Check[][] }
     /** A kind of rule the tool cannot judge. */
     | { kind: "other"; name: string }
+    /** The formula of a modern command. */
+    | { kind: "formula" }
     /** A rule that is only named; what it asks for is not known here. */
     | { kind: "unexplained"; name: string }
 );
@@ -131,9 +133,15 @@ function questionOfXml(rule: XmlElement): Question {
     }
 }
 
+/** Holds a rule of a modern command the way Dataverse keeps it: as in the data of the app. No ribbon has this element. */
+export const APP_RULE = { name: "AppRule", content: "json" };
+
 /** The rules inside a DisplayRule, an EnableRule or a branch of an OrRule. */
 export const checksOfXml = (element: XmlElement): Check[] =>
-    elementsOf(element).map((rule) => ({ ...questionOfXml(rule), inverted: isInverted(rule.attributes) }));
+    elementsOf(element).flatMap((rule) => {
+        if (rule.name === APP_RULE.name) return checksOfApp([JSON.parse(rule.attributes[APP_RULE.content] ?? "") as RawRule]);
+        return { ...questionOfXml(rule), inverted: isInverted(rule.attributes) };
+    });
 
 /** A rule in the data of the app. Which fields it has depends on its type. */
 export interface RawRule {

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import type { PlanReport } from "../../src/core/agent/checkPlan";
-import { loadAppBar } from "../../src/core/ribbon/appBar";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { breakDraft, call, connect, disconnect, leaveDraft, logs, read, resultOf, store, withoutBar } from "../support/agent";
 import { button, edited, menu, placedIn, withParts } from "../support/drafts";
@@ -168,7 +168,7 @@ describe("an AI that reads", () => {
         connect();
         const { bar, hidden } = await read({ table: "cmdkit_lab", bar: "view" });
         const labels = bar!.map(({ label }) => label);
-        const { groups } = await loadAppBar(createFakeDataverseClient(), LAB, "view");
+        const { groups } = await loadBar(createFakeDataverseClient(), LAB, "view");
         expect(labels).toEqual(groups.flatMap(({ list }) => list.controls).map(({ label }) => label));
         const exportMenu = bar!.find(({ id }) => id === "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel")!;
         expect(exportMenu.entries!.length).toBeGreaterThan(1);

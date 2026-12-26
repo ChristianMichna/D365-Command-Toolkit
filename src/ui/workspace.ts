@@ -6,6 +6,7 @@ import { conditionKey, type Check, type Condition } from "../core/ribbon/conditi
 import type { BarLocation } from "../core/ribbon/location";
 import { ownMenusOf, type Chain } from "../core/ribbon/ownChains";
 import { answerTo, visibilityOf, type Answer, type Previewed, type Situation, type Visibility } from "../core/ribbon/preview";
+import { nextGroup } from "../core/ribbon/placing";
 import type { RecordValues } from "../core/records";
 import { isNowhere, type Screen } from "../core/screens";
 import type { Table } from "../core/solutions";
@@ -152,7 +153,8 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
     function menuOfApp(menu: BarControl, own: ChainState[]): BoardRow[] {
         const isOpen = menu.id === open?.id;
         const entries = isOpen ? entriesIn(menu).filter(({ id }) => !ownIds.has(id)) : [];
-        const rest = below(own, menu.menu?.at(-1)?.id, [], null, !menu.isHidden);
+        // The menu of a modern command takes no button of the ribbon in.
+        const rest = below(own, menu.modern ? undefined : menu.menu?.at(-1)?.id, [], null, !menu.isHidden);
         const ofApp: BoardRow[] = entries.length ? [{ kind: "appEntries", menu, entries, rails: [rest.length > 0] }] : [];
         return [{ kind: "menu", menu, isOpen, rails: [] }, ...ofApp, ...rest];
     }
@@ -182,10 +184,16 @@ export function placeIn(bar: AppBar, id: string, { table, situation, answeredNo 
     const isSeen = (control: BarControl) => (menu ? !control.isHidden : visibilityOf(control, table, situation, answeredNo).visible);
     const index = all.indexOf(place.control);
     const before = all.slice(0, index).filter(isSeen);
+    /** A neighbour the button can go past. At both ends of the bar there may be groups that only take modern commands. */
+    const passable = (control: BarControl | undefined, isBefore: boolean) => {
+        const list = bar.groups.find((group) => control && group.list.controls.includes(control))?.list.id;
+        return list === undefined || nextGroup(bar, list, isBefore) ? control : undefined;
+    };
     return {
         position: before.length + 1,
         before: before.at(-1),
-        after: all.slice(index + 1).find(isSeen),
+        toBefore: passable(before.at(-1), true),
+        toAfter: passable(all.slice(index + 1).find(isSeen), false),
         /** For an entry: how many there are, and the button of the bar that opens the menu. */
         inMenu: outermost ? { count: all.filter(isSeen).length, opener: outermost } : null,
     };

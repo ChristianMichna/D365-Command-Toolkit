@@ -1,8 +1,8 @@
 /** Moves own buttons and menu entries, and deletes them. Every function returns a new ribbon, or the same one when there is nothing to change. */
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
-import { everyList, type AppBar } from "./appBar";
+import { everyControl, everyList, type AppBar, type BarList } from "./appBar";
 import { numbersFor, ordersOf } from "./barOrder";
-import { sameBar } from "./location";
+import { isModernGroup, sameBar } from "./location";
 import { CONTROLS, entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { definitionsIn, placeOf, referencesIn } from "./references";
@@ -110,22 +110,35 @@ function settled(ribbon: OwnRibbon, name: ButtonName): OwnRibbon {
     return button && button.list !== null && entries.some(({ isInline }) => !isInline) ? writeInto(ribbon, button.list, button.action, entries) : ribbon;
 }
 
+const isMenuOfModern = (bar: AppBar, list: string) => everyControl(bar).some(({ modern, menu }) => modern && menu?.some(({ id }) => id === list));
+
+/** The next group on one side of a list that takes buttons of the ribbon. The list itself, unless only modern commands can stand there. */
+export function nextGroup({ groups }: AppBar, list: string, isBefore: boolean): BarList | undefined {
+    const lists = groups.map((group) => group.list);
+    const at = lists.findIndex(({ id }) => id === list);
+    const onSide = isBefore ? lists.slice(0, at + 1).reverse() : lists.slice(at);
+    return onSide.find(({ id }) => !isModernGroup(id));
+}
+
 /**
- * Puts a button beside another one of the bar or of a menu, or into a list. Where the numbers of Microsoft's buttons leave no room, it
- * goes on to the next place on that side. Without any, it stays.
+ * Puts a button beside another one of the bar or of a menu, or into a list. Where the numbers of Microsoft's buttons leave no room, or only
+ * modern commands can stand, it goes on to the next place on that side. Without any, it stays.
  * @param bar Null while it is not there. Own menus are in the ribbon itself, everything else only the bar knows.
  */
 export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonName, place: Place, surroundings: Surroundings | null): OwnRibbon {
     const start = settled(ribbon, name);
     const { button, all } = withNeighbours(start, name) ?? { all: [] };
     const isMeant = (id: string, controls: Array<{ id: string }>) => ("into" in place ? id === place.into : controls.some((each) => each.id === place.beside));
-    const inApp = bar && everyList(bar).find(({ id, controls }) => isMeant(id, controls));
+    const isBefore = "side" in place && place.side === "before";
+    const meant = bar && everyList(bar).find(({ id, controls }) => isMeant(id, controls));
+    const inApp = bar && meant && isModernGroup(meant.id) ? nextGroup(bar, meant.id, isBefore) : meant;
     const menuList = all.flatMap(({ menu }) => menu ?? []).find((id) => isMeant(id, entriesOf(all, id)));
     const list = menuList ?? inApp?.id;
     if (!button || list === undefined || button.list === null || isWithin(list, button, all)) return ribbon;
     if ("beside" in place && place.beside === button.id) return ribbon;
-    const isBefore = "side" in place && place.side === "before";
     const indexIn = (others: Array<{ id: string }>) => {
+        // Coming from another group, it goes to the near end.
+        if (inApp !== meant) return isBefore ? others.length : 0;
         const index = "beside" in place ? others.findIndex(({ id }) => id === place.beside) : -1;
         return index < 0 ? others.length : isBefore ? index : index + 1;
     };
@@ -138,7 +151,7 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
         return written === start ? ribbon : written;
     }
 
-    if (!inApp) return ribbon;
+    if (!bar || !inApp || isMenuOfModern(bar, list)) return ribbon;
     const others = inApp.controls.filter(({ id }) => id !== button.id);
     const orders = ordersOf(others.map(({ sequence }) => sequence));
     const own = others.map(({ id }) => all.find((each) => each.id === id && each.list === list));

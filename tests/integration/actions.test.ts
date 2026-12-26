@@ -1,8 +1,8 @@
 /** What a click does, one thing after the other. */
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { loadAppBar } from "../../src/core/ribbon/appBar";
 import { addressIn, type NewAction } from "../../src/core/ribbon/commandEditing";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { filledIn } from "../../src/core/ribbon/parameters";
 import { asInApp } from "../support/bars";
@@ -39,7 +39,7 @@ describe("the actions of a button", () => {
         expect(lab.state().findings).toEqual(CLEAN);
         const preview = lab.shown();
         expect(await lab.run(lab.own(), lab.draft())).toEqual(PROVEN);
-        expect(asInApp(await loadAppBar(createFakeDataverseClient(lab.world), LAB, "form"))).toEqual(asInApp(preview));
+        expect(asInApp(await loadBar(createFakeDataverseClient(lab.world), LAB, "form"))).toEqual(asInApp(preview));
     });
 
     it("change, move and go one by one, and the others stay as they are written", async () => {

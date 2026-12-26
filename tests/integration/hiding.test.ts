@@ -2,8 +2,9 @@
 import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { entriesIn, everyControl, loadAppBar, rawControls, type AppBar, type AppMetadata } from "../../src/core/ribbon/appBar";
+import { entriesIn, everyControl, rawControls, type AppBar, type AppMetadata } from "../../src/core/ribbon/appBar";
 import type { BarLocation } from "../../src/core/ribbon/location";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { previewBar } from "../../src/core/ribbon/preview";
 import { asInApp } from "../support/bars";
@@ -35,14 +36,14 @@ async function open(prepare?: (ribbon: OwnRibbon) => OwnRibbon, location: BarLoc
         ...lab,
         find,
         placesIn,
-        inApp: async (group: string) => keysOf(await loadAppBar(createFakeDataverseClient(lab.world), LAB, location), group),
+        inApp: async (group: string) => keysOf(await loadBar(createFakeDataverseClient(lab.world), LAB, location), group),
         visibilityOf,
         /** Publishes the draft and takes it for the state of the environment. The app must then have what the preview has shown. */
         publishDraft: async () => {
             expect(lab.state().findings).toEqual(CLEAN);
             const [preview, draft] = [lab.shown(), lab.draft()];
             expect(await lab.run(lab.own(), draft)).toEqual(PROVEN);
-            expect(asInApp(await loadAppBar(createFakeDataverseClient(lab.world), LAB, location))).toEqual(asInApp(preview));
+            expect(asInApp(await loadBar(createFakeDataverseClient(lab.world), LAB, location))).toEqual(asInApp(preview));
             lab.state().settle(LAB, draft);
             await lab.state().openTable(LAB, location);
             return preview;
@@ -181,7 +182,7 @@ describe("a button of Microsoft", () => {
         const [preview, draft] = [shown(), draftNow()];
         expect(placesIn("Collaborate").slice(2, 4)).toEqual(["Assign", "R1"]);
         expect(await run(own(), draft)).toEqual(PROVEN);
-        expect(asInApp(await loadAppBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
+        expect(asInApp(await loadBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
     });
 
     it("comes back with a group that was hidden as a whole", async () => {

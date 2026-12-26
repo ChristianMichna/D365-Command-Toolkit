@@ -8,7 +8,7 @@ import { loadColumns, type Column } from "../core/columns";
 import { loadLanguages } from "../core/languages";
 import type { DataverseClient } from "../core/ports";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
-import { everyControl, loadAppBar, loadOriginals, type AppBar, type BarContent } from "../core/ribbon/appBar";
+import { everyControl, loadOriginals, type AppBar, type BarContent } from "../core/ribbon/appBar";
 import { withIcon } from "../core/ribbon/buttonIcons";
 import {
     addButton,
@@ -27,6 +27,7 @@ import { setText, textFrom, textsOf, type TextField } from "../core/ribbon/editi
 import { hide, showAgain } from "../core/ribbon/hiding";
 import { webResourceImage } from "../core/ribbon/icon";
 import { BAR_LOCATIONS, type BarLocation } from "../core/ribbon/location";
+import { loadBar } from "../core/ribbon/modernCommands";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { deleteButton, moveButton, type Place } from "../core/ribbon/placing";
@@ -460,7 +461,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             await fill("bar", async () => {
                 const key = `${table.name}|${location}`;
                 const request = ++barRequests;
-                const bar = await loadAppBar(client, table, location);
+                const bar = await loadBar(client, table, location);
                 // Answers may overtake each other; the one asked for last counts.
                 if (request > (seenBars.get(key)?.request ?? 0)) seenBars.set(key, { bar, request });
                 return bar;

@@ -26,6 +26,10 @@ export interface Chain {
     control: BarControl | null;
 }
 
+/** Stands in a modern command for a Power Fx formula, which the tool cannot read. No ribbon has this element. */
+export const FORMULA = "Formula";
+const byFormula: Condition = { type: "enable", id: FORMULA, checks: [{ kind: "formula", inverted: false }] };
+
 interface OwnCommand {
     conditions: Condition[];
     actions: Action[];
@@ -78,7 +82,8 @@ export function ownCommands(ribbon: OwnRibbon, known = new Map<string, Condition
                 elementsOf(xml)
                     .filter((element) => element.name === name)
                     .flatMap(elementsOf);
-            const conditions = (type: Condition["type"], name: string) => inside(name).map((rule) => conditionOf(type, rule.attributes.Id ?? ""));
+            const conditions = (type: Condition["type"], name: string) =>
+                inside(name).map((rule) => (rule.name === FORMULA ? byFormula : conditionOf(type, rule.attributes.Id ?? "")));
             return [
                 id,
                 { conditions: [...conditions("display", "DisplayRules"), ...conditions("enable", "EnableRules")], actions: inside("Actions").map(actionOf) },

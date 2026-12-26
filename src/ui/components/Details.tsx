@@ -286,8 +286,10 @@ export function OtherButtonDetails({
     children: ReactNode;
 }) {
     const m = useMessages();
+    const { modern } = control;
     return (
-        <Panel kicker={kicker} title={control.label} icon={control.icon}>
+        <Panel kicker={modern ? m.details.modernButton : kicker} title={control.label} icon={control.icon}>
+            {modern && <p className="hint">{modern.app === null ? m.details.everyApp : m.details.onlyInApp(modern.app)}</p>}
             {isHidden ? (
                 <p className="notice">{m.details.hiddenForAll}</p>
             ) : visibility.visible ? (
@@ -295,9 +297,9 @@ export function OtherButtonDetails({
             ) : (
                 <HiddenNotice visibility={visibility} />
             )}
-            {children}
-            {onToggle && <HideButton isHidden={isHidden} onToggle={onToggle} />}
-            {onAddEntry && (
+            {modern ? <p className="hint">{m.details.modernHint}</p> : children}
+            {onToggle && !modern && <HideButton isHidden={isHidden} onToggle={onToggle} />}
+            {onAddEntry && !modern && (
                 <button type="button" className="button dashed" onClick={onAddEntry}>
                     <Icon name="plus" />
                     {m.chain.newEntry}

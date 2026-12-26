@@ -1,10 +1,10 @@
 /** The bar as the app will show it once a draft is published. */
 import { conditionKey, isOldClientRule, type Condition } from "./conditions";
-import { everyControl, everyList, type AppBar, type BarContent, type BarControl, type BarList } from "./appBar";
-import { sortedIn } from "./barOrder";
+import { everyControl, everyList, type AppBar, type BarContent, type BarControl, type BarGroup, type BarList } from "./appBar";
+import { sortedIn, withModern } from "./barOrder";
 import { textsOf } from "./editing";
 import { hiddenPlaces, placesOfHides } from "./hiding";
-import { sameBar } from "./location";
+import { isModernGroup, numberOfGroup, sameBar } from "./location";
 import { ownButtons, type OwnButton } from "./ownButtons";
 import { conditionsWith, ownCommands } from "./ownChains";
 import type { OwnRibbon } from "./ownRibbon";
@@ -46,8 +46,8 @@ export function lacksOriginals(bar: AppBar, ribbon: OwnRibbon): boolean {
 /** The originals as the app would have them with the commands and rules of the draft. */
 function withOwnCommands(originals: BarContent, bar: AppBar, draft: OwnRibbon): BarContent {
     const conditionsOf = conditionsWith(draft, [...everyControl(originals), ...everyControl(bar)]);
-    const inList = ({ id, controls }: BarList): BarList => ({
-        id,
+    const inList = ({ controls, ...list }: BarList): BarList => ({
+        ...list,
         controls: controls
             .map((control) => ({ ...control, conditions: conditionsOf(control), menu: control.menu?.map(inList) ?? null }))
             .filter(({ conditions }) => !conditions.some(isOldClientRule)),
@@ -55,23 +55,41 @@ function withOwnCommands(originals: BarContent, bar: AppBar, draft: OwnRibbon): 
     return { ...originals, groups: originals.groups.map((group) => ({ ...group, list: inList(group.list) })) };
 }
 
+/** Whether a button stands in a list. A modern command names a group by its number. */
+const standsIn =
+    ({ id, modern }: Pick<BarList, "id" | "modern">) =>
+    ({ list }: OwnButton) =>
+        list !== null && (list === id || list === modern);
+
 const isSame = (base: OwnRibbon, draft: OwnRibbon) => !changesBetween(base, draft).length;
+
+const isModern = ({ modern }: BarControl) => modern !== undefined;
+const isOfRibbon = (control: BarControl) => !isModern(control);
+
+/** The controls of a list in the order of the app. */
+const inOrder = (others: BarControl[], added: BarControl[]) =>
+    withModern(sortedIn(others.filter(isOfRibbon), added.filter(isOfRibbon)), [...others, ...added].filter(isModern));
 
 function marked(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbon): AppBar {
     const [before, now] = [hiddenPlaces(base), hiddenPlaces(draft)];
     // What the app shows although the published ribbon hides it, it will go on showing.
     const shown = [...everyControl(inApp), ...inApp.groups].map(({ id }) => id);
     for (const id of shown) if (before.has(id)) now.delete(id);
-    const inList = ({ id, controls }: BarList): BarList => ({
-        id,
+    const inList = ({ controls, ...list }: BarList): BarList => ({
+        ...list,
         controls: controls.map((control) => ({
             ...control,
             ...(now.has(control.id) && { isHidden: true }),
             menu: control.menu?.map(inList) ?? null,
         })),
     });
-    // A group is not for the user to hide, so it just goes.
-    const groups = bar.groups.filter(({ id }) => !now.has(id));
+    // A group is not for the user to hide, so it just goes. The modern commands in it stay.
+    const groups = bar.groups.flatMap((group) => {
+        if (!now.has(group.id)) return [group];
+        const { modern, controls } = group.list;
+        const left = controls.filter(isModern);
+        return modern !== undefined && left.length ? [modernOnly(modern, left)] : [];
+    });
     return { ...bar, groups: groups.map((group) => ({ ...group, list: inList(group.list) })) };
 }
 
@@ -97,32 +115,42 @@ function withOriginals(bar: AppBar, hides: { before: Set<string>; now: Set<strin
         icon: icons.get(control.id) ?? control.icon,
         menu: control.menu?.map(allOf) ?? null,
     });
-    const allOf = ({ id, controls }: BarList): BarList => ({ id, controls: controls.filter((control) => !known.has(control.id)).map(returning) });
+    const allOf = ({ controls, ...list }: BarList): BarList => ({ ...list, controls: controls.filter((control) => !known.has(control.id)).map(returning) });
 
-    function inList({ id, controls }: BarList): BarList {
+    function inList({ controls, ...list }: BarList): BarList {
+        const { id } = list;
         const original = lists.get(id) ?? [];
         const missing = ownLists.has(id) ? [] : original.filter((control) => isLeftOut(control) && !controls.some((each) => each.id === control.id));
-        const added = new Set(own.flatMap((button) => (button.list === id && !button.isInline ? [button.id] : [])));
-        const others = controls.filter((control) => !added.has(control.id));
+        const added = new Set(own.filter(standsIn(list)).flatMap((button) => (button.isInline ? [] : [button.id])));
+        const others = controls.filter((control) => !added.has(control.id) && isOfRibbon(control));
         for (const control of missing) others.splice(placeLike(original, others, control), 0, returning(control));
         const all = missing.length
-            ? sortedIn(
+            ? inOrder(
                   others,
-                  controls.filter((control) => added.has(control.id)),
+                  controls.filter((control) => added.has(control.id) || isModern(control)),
               )
             : controls;
-        return { id, controls: all.map((control) => ({ ...control, menu: control.menu?.map(inList) ?? null })) };
+        return { ...list, controls: all.map((control) => ({ ...control, menu: control.menu?.map(inList) ?? null })) };
     }
 
     const groups = [...bar.groups];
     let at = 0;
+    /** Until now, the modern commands in there have been a group of their own. */
+    function bringBack(group: BarGroup, controls: BarControl[]) {
+        const index = groups.findIndex(({ id }) => id === group.list.modern);
+        const [modern] = index < 0 ? [] : groups.splice(index, 1);
+        if (index >= 0 && index < at) at--;
+        // The other groups of modern commands stand around it by their numbers.
+        for (let next = groups[at]; next && isModernGroup(next.id) && numberOf(next) < numberOf(group); next = groups[at]) at++;
+        groups.splice(at++, 0, { ...group, list: { ...group.list, controls: inOrder(controls, modern?.list.controls ?? []) } });
+    }
     for (const group of originals.groups) {
         const index = groups.findIndex(({ id }) => id === group.id);
         if (index >= 0) at = index + 1;
         else if (hides.now.has(group.id)) continue;
-        else if (hides.before.has(group.id)) groups.splice(at++, 0, { ...group, list: allOf(group.list) });
+        else if (hides.before.has(group.id)) bringBack(group, allOf(group.list).controls);
         // The app has no group without buttons.
-        else if (group.list.controls.some(isLeftOut)) groups.splice(at++, 0, { ...group, list: { id: group.list.id, controls: [] } });
+        else if (group.list.controls.some(isLeftOut)) bringBack(group, []);
     }
     return { ...bar, groups: groups.map((group) => ({ ...group, list: inList(group.list) })) };
 }
@@ -178,7 +206,7 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
 
     /** What the app will have of an own button. Null when it will not have it at all. */
     function controlOf(button: OwnButton, isMenuNew: boolean): BarControl | null {
-        const { id, icon, command, sequence, list } = button;
+        const { id, icon, command, sequence, list, modern } = button;
         const [was, shown] = [old.get(id), controls.get(id)];
         if (newConditions(button).some(isOldClientRule)) return null;
         if (shown && was) {
@@ -190,20 +218,24 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
         // What the app does not have of the published ribbon it will not have now either, unless it goes elsewhere or Dataverse kept it back.
         const isNew = isMenuNew || !was || was.list !== list || oldConditions(was).some(isOldClientRule);
         if (!isNew || command === null) return null;
-        return { id, label: labelIn(draft, button), icon, command, sequence, conditions: newConditions(button), menu: listsOf(button, true) };
+        const own = { label: labelIn(draft, button), icon, command, sequence, conditions: newConditions(button), menu: listsOf(button, true) };
+        return { id, ...own, ...(modern && { modern }) };
     }
 
-    const listsOf = ({ menu }: OwnButton, isMenuNew: boolean) => menu?.map((id) => filled(id, [], isMenuNew)) ?? null;
+    const listsOf = ({ menu }: OwnButton, isMenuNew: boolean) => menu?.map((id) => filled({ id }, [], isMenuNew)) ?? null;
 
     /** A list with its own buttons. Those that are written into it keep their order, the others find their place by their number. */
-    function filled(id: string, others: BarControl[], isMenuNew: boolean): BarList {
+    function filled(list: Omit<BarList, "controls">, others: BarControl[], isMenuNew: boolean): BarList {
         const own = (isInline: boolean) =>
-            buttons.filter((button) => button.list === id && button.isInline === isInline).flatMap((button) => controlOf(button, isMenuNew) ?? []);
-        return { id, controls: sortedIn([...own(true), ...others], own(false)) };
+            buttons
+                .filter(standsIn(list))
+                .filter((button) => button.isInline === isInline)
+                .flatMap((button) => controlOf(button, isMenuNew) ?? []);
+        return { ...list, controls: inOrder([...own(true), ...others], own(false)) };
     }
 
     /** A list of the app with the own buttons where they stand now. */
-    function changed({ id, controls }: BarList): BarList {
+    function changed({ controls, ...list }: BarList): BarList {
         const others = controls.flatMap((control) => {
             const button = current.get(control.id);
             const was = old.get(control.id);
@@ -215,7 +247,24 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
             return was ? [] : { ...control, menu: control.menu?.map(changed) ?? null };
         });
         // The app has nothing of what stands in a hidden menu.
-        return filled(id, others, !listsInApp.has(id));
+        return filled(list, others, !listsInApp.has(list.id));
     }
-    return { ...bar, groups: bar.groups.map((group) => ({ ...group, list: changed(group.list) })) };
+    return { ...bar, groups: withModernGroups(bar.groups, buttons).map((group) => ({ ...group, list: changed(group.list) })) };
+}
+
+/** The number of a group for modern commands. It is neither smaller nor greater than others when nobody knows it. */
+const numberOf = ({ list }: BarGroup) => (list.modern === undefined ? NaN : numberOfGroup(list.modern));
+
+const modernOnly = (id: string, controls: BarControl[]): BarGroup => ({ id, label: "", list: { id, modern: id, controls } });
+
+/** With the groups only modern commands name, where their numbers put them. Of a group somebody has made in the ribbon nobody knows that number. */
+function withModernGroups(groups: BarGroup[], buttons: OwnButton[]): BarGroup[] {
+    const all = [...groups];
+    const places = buttons.flatMap(({ list }) => (list !== null && isModernGroup(list) ? [list] : []));
+    for (const modern of places) {
+        if (all.some(({ list }) => list.modern === modern)) continue;
+        const before = all.map((group) => numberOf(group) < numberOfGroup(modern)).lastIndexOf(true);
+        all.splice(before + 1, 0, modernOnly(modern, []));
+    }
+    return all;
 }

@@ -3,8 +3,9 @@ import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDatavers
 import { createFakeLocalStore } from "../../src/adapters/fake/fakeLocalStore";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import type { DataverseActions, DataverseClient, LocalStore } from "../../src/core/ports";
-import { everyControl, loadAppBar } from "../../src/core/ribbon/appBar";
+import { everyControl } from "../../src/core/ribbon/appBar";
 import { createHistory } from "../../src/core/ribbon/history";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { loadOwnRibbon, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { button, menu, withParts } from "./drafts";
 import { publishRibbon, verdictOf, type PublishResult, type PublishStep } from "../../src/core/ribbon/publish";
@@ -90,7 +91,7 @@ export async function publish(
     const draft = change(base);
     meddle?.(world);
     const result = await run(base, draft);
-    const inApp = async () => new Map(everyControl(await loadAppBar(client, LAB, "form")).map((control) => [control.id, control]));
+    const inApp = async () => new Map(everyControl(await loadBar(client, LAB, "form")).map((control) => [control.id, control]));
     /** Makes it another computer, which knows nothing of what was published before. */
     const forget = () => store.set(historyKey, null);
     return { result, base, draft, sent, steps, waited: () => waited, run, inApp, stored, history, forget, world };

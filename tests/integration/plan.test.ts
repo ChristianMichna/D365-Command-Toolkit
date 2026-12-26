@@ -35,6 +35,23 @@ async function problemsOf(changes: Input[], more?: Input) {
 afterEach(disconnect);
 
 describe("a plan of an AI", () => {
+    it("sees modern commands and can put a button beside them, but not change them", async () => {
+        connect();
+        const { bar } = await read({ table: "cmdkit_lab" });
+        const modern = "cmdkit_mod.C2!cmdkit_lab!0";
+        expect(bar!.find(({ id }) => id === modern)).toEqual({ id: modern, label: "Modern C2", isOwn: false, modern: { onlyInApp: null } });
+        const { order } = await after([{ do: "moveButton", button: R3, place: { after: "cmdkit_mod.D1!cmdkit_lab!0" } }]);
+        expect(order!.at(order!.indexOf("Drei") - 1)).toBe("Modern D1");
+        const problem = `"${modern}" is a modern command. A plan cannot change it.`;
+        expect(
+            await problemsOf([
+                { do: "hide", button: modern },
+                { do: "setIcon", button: modern, icon: "Edit" },
+                { do: "setText", button: modern, text: "label", value: "Other" },
+            ]),
+        ).toMatchObject([{ problem }, { problem }, { problem }]);
+    });
+
     it("builds a new button from nothing to a click", async () => {
         connect();
         const { order, find, newButtons } = await after([
@@ -46,7 +63,7 @@ describe("a plan of an AI", () => {
             { do: "addCondition", button: "release", condition: { kind: "formState", state: "Create", inverted: true } },
             { do: "addCondition", button: "release", condition: { kind: "value", column: "cmdkit_kind", value: "2" } },
         ]);
-        expect(order!.slice(4, 6)).toEqual(["Activate", "Release"]);
+        expect(order!.at(order!.indexOf("Release") - 1)).toBe("Activate");
         expect(find(newButtons.release)).toMatchObject({
             texts: { label: [{ language: null, text: "Release" }], tooltip: [{ language: null, text: "Releases the record" }] },
             icon: "$webresource:cmdkit_/star.svg",
@@ -262,7 +279,7 @@ describe("a plan of an AI", () => {
                 continue;
             }
             full++;
-            const [, free] = /^Microsoft's numbers leave no room right .* The next free place is \w+ "(.+)"\.$/.exec(report.problems[0]!.problem)!;
+            const [, free] = /^The numbers of the other buttons leave no room right .* The next free place is \w+ "(.+)"\.$/.exec(report.problems[0]!.problem)!;
             expect((await moved(free!)).valid).toBe(true);
         }
         expect(full).toBeGreaterThan(0);
@@ -479,7 +496,11 @@ describe("a plan that does not work", () => {
             "value holds a character that is not allowed in XML.",
         ],
         ["a menu that is none", { do: "moveButton", button: R1, place: { into: R3 } }, `"${R3}" is not a menu.`],
-        ["a button beside itself", { do: "moveButton", button: R1, place: { after: R1 } }, "It cannot stand there, or it does already."],
+        [
+            "a button beside itself",
+            { do: "moveButton", button: R1, place: { after: R1 } },
+            "It cannot stand there, or it does already. Only modern commands can stand in the menu of one, and in groups the ribbon does not have.",
+        ],
         ["a name that is taken", { do: "addButton", name: R1, label: "x" }, `There is a button "${R1}" already. Choose another name.`],
         ["an icon nobody has", { do: "setIcon", button: R1, icon: "Nope" }, /^There is no icon "Nope"\. Microsoft's are: .*Add, /],
         [

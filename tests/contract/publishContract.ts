@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { DataverseClient, DataverseRemover, DataverseWriter } from "../../src/core/ports";
 import { loadAdded, removeAdded, type Added } from "../../src/core/added";
 import { installPage, loadAppAccess } from "../../src/core/openApp";
-import { entriesIn, everyControl, loadAppBar, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
+import { entriesIn, everyControl, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { addButton, addCondition, removeCondition, setAction } from "../../src/core/ribbon/commandEditing";
 import { FORM_STATE_DEMANDS, makeCondition, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
@@ -17,6 +17,7 @@ import { locationOf, sameBar } from "../../src/core/ribbon/location";
 import { iconOf } from "../../src/core/ribbon/icon";
 import { restyle, withoutRestyling } from "../../src/core/ribbon/restyling";
 import { createHistory, ribbonOf } from "../../src/core/ribbon/history";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/placing";
@@ -107,7 +108,7 @@ export function describePublishContract(
                 },
                 ["cmdkit.lab.German.Label", "cmdkit.lab.Old.Command", "cmdkit.lab.Old.CustomAction", "cmdkit.lab.Old.Enable"],
             );
-            const form = await loadAppBar(client, { name: table, displayName: "Command Lab", traits: [] }, "form");
+            const form = await loadBar(client, { name: table, displayName: "Command Lab", traits: [] }, "form");
             expect(everyControl(form).find(({ id }) => id === "cmdkit.lab.German.Button")?.label).toBe("$LocLabels:cmdkit.lab.German.Label");
         }, 180_000);
 
@@ -115,7 +116,7 @@ export function describePublishContract(
             const lab = { name: table, displayName: "Command Lab", traits: [] };
             const buttonOf = (key: string) => ({ id: `cmdkit.lab.${key}.Button`, action: `cmdkit.lab.${key}.CustomAction` });
             const base = await loadOwnRibbon(client, table);
-            const [form, view] = await Promise.all([loadAppBar(client, lab, "form"), loadAppBar(client, lab, "view")]);
+            const [form, view] = await Promise.all([loadBar(client, lab, "form"), loadBar(client, lab, "view")]);
             const surroundings = await loadSurroundings(client, base);
             let draft = setText(base, buttonOf("R1"), { attribute: "LabelText", language: "1033" }, "Uno", surroundings, ["1033", "1031"]);
             draft = setText(draft, buttonOf("R1"), { attribute: "ToolTipDescription", language: null }, "Says <hello>", surroundings);
@@ -193,14 +194,14 @@ export function describePublishContract(
             // The servers of Dataverse take the new state up one after the other, within about two seconds.
             for (const bar of [form, view])
                 await expect
-                    .poll(async () => asInApp(await loadAppBar(client, lab, bar.location)), { timeout: 10_000, interval: 1000 })
+                    .poll(async () => asInApp(await loadBar(client, lab, bar.location)), { timeout: 10_000, interval: 1000 })
                     .toEqual(asInApp(draftBar(bar, base, draft)));
         }, 180_000);
 
         it("shows menus and their entries the way the preview of the draft did", async () => {
             const lab = { name: table, displayName: "Command Lab", traits: [] };
             const base = await loadOwnRibbon(client, table);
-            const bars = await Promise.all([loadAppBar(client, lab, "form"), loadAppBar(client, lab, "view")]);
+            const bars = await Promise.all([loadBar(client, lab, "form"), loadBar(client, lab, "view")]);
             const [form, view] = bars;
             const surroundings = await loadSurroundings(client, base);
             // Dataverse decides about the order of new buttons with the same numbers when it stores them.
@@ -239,7 +240,7 @@ export function describePublishContract(
             await publish(() => draft);
             for (const bar of bars)
                 await expect
-                    .poll(async () => asInApp(await loadAppBar(client, lab, bar.location)), { timeout: 10_000, interval: 1000 })
+                    .poll(async () => asInApp(await loadBar(client, lab, bar.location)), { timeout: 10_000, interval: 1000 })
                     .toEqual(asInApp(draftBar(bar, base, draft)));
         }, 180_000);
 
@@ -249,13 +250,13 @@ export function describePublishContract(
             const places = ["form", "view", "subgrid"] as const;
             const originals = await Promise.all(places.map((location) => loadOriginals(client, lab, location)));
             const base = await loadOwnRibbon(client, table);
-            const bars = await Promise.all(places.map((location) => loadAppBar(client, lab, location)));
+            const bars = await Promise.all(places.map((location) => loadBar(client, lab, location)));
             const draft = change(base, bars);
             await publish(() => draft);
             const previews = bars.map((bar, index) => draftBar(bar, base, draft, originals[index]));
             for (const preview of previews)
                 await expect
-                    .poll(async () => asInApp(await loadAppBar(client, lab, preview.location)), { timeout: 10_000, interval: 1000 })
+                    .poll(async () => asInApp(await loadBar(client, lab, preview.location)), { timeout: 10_000, interval: 1000 })
                     .toEqual(asInApp(preview));
             return previews;
         }

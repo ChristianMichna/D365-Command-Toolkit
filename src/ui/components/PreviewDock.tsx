@@ -78,7 +78,7 @@ export function PreviewDock({ loading, buttons, menus, chains, situation, record
         const isBefore = isInMenu ? event.clientY < top + height / 2 : event.clientX < left + width / 2;
         setDrag({ ...drag, target: id === drag.button.id ? null : { beside: id, side: isBefore ? "before" : "after" } });
     }
-    const isAllowedIn = (index: number) => drag?.button.canBeEntry && menus.slice(0, index + 1).every(({ menu }) => menu.id !== drag.button.id);
+    const isAllowedIn = (index: number) => drag?.button.canBeEntry && menus.slice(0, index + 1).every(({ menu }) => menu.id !== drag.button.id && !menu.modern);
     /** For a bar or a menu, so that the space between the buttons counts too. */
     const dropZone = {
         onDragOver: (event: DragEvent) => {
