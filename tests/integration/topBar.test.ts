@@ -99,7 +99,7 @@ async function openTop({
     };
     const labels = () => everyControl(shown()).flatMap(({ label, isHidden }) => (isHidden ? [] : [label]));
     const steps: string[] = [];
-    const publish = async (wanted: OwnRibbon = draft(), base = own()) => {
+    const publish = async (wanted: OwnRibbon = draft(), base = own(), sent: OwnRibbon[] = []) => {
         const tools = {
             client,
             actions: { ...actions, ...wrap(actions) },
@@ -107,7 +107,7 @@ async function openTop({
             wait: () => Promise.resolve(),
             onStep: (step: string) => void steps.push(step),
         };
-        return publishRibbon(tools, { solutionId: lab!.id, base, draft: wanted });
+        return publishRibbon(tools, { solutionId: lab!.id, base, draft: wanted, sent });
     };
     const nameOf = (id: string) => {
         const { action } = ownButtons(draft()).find((button) => button.id === id)!;
@@ -216,6 +216,45 @@ describe("the bar at the very top of every app", () => {
             await ready(top);
             top.state().replaceDraft({ table: APP.name, parts: [] });
             expect(idsIn(top.draft())).toEqual(["shared.Command", "shared.Rule"]);
+        });
+
+        it("lets it go when Microsoft has one of the same name, which the table then uses again", async () => {
+            const top = await openTop({
+                setUp: (world) => {
+                    setUp(world);
+                    world.tables.ribboncommands!.push({ ismanaged: true, entity: null, command: "shared.Command" });
+                    world.tables.ribbonrules!.push({ ismanaged: true, entity: null, ruleid: "shared.Rule", ruletype: 1 });
+                },
+            });
+            await ready(top);
+            top.state().replaceDraft({ table: APP.name, parts: [] });
+            expect(top.draft().parts).toEqual([]);
+            expect(await top.publish()).toMatchObject({ kind: "written", proof: { environment: [] } });
+        });
+
+        it("changes a condition of the button only for the button", async () => {
+            const top = await openTop({ setUp });
+            await ready(top);
+            const shared = () => top.draft().parts.filter(({ id }) => id.startsWith("shared."));
+            const before = shared();
+            const rule = { type: "enable" as const, id: "shared.Rule" };
+            top.state().setCondition(top.nameOf("top.Button"), { kind: "formState", state: "Create", inverted: false }, { name: rule, forAll: true });
+            expect(shared()).toEqual(before);
+            top.state().undo();
+            top.state().removeCondition(top.nameOf("top.Button"), rule);
+            expect(shared()).toEqual(before);
+            expect(ownButtons(top.draft())[0]!.command).not.toBe("shared.Command");
+        });
+
+        it("notices a table that began to use it after a publish nobody knows the end of", async () => {
+            const top = await openTop({ setUp });
+            const { parts } = top.own();
+            const base = { table: APP.name, parts: [] };
+            // The one before brought the command after all.
+            expect(await top.publish(base, base, [{ table: APP.name, parts }])).toMatchObject({
+                kind: "blocked",
+                findings: [{ part: { id: "shared.Command" }, problem: { kind: "neededByTables" } }],
+            });
         });
 
         it("sends no draft that lacks it", async () => {

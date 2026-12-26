@@ -8,7 +8,7 @@ import type { DataverseActions, DataverseClient, DataverseRows } from "../ports"
 import { importSolution } from "../solutionPackage";
 import { addWholeApp, loadSolutions, loadTables } from "../solutions";
 import { loadBars, proveInApp, type AppProof, type Before } from "./appProof";
-import { checkRibbon, type Finding } from "./check";
+import { checkRibbon, takenFromTables, type Finding } from "./check";
 import type { History } from "./history";
 import { ofRibbon } from "./modernParts";
 import { missingInSolution, modernChanges, proveModernInApp } from "./modernProof";
@@ -171,6 +171,9 @@ export async function publishRibbon({ client, actions, history, wait, onStep }: 
             const own = [...sent, draft].flatMap((each) => [stepBetween(base, each) ?? each, each]);
             return { kind: "conflict", current, base: own.reduce((from, each) => withArrived(from, each, current), base) };
         }
+        // It may hold what an earlier draft has brought, and a table may use that by now.
+        const taken = takenFromTables(current, draft, surroundings);
+        if (taken.length) return { kind: "blocked", findings: taken };
         const between = stepBetween(start, draft);
         const fileBetween = between && ribbonFile(between);
         const requests = await requestsFor(client, { base, current, draft }, solution.name);

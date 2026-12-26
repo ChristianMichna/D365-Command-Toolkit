@@ -97,9 +97,12 @@ function problemsOfModern(xml: XmlElement): RibbonProblem[] {
 /** Dataverse itself makes sure that these are there, and `requestsFor` that no publish takes them away. A rule of somebody else is no part of this ribbon. */
 const KEPT_BY_DATAVERSE = new Set<Reference["what"]>(["place", "enableRule", "displayRule"]);
 
+const keysIn = ({ parts }: OwnRibbon) => new Set(parts.flatMap(({ id, xml }) => definitionsIn(id, xml).map(referenceKey)));
+
 /** What the ribbon takes away from the tables that use it. Those then have the broken ribbon. */
-function takenFromTables(published: OwnRibbon, defined: Set<string>, surroundings: Surroundings): Finding[] {
-    const isLost = (key: string) => isNeededByTables(surroundings, key) && !defined.has(key) && !surroundings.has(key);
+export function takenFromTables(published: OwnRibbon, ribbon: OwnRibbon, surroundings: Surroundings): Finding[] {
+    const defined = keysIn(ribbon);
+    const isLost = (key: string) => isNeededByTables(surroundings, key) && !defined.has(key);
     return published.parts
         .filter(({ id, xml }) => definitionsIn(id, xml).map(referenceKey).some(isLost))
         .map(({ id, xml }) => ({ part: { kind: xml.name, id }, problem: { kind: "neededByTables" }, blocks: true }));
@@ -109,7 +112,7 @@ function takenFromTables(published: OwnRibbon, defined: Set<string>, surrounding
 export function checkRibbon(ribbon: OwnRibbon, surroundings: Surroundings, published: OwnRibbon): Finding[] {
     const { parts } = ribbon;
     const changed = new Set(changesBetween(published, ribbon).map(({ part }) => `${part.kind}|${part.id}`));
-    const defined = new Set(parts.flatMap(({ id, xml }) => definitionsIn(id, xml).map(referenceKey)));
+    const defined = keysIn(ribbon);
     const doubled = doubledIds(parts);
 
     const found = parts.flatMap(({ id, xml }, index) => {
@@ -130,5 +133,5 @@ export function checkRibbon(ribbon: OwnRibbon, surroundings: Surroundings, publi
             blocks: blocks(xml, problem) && (!isModern || changed.has(`${xml.name}|${id}`)),
         }));
     });
-    return [...found, ...takenFromTables(published, defined, surroundings)];
+    return [...found, ...takenFromTables(published, ribbon, surroundings)];
 }

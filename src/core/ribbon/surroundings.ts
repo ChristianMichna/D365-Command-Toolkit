@@ -21,8 +21,8 @@ type Row = Record<string, string | number | null> & { entity: string | null; ism
 export type Surroundings = ReadonlySet<string>;
 
 const neededKey = (key: string) => `needed|${key}`;
-/** Whether a table uses a part it does not have itself, so that it must come from the ribbon of no table. */
-export const isNeededByTables = (surroundings: Surroundings, key: string): boolean => surroundings.has(neededKey(key));
+/** Whether a table uses a part that neither it nor anybody else defines, so that it must come from the ribbon of no table. */
+export const isNeededByTables = (surroundings: Surroundings, key: string): boolean => surroundings.has(neededKey(key)) && !surroundings.has(key);
 /** Whether something outside of this ribbon defines a part too, or uses this one. */
 export const isOfOthersToo = (surroundings: Surroundings, key: string): boolean => surroundings.has(key) || isNeededByTables(surroundings, key);
 
