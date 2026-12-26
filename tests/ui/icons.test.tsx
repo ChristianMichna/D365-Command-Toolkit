@@ -36,7 +36,7 @@ describe("the icon of a button", () => {
         await user.click(details().getByRole("button", { name: "Webressourcen" }));
         // Those of the solution come first, and what Microsoft hides is not offered.
         const own = await details().findByRole("button", { name: "approve" });
-        expect(offered().at(-1)).toBe("other");
+        expect(offered().indexOf("other")).toBeGreaterThan(offered().indexOf("approve"));
         expect(offered()).not.toContain("internal");
         const order = offered();
         await user.click(own);
@@ -190,7 +190,7 @@ describe("the icon of a button of Microsoft", () => {
         await user.click(others().getByRole("button", { name: /^Export Command Lab\s*Menü/ }));
         expect(details().getByText("Das Symbol eines Menüs von Microsoft lässt sich nicht ändern.")).toBeVisible();
         await user.click(others().getAllByRole("button", { name: "Static Worksheet" })[0]!);
-        expect(details().getByText("Das Symbol lässt sich hier nicht ändern. Dieser Button gehört zu „Hauptansicht“.")).toBeVisible();
+        expect(details().getByText("Symbol und Platz lassen sich hier nicht ändern. Dieser Button gehört zu „Hauptansicht“.")).toBeVisible();
         expect(details().queryByRole("button", { name: "Symbol ändern" })).toBeNull();
     });
 
@@ -198,7 +198,7 @@ describe("the icon of a button of Microsoft", () => {
         const { user } = await openWindow(/^Formular/);
         await user.click(await others().findByRole("button", { name: /^Save & Close\s*aus$/ }));
         await user.click(details().getByRole("button", { name: "Wieder einblenden" }));
-        expect(details().getByText(/^Das Symbol lässt sich erst ändern, wenn/)).toBeVisible();
+        expect(details().getByText(/^Symbol und Platz lassen sich erst ändern, wenn/)).toBeVisible();
         expect(details().queryByRole("button", { name: "Symbol ändern" })).toBeNull();
     });
 });

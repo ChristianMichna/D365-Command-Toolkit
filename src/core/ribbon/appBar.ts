@@ -11,7 +11,7 @@ import { loadUserLanguage } from "../languages";
 import type { DataverseClient } from "../ports";
 import type { Table } from "../solutions";
 import { collectionUrl, getRows } from "../webApi";
-import type { XmlElement } from "../xml/xml";
+import { element, type XmlElement } from "../xml/xml";
 import { checksOfApp, unknownRule, type Condition, type RawRule } from "./conditions";
 import { iconOf, type ButtonIcon } from "./icon";
 import { APP_CONTEXT, modernGroupOf, type BarLocation } from "./location";
@@ -23,6 +23,8 @@ export interface AppBar {
     /** The code of the language its texts are in, the one of the user. */
     language: string;
     groups: BarGroup[];
+    /** What the references to texts of Microsoft and of installed solutions say, by the text the ribbon has instead. */
+    texts: Record<string, string>;
 }
 
 /** The buttons of a bar, wherever they come from. */
@@ -61,10 +63,10 @@ export interface BarControl {
     /** The lists of a menu, or null for a plain button. The app fills a menu without any by itself. */
     menu: BarList[] | null;
     /**
-     * The attributes a plain button of Microsoft or an installed solution is written with. Missing for own buttons, and where the look comes
-     * from another table.
+     * How Microsoft or an installed solution writes it, a menu without its entries. Missing for own ones, for kinds the tool cannot write, and
+     * where the look comes from another table.
      */
-    written?: XmlElement["attributes"];
+    written?: XmlElement;
     /** The own ribbon hides it for everybody. The app does not have it; the user may show it again. */
     isHidden?: true;
     /** Missing for a button of the ribbon. */
@@ -104,9 +106,14 @@ export interface RawControl {
     ToolTipDescription?: string;
     Alt?: string;
     Sequence?: string;
+    /** Only a menu has these four. */
+    PopulateDynamically?: boolean;
+    PopulateQueryCommand?: string;
+    PopulateOnlyOnce?: boolean;
+    CacheMenuVersions?: boolean;
     /** "Active" for what somebody customized in this environment, like in everything else that has it. */
     SolutionUniqueName?: string;
-    Menu?: { MenuSection?: Array<{ Item?: RawControls }> };
+    Menu?: { Id?: string; MenuSection?: Array<{ Id?: string; Sequence?: string; Item?: RawControls }> };
 }
 export interface RawControls {
     Id?: string;
@@ -215,16 +222,34 @@ export async function loadAppBar(client: DataverseClient, table: Table, location
     // The app leaves out a group without buttons, and new ones need it.
     const isNeeded = location === "top" && !groups.some(({ id }) => id === GROUP_AT_TOP);
     if (isNeeded) groups.unshift({ id: GROUP_AT_TOP, label: "New", list: { id: `${GROUP_AT_TOP}.Controls`, controls: [] } });
-    return { table: table.name, location, language, groups };
+    return { table: table.name, location, language, groups, texts: textsIn(data, table, location) };
 }
 
-const ATTRIBUTES = ["LabelText", "Alt", "ToolTipTitle", "ToolTipDescription", "Sequence", "ModernImage"] as const;
+const TEXTS = ["LabelText", "ToolTipTitle", "ToolTipDescription"] as const;
+const OF_BUTTONS = [...TEXTS, "Alt", "Sequence", "ModernImage"] as const;
+const OF_MENUS = [...OF_BUTTONS, "PopulateDynamically", "PopulateOnlyOnce", "CacheMenuVersions"] as const;
+/** The names of commands. The app puts the table in front of them. */
+const COMMANDS = ["Command", "PopulateQueryCommand"] as const;
+const WRITABLE: Record<string, typeof OF_BUTTONS | typeof OF_MENUS> = { Button: OF_BUTTONS, FlyoutAnchor: OF_MENUS, SplitButton: OF_MENUS };
 
-function writtenAs(raw: RawControl): XmlElement["attributes"] {
+/** Everything the app tells about a control. Measured on a real environment: written like this, the app gets the same again. */
+function writtenAs(raw: RawControl): XmlElement | undefined {
+    const { ControlType = "", Menu } = raw;
+    const names = WRITABLE[ControlType];
+    if (!names || (ControlType === "Button" && Menu)) return undefined;
     const attributes: XmlElement["attributes"] = { Id: ribbonId(raw.Id) };
-    if (raw.Command !== undefined) attributes.Command = ribbonId(raw.Command);
-    for (const name of ATTRIBUTES) if (raw[name] !== undefined) attributes[name] = raw[name];
-    return attributes;
+    for (const name of COMMANDS) if (raw[name]) attributes[name] = ribbonId(raw[name]);
+    for (const name of names) if (raw[name] !== undefined) attributes[name] = String(raw[name]);
+    const sections = (Menu?.MenuSection ?? []).map(({ Id = "", Sequence, Item }) =>
+        element("MenuSection", { Id: ribbonId(Id), ...(Sequence && { Sequence }) }, [element("Controls", { Id: ribbonId(Item?.Id ?? "") })]),
+    );
+    return element(ControlType, attributes, sections.length ? [element("Menu", { Id: ribbonId(Menu?.Id ?? "") }, sections)] : []);
+}
+
+function textsIn(metadata: AppMetadata, table: Table, location: BarLocation): AppBar["texts"] {
+    const readable = textReader(metadata, table);
+    const texts = rawControls(metadata, location).flatMap(({ control }) => TEXTS.flatMap((name) => control[name] ?? []));
+    return Object.fromEntries(texts.flatMap((text) => (readable(text) === text ? [] : [[text, readable(text)]])));
 }
 
 function groupsFrom(metadata: AppMetadata, table: Table, location: BarLocation): BarGroup[] {
@@ -245,7 +270,7 @@ function groupsFrom(metadata: AppMetadata, table: Table, location: BarLocation):
             sequence: raw.Sequence === undefined ? null : Number(raw.Sequence),
             conditions: command === null ? [] : conditionsOf(command),
             menu: raw.Menu || raw.ControlType === "FlyoutAnchor" ? (raw.Menu?.MenuSection ?? []).map((section) => list(section.Item)) : null,
-            ...(raw.ControlType === "Button" && !raw.Menu && !isCustomized(raw) && { written: writtenAs(raw) }),
+            ...(!isCustomized(raw) && { written: writtenAs(raw) }),
         };
     };
     const taken = new Set<string>();

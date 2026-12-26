@@ -6,7 +6,7 @@
 import type { DataverseClient } from "../ports";
 import type { Table } from "../solutions";
 import { collectionUrl, getRows, textLiteral } from "../webApi";
-import type { XmlElement } from "../xml/xml";
+import { element, type XmlElement } from "../xml/xml";
 import { loadAppBar, type AppBar } from "./appBar";
 import { libraryReference } from "./conditions";
 import { draftBar } from "./draftBar";
@@ -33,7 +33,6 @@ import {
 } from "./modernParts";
 import { withLabels } from "./modernTexts";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
-import { element } from "./ribbonEdits";
 import { parametersIn } from "./storedJson";
 
 interface RuleRow {

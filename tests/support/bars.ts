@@ -16,10 +16,10 @@ const ADDED_RULES = ["Mscrm.OutlookRenderTypeWeb", "Mscrm.GlobalTab"];
 
 /**
  * The preview of a new button does not have those yet, and how
- * Microsoft writes a button only the app knows. The rules of a modern command come in any order.
+ * Microsoft writes a button only the app knows, and what references to texts say. The rules of a modern command come in any order.
  */
 export const asInApp = (bar: AppBar): AppBar =>
-    mapped(withoutHidden(bar), (control) => ({
+    mapped({ ...withoutHidden(bar), texts: {} }, (control) => ({
         ...control,
         written: undefined,
         conditions: control.conditions.filter(({ id }) => !ADDED_RULES.includes(id)).sort((a, b) => (control.modern ? a.id.localeCompare(b.id) : 0)),

@@ -2,11 +2,10 @@
  * The rules of modern commands. Dataverse keeps each as JSON, the way the app gets those of the ribbon. Whatever the tool can write itself
  * becomes the same element as in the ribbon, so that reading and changing conditions works alike for both. The rest is kept word for word.
  */
-import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
+import { element, elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import type { RawParameter } from "./appBar";
 import { APP_RULE, checksOfApp, DEPTHS, FORM_STATES, isInverted, isOn, PRIVILEGES, type RawRule } from "./conditions";
 import { parameterFrom, parametersOf } from "./parameters";
-import { element } from "./ribbonEdits";
 import { isFitForXml, isSameValue, rawParameter } from "./storedJson";
 
 const TYPES = { OrBlock: 2, Value: 3, JavaScript: 4, SelectionCount: 5, Privilege: 6, FormState: 7 };

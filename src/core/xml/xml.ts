@@ -12,6 +12,13 @@ export interface XmlElement {
 }
 export type XmlNode = XmlElement | { kind: "text"; text: string } | { kind: "comment"; text: string };
 
+export const element = (name: string, attributes: Record<string, string>, children: XmlNode[] = []): XmlElement => ({
+    kind: "element",
+    name,
+    attributes,
+    children,
+});
+
 export const elementsOf = (element: XmlElement) => element.children.filter((child) => child.kind === "element");
 
 /** The element itself and everything inside it. */

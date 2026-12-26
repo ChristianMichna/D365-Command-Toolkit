@@ -58,7 +58,7 @@ export const CONTROLS = new Set([
 ]);
 
 /** The ones the ribbon schema allows in a menu. */
-const ENTRIES = new Set(["Button", "ToggleButton", "FlyoutAnchor", "ColorPicker", "InsertTable"]);
+export const ENTRIES = new Set(["Button", "ToggleButton", "FlyoutAnchor", "ColorPicker", "InsertTable"]);
 
 type Standing = Pick<OwnButton, "list" | "isInline"> & { control: XmlElement };
 

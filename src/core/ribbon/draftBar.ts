@@ -29,7 +29,14 @@ export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, ofMicro
     const restored = new Set(everyList(complete).flatMap(({ id }) => (inApp.has(id) ? [] : [id])));
     // Hidden buttons count for the order of the others, so they must be there before the own ones move.
     const isDrawn = isSame(base, draft) && !ownButtons(base).some(({ list }) => list !== null && restored.has(list));
-    return marked(isDrawn ? complete : withOriginals(changedBar(complete, bar, base, draft, originals), hides, draft, originals), bar, base, draft);
+    if (isDrawn) return marked(complete, bar, base, draft);
+    const changed = changedBar(complete, bar, base, draft, originals);
+    const drawn = withOriginals(changed, hides, draft, originals);
+    // A menu of Microsoft that takes the place of an own version again gets the own entries only now.
+    const known = new Set(everyList(changed).map(({ id }) => id));
+    const back = new Set(everyList(drawn).flatMap(({ id }) => (known.has(id) ? [] : [id])));
+    const isLacking = ownButtons(draft).some(({ list }) => list !== null && back.has(list));
+    return marked(isLacking ? changedBar(drawn, changed, draft, draft, originals) : drawn, bar, base, draft);
 }
 
 /** Whether a ribbon hides something the bar does not have, so that only `loadOriginals` can tell how it looks. */
@@ -180,7 +187,8 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     function labelIn(ribbon: OwnRibbon, button: OwnButton): string {
         const texts = textsOf(ribbon, button, "LabelText");
         const text = texts.find(({ language }) => language === null || language === bar.language)?.text;
-        return text || (attributesOf(ribbon, button).LabelText ?? button.id);
+        const stored = attributesOf(ribbon, button).LabelText ?? button.id;
+        return text ? (bar.texts[text] ?? text) : stored;
     }
 
     const known = new Map(everyControl(bar).flatMap(({ conditions }) => conditions.map((condition) => [conditionKey(condition), condition])));
@@ -212,6 +220,9 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
             const own = { label, command, conditions: conditionsFor(shown, was, button) };
             return { ...shown, ...own, icon, sequence, menu: listsOf(button, false), ...(modern && { modern }) };
         }
+        // One of Microsoft that the draft has moved is the same button, unless its command is another one now.
+        if (shown?.written && shown.command === command)
+            return { ...shown, label: labelIn(draft, button), icon, sequence, menu: listsOf(button, false), written: undefined };
         // What the app does not have of the published ribbon it will not have now either, unless it goes elsewhere or Dataverse kept it back.
         const isNew = isMenuNew || !was || was.isOff || was.list !== list || oldConditions(was).some(isOldClientRule);
         if (!isNew || command === null) return null;

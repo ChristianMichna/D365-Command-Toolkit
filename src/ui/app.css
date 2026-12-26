@@ -717,6 +717,7 @@ summary {
 
 .board-tools {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }
@@ -1047,6 +1048,10 @@ summary {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 12px;
+}
+
+.dock-head > .segments {
+    flex-wrap: wrap;
 }
 
 .record {

@@ -5,13 +5,12 @@
  */
 import { ProblemError } from "../errors";
 import type { LocalStore } from "../ports";
-import { elementsOf, parseXml, writeXml } from "../xml/xml";
+import { element, elementsOf, parseXml, writeXml } from "../xml/xml";
 import { groupChanges, type ChangeGroup } from "./changeGroups";
 import { ofModern, ofRibbon } from "./modernParts";
 import { changedRows } from "./modernRows";
 import { partOf, type OwnRibbon } from "./ownRibbon";
 import { changesBetween } from "./ribbonChanges";
-import { element } from "./ribbonEdits";
 import { readFile, ribbonFile } from "./solutionFile";
 
 /**

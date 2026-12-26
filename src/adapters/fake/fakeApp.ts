@@ -63,13 +63,22 @@ function rawRule(rule: XmlElement): RawRule {
 
 const isOwn = (entry: unknown) => (entry as { SolutionUniqueName?: string } | undefined)?.SolutionUniqueName === OWN.SolutionUniqueName;
 
+const MENU_SWITCHES = ["PopulateDynamically", "PopulateOnlyOnce", "CacheMenuVersions"] as const;
+
 function rawControl(element: XmlElement): RawControl {
     const { Id = "", ...attributes } = element.attributes;
+    const [menu] = elementsOf(element).filter((child) => child.name === "Menu");
     const sections = childrenOf(element, "Menu").map((section) => {
         const [list] = elementsOf(section).filter((child) => child.name === "Controls");
-        return { Item: { Id: list?.attributes.Id, Items: list ? elementsOf(list).map(rawControl) : [] } };
+        return {
+            Id: section.attributes.Id,
+            Sequence: section.attributes.Sequence,
+            Item: { Id: list?.attributes.Id, Items: list ? elementsOf(list).map(rawControl) : [] },
+        };
     });
-    return { ControlType: element.name, ...attributes, Id, ...OWN, ...(sections.length && { Menu: { MenuSection: sections } }) };
+    const isMenu = element.name === "FlyoutAnchor" || element.name === "SplitButton";
+    const switches = isMenu && Object.fromEntries(MENU_SWITCHES.map((name) => [name, attributes[name] === "true"]));
+    return { ControlType: element.name, ...attributes, ...switches, Id, ...OWN, ...(menu && { Menu: { Id: menu.attributes.Id, MenuSection: sections } }) };
 }
 
 const tabsOf = (bar: AppMetadata) => {

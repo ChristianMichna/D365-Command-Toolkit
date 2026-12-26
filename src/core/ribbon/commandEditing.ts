@@ -1,5 +1,5 @@
 /** What a click on a button does and when the button appears. Both belong to its command. */
-import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
+import { element, elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { libraryReference, type Condition } from "./conditions";
 import { GROUP_AT_TOP } from "./appBar";
 import { contextOf, firstModernGroup, sameBar, type BarLocation } from "./location";
@@ -9,7 +9,7 @@ import { BUTTONS_IN_GROUP, isModernPart, MODERN, PARAMETERS } from "./modernPart
 import { FORMULA } from "./ownChains";
 import { withParameters, type Parameter } from "./parameters";
 import { commandsOf, referenceKey } from "./references";
-import { attributesOf, element, isActionOf, isFree, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
+import { attributesOf, isActionOf, isFree, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import { isOfOthersToo, type Surroundings } from "./surroundings";
 import { nameInIds } from "./wholeApp";
 

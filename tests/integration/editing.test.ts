@@ -362,7 +362,8 @@ describe("the preview of a draft", () => {
         state().deleteButton(buttonOf(deleted));
         const preview = shown();
         expect(await run(own(), draft())).toEqual(PROVEN);
-        expect(await loadBar(createFakeDataverseClient(world), LAB, location)).toEqual(withoutHidden(preview));
+        // What the references of the buttons it had before say is only told anew once the ribbon is loaded.
+        expect({ ...(await loadBar(createFakeDataverseClient(world), LAB, location)), texts: {} }).toEqual({ ...withoutHidden(preview), texts: {} });
     });
 
     it("shows the text in the language of the user, although another one says the same", async () => {

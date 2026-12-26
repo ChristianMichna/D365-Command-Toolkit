@@ -43,6 +43,8 @@ interface Props {
     onShowAgain: ((id: string) => void) | null;
     /** The ids of the buttons nobody has published yet. */
     added: ReadonlySet<string>;
+    /** Those of Microsoft that are part of the own ribbon now. */
+    taken: ReadonlySet<string>;
 }
 
 function Row({
@@ -51,6 +53,7 @@ function Row({
     depth = 0,
     note = "",
     isNew = false,
+    isTaken = false,
     isModern = false,
     problems = 0,
     ...props
@@ -61,6 +64,7 @@ function Row({
     depth?: number;
     note?: string;
     isNew?: boolean;
+    isTaken?: boolean;
     isModern?: boolean;
     problems?: number;
 } & Pick<Props, "selection" | "onSelect">) {
@@ -80,6 +84,7 @@ function Row({
             </span>
             {isModern && <span className="pill">{m.list.modern}</span>}
             {isNew && <span className="pill">{m.list.isNew}</span>}
+            {isTaken && <span className="pill">{m.list.ofMicrosoft}</span>}
             {problems > 0 && <span className="pill missing">{m.findings.count(problems)}</span>}
             {off && <Icon name="hidden" />}
         </button>
@@ -106,7 +111,11 @@ export function SideList({ bars, location, own, onLocation, ...props }: Props) {
                     <button key={each} type="button" aria-pressed={each === location} onClick={() => onLocation(each)}>
                         <Icon name={each} />
                         <span className="row-text">{m.places[each].name}</span>
-                        {own && <span className="count">{m.list.ownCount(own.buttons.filter((button) => button.location === each).length)}</span>}
+                        {own && (
+                            <span className="count">
+                                {m.list.ownCount(own.buttons.filter(({ id, location: at }) => at === each && !props.taken.has(id)).length)}
+                            </span>
+                        )}
                     </button>
                 ))}
             </div>
@@ -165,6 +174,7 @@ function Lists({
     addable,
     onShowAgain,
     added,
+    taken,
 }: NonNullable<Props["own"]> & Omit<Props, "own" | "location" | "onLocation">) {
     const m = useMessages();
     const isAtTop = bars.includes("top");
@@ -214,6 +224,7 @@ function Lists({
                             depth={depth}
                             note={chain.button.isOff ? m.chain.isOff : menu ? m.chain.inMenu(menu.label) : chain.button.menu ? m.list.menu : ""}
                             isNew={added.has(chain.button.id)}
+                            isTaken={taken.has(chain.button.id)}
                             isModern={chain.button.modern !== undefined}
                             problems={findingsOf(chain, findings).length}
                             off={status === "hidden" || status === "missing"}

@@ -1,5 +1,6 @@
 /** The changes of a draft in the words of the user. */
 import type { ButtonFact, ChangeGroup } from "../core/ribbon/changeGroups";
+import { isReference } from "../core/ribbon/editing";
 import type { OwnButton } from "../core/ribbon/ownButtons";
 import { isModernGroup } from "../core/ribbon/location";
 import { placeOf } from "../core/ribbon/references";
@@ -24,6 +25,8 @@ function factText(fact: ButtonFact, m: Messages): string {
         case "moved":
         case "icon":
         case "entryOrder":
+        case "hidden":
+        case "original":
             return m.changes[fact.kind];
         case "text": {
             const names = fact.attributes.map((attribute) => m.details.texts[attribute]).join(", ");
@@ -60,6 +63,9 @@ function restyledIn({ button, changes: [change] }: ChangeGroup): string | null {
     return !button && xml ? restyledBy(xml) : null;
 }
 
+/** Only the bar knows how a text of Microsoft reads. */
+const nameOf = ({ id, label }: OwnButton) => (isReference(label) ? shortId(id) : label);
+
 /** A group as a title and what has happened. The facts about entries of a menu name the entry. */
 export function groupText(group: ChangeGroup, m: Messages): { title: string; facts: string[] } {
     const { button, facts, changes } = group;
@@ -73,8 +79,8 @@ export function groupText(group: ChangeGroup, m: Messages): { title: string; fac
         const fact = !first?.before ? m.changes.added : !first.after ? m.changes.deleted : m.changes.changed;
         return { title: `${m.list.kinds[kind] ?? kind}: ${id}`, facts: [fact] };
     }
-    const texts = facts.map((fact) => (fact.button.id === button.id ? factText(fact, m) : `${fact.button.label}: ${factText(fact, m)}`));
-    return { title: button.label, facts: texts.length ? texts : [m.changes.onlyInXml] };
+    const texts = facts.map((fact) => (fact.button.id === button.id ? factText(fact, m) : `${nameOf(fact.button)}: ${factText(fact, m)}`));
+    return { title: nameOf(button), facts: texts.length ? texts : [m.changes.onlyInXml] };
 }
 
 /** What becomes of a button when these changes go out: it returns, it goes, or it only changes. The facts tell the rest. */
@@ -97,6 +103,6 @@ export function effectText(group: ChangeGroup, m: Messages): { effect: "returns"
 /** Names a part by the button it belongs to, as far as one is known. */
 export function partText({ kind, id }: PartName, buttons: OwnButton[]): string {
     const owner = buttons.find((button) => button.id === id || button.action === id || (kind === "CommandDefinition" && button.command === id));
-    if (owner && kind === TRANSLATION) return owner.label;
-    return owner ? `${owner.label} (${kind})` : `${id} (${kind})`;
+    if (owner && kind === TRANSLATION) return nameOf(owner);
+    return owner ? `${nameOf(owner)} (${kind})` : `${id} (${kind})`;
 }

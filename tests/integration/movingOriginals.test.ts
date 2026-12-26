@@ -1,0 +1,232 @@
+/** Moving buttons of Microsoft, from the window to the app, and the way back. How the app takes it was measured on a real environment. */
+import { describe, expect, it } from "vitest";
+import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
+import { everyControl, everyList, loadAppData, rawControls, ribbonId } from "../../src/core/ribbon/appBar";
+import { groupChanges } from "../../src/core/ribbon/changeGroups";
+import type { BarLocation } from "../../src/core/ribbon/location";
+import { loadBar } from "../../src/core/ribbon/modernCommands";
+import { ownButtons } from "../../src/core/ribbon/ownButtons";
+import { ownChains } from "../../src/core/ribbon/ownChains";
+import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
+import type { Place } from "../../src/core/ribbon/placing";
+import { WHOLE_APP } from "../../src/core/ribbon/wholeApp";
+import { asInApp } from "../support/bars";
+import { withParts } from "../support/drafts";
+import { openLab } from "../support/openLab";
+import { inExportMenu, LAB, PROVEN } from "../support/publishing";
+
+const onForm = (key: string) => `Mscrm.Form.cmdkit_lab.${key}`;
+const inView = (key: string) => `Mscrm.HomepageGrid.cmdkit_lab.${key}`;
+const DEACTIVATE = onForm("Deactivate");
+const EXCEL = inView("ExportToExcel");
+
+async function open(location: BarLocation = "form", prepare?: (ribbon: OwnRibbon) => OwnRibbon) {
+    const lab = await openLab(prepare, location);
+    const find = (id: string) => everyControl(lab.shown()).find((control) => control.id === id);
+    const nameOf = (id: string) => ({ id, action: ownButtons(lab.draft()).find((button) => button.id === id && button.list !== null)?.action ?? null });
+    const idsIn = (id: string) =>
+        everyList(lab.shown())
+            .find((list) => list.controls.some((control) => control.id === id))!
+            .controls.map((control) => control.id);
+    return {
+        ...lab,
+        find,
+        idsIn,
+        move: (id: string, place: Place) => lab.state().moveButton(nameOf(id), place),
+        leave: (id: string, isShown: boolean) => lab.state().leaveOwnVersion({ id, action: nameOf(id).action! }, isShown),
+        /** Everything the app has of each button but its place, its number and whose it is. */
+        inApp: async () => {
+            const data = await loadAppData(createFakeDataverseClient(lab.world), LAB.name, location);
+            const plain = rawControls(data, location).map(({ control: { Menu, ...control } }) => [
+                ribbonId(control.Id),
+                {
+                    ...control,
+                    Id: "",
+                    Command: "",
+                    PopulateQueryCommand: "",
+                    commands: [control.Command, control.PopulateQueryCommand].map((each = "") => ribbonId(each)),
+                    Sequence: "",
+                    SolutionUniqueName: "",
+                    isMenu: Boolean(Menu?.MenuSection?.length),
+                },
+            ]);
+            return Object.fromEntries(plain) as Record<string, object>;
+        },
+        /**
+         * Publishes the draft; the app must then have what the preview has shown, and the window goes on from there.
+         * @param unseen The actions whose change nobody can tell from the app.
+         */
+        arrives: async (unseen: string[] = []) => {
+            expect(lab.state().findings).toEqual({ status: "ready", value: [] });
+            const [preview, draft] = [lab.shown(), lab.draft()];
+            const app = { ...PROVEN.proof.app, unseen: unseen.map((id) => ({ kind: "CustomAction", id })) };
+            expect(await lab.run(lab.own(), draft)).toEqual({ ...PROVEN, proof: { ...PROVEN.proof, app } });
+            expect(asInApp(await loadBar(createFakeDataverseClient(lab.world), LAB, location))).toEqual(asInApp(preview));
+            lab.state().settle(LAB, draft);
+            await lab.state().openTable(LAB, location);
+        },
+    };
+}
+
+describe("a button of Microsoft", () => {
+    it.each([
+        ["within its group", { beside: onForm("Save"), side: "before" }],
+        ["behind an own one", { beside: "cmdkit.lab.R3.Button", side: "after" }],
+        ["into another group", { beside: onForm("Assign"), side: "before" }],
+    ] as Array<[string, Extract<Place, { beside: string }>]>)("moves %s and stays the same otherwise", async (_, place) => {
+        const { state, move, find, idsIn, inApp, arrives, own, draft } = await open();
+        const [before, control] = [await inApp(), find(DEACTIVATE)!];
+        move(DEACTIVATE, place);
+        const ids = idsIn(place.beside);
+        expect(ids[ids.indexOf(place.beside) + (place.side === "before" ? -1 : 1)]).toBe(DEACTIVATE);
+        expect(find(DEACTIVATE)).toMatchObject({ label: "Deactivate", icon: control.icon, conditions: control.conditions, command: control.command });
+        expect(state().edits!.past).toHaveLength(1);
+        expect(groupChanges(own(), draft())).toMatchObject([{ button: { id: DEACTIVATE }, facts: [{ kind: "moved" }], changes: [{}, {}] }]);
+        await arrives();
+        expect(await inApp()).toEqual(before);
+        expect(idsIn(place.beside)).toEqual(ids);
+    });
+
+    it("can go on from there, and comes back to where it was", async () => {
+        const { move, leave, idsIn, find, changes, shown, arrives } = await open();
+        const before = asInApp(shown());
+        move(DEACTIVATE, { beside: onForm("Save"), side: "before" });
+        move(DEACTIVATE, { beside: onForm("Save"), side: "after" });
+        expect(idsIn(DEACTIVATE).slice(0, 2)).toEqual([onForm("Save"), DEACTIVATE]);
+        leave(DEACTIVATE, true);
+        expect(changes()).toEqual([]);
+
+        move(DEACTIVATE, { beside: onForm("Save"), side: "before" });
+        await arrives();
+        move(DEACTIVATE, { beside: onForm("Assign"), side: "after" });
+        expect(changes()).toHaveLength(1);
+        leave(DEACTIVATE, true);
+        expect(find(DEACTIVATE)).toMatchObject({ label: "Deactivate" });
+        await arrives();
+        expect(asInApp(shown())).toEqual(before);
+    });
+
+    it("is hidden for everybody without its copy, and shown again in its own place", async () => {
+        const { state, move, leave, find, shown, arrives, inApp } = await open();
+        const before = asInApp(shown());
+        move(DEACTIVATE, { beside: onForm("Save"), side: "before" });
+        leave(DEACTIVATE, false);
+        await arrives();
+        expect(await inApp()).not.toHaveProperty([DEACTIVATE]);
+        expect(find(DEACTIVATE)).toMatchObject({ isHidden: true });
+        state().showAgain(DEACTIVATE);
+        await arrives();
+        expect(asInApp(shown())).toEqual(before);
+    });
+
+    it("stays as it is when it cannot move or stands there already", async () => {
+        const { state, move, changes, idsIn } = await open();
+        const next = idsIn(DEACTIVATE)[idsIn(DEACTIVATE).indexOf(DEACTIVATE) + 1]!;
+        move(DEACTIVATE, { beside: next, side: "before" });
+        move("cmdkit_mod.none", { beside: next, side: "before" });
+        // It is hidden for everybody.
+        move(onForm("SaveAndClose"), { beside: next, side: "before" });
+        expect(changes()).toEqual([]);
+        expect(state().edits).toBeNull();
+    });
+
+    it("takes the icon along that it was given before", async () => {
+        const { state, move, find, arrives, draft } = await open();
+        state().setImage({ id: DEACTIVATE, action: null, written: find(DEACTIVATE)!.written }, "Add");
+        await arrives();
+        move(DEACTIVATE, { beside: onForm("Save"), side: "before" });
+        expect(ownButtons(draft()).filter(({ id }) => id === DEACTIVATE)).toHaveLength(1);
+        expect(find(DEACTIVATE)).toMatchObject({ icon: { kind: "image", file: "Add" }, label: "Deactivate" });
+        await arrives();
+    });
+
+    it("moves too when another tool has written it anew in its place", async () => {
+        const changed = `<CustomAction Id="other.Deactivate" Location="${DEACTIVATE}" Sequence="60"><CommandUIDefinition><Button Id="${DEACTIVATE}" Command="Mscrm.Form.Deactivate" LabelText="Stop" Sequence="60" /></CommandUIDefinition></CustomAction>`;
+        const { move, find, idsIn, arrives } = await open("form", (ribbon) => withParts(ribbon, changed));
+        move(DEACTIVATE, { beside: onForm("Save"), side: "before" });
+        expect(idsIn(DEACTIVATE)[0]).toBe(DEACTIVATE);
+        expect(find(DEACTIVATE)).toMatchObject({ label: "Stop" });
+        await arrives();
+    });
+
+    it("reads like Microsoft's among the own ones", async () => {
+        const { move, draft, shown } = await open();
+        move(DEACTIVATE, { beside: onForm("Save"), side: "before" });
+        const chain = ownChains(draft(), shown()).find(({ button }) => button.id === DEACTIVATE)!;
+        expect(chain.button.label).toBe("Deactivate");
+        expect(chain.explained).toBe(true);
+        expect(chain.conditions.map(({ id }) => id)).toContain("Mscrm.PrimaryIsActive");
+    });
+});
+
+describe("a menu of Microsoft", () => {
+    it.each([
+        ["with its entries", EXCEL],
+        ["that the app fills by itself", inView("WordTemplate")],
+        ["with menus in it", inView("Flows.RefreshCommandBar.Flows")],
+    ])("%s moves as a whole", async (_, id) => {
+        const { move, idsIn, find, inApp, arrives } = await open("view");
+        const [before, entries] = [await inApp(), find(id)!.menu];
+        move(id, { beside: inView("NewRecord"), side: "before" });
+        expect(idsIn(id)[0]).toBe(id);
+        const plain = (menu: typeof entries) => JSON.parse(JSON.stringify(menu, (key, value: unknown) => (key === "written" ? undefined : value))) as unknown;
+        expect(plain(find(id)!.menu)).toEqual(plain(entries));
+        await arrives();
+        expect(await inApp()).toEqual(before);
+    });
+
+    it("keeps the own entries, wherever it goes", async () => {
+        const { move, leave, idsIn, find, arrives, shown } = await open("view", (ribbon) => withParts(ribbon, inExportMenu));
+        const before = asInApp(shown());
+        const entries = () => find(EXCEL)!.menu![0]!.controls.map(({ id }) => id);
+        const [first] = entries();
+        expect(entries()).toContain("own.Export.Button");
+        move(EXCEL, { beside: inView("NewRecord"), side: "before" });
+        expect(entries()).toContain("own.Export.Button");
+        await arrives();
+        // Among Microsoft's, its number no longer counts: the menu is written by the ribbon now.
+        move("own.Export.Button", { beside: first!, side: "before" });
+        move("cmdkit.lab.V1.Button", { beside: first!, side: "after" });
+        expect(entries().slice(0, 3)).toEqual(["own.Export.Button", first, "cmdkit.lab.V1.Button"]);
+        await arrives();
+        leave(EXCEL, true);
+        expect(idsIn(EXCEL)[0]).not.toBe(EXCEL);
+        expect(entries()).toEqual(expect.arrayContaining(["own.Export.Button", "cmdkit.lab.V1.Button", first]));
+        // They are the same ones, only written elsewhere.
+        await arrives(["own.Export.CustomAction", "cmdkit.lab.V1.CustomAction"]);
+        expect(entries()).toHaveLength(before.groups.flatMap(({ list }) => list.controls).find(({ id }) => id === EXCEL)!.menu![0]!.controls.length + 1);
+    });
+
+    it("leaves out what is hidden in it, and has it again when it comes back", async () => {
+        const entry = inView("StaticWorksheetAll");
+        const { state, move, leave, find, arrives, changes } = await open("view");
+        state().hide(entry);
+        move(EXCEL, { beside: inView("NewRecord"), side: "before" });
+        expect(find(EXCEL)!.menu![0]!.controls.map(({ id }) => id)).not.toContain(entry);
+        await arrives();
+        leave(EXCEL, true);
+        state().showAgain(entry);
+        await arrives();
+        expect(find(EXCEL)!.menu![0]!.controls.map(({ id }) => id)).toContain(entry);
+        expect(changes()).toEqual([]);
+    });
+
+    it("lets one of its entries move, also out of it", async () => {
+        const entry = inView("StaticWorksheetAll");
+        const { move, find, idsIn, arrives } = await open("view");
+        const [first] = find(EXCEL)!.menu![0]!.controls;
+        move(entry, { beside: first!.id, side: "before" });
+        expect(idsIn(first!.id)[0]).toBe(entry);
+        await arrives();
+        move(entry, { beside: inView("NewRecord"), side: "before" });
+        expect(idsIn(inView("NewRecord")).slice(0, 2)).toEqual([entry, inView("NewRecord")]);
+        await arrives();
+    });
+});
+
+it("nothing at the very top moves", async () => {
+    const { state, shown, draft } = await openLab();
+    await state().openTable({ ...WHOLE_APP, displayName: "Whole app" }, "top");
+    const [first, second] = everyControl(shown()).map(({ id }) => id);
+    expect(state().withMoved({ id: first!, action: null }, { beside: second!, side: "after" })).toBe(draft());
+});

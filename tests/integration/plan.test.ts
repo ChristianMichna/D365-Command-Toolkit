@@ -363,6 +363,28 @@ describe("a plan of an AI", () => {
         ]);
     });
 
+    it("moves buttons and menus of Microsoft, and brings the originals back", async () => {
+        connect();
+        const move: Input = { do: "moveButton", button: SAVE, place: { after: R3 } };
+        const moved = await after([move, { do: "setText", button: SAVE, text: "label", value: "Keep" }]);
+        expect(moved.order!.at(moved.order!.indexOf("Drei") + 1)).toBe("Keep");
+        expect(moved.find(SAVE)).toMatchObject({ isMoved: true, command: { id: "Mscrm.SavePrimary", isOwn: false }, click: null });
+        const { order: before } = await after([{ do: "setIcon", button: R1, icon: "Add" }]);
+        const back = await after([move, { do: "showAgain", button: SAVE }, { do: "setIcon", button: R1, icon: "Add" }]);
+        expect(back.order).toEqual(before);
+        expect(back.find(SAVE)).toBeUndefined();
+        for (const change of ["hide", "deleteButton"])
+            expect((await after([move, { do: change, button: SAVE }])).order).toEqual(before!.filter((label) => label !== "Save"));
+        const splits = [
+            {
+                do: "moveButton",
+                button: "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel",
+                place: { into: "Mscrm.HomepageGrid.cmdkit_lab.Flows.RefreshCommandBar" },
+            },
+        ];
+        expect(await problemsOf(splits, { bar: "view" })).toHaveLength(1);
+    });
+
     it("cannot move a button that stands in the place of another one", async () => {
         connect((world) => store(world, placedIn("", "own.Instead", 10).replace("._children", ACTIVATE)));
         expect(await problemsOf([{ do: "moveButton", button: "own.Instead", place: { after: R1 } }])).toEqual([

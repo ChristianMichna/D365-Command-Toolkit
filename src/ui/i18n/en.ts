@@ -82,6 +82,8 @@ export interface Messages {
         menu: string;
         /** Marks a button that is not published yet. */
         isNew: string;
+        /** At a button of Microsoft this ribbon has moved. */
+        ofMicrosoft: string;
         modern: string;
         elsewhere: string;
         forAllTables: string;
@@ -315,8 +317,14 @@ export interface Messages {
         hide: string;
         /** Changing it would mean to copy the menu, and the app could not fill it any more. */
         menuIconHint: string;
-        iconLater: string;
-        iconElsewhere: (place: string) => string;
+        later: string;
+        elsewhere: (place: string) => string;
+        cannotMove: string;
+        /** Before the user moves a button of Microsoft. */
+        moveHint: string;
+        /** At a button of Microsoft this ribbon has moved. */
+        ownVersion: string;
+        restore: string;
         showAgain: string;
         hideThis: (label: string) => string;
         showThisAgain: (label: string) => string;
@@ -450,6 +458,7 @@ export interface Messages {
         originalIcon: string;
         entryOrder: string;
         hidden: string;
+        original: string;
         shownAgain: string;
         text: (field: string, before: string, after: string) => string;
         conditionAdded: (condition: string) => string;
@@ -724,6 +733,7 @@ export const en: Messages = {
         },
         menu: "Menu",
         isNew: "new",
+        ofMicrosoft: "Microsoft",
         modern: "modern",
         elsewhere: "Place not known",
         forAllTables: "For all tables",
@@ -955,7 +965,7 @@ export const en: Messages = {
         title: "Preview",
         situation: "Situation",
         bar: "Bar",
-        hint: "Click a button to select it, or a menu to open it. Drag your own buttons to their place.",
+        hint: "Click a button to select it, or a menu to open it. Drag buttons to their place.",
         hintAtTop: "The app shows only the icon here, and the label as a tooltip. Your buttons stand to the right of Microsoft’s.",
         atTop: { appName: "Name of the app", buttons: { search: "Search", add: "New", filter: "Filter", settings: "Settings", help: "Help" } },
         records: { existing: "Existing record", new: "New record", inactive: "Inactive record" },
@@ -998,8 +1008,13 @@ export const en: Messages = {
         hiddenForAll: "Hidden for everybody in this ribbon.",
         hide: "Hide for everybody",
         menuIconHint: "The icon of a menu of Microsoft cannot change.",
-        iconLater: "The icon can only change once the button is back after publishing.",
-        iconElsewhere: (place) => `The icon cannot change here. This button belongs to “${place}”.`,
+        later: "Icon and place can only change once the button is back after publishing.",
+        cannotMove: "This button cannot move, because the app does not tell everything about it.",
+        elsewhere: (place) => `Icon and place cannot change here. This button belongs to “${place}”.`,
+        moveHint:
+            "Once you move this button, it is part of your ribbon. Changes Microsoft makes to it later no longer arrive. You can always go back to the original.",
+        ownVersion: "A button of Microsoft that your ribbon has moved. Changes Microsoft makes to it later do not arrive here.",
+        restore: "Back to the original",
         showAgain: "Show again",
         hideThis: (label) => `Hide “${label}” for everybody`,
         showThisAgain: (label) => `Show “${label}” again`,
@@ -1148,6 +1163,7 @@ export const en: Messages = {
         originalIcon: "The original icon again",
         entryOrder: "Entries in another order",
         hidden: "Hidden for everybody",
+        original: "Microsoft's original again",
         shownAgain: "Shown again",
         text: (field, before, after) => (after ? `${field}: ${before ? `“${before}” is now ` : ""}“${after}”` : `${field} “${before}” removed`),
         conditionAdded: (condition) => `New condition: ${condition}`,

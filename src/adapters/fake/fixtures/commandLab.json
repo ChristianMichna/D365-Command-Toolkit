@@ -768,6 +768,16 @@
     "ismanaged": true,
     "entity": null,
     "diffid": "AccessChecker.OpenDialog.Button.Label"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "diffid": "AIBuilder.Flyout.Label"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "diffid": "AIBuilder.Flyout.Label.ToolTip"
    }
   ],
   "ribboncommands": [
@@ -1268,6 +1278,181 @@
     "ismanaged": true,
     "entity": null,
     "command": "Mscrm.Form.CloseActivity"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "AIBuilder.Command.Flyout"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "AIBuilder.Command.PopulateFlyoutMenu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Charts"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Charts.Flyout"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Disabled"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.DocumentTemplate.Populate.Flyout"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.DocumentTemplate.Templates"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.DynamicMenu.Form.Flows.PopulateFlowMenu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.DynamicMenu.Form.Flows.PopulateMenu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.DynamicMenu.Form.Flows.PopulateStaticFlowMenu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.DynamicMenu.Form.Flows.PopulateWorkFlowMenu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.DynamicMenu.Grid.Flows.PopulateFlowMenu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.DynamicMenu.Grid.Flows.PopulateMenu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.DynamicMenu.Grid.Flows.PopulateStaticFlowMenu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.DynamicMenu.Grid.Flows.PopulateWorkFlowMenu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ExportToExcel"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Form.Flows"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Form.Flows.ManageRunFlow"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Form.Flows.RunWorkflow"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Form.Process"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Form.WordTemplate"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.Form.WordTemplate.Populate.Flyout"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.HomepageGrid.DeleteSplitButtonCommand"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.HomepageGrid.WordTemplate"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.HomepageGrid.WordTemplate.Populate.Flyout"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ImportDataFromExcel"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ReportMenu.Form"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ReportMenu.Grid"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ReportsMenu.Populate.Form"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.ReportsMenu.Populate.Grid"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.SendShortcutSelected.AlwaysEnabled"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.SubGrid.{!EntityLogicalName}.ContextualTabs"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.VisualizationTab.CloseDesigner"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.VisualizationTab.SaveChart"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "command": "Mscrm.VisualizationTools.Command"
    }
   ],
   "ribbonrules": [
@@ -2534,6 +2719,56 @@
     "webresourcetype": 3,
     "content": "Q2xpZW50VXRpbGl0eS5DbGllbnRVdGlsLmlzVUNJID0gZnVuY3Rpb24gKCkgeyByZXR1cm4gdHJ1ZTsgfTs=",
     "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000100",
+    "name": "AppCommon/_imgs/ico/16_SSF.svg",
+    "webresourcetype": 11,
+    "ishidden": {
+     "Value": false
+    },
+    "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjQyNDI0IiBzdHJva2Utd2lkdGg9IjEuMiIgZD0iTTMgMi41aDEwdjExSDN6TTMgNmgxME0zIDkuNWgxME03IDZ2Ny41Ii8+PC9zdmc+",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000101",
+    "name": "OpenInSidePaneIcon.svg",
+    "webresourcetype": 11,
+    "ishidden": {
+     "Value": false
+    },
+    "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjQyNDI0IiBzdHJva2Utd2lkdGg9IjEuMiIgZD0iTTEuNSAyLjVoMTN2MTFoLTEzek0xMCAyLjV2MTEiLz48L3N2Zz4=",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000102",
+    "name": "PowerBI.svg",
+    "webresourcetype": 11,
+    "ishidden": {
+     "Value": true
+    },
+    "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjQyNDI0IiBzdHJva2Utd2lkdGg9IjEuMiIgZD0iTTMgMTMuNXYtNE02LjUgMTMuNXYtN00xMCAxMy41di05TTEzLjUgMTMuNXYtMTEiLz48L3N2Zz4=",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000103",
+    "name": "accessChecker_icon",
+    "webresourcetype": 11,
+    "ishidden": {
+     "Value": false
+    },
+    "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjQyNDI0IiBzdHJva2Utd2lkdGg9IjEuMiIgZD0iTTggMS41bDUuNSAydjRjMCAzLjUtMi41IDYtNS41IDctMy0xLTUuNS0zLjUtNS41LTd2LTR6TTUuNSA4bDIgMiAzLTQiLz48L3N2Zz4=",
+    "dependencyxml": null
+   },
+   {
+    "webresourceid": "b1b1b1b1-0000-4000-8000-000000000104",
+    "name": "msdyn_AIBuilder.svg",
+    "webresourcetype": 11,
+    "ishidden": {
+     "Value": true
+    },
+    "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjQyNDI0IiBzdHJva2Utd2lkdGg9IjEuMiIgZD0iTTggMS41bDEuNSA1IDUgMS41LTUgMS41LTEuNSA1LTEuNS01LTUtMS41IDUtMS41eiIvPjwvc3ZnPg==",
+    "dependencyxml": null
    }
   ],
   "ribbontabtocommandmaps": [
@@ -3461,6 +3696,166 @@
     "ismanaged": true,
     "controlid": "Mscrm.TeamsChatCommandButton",
     "entity": null
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "AIBuilder.{!EntityLogicalName}.Flyout.Menu.Dummy"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "AIBuilder.{!EntityLogicalName}.Flyout.Menu.MenuSection.Dummy"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Flows.RefreshCommandBar.Flows.Menu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.Form.{!EntityLogicalName}.Flows.RefreshCommandBar.Flows.MenuSection"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.AllEntities.VisualizationTab.Close"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.AllEntities.VisualizationTab.Close.Close"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.AllEntities.VisualizationTab.Close.Controls"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.AllEntities.VisualizationTab.Save"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.AllEntities.VisualizationTab.Save.Controls"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.AllEntities.VisualizationTab.Save.Save"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Chart.Charts"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Chart.Layout"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Charts.Menu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Charts.MenuSection0"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.DeleteMenu.Menu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.DeleteMenu.MenuSection"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Developer.Customize"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ExportToExcel.Menu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ExportToExcel.MenuSection"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Flows.RefreshCommandBar.Flows.Menu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Flows.RefreshCommandBar.Flows.MenuSection"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ImportDataFromExcel.Menu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.ImportDataFromExcel.MenuSection"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MBPF.Menu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.MBPF.MenuSection"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Send.Menu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.Send.MenuSection"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.HomepageGrid.{!EntityLogicalName}.View.Refresh"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.Charts.Menu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.Charts.MenuSection0"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.ExportToExcel.Menu"
+   },
+   {
+    "ismanaged": true,
+    "entity": null,
+    "controlid": "Mscrm.SubGrid.{!EntityLogicalName}.ExportToExcel.MenuSection"
    }
   ],
   "appmodules": [
@@ -5278,7 +5673,10 @@
                "ToolTipTitle": "$Resources:RefreshCommandBar.Process",
                "ToolTipDescription": "$Resources:Ribbon.Tooltip.Process",
                "ModernImage": "Process",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": false,
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               }
              ],
              "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.Actions.Controls"
@@ -5390,7 +5788,11 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.RunFlow",
                "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.RunFlow",
                "ModernImage": "Flows",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": true,
+               "PopulateQueryCommand": "cmdkit_lab|NoRelationship|Form|Mscrm.DynamicMenu.Form.Flows.PopulateMenu",
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "FlyoutAnchor",
@@ -5408,7 +5810,11 @@
                      "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.ManageFlows",
                      "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.ManageFlows",
                      "ModernImage": "Flows",
-                     "SolutionUniqueName": "System"
+                     "SolutionUniqueName": "System",
+                     "PopulateDynamically": true,
+                     "PopulateQueryCommand": "cmdkit_lab|NoRelationship|Form|Mscrm.DynamicMenu.Form.Flows.PopulateStaticFlowMenu",
+                     "PopulateOnlyOnce": false,
+                     "CacheMenuVersions": false
                     },
                     {
                      "ControlType": "FlyoutAnchor",
@@ -5419,7 +5825,11 @@
                      "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.RunFlow",
                      "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.RunFlow",
                      "ModernImage": "Flows",
-                     "SolutionUniqueName": "System"
+                     "SolutionUniqueName": "System",
+                     "PopulateDynamically": true,
+                     "PopulateQueryCommand": "cmdkit_lab|NoRelationship|Form|Mscrm.DynamicMenu.Form.Flows.PopulateFlowMenu",
+                     "PopulateOnlyOnce": false,
+                     "CacheMenuVersions": false
                     },
                     {
                      "ControlType": "FlyoutAnchor",
@@ -5430,7 +5840,11 @@
                      "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.RunWorkflow",
                      "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.RunWorkflow",
                      "ModernImage": "Flows",
-                     "SolutionUniqueName": "System"
+                     "SolutionUniqueName": "System",
+                     "PopulateDynamically": true,
+                     "PopulateQueryCommand": "cmdkit_lab|NoRelationship|Form|Mscrm.DynamicMenu.Form.Flows.PopulateWorkFlowMenu",
+                     "PopulateOnlyOnce": false,
+                     "CacheMenuVersions": false
                     }
                    ],
                    "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.Flows.RefreshCommandBar.Flows.Controls"
@@ -5448,7 +5862,10 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.Flows",
                "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.Flows",
                "ModernImage": "Flows",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": false,
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               }
              ],
              "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.Workflow.Controls"
@@ -5471,7 +5888,11 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.WordTemplate.Templates",
                "ToolTipDescription": "$Resources:Ribbon.Tooltip.WordTemplate",
                "ModernImage": "WordTemplates",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": true,
+               "PopulateQueryCommand": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.WordTemplate.Populate.Flyout",
+               "PopulateOnlyOnce": true,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "FlyoutAnchor",
@@ -5482,7 +5903,11 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Report.RunReport",
                "ToolTipDescription": "$Resources:Ribbon.Tooltip.RunReport",
                "ModernImage": "Report",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": true,
+               "PopulateQueryCommand": "cmdkit_lab|NoRelationship|Form|Mscrm.ReportsMenu.Populate.Form",
+               "PopulateOnlyOnce": true,
+               "CacheMenuVersions": false
               }
              ],
              "Id": "cmdkit_lab|NoRelationship|Form|Mscrm.Form.cmdkit_lab.MainTab.ExportData.Controls"
@@ -8990,7 +9415,10 @@
                "ToolTipTitle": "$Resources:Mscrm_HomepageGrid_Other_MainTab_Management_Delete_ToolTipTitle",
                "ToolTipDescription": "$Resources(EntityPluralDisplayName):Ribbon.HomepageGrid.Tooltip.Delete",
                "ModernImage": "Remove",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": false,
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "FlyoutAnchor",
@@ -9012,7 +9440,10 @@
                "Sequence": "25",
                "ToolTipTitle": "$Resources:MobileClient.Commands.ChangeControl",
                "ToolTipDescription": "$Resources:WebClient.Commands.ChangeControl.Description",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": false,
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "Button",
@@ -9268,7 +9699,10 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Record.Shortcut.Send",
                "ToolTipDescription": "$Resources:Mscrm_HomepageGrid_Other_MainTab_ExportData_Send_ToolTipDescription",
                "ModernImage": "EmailLink",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": false,
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "Button",
@@ -9302,7 +9736,11 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.RunFlow",
                "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.RunFlow",
                "ModernImage": "Flows",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": true,
+               "PopulateQueryCommand": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.DynamicMenu.Grid.Flows.PopulateMenu",
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "FlyoutAnchor",
@@ -9320,7 +9758,11 @@
                      "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.ManageFlows",
                      "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.ManageFlows",
                      "ModernImage": "Flows",
-                     "SolutionUniqueName": "System"
+                     "SolutionUniqueName": "System",
+                     "PopulateDynamically": true,
+                     "PopulateQueryCommand": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.DynamicMenu.Grid.Flows.PopulateStaticFlowMenu",
+                     "PopulateOnlyOnce": false,
+                     "CacheMenuVersions": false
                     },
                     {
                      "ControlType": "FlyoutAnchor",
@@ -9331,7 +9773,11 @@
                      "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.RunFlow",
                      "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.RunFlow",
                      "ModernImage": "Flows",
-                     "SolutionUniqueName": "System"
+                     "SolutionUniqueName": "System",
+                     "PopulateDynamically": true,
+                     "PopulateQueryCommand": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.DynamicMenu.Grid.Flows.PopulateFlowMenu",
+                     "PopulateOnlyOnce": false,
+                     "CacheMenuVersions": false
                     },
                     {
                      "ControlType": "FlyoutAnchor",
@@ -9342,7 +9788,11 @@
                      "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.RunWorkflow",
                      "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.RunWorkflow",
                      "ModernImage": "Flows",
-                     "SolutionUniqueName": "System"
+                     "SolutionUniqueName": "System",
+                     "PopulateDynamically": true,
+                     "PopulateQueryCommand": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.DynamicMenu.Grid.Flows.PopulateWorkFlowMenu",
+                     "PopulateOnlyOnce": false,
+                     "CacheMenuVersions": false
                     }
                    ],
                    "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Flows.RefreshCommandBar.Flows.Controls"
@@ -9360,7 +9810,10 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.Flows",
                "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.Flows",
                "ModernImage": "Flows",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": false,
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "FlyoutAnchor",
@@ -9398,7 +9851,10 @@
                "Command": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.Disabled",
                "Id": "cmdkit_lab|NoRelationship|HomePageGrid|AIBuilder.cmdkit_lab.Flyout.Dummy",
                "LabelText": "AIBuilder Hidden",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": false,
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "FlyoutAnchor",
@@ -9407,7 +9863,11 @@
                "LabelText": "$LocLabels:AIBuilder.Flyout.Label",
                "ToolTipTitle": "$LocLabels:AIBuilder.Flyout.Label.ToolTip",
                "ModernImage": "$webresource:msdyn_AIBuilder.svg",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": true,
+               "PopulateQueryCommand": "cmdkit_lab|NoRelationship|HomePageGrid|AIBuilder.Command.PopulateFlyoutMenu",
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               }
              ],
              "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.MainTab.Workflow.Controls"
@@ -9430,7 +9890,11 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Report.RunReport",
                "ToolTipDescription": "$Resources:Ribbon.Tooltip.RunReport",
                "ModernImage": "Report",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": true,
+               "PopulateQueryCommand": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.ReportsMenu.Populate.Grid",
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "FlyoutAnchor",
@@ -9441,7 +9905,11 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.DocumentTemplate.Templates",
                "ToolTipDescription": "$Resources:Ribbon.Tooltip.DocumentTemplate",
                "ModernImage": "DocumentTemplates",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": true,
+               "PopulateQueryCommand": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.DocumentTemplate.Populate.Flyout",
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "FlyoutAnchor",
@@ -9452,7 +9920,11 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.WordTemplate.Templates",
                "ToolTipDescription": "$Resources:Ribbon.Tooltip.WordTemplate",
                "ModernImage": "WordTemplates",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": true,
+               "PopulateQueryCommand": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.WordTemplate.Populate.Flyout",
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "SplitButton",
@@ -9532,7 +10004,10 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Export.ExportToExcel",
                "ToolTipDescription": "$Resources:Ribbon.Tooltip.ExportToExcel",
                "ModernImage": "ExportToExcel",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": false,
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "Button",
@@ -9589,7 +10064,10 @@
                "ToolTipTitle": "$Resources:MobileClient.Commands.ImportFromExcel",
                "ToolTipDescription": "$Resources:Ribbon.Tooltip.ImportFromExcel",
                "ModernImage": "ExportToExcel",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": false,
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               }
              ],
              "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.MainTab.ExportData.Controls"
@@ -9645,7 +10123,10 @@
                "Sequence": "10",
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.View.Charts",
                "ToolTipDescription": "$Resources:Ribbon.Tooltip.Charts",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": false,
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               }
              ],
              "Id": "cmdkit_lab|NoRelationship|HomePageGrid|Mscrm.HomepageGrid.cmdkit_lab.Chart.Layout.Controls"
@@ -14326,7 +14807,10 @@
                "Sequence": "20",
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Visuals.Charts",
                "ToolTipDescription": "$Resources:Ribbon.Tooltip.Charts",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": false,
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               }
              ],
              "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.MainTab.Layout.Controls"
@@ -14349,7 +14833,11 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Workflow.RunFlow",
                "ToolTipDescription": "$Resources(EntityDisplayName):Ribbon.Tooltip.RunFlow",
                "ModernImage": "Flows",
-               "SolutionUniqueName": "MicrosoftFlowExtensionsCore"
+               "SolutionUniqueName": "MicrosoftFlowExtensionsCore",
+               "PopulateDynamically": true,
+               "PopulateQueryCommand": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.DynamicMenu.Grid.Flows.PopulateMenu",
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               }
              ],
              "Id": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.SubGrid.cmdkit_lab.MainTab.Workflow.Controls"
@@ -14372,7 +14860,11 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.Report.RunReport",
                "ToolTipDescription": "$Resources:Ribbon.Tooltip.RunReport",
                "ModernImage": "Report",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": true,
+               "PopulateQueryCommand": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.ReportsMenu.Populate.Grid",
+               "PopulateOnlyOnce": true,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "FlyoutAnchor",
@@ -14383,7 +14875,11 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.DocumentTemplate.Templates",
                "ToolTipDescription": "$Resources:Ribbon.Tooltip.DocumentTemplate",
                "ModernImage": "DocumentTemplates",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": true,
+               "PopulateQueryCommand": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.DocumentTemplate.Populate.Flyout",
+               "PopulateOnlyOnce": true,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "FlyoutAnchor",
@@ -14394,7 +14890,11 @@
                "ToolTipTitle": "$Resources:Ribbon.HomepageGrid.Data.WordTemplate.Templates",
                "ToolTipDescription": "$Resources:Ribbon.Tooltip.WordTemplate",
                "ModernImage": "WordTemplates",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": true,
+               "PopulateQueryCommand": "cmdkit_lab|NoRelationship|SubGridStandard|Mscrm.HomepageGrid.WordTemplate.Populate.Flyout",
+               "PopulateOnlyOnce": true,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "SplitButton",
@@ -14474,7 +14974,10 @@
                "ToolTipTitle": "$Resources(EntityPluralDisplayName):Ribbon.SubGrid.Data.Export.ExportToExcel",
                "ToolTipDescription": "$Resources:Ribbon.Tooltip.ExportToExcel",
                "ModernImage": "ExportToExcel",
-               "SolutionUniqueName": "System"
+               "SolutionUniqueName": "System",
+               "PopulateDynamically": false,
+               "PopulateOnlyOnce": false,
+               "CacheMenuVersions": false
               },
               {
                "ControlType": "Button",

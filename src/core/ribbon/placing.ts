@@ -1,6 +1,6 @@
 /** Moves own buttons and menu entries, and deletes them. Every function returns a new ribbon, or the same one when there is nothing to change. */
 import type { App } from "../apps";
-import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
+import { element, elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import { everyControl, everyList, type AppBar, type BarControl, type BarList } from "./appBar";
 import { inOrder, numbersFor, ordersOf } from "./barOrder";
 import { isModernGroup, sameBar } from "./location";
@@ -8,7 +8,7 @@ import { APP, BUTTONS_IN_GROUP, isModernPart } from "./modernParts";
 import { CONTROLS, entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon, RibbonPart } from "./ownRibbon";
 import { definitionsIn, placeOf, referenceKey, referencesIn } from "./references";
-import { attributesOf, element, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
+import { attributesOf, isActionOf, mapInside, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import { isNeededByTables, isOfOthersToo, type Surroundings } from "./surroundings";
 
 /** Next to another button or entry, or at the end of a group or menu list. */
@@ -46,7 +46,7 @@ function inTime(ribbon: OwnRibbon, id: string, seen: string[] = []): OwnRibbon {
 }
 
 /** Takes a button out of its action, and the action with it when nothing else is in there. */
-function takenOut(ribbon: OwnRibbon, button: ButtonName): { rest: OwnRibbon; control: XmlElement } | null {
+export function takenOut(ribbon: OwnRibbon, button: ButtonName): { rest: OwnRibbon; control: XmlElement } | null {
     const part = ribbon.parts.find(isActionOf(button));
     const isIt = ({ name, attributes }: XmlElement) => CONTROLS.has(name) && attributes.Id === button.id;
     const control = part && withDescendants(part.xml).find(isIt);
@@ -264,7 +264,7 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
 }
 
 /** Lets the action of a button put it into a list. One that shares its action with others gets an action of its own. */
-function addedTo(ribbon: OwnRibbon, list: string, button: ButtonName, surroundings: Surroundings | null): OwnRibbon {
+export function addedTo(ribbon: OwnRibbon, list: string, button: ButtonName, surroundings: Surroundings | null): OwnRibbon {
     const taken = takenOut(ribbon, button);
     if (!taken) return ribbon;
     const Location = `${list}._children`;

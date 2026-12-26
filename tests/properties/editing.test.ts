@@ -20,10 +20,10 @@ import { setText, textsOf } from "../../src/core/ribbon/editing";
 import { hide, showAgain } from "../../src/core/ribbon/hiding";
 import { iconOf } from "../../src/core/ribbon/icon";
 import { isModernGroup, locationOf, sameBar } from "../../src/core/ribbon/location";
-import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownChains, type Chain } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
-import { deleteButton, moveButton, type Place } from "../../src/core/ribbon/placing";
+import { deleteButton, type Place } from "../../src/core/ribbon/placing";
+import { movableIn, moveAny, movedOriginals, withoutOwnVersion } from "../../src/core/ribbon/movingOriginals";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { changesBetween, type RibbonChange } from "../../src/core/ribbon/ribbonChanges";
@@ -31,7 +31,7 @@ import { restyle, withoutRestyling } from "../../src/core/ribbon/restyling";
 import { filledIn, type Parameter } from "../../src/core/ribbon/parameters";
 import { ribbonDiff } from "../../src/core/ribbon/ribbonDiff";
 import { loadSurroundings } from "../../src/core/ribbon/surroundings";
-import { parseXml, writeXml } from "../../src/core/xml/xml";
+import { element, parseXml, writeXml } from "../../src/core/xml/xml";
 import { asInApp } from "../support/bars";
 import { edited, EVERY_KIND, menu, mixedMenu, ownGroup, withParts } from "../support/drafts";
 import { inExportMenu, LAB, publish, type Change } from "../support/publishing";
@@ -67,6 +67,16 @@ const step = fc.oneof(
         weight: 6,
         arbitrary: fc.record({ kind: fc.constant("move" as const), button: pick, beside: pick, side: fc.constantFrom("before" as const, "after" as const) }),
     },
+    {
+        weight: 4,
+        arbitrary: fc.record({
+            kind: fc.constant("moveOriginal" as const),
+            button: pick,
+            beside: pick,
+            side: fc.constantFrom("before" as const, "after" as const),
+        }),
+    },
+    { weight: 2, arbitrary: fc.record({ kind: fc.constant("leaveOwn" as const), button: pick, isShown: fc.boolean() }) },
     { weight: 3, arbitrary: fc.record({ kind: fc.constant("into" as const), button: pick, list: pick }) },
     { weight: 2, arbitrary: fc.record({ kind: fc.constant("rename" as const), button: pick, text: fc.stringMatching(/^[A-Za-z<&"' ]{0,6}x$/) }) },
     { weight: 1, arbitrary: fc.record({ kind: fc.constant("delete" as const), button: pick }) },
@@ -144,10 +154,10 @@ const RESTYLED = { form: "Mscrm.Form.cmdkit_lab.Delete", view: "Mscrm.HomepageGr
 const chainButtons = (ribbon: OwnRibbon) => ownChains(ribbon, null).map(({ button }) => button);
 
 /** A group only modern commands stand in is gone without them. */
-const idsIn = (bar: AppBar, without?: string) =>
+const idsIn = (bar: AppBar, without: ReadonlySet<string> = new Set()) =>
     Object.fromEntries(
         everyList(bar)
-            .map(({ id, controls }) => [id, controls.map((control) => control.id).filter((each) => each !== without)] as const)
+            .map(({ id, controls }) => [id, controls.map((control) => control.id).filter((each) => !without.has(each))] as const)
             .filter(([id, ids]) => !isModernGroup(id) || ids.length),
     );
 
@@ -173,7 +183,8 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
         "a move does what it says, and the app shows the %s as the preview did",
         async (location) => {
             const untouched = everyControl(await loadBar(createFakeDataverseClient(), LAB, location));
-            const written = new Map(untouched.flatMap((control) => (control.written ? [[control.id, control.written]] : [])));
+            const allWritten = untouched.flatMap((control) => control.written ?? []);
+            const written = new Map(untouched.flatMap((control) => (control.written?.name === "Button" ? [[control.id, control.written]] : [])));
             const restyled = { id: RESTYLED[location], written: written.get(RESTYLED[location]) };
             const prepare: Change = (ribbon) => restyle(PREPARED[location](ribbon), ribbon, restyled, "Appointment", "cmdkit", null);
             // Of those with the same number only the app knows the order, and nobody what it does once one was deleted and has come back.
@@ -183,15 +194,21 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
             const client = createFakeDataverseClient(world);
             const published = await loadBar(client, LAB, location);
             world.tables.ribbontabtocommandmaps!.push(...everyList(published).map(({ id }) => ({ ismanaged: true, entity: null, controlid: id })));
-            const surroundings = await loadSurroundings(client, base);
+            // The window looks up the icons of a menu of Microsoft as soon as it moves.
+            const icons = { id: "", xml: element("CustomAction", {}, allWritten) };
+            const surroundings = await loadSurroundings(client, { ...base, parts: [...base.parts, icons] });
             const originals = await loadOriginals(client, LAB, location);
             const shown = (draft: OwnRibbon) => draftBar(published, base, draft, originals);
 
-            function moved(draft: OwnRibbon, button: ReturnType<typeof ownButtons>[number], place: Place): OwnRibbon {
+            const basis = { barOf: shown, published: base, prefix: "cmdkit", surroundings };
+            function moved(draft: OwnRibbon, button: { id: string; action: string | null; modern?: unknown }, place: Place): OwnRibbon {
                 const before = shown(draft);
-                const next = moveButton(draft, before, button, place, surroundings);
+                const next = moveAny(draft, button, place, basis);
                 const after = shown(next);
-                expect(idsIn(after, button.id)).toEqual(idsIn(before, button.id));
+                // A menu of Microsoft that moves leaves its hidden entries behind.
+                const there = new Set(everyControl(after).map(({ id }) => id));
+                const left = new Set(everyControl(before).flatMap(({ id, isHidden }) => (isHidden && !there.has(id) ? [id] : [])));
+                expect(idsIn(after, new Set([button.id]))).toEqual(idsIn(before, new Set([button.id, ...left])));
                 if (next === draft) return next;
                 // Beside a modern command it may go on to another group.
                 const inBar = after.groups.flatMap(({ list }) => list.controls);
@@ -229,15 +246,30 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                                 { kind: each.what, location, prefix: "cmdkit", label: "New", isModern: each.isModern },
                                 surroundings,
                             ).ribbon;
-                        else if (each.kind === "delete") draft = deleteButton(draft, button, surroundings);
-                        else if (each.kind === "toggle") {
+                        else if (each.kind === "delete")
+                            draft = movedOriginals(draft).has(button.id)
+                                ? withoutOwnVersion(draft, button, false, basis)
+                                : deleteButton(draft, button, surroundings);
+                        else if (each.kind === "moveOriginal") {
+                            const originalsNow = [...movableIn(draft, shown(draft)).values()].filter(({ action }) => action === null);
+                            const controls = everyControl(shown(draft));
+                            const original = originalsNow[each.button % originalsNow.length];
+                            const beside = controls[each.beside % controls.length]!.id;
+                            if (original?.canBeEntry) draft = moved(draft, original, { beside, side: each.side });
+                        } else if (each.kind === "leaveOwn") {
+                            const taken = buttons.filter(({ id }) => movedOriginals(draft).has(id));
+                            const own = taken[each.button % taken.length];
+                            if (!own) continue;
+                            draft = withoutOwnVersion(draft, own, each.isShown, basis);
+                            expect(everyControl(shown(draft)).find(({ id }) => id === own.id)?.isHidden ?? false).toBe(!each.isShown);
+                        } else if (each.kind === "toggle") {
                             const own = new Set([base, draft].flatMap(chainButtons).map(({ id }) => id));
                             const others = everyControl(shown(draft)).filter(({ id, modern }) => !own.has(id) && !modern);
                             const { id, isHidden } = others[each.button % others.length]!;
                             draft = isHidden ? showAgain(draft, id) : hide(draft, base, id, "cmdkit", surroundings);
                         } else if (each.kind === "icon") {
                             const others = everyControl(shown(draft)).filter(
-                                ({ id, isHidden }) => written.has(id) && !isHidden && sameBar(locationOf(id), location),
+                                ({ id, isHidden }) => written.has(id) && !movedOriginals(draft).has(id) && !isHidden && sameBar(locationOf(id), location),
                             );
                             const control = others[each.button % others.length]!;
                             draft =
@@ -245,7 +277,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                                     ? withoutRestyling(draft, control.id)
                                     : restyle(draft, base, { id: control.id, written: written.get(control.id) }, each.image, "cmdkit", surroundings);
                             expect(everyControl(shown(draft)).find(({ id }) => id === control.id)!.icon).toEqual(
-                                iconOf(each.image ?? written.get(control.id)!.ModernImage),
+                                iconOf(each.image ?? written.get(control.id)!.attributes.ModernImage),
                             );
                         } else if (each.kind === "condition") {
                             const before = ownChains(draft, null);

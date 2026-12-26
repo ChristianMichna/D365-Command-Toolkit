@@ -30,6 +30,7 @@ import type { BarLocation } from "../core/ribbon/location";
 import { loadBar } from "../core/ribbon/modernCommands";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
+import { moveAny, withoutOwnVersion, type Movable } from "../core/ribbon/movingOriginals";
 import { deleteButton, isMenuOfModern, moveButton, setApp, withPartsOfOthers, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import { referenceKey } from "../core/ribbon/references";
@@ -122,8 +123,12 @@ export interface RibbonState extends Slots {
      * @param replaces The icon the button had when they chose the picture.
      */
     takePicture: (name: string, table: Table, button: IconOwner, replaces: string | null) => Promise<void>;
-    /** To another place of the open bar or of a menu in it. */
-    moveButton(button: ButtonName, place: Place): void;
+    /** To another place of the open bar or of a menu in it. One of Microsoft has no action. */
+    moveButton(button: Pick<Movable, "id" | "action">, place: Place): void;
+    /** The ribbon with a button at another place, or as it is when it cannot stand there. Null while the ribbon is not there. */
+    withMoved(button: Pick<Movable, "id" | "action">, place: Place): OwnRibbon | null;
+    /** Brings a button of Microsoft back that this ribbon has moved, as it was, or hides it for everybody. */
+    leaveOwnVersion(button: ButtonName, isShown: boolean): void;
     deleteButton(button: ButtonName): void;
     /** Lets the app show a modern command somebody has switched off. */
     switchOn: (button: ButtonName) => void;
@@ -570,7 +575,18 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 if (findings.status === "loading" || (wasLookedUp && get().edits === edits)) void checkOwn();
             },
             moveButton(button, place) {
-                edit((draft) => moveButton(draft, barWith(draft), button, place, get().surroundings));
+                edit((draft) => get().withMoved(button, place) ?? draft);
+            },
+            withMoved(button, place) {
+                const { own, solution, surroundings } = get();
+                const draft = draftOf(get());
+                if (own.status !== "ready" || !draft) return null;
+                return moveAny(draft, button, place, { barOf: barWith, published: own.value, prefix: solution?.prefix ?? "", surroundings });
+            },
+            leaveOwnVersion(button, isShown) {
+                const { own } = get();
+                if (own.status !== "ready") return;
+                editKnowing((draft, surroundings) => withoutOwnVersion(draft, button, isShown, { barOf: barWith, published: own.value, surroundings }));
             },
             deleteButton: (button) => edit((draft) => deleteButton(draft, button, get().surroundings)),
             switchOn: (button) => edit((draft) => switchOn(draft, button)),

@@ -153,7 +153,8 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
     const positionOf = ({ id, location }: OwnButton) => (sameBar(location, bar?.location ?? null) ? positions.get(id) : undefined) ?? LAST;
     const chains = inOrder(own, positionOf).map((stored) => {
         const place = placeOf.get(stored.id);
-        const button = bar && place && !stored.location ? { ...stored, location: bar.location } : stored;
+        const label = bar?.texts[stored.label] ?? stored.label;
+        const button = { ...stored, label, location: stored.location ?? (place && bar ? bar.location : null) };
         const command = commands.get(button.command ?? "");
         // Dataverse keeps a button without a command, or with one nobody defines, out of the app. So only finding it there explains it.
         const found = command ?? (button.command === null ? place?.control : controls.find((control) => control.command === button.command));
